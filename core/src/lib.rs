@@ -1,0 +1,528 @@
+pub mod feedback;
+#[cfg(target_os = "linux")]
+pub mod mic;
+pub mod notebook;
+mod outline;
+mod storage;
+pub mod studio;
+mod vault;
+use serde_json::{json, Value};
+use std::time::Duration;
+
+pub mod identity;
+pub mod material;
+
+type Reply = Result<Value, String>;
+
+fn segment(s: &str) -> bool {
+    !s.is_empty()
+        && !s.starts_with('.')
+        && s.bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))
+}
+
+pub fn any(request: Value) -> Reply {
+    let port = request["port"]
+        .as_u64()
+        .filter(|n| (1024..=65535).contains(n))
+        .ok_or("Enter a local Any port")?;
+    let api = format!("http://127.0.0.1:{port}/v1");
+    let client = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout(Duration::from_secs(20))
+        .build();
+    let call = |method: &str, path: &str, data: Value| -> Reply {
+        let req = client.request(method, &format!("{api}/{path}"));
+        let result = if data.is_null() {
+            req.call()
+        } else {
+            req.send_json(&data)
+        };
+        if let Err(ref failure) = result {
+            let category = match failure {
+                ureq::Error::Status(code, _) => format!("HTTP {code}"),
+                ureq::Error::Transport(t) => format!("{:?}", t.kind()),
+            };
+            let stage = if path == "health" {
+                "health"
+            } else if path.ends_with("/settings") {
+                "settings"
+            } else {
+                "workspace"
+            };
+            identity::log(format!(
+                "Any {method} {stage} · {category} · {} bytes",
+                if data.is_null() {
+                    0
+                } else {
+                    data.to_string().len()
+                }
+            ));
+        }
+        match result {
+            Ok(r) if r.status() == 204 => Ok(Value::Null),
+            Ok(r) => r.into_json().map_err(|_| "Unexpected Any response".into()),
+            Err(ureq::Error::Status(413, _)) => {
+                Err("Any rejected an oversized request. Your changes are still local.".into())
+            }
+            Err(ureq::Error::Status(_, r)) => Err(r.into_json::<Value>().unwrap_or_default()
+                ["error"]["message"]
+                .as_str()
+                .unwrap_or("Any rejected request")
+                .to_owned()),
+            Err(_) => Err(format!(
+                "Cannot reach Any on port {port}. Check that the server is running."
+            )),
+        }
+    };
+    let get = |path: &str| call("GET", path, Value::Null);
+    let health = get("health")?;
+    let account = health["account"]
+        .as_str()
+        .filter(|a| segment(a))
+        .ok_or("Sign in to Any first")?;
+    let op = request["op"].as_str().unwrap_or_default();
+    if op == "connect" {
+        let list = get("spaces")?;
+        let spaces: Vec<_> = list["spaces"]
+            .as_array()
+            .ok_or("Unable to list spaces")?
+            .iter()
+            .filter(|s| s["status"] == "active")
+            .map(|s| json!({"id":s["id"],"name":s["name"],"role":s["ownRole"]}))
+            .collect();
+        return Ok(json!({"account":account,"network":health["networkId"],"spaces":spaces}));
+    }
+    if request["account"] != account || request["network"] != health["networkId"] {
+        return Err("Identity or network changed. Reconnect in Workspace.".into());
+    }
+    if op == "create" {
+        let name = request["name"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty() && s.len() < 256)
+            .ok_or("Enter a space name")?;
+        let s = call("POST", "spaces", json!({"name":name}))?;
+        return Ok(json!({"name":name,"id":s["id"]}));
+    }
+    let space = request["space"]
+        .as_str()
+        .filter(|s| segment(s))
+        .ok_or("Choose a space")?;
+    let base = format!("spaces/{space}/objects");
+    let path = |id: &str| format!("{base}/{id}/editor/editor_blocks/markdown");
+    if matches!(op, "resume" | "checkpoint" | "attach" | "image") {
+        use base64::{engine::general_purpose::STANDARD, Engine};
+        use std::io::Read;
+        const MAX: usize = 6 * 1024 * 1024;
+        let space_path = format!("spaces/{space}");
+        // This is an account-private pointer, never shared progress on the note.
+        let settings = get(&space_path)?["settings"].take();
+        let pointer = &settings["lemmahopIrisNoteV1"];
+        let page = pointer.as_str().filter(|id| segment(id));
+        if !pointer.is_null() && page.is_none() {
+            return Err("Invalid Iris note pointer".into());
+        }
+        let set = |values: Value| {
+            call(
+                "PATCH",
+                &format!("{space_path}/settings"),
+                json!({"set":values}),
+            )
+        };
+        let ensure_page = || -> Result<String, String> {
+            if let Some(id) = page {
+                return Ok(id.to_owned());
+            }
+            let created = outline::file(
+                &call,
+                space,
+                &request,
+                Some(("Iris lab · Field notes", "Lemmahop notes")),
+            )?;
+            let id = created["objectId"]
+                .as_str()
+                .filter(|id| segment(id))
+                .ok_or("Missing note ID")?;
+            set(json!({"lemmahopIrisNoteV1":id}))?;
+            Ok(id.to_owned())
+        };
+        if op == "attach" {
+            let encoded = request["png"]
+                .as_str()
+                .filter(|s| s.len() <= MAX * 4 / 3)
+                .ok_or("Maximum PNG size is 6 MiB")?;
+            let bytes = STANDARD.decode(encoded).map_err(|_| "Invalid image")?;
+            if !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+                return Err("Expected PNG".into());
+            }
+            let id = ensure_page()?;
+            let file: Value = client
+                .post(&format!("{api}/{base}/{id}/files?name=notes.png"))
+                .set("Content-Type", "image/png")
+                .send_bytes(&bytes)
+                .map_err(|e| e.to_string())?
+                .into_json()
+                .map_err(|_| "Missing attachment receipt")?;
+            let fid = file["fileId"]
+                .as_str()
+                .filter(|s| segment(s))
+                .ok_or("Invalid attachment ID")?;
+            return Ok(json!(format!("any://f/{space}/{fid}")));
+        }
+        if op == "image" {
+            let fid = request["file"]
+                .as_str()
+                .filter(|s| segment(s))
+                .ok_or("Invalid file")?;
+            let info = get(&format!("{space_path}/files/{fid}"))?;
+            if page.is_none() || info["objectId"] != *pointer {
+                return Err("Not a field note attachment".into());
+            }
+            let mut bytes = Vec::new();
+            client
+                .get(&format!("{api}/{space_path}/files/{fid}/content"))
+                .call()
+                .map_err(|e| e.to_string())?
+                .into_reader()
+                .take(MAX as u64 + 1)
+                .read_to_end(&mut bytes)
+                .map_err(|_| "Image read failed")?;
+            if bytes.len() > MAX || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+                return Err("Unsupported preview".into());
+            }
+            return Ok(json!(format!(
+                "data:image/png;base64,{}",
+                STANDARD.encode(bytes)
+            )));
+        }
+        let progress = &settings["lemmahopIrisV1"];
+        let note = match page {
+            Some(id) => get(&path(id))?,
+            None => Value::Null,
+        };
+        use storage::revision;
+        let version = revision(
+            progress,
+            if note["content"] == "" {
+                &Value::Null
+            } else {
+                &note["version"]
+            },
+        );
+        if op == "resume" {
+            let data: Value = match progress.as_str() {
+                Some(_) => storage::restore(&settings)?,
+                None => json!({"step":0,"score":0,"k":1,"missed":false}),
+            };
+            return Ok(
+                json!({"version":version,"progress":data,"note":note["content"].as_str().unwrap_or("")}),
+            );
+        }
+        if request["version"] != version {
+            return Err("Any changed. Checking again shortly.".into());
+        }
+        let data = &request["progress"];
+        let step = data["step"]
+            .as_u64()
+            .filter(|v| *v <= 2)
+            .ok_or("Invalid lesson step")?;
+        let score = data["score"]
+            .as_u64()
+            .filter(|v| *v <= step)
+            .ok_or("Invalid score")?;
+        let k = data["k"]
+            .as_u64()
+            .filter(|v| matches!(v, 1 | 3 | 5))
+            .ok_or("Invalid neighbor count")?;
+        let mut snapshot = json!({"step":step,"score":score,"k":k,"missed":data["missed"].as_bool().unwrap_or(false)});
+        if let Some(reviews) = data.get("reviews") {
+            if !reviews.is_array() || reviews.to_string().len() > 32000 {
+                return Err("Review history too large".into());
+            }
+            snapshot["reviews"] = reviews.clone();
+        }
+        if let Some(courses) = data.get("courses") {
+            if !courses.is_array() || courses.to_string().len() > 8_000_000 {
+                return Err("Course index exceeds 8 MB".into());
+            }
+            snapshot["courses"] = courses.clone();
+        }
+        let value = storage::encode(&snapshot)?;
+        let content = request["note"]
+            .as_str()
+            .filter(|s| s.len() <= 64000)
+            .ok_or("Field notes exceed 64 KB")?;
+        let mut v = note["version"].clone();
+        if note["content"].as_str().unwrap_or("") != content {
+            let id = ensure_page()?;
+            if v.is_null() {
+                v = get(&path(&id))?["version"].clone()
+            }
+            if !v.is_string() {
+                return Err("Missing note version".into());
+            }
+            v = call("PUT", &path(&id), json!({"content":content,"ifVersion":v}))?["version"]
+                .clone();
+        }
+        let value = storage::publish(
+            &settings,
+            value,
+            || Ok(get(&space_path)?["settings"].take()),
+            |body| call("PATCH", &format!("{space_path}/settings"), body),
+        )?;
+        return Ok(json!({"version":revision(&value,if content.is_empty(){&Value::Null}else{&v})}));
+    }
+    if op == "migrateOutline" {
+        return outline::migrate(&call, space, account);
+    }
+    if op == "organize" {
+        return outline::file(&call, space, &request, None);
+    }
+    if op == "list" {
+        let rows = call(
+            "POST",
+            &format!("{base}/query"),
+            json!({"filter":{"any.description":"Lemmahop course material"},"sort":["-modifiedAt","-id"],"limit":100}),
+        )?;
+        return Ok(Value::Array(
+            rows["records"]
+                .as_array()
+                .ok_or("Invalid list")?
+                .iter()
+                .map(|s| json!({"name":s["any"]["name"],"id":s["id"]}))
+                .collect(),
+        ));
+    }
+    if op == "read" {
+        let id = request["id"]
+            .as_str()
+            .filter(|s| segment(s))
+            .ok_or("Invalid page")?;
+        return Ok(get(&path(id))?["content"].clone());
+    }
+    let text = request["text"]
+        .as_str()
+        .filter(|s| s.len() <= 1_000_000)
+        .ok_or("Text must fit in 1 MB")?;
+    let (name, summary) = match op {
+        "import" | "concept" if !text.trim().is_empty() => (
+            request["name"]
+                .as_str()
+                .filter(|s| !s.trim().is_empty() && s.len() < 512)
+                .ok_or("Enter a title")?,
+            if op == "concept" {
+                "Lemmahop concept"
+            } else {
+                "Lemmahop course material"
+            }
+            .to_string(),
+        ),
+        _ => return Err("Invalid material".into()),
+    };
+    let created = outline::file(&call, space, &request, Some((name, &summary)))?;
+    let id = created["objectId"]
+        .as_str()
+        .filter(|s| segment(s))
+        .ok_or("Missing page ID")?;
+    call("PUT", &path(id), json!({"content":text}))
+        .map_err(|e| format!("Created empty page {id}. {e}"))?;
+    let page = get(&path(id))?;
+    if page["content"].as_str().unwrap_or("").trim().is_empty() {
+        return Err(format!("Check empty page {id}"));
+    }
+    Ok(json!(id))
+}
+
+#[test]
+#[ignore = "writes to a local Any fixture"]
+fn round_trip() {
+    let mut r = any(json!({"op":"connect","port":21461})).unwrap();
+    assert_eq!(
+        r["network"],
+        "N9DU6hLkTAbvcpji3TCKPPd3UQWKGyzUxGmgJEyvhByqAjfD"
+    );
+    r["port"] = json!(21461);
+    r["space"] = json!(std::env::var("LEMMAHOP_SPACE").unwrap());
+    r["text"] = json!("Test");
+    r["op"] = json!("import");
+    r["courseId"] = json!("fixture");
+    r["courseName"] = json!("Machine learning");
+    r["name"] = json!("Sample notes");
+    let id = any(r.clone()).unwrap();
+    r["op"] = json!("list");
+    assert!(any(r.clone())
+        .unwrap()
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|x| x["id"] == id));
+    r["op"] = json!("read");
+    r["id"] = id;
+    assert_eq!(any(r.clone()).unwrap().as_str().unwrap().trim(), "Test");
+    r["op"] = json!("concept");
+    r["id"] = any(r.clone()).unwrap();
+    r["op"] = json!("read");
+    assert_eq!(any(r.clone()).unwrap().as_str().unwrap().trim(), "Test");
+    let base = format!(
+        "http://127.0.0.1:21461/v1/spaces/{}/objects",
+        r["space"].as_str().unwrap()
+    );
+    let legacy = |desc: &str| -> Value {
+        ureq::post(&base).send_json(json!({"type":"page","initialProperties":{"any":{"name":"Old page","description":desc}}})).unwrap().into_json::<Value>().unwrap()["objectId"].take()
+    };
+    r["op"] = json!("organize");
+    r["ids"] = json!([
+        r["id"],
+        legacy("Lemmahop course material"),
+        legacy("Unrelated")
+    ]);
+    assert_eq!(any(r.clone()).unwrap(), json!(1));
+    assert_eq!(any(r.clone()).unwrap(), json!(0));
+    r["account"] = json!("other");
+    assert!(any(r).is_err());
+}
+
+#[test]
+#[ignore = "creates a new space on the local fixture"]
+fn progress_versions() {
+    let mut r = any(json!({"op":"connect","port":21461})).unwrap();
+    assert_eq!(
+        r["network"],
+        "N9DU6hLkTAbvcpji3TCKPPd3UQWKGyzUxGmgJEyvhByqAjfD"
+    );
+    r["port"] = json!(21461);
+    r["op"] = json!("create");
+    r["name"] = json!("Checkpoint test");
+    r["space"] = any(r.clone()).unwrap()["id"].clone();
+    r["op"] = json!("resume");
+    assert!(any(r.clone()).unwrap()["version"].is_null());
+    r["op"] = json!("checkpoint");
+    r["progress"] = json!({
+        "step":1, "score":1, "missed":false, "k":3,
+        "courses":[{
+            "id":"sample-v1", "name":"Sample", "pages":[],
+            "areas":[{"source":"branch","parent":"sample-01-4","lessons":[{
+                "id":"demo", "name":"Example", "place":"Garden", "asset":"grove"
+            }]}],
+            "started":["demo"], "done":["sample-01-1"], "scenery":{"demo":"library"},
+            "owls":{"cards":{"sample-01-1":{"interval":2,"due":1000}}}
+        }],
+        "reviews":[{"question":"Why?","level":1,"due":1000,"topic":"Iris"}]
+    });
+    r["progress"]["courses"][0]["semester"] = json!("Evidence and likelihood ".repeat(60000));
+    r["note"] = json!("");
+    let v = any(r.clone()).unwrap()["version"].clone();
+    assert!(v.is_string());
+    r["note"] = json!("Iris notes");
+    assert!(any(r.clone()).is_err());
+    r["version"] = v;
+    let saved = any(r.clone()).unwrap();
+    assert!(any(r.clone()).is_err());
+    r["op"] = json!("resume");
+    let restored = any(r.clone()).unwrap();
+    assert_eq!(restored["version"], saved["version"]);
+    assert_eq!(restored["note"], "Iris notes");
+    assert_eq!(restored["progress"], r["progress"]);
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    r["op"] = json!("attach");
+    r["png"] = json!(STANDARD.encode(include_bytes!("../../src-tauri/icons/icon.png")));
+    let url = any(r.clone()).unwrap();
+    r["file"] = json!(url.as_str().unwrap().rsplit('/').next().unwrap());
+    r["op"] = json!("image");
+    assert!(any(r.clone())
+        .unwrap()
+        .as_str()
+        .unwrap()
+        .ends_with(r["png"].as_str().unwrap()));
+}
+
+#[test]
+#[ignore = "creates legacy pages in a disposable local Any space"]
+fn migrate_pre_outline_library() {
+    let mut r = any(json!({"op":"connect","port":21461})).unwrap();
+    assert_eq!(
+        r["network"],
+        "N9DU6hLkTAbvcpji3TCKPPd3UQWKGyzUxGmgJEyvhByqAjfD"
+    );
+    r["port"] = json!(21461);
+    r["op"] = json!("create");
+    r["name"] = json!("Pre-outline library");
+    r["space"] = any(r.clone()).unwrap()["id"].clone();
+    let base = format!(
+        "http://127.0.0.1:21461/v1/spaces/{}",
+        r["space"].as_str().unwrap()
+    );
+    let legacy = |name: &str, desc: &str| -> Value {
+        ureq::post(&format!("{base}/objects"))
+            .send_json(
+                json!({"type":"page","initialProperties":{"any":{"name":name,"description":desc}}}),
+            )
+            .unwrap()
+            .into_json::<Value>()
+            .unwrap()["objectId"]
+            .take()
+    };
+    let source = legacy("Lecture", "Lemmahop course material");
+    let concept = legacy("Bayes", "Lemmahop concept");
+    let note = legacy("Field notes", "");
+    let body = format!(
+        "{base}/objects/{}/editor/editor_blocks/markdown",
+        note.as_str().unwrap()
+    );
+    ureq::put(&body)
+        .send_json(json!({"content":"Original field notes"}))
+        .unwrap();
+    let orphan = legacy("Old import", "Lemmahop course material");
+    let unrelated = legacy("Untitled", "");
+    let progress = json!({"step":0,"k":1,"score":0,"missed":false,"courses":[
+        {"id":"a","name":"Sample","pages":[{"id":source}]},
+        {"id":"b","name":"Statistics","conceptPages":{"bayes":concept}}
+    ]});
+    ureq::patch(&format!("{base}/settings")).send_json(json!({"set":{"lemmahopIrisV1":storage::encode(&progress).unwrap(),"lemmahopIrisNoteV1":note}})).unwrap();
+    r["op"] = json!("migrateOutline");
+    assert_eq!(any(r.clone()).unwrap(), json!(4));
+    assert_eq!(any(r.clone()).unwrap(), json!(0));
+    let setup: Value = ureq::post("http://127.0.0.1:21461/v1/catalog/wiki/setup")
+        .send_json(json!({"spaceId":r["space"]}))
+        .unwrap()
+        .into_json()
+        .unwrap();
+    let wiki = setup["bundles"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|b| b["id"] == "system:wiki/v1")
+        .unwrap();
+    let row = |id: &Value| -> Value {
+        ureq::post(&format!("{base}/objects/query"))
+            .send_json(json!({"filter":{"id":id}}))
+            .unwrap()
+            .into_json::<Value>()
+            .unwrap()["records"][0]
+            .take()
+    };
+    let parent = |id: &Value| {
+        row(id)[wiki["collectionId"].as_str().unwrap()]
+            [wiki["properties"]["parentId"].as_str().unwrap()]
+        .clone()
+    };
+    for (id, group, title) in [
+        (source, "Sources", "Sample"),
+        (concept, "Concepts", "Statistics"),
+        (note, "Notes", "Machine learning"),
+        (orphan, "Sources", "Unsorted"),
+    ] {
+        let folder = parent(&id);
+        assert_eq!(row(&folder)["any"]["name"], group);
+        assert_eq!(row(&parent(&folder))["any"]["name"], title);
+    }
+    assert!(parent(&unrelated).is_null());
+    r["op"] = json!("resume");
+    let resumed = any(r).unwrap();
+    assert_eq!(resumed["progress"], progress);
+    assert_eq!(
+        resumed["note"].as_str().unwrap().trim(),
+        "Original field notes"
+    );
+}

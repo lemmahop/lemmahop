@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+# Already pinned in Lemmahop before migrating to pnpm.
+minimumReleaseAgeExclude:
+  - '@upmade/core@0.7.1'
+  - '@upmade/engine@0.7.1'

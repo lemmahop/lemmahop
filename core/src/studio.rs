@@ -1,0 +1,773 @@
+// Audio never enters the Any API. Cloud requests are explicit and never redirected.
+use base64::{engine::general_purpose::STANDARD, Engine};
+use serde_json::{json, Value};
+use sha1::{Digest, Sha1};
+use std::{
+    io::{Read, Write},
+    path::Path,
+    process::{Command, Stdio},
+    time::Duration,
+};
+
+fn field<'a>(v: &'a Value, k: &str) -> &'a str {
+    v[k].as_str().unwrap_or("").trim()
+}
+fn endpoint(s: &str) -> Result<String, String> {
+    let u = url::Url::parse(s).map_err(|_| "Enter the full transcription URL")?;
+    if !u.username().is_empty()
+        || u.password().is_some()
+        || u.query().is_some()
+        || u.fragment().is_some()
+        || !(u.scheme() == "https"
+            || u.scheme() == "http"
+                && matches!(u.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")))
+    {
+        return Err("Use HTTPS (including Tailscale Serve), or HTTP on localhost".into());
+    }
+    Ok(u.to_string())
+}
+fn http(e: ureq::Error) -> String {
+    match e {
+        ureq::Error::Status(n, _) => {
+            format!("Service returned HTTP {n}. Check URL, credentials and model.")
+        }
+        _ => "Connection failed. Check the server and TLS certificate.".into(),
+    }
+}
+fn model(dir: &Path) -> Result<String, String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let target = dir.join("ggml-tiny.bin");
+    let response = ureq::AgentBuilder::new()
+        .timeout(Duration::from_secs(300))
+        .build()
+        .get("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin")
+        .call()
+        .map_err(http)?;
+    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+    let mut source = response.into_reader().take(85_000_000);
+    let mut hash = Sha1::new();
+    let mut buf = [0; 32768];
+    loop {
+        let n = source.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+        file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+    }
+    if format!("{:x}", hash.finalize()) != "bd577a113a864445d4c299885e0cb97d4ba92b5f" {
+        return Err("Whisper model checksum mismatch".into());
+    }
+    file.persist(target).map_err(|e| e.to_string())?;
+    Ok("Whisper Tiny installed".into())
+}
+
+#[cfg(feature = "whisper-rs")]
+fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
+    use std::sync::Mutex;
+    use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
+    static CACHE: Mutex<Option<WhisperContext>> = Mutex::new(None);
+    let mut cache = CACHE.lock().map_err(|_| "Restart Lemmahop")?;
+    if cache.is_none() {
+        *cache = Some(
+            WhisperContext::new_with_params(
+                path.to_str().ok_or("Invalid path")?,
+                WhisperContextParameters::default(),
+            )
+            .map_err(|_| "Download Whisper Tiny first")?,
+        );
+    }
+    let mut state = cache
+        .as_ref()
+        .unwrap()
+        .create_state()
+        .map_err(|e| e.to_string())?;
+    let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
+    params.set_language(None);
+    params.set_print_progress(false);
+    params.set_print_realtime(false);
+    params.set_print_timestamps(false);
+    let samples: Vec<_> = wav[44..]
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.)
+        .collect();
+    state.full(params, &samples).map_err(|e| e.to_string())?;
+    Ok(state
+        .as_iter()
+        .map(|s| s.to_string())
+        .collect::<String>()
+        .trim()
+        .into())
+}
+#[cfg(not(feature = "whisper-rs"))]
+fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
+    if !path.is_file() {
+        return Err("Download Whisper Tiny or set WHISPER_MODEL".into());
+    }
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    std::fs::write(dir.path().join("voice.wav"), wav).map_err(|e| e.to_string())?;
+    let result = Command::new("whisper-cli")
+        .current_dir(dir.path())
+        .arg("-m")
+        .arg(path)
+        .args(["-l", "auto", "-otxt", "-f", "voice.wav"])
+        .output()
+        .map_err(|_| "Install whisper-cli")?;
+    if !result.status.success() {
+        return Err("Whisper failed to transcribe".into());
+    }
+    std::fs::read_to_string(dir.path().join("voice.wav.txt")).map_err(|e| e.to_string())
+}
+
+fn cli_model(cmd: &mut Command, model: &str) -> Result<(), String> {
+    if !model.is_empty() {
+        if model.len() > 160
+            || model.starts_with('-')
+            || !model
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"._:/-[]".contains(&c))
+        {
+            return Err("Invalid CLI model name".into());
+        }
+        cmd.args(["--model", model]);
+    }
+    Ok(())
+}
+
+// Only release display fields to the webview. Never return raw CLI output or stderr.
+fn cli_summary(provider: &str, account: &Value, models: &Value) -> Value {
+    let email = field(account, "email");
+    let label = if account.is_null() || account["loggedIn"] == false {
+        "Signed out".to_string()
+    } else if !email.is_empty() {
+        format!("Signed in as {email}")
+    } else if field(account, "type") == "apiKey" || field(account, "authMethod") == "api_key" {
+        "Using an API key".into()
+    } else {
+        "Signed in · email unavailable".into()
+    };
+    let choices: Vec<&str> = if provider == "claude" {
+        vec!["sonnet", "opus", "haiku"]
+    } else {
+        models
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|v| v["hidden"] != true)
+            .filter_map(|v| v["model"].as_str())
+            .collect()
+    };
+    json!({"label":label,"models":choices})
+}
+
+fn cli_info(provider: &str) -> Result<String, String> {
+    use std::io::{BufRead, BufReader};
+    let mut cmd = match provider {
+        "codex" => Command::new("codex"),
+        "claude" => Command::new("claude"),
+        _ => return Err("Unknown CLI".into()),
+    };
+    let codex = provider == "codex";
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    if codex {
+        cmd.arg("app-server");
+    } else {
+        cmd.args(["auth", "status", "--json"]);
+    }
+    let mut child = cmd
+        .current_dir(dir.path())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|_| format!("Cannot start {provider}"))?;
+    let result = (|| {
+        if codex {
+            let input = child.stdin.as_mut().unwrap();
+            for message in [
+                json!({"id":1,"method":"initialize","params":{"clientInfo":{"name":"lemmahop","version":env!("CARGO_PKG_VERSION")}}}),
+                json!({"method":"initialized"}),
+                json!({"id":2,"method":"account/read","params":{"refreshToken":false}}),
+                json!({"id":3,"method":"model/list","params":{"limit":100}}),
+                json!({"id":4,"method":"account/rateLimits/read","params":{}}),
+            ] {
+                writeln!(input, "{message}").map_err(|_| "CLI unavailable")?;
+            }
+        } else {
+            drop(child.stdin.take());
+        }
+        let stdout = child.stdout.take().unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let reader = BufReader::new(stdout.take(4_000_000));
+            if !codex {
+                if let Ok(value) = serde_json::from_reader::<_, Value>(reader) {
+                    let _ = tx.send((2, value));
+                }
+                return;
+            }
+            for line in reader.lines().map_while(Result::ok) {
+                let Ok(v) = serde_json::from_str::<Value>(&line) else {
+                    continue;
+                };
+                match v["id"].as_u64() {
+                    Some(2) if v["result"].get("account").is_some() => {
+                        let _ = tx.send((2, v["result"]["account"].clone()));
+                    }
+                    Some(3) => {
+                        let _ = tx.send((3, v["result"]["data"].clone()));
+                    }
+                    Some(4) => {
+                        let limits = &v["result"]["rateLimits"];
+                        let windows: Vec<_> = ["primary", "secondary"]
+                            .iter()
+                            .filter_map(|key| {
+                                let w = &limits[*key];
+                                let used = w["usedPercent"].as_f64()?;
+                                Some(json!({
+                                    "used": used,
+                                    "minutes": w["windowDurationMins"].as_u64(),
+                                    "reset": w["resetsAt"].as_u64()
+                                }))
+                            })
+                            .collect();
+                        let _ = tx.send((4, json!(windows)));
+                    }
+                    _ => {}
+                }
+            }
+        });
+        let mut account = None;
+        let mut models = Value::Null;
+        let mut limits = Value::Null;
+        let until = std::time::Instant::now() + Duration::from_secs(6);
+        for _ in 0..if codex { 3 } else { 1 } {
+            match rx.recv_timeout(until.saturating_duration_since(std::time::Instant::now())) {
+                Ok((2, v)) => account = Some(v),
+                Ok((3, v)) => models = v,
+                Ok((4, v)) => limits = v,
+                _ => break,
+            }
+        }
+        account
+            .map(|a| {
+                let mut info = cli_summary(provider, &a, &models);
+                info["limits"] = limits;
+                info.to_string()
+            })
+            .ok_or_else(|| "Account unavailable. Check your CLI version.".to_string())
+    })();
+    let _ = child.kill();
+    let _ = child.wait();
+    result
+}
+
+// Keep the tutor's answer separate from provider telemetry. Never parse model text for usage.
+fn metered(text: &str, usage: &Value, claude_cost: Option<f64>) -> String {
+    json!({"answer":text,"usage":{
+        "input": usage["input_tokens"].as_u64().or_else(||usage["prompt_tokens"].as_u64()),
+        "output":usage["output_tokens"].as_u64().or_else(||usage["completion_tokens"].as_u64()),
+        "total":usage["total_tokens"].as_u64(),
+        "cached":usage["cached_input_tokens"].as_u64()
+            .or_else(||usage["prompt_tokens_details"]["cached_tokens"].as_u64())
+            .or_else(||usage["input_tokens_details"]["cached_tokens"].as_u64()),
+        "context":usage["context_window"].as_u64(),
+        "cacheRead":usage["cache_read_input_tokens"].as_u64(),
+        "cacheWrite":usage["cache_creation_input_tokens"].as_u64(),
+        "cost":claude_cost.or_else(||usage["cost"].as_f64())
+    }})
+    .to_string()
+}
+
+fn codex_usage(events: &str) -> Value {
+    events
+        .lines()
+        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
+        .filter(|e| e["type"] == "turn.completed")
+        .map(|e| e["usage"].clone())
+        .last()
+        .unwrap_or(Value::Null)
+}
+
+fn claude_reply(events: &str) -> Result<String, String> {
+    let reply: Value = serde_json::from_str(events).map_err(|_| "Invalid Claude CLI response")?;
+    let text = field(&reply, "result");
+    if text.is_empty() || reply["is_error"] == true {
+        return Err("Claude failed to answer".into());
+    }
+    let mut usage = reply["usage"].clone();
+    if let Some(models) = reply["modelUsage"].as_object() {
+        if models.len() == 1 && usage.is_object() {
+            usage["context_window"] = models.values().next().unwrap()["contextWindow"].clone();
+        }
+    }
+    Ok(metered(text, &usage, reply["total_cost_usd"].as_f64()))
+}
+
+// Classify transport failures without exposing CLI diagnostics or prompt data.
+fn agent_network_error(log: &str) -> bool {
+    let log = log.to_ascii_lowercase();
+    ![
+        "unauthorized",
+        "invalid api key",
+        "authentication failed",
+        "usage limit",
+        "permission denied",
+    ]
+    .iter()
+    .any(|marker| log.contains(marker))
+        && [
+            "connection reset",
+            "connection refused",
+            "connection timed out",
+            "network is unreachable",
+            "dns error",
+            "error sending request",
+            "stream disconnected",
+            "failed to fetch",
+            "temporary failure in name resolution",
+            "econnreset",
+            "enotfound",
+            "etimedout",
+            "connection error",
+            "socket hang up",
+        ]
+        .iter()
+        .any(|marker| log.contains(marker))
+}
+
+#[test]
+fn cli_connectivity() {
+    assert!(agent_network_error("stream disconnected before completion"));
+    assert!(!agent_network_error("Unauthorized: error sending request"));
+    assert!(!agent_network_error("Unknown flag"));
+}
+
+fn agent(
+    track: bool,
+    name: &str,
+    model: &str,
+    prompt: &str,
+    image: Option<&[u8]>,
+) -> Result<String, String> {
+    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
+    let mut cmd = Command::new(name);
+    if name == "codex" {
+        cmd.args([
+            "exec",
+            "--ephemeral",
+            "--ignore-user-config",
+            "-c",
+            "features.shell_tool=false",
+            "--skip-git-repo-check",
+            "--sandbox",
+            "read-only",
+        ]);
+        cli_model(&mut cmd, model)?;
+        if track {
+            cmd.args(["--json", "--output-last-message", "final.txt"]);
+        }
+        if let Some(data) = image {
+            std::fs::write(dir.path().join("work.png"), data).map_err(|e| e.to_string())?;
+            cmd.args(["-i", "work.png"]);
+        }
+        cmd.arg("-");
+    } else {
+        if image.is_some() {
+            return Err("Use Codex or a vision chat model for images".into());
+        }
+        cmd.args([
+            "-p",
+            "--tools",
+            "",
+            "--no-session-persistence",
+            "--setting-sources",
+            "user",
+        ]);
+        cli_model(&mut cmd, model)?;
+        if track {
+            cmd.args(["--output-format", "json"]);
+        }
+    }
+    let diagnostics = dir.path().join("diagnostics");
+    let output = std::fs::File::create(dir.path().join("answer")).map_err(|e| e.to_string())?;
+    let input = dir.path().join("input");
+    std::fs::write(&input, prompt).map_err(|e| e.to_string())?;
+    let mut child = cmd
+        .current_dir(dir.path())
+        .stdin(std::fs::File::open(input).map_err(|e| e.to_string())?)
+        .stdout(output)
+        .stderr(std::fs::File::create(&diagnostics).map_err(|e| e.to_string())?)
+        .spawn()
+        .map_err(|_| format!("Install and sign in to {name} first"))?;
+    let start = std::time::Instant::now();
+    loop {
+        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+            if !status.success() {
+                for file in [diagnostics, dir.path().join("answer")] {
+                    let mut log = String::new();
+                    if let Ok(f) = std::fs::File::open(file) {
+                        let _ = f.take(128 * 1024).read_to_string(&mut log);
+                        if agent_network_error(&log) {
+                            return Err("Tutor connection lost".into());
+                        }
+                    }
+                }
+                return Err(format!(
+                    "{name} failed. Check CLI version, login and usage limits."
+                ));
+            }
+            break;
+        }
+        if start.elapsed() > Duration::from_secs(150) {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err("Tutor timed out".into());
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    let mut answer = String::new();
+    std::fs::File::open(dir.path().join("answer"))
+        .map_err(|e| e.to_string())?
+        .take(if track { 4_000_000 } else { 100_000 })
+        .read_to_string(&mut answer)
+        .map_err(|e| e.to_string())?;
+    if !track {
+        return Ok(answer);
+    }
+    if name == "claude" {
+        return claude_reply(&answer);
+    }
+    let text = std::fs::read_to_string(dir.path().join("final.txt"))
+        .map_err(|_| "Codex returned no answer")?;
+    Ok(metered(&text, &codex_usage(&answer), None))
+}
+
+fn service_url(op: &str, provider: &str, url: &str) -> Result<String, String> {
+    if provider == "router" {
+        return Ok(if op == "voice" {
+            "https://openrouter.ai/api/v1/audio/transcriptions"
+        } else {
+            "https://openrouter.ai/api/v1/chat/completions"
+        }
+        .to_owned());
+    }
+    endpoint(url)
+}
+
+fn key_name(op: &str, url: &str) -> String {
+    use sha2::Sha256;
+    format!("api-{op}-{:x}", Sha256::digest(url.as_bytes()))
+}
+
+fn validate_key(key: &str) -> Result<(), String> {
+    if key.len() > 8192 || key.contains(['\n', '\r']) {
+        return Err("Invalid API key".into());
+    }
+    Ok(())
+}
+
+fn manage_key(v: &Value) -> Result<String, String> {
+    let op = field(v, "purpose");
+    if !matches!(op, "voice" | "chat") {
+        return Err("Unknown key purpose".into());
+    }
+    let url = service_url(op, field(v, "provider"), field(v, "url"))?;
+    let name = key_name(op, &url);
+    if v["op"] == "forgetKey" {
+        crate::vault::forget(&name)?;
+        return Ok("Removed saved key for this endpoint.".into());
+    }
+    let key = field(v, "key");
+    validate_key(key)?;
+    if key.is_empty() {
+        return Err("Enter an API key to save.".into());
+    }
+    crate::vault::save(&name, key)?;
+    Ok("Saved in your system keyring.".into())
+}
+
+pub fn run(v: Value, dir: &Path) -> Result<String, String> {
+    let op = field(&v, "op");
+    if matches!(op, "saveKey" | "forgetKey") {
+        return manage_key(&v);
+    }
+    #[cfg(target_os = "linux")]
+    match op {
+        "micStart" => return crate::mic::start(),
+        "micStop" | "micDiscard" => return crate::mic::stop(op == "micDiscard"),
+        _ => {}
+    }
+    let provider = field(&v, "provider");
+    if op == "cliInfo" {
+        return cli_info(provider);
+    }
+    if matches!(op, "login" | "status") {
+        let mut cmd = Command::new("codex");
+        cmd.arg("login")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        if op == "status" {
+            cmd.arg("status");
+        }
+        let mut child = cmd
+            .spawn()
+            .map_err(|_| "Install Codex CLI to connect ChatGPT")?;
+        let start = std::time::Instant::now();
+        loop {
+            if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                return if status.success() {
+                    Ok("Codex is signed in".into())
+                } else {
+                    Err("No active Codex login. Try codex login in your terminal.".into())
+                };
+            }
+            if start.elapsed() > Duration::from_secs(180) {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("Login timed out".into());
+            }
+            std::thread::sleep(Duration::from_millis(150))
+        }
+    }
+    if op == "download" {
+        return model(dir);
+    }
+    let prompt = field(&v, "prompt");
+    if prompt.len() > 100_000 {
+        return Err("Shorten the question".into());
+    }
+    let image = field(&v, "image");
+    let png = if image.is_empty() {
+        None
+    } else {
+        let bytes = STANDARD.decode(image).map_err(|_| "Invalid picture")?;
+        if bytes.len() > 6_291_456 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+            return Err("Choose a smaller PNG".into());
+        }
+        Some(bytes)
+    };
+    if op == "chat" && matches!(provider, "codex" | "claude") {
+        return agent(
+            v["includeUsage"] == true,
+            provider,
+            field(&v, "model"),
+            prompt,
+            png.as_deref(),
+        );
+    }
+    let audio = field(&v, "audio");
+    let wav = if op == "voice" {
+        let data = STANDARD.decode(audio).map_err(|_| "Invalid recording")?;
+        if !(45..=10_000_000).contains(&data.len())
+            || &data[..4] != b"RIFF"
+            || &data[8..12] != b"WAVE"
+        {
+            return Err("Invalid or oversized recording".into());
+        }
+        if provider == "local" {
+            let path = std::env::var_os("WHISPER_MODEL")
+                .map(std::path::PathBuf::from)
+                .unwrap_or_else(|| dir.join("ggml-tiny.bin"));
+            return local(&path, &data);
+        }
+        data
+    } else if op == "chat" {
+        vec![]
+    } else {
+        return Err("Unknown studio command".into());
+    };
+    let model = field(&v, "model");
+    if model.len() > 160 || model.contains(['\n', '\r']) {
+        return Err("Invalid model name".into());
+    }
+    let url = service_url(op, provider, field(&v, "url"))?;
+    let key = field(&v, "key");
+    validate_key(key)?;
+    let saved;
+    let key = if key.is_empty() && v["useSaved"] == true {
+        saved = crate::vault::read(&key_name(op, &url))?
+            .ok_or("No saved key for this endpoint. Enter one in Settings.")?;
+        validate_key(&saved)?;
+        &saved[..]
+    } else {
+        key
+    };
+    let mut req = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout(Duration::from_secs(150))
+        .build()
+        .post(&url);
+    if !key.is_empty() {
+        req = req.set("Authorization", &format!("Bearer {key}"))
+    }
+    let response = if op == "chat" {
+        let content = if png.is_some() {
+            let url = format!("data:image/png;base64,{image}");
+            json!([
+                {"type":"text","text":prompt},
+                {"type":"image_url","image_url":{"url":url}}
+            ])
+        } else {
+            json!(prompt)
+        };
+        req.send_json(json!({"model":model,"messages":[{"role":"user","content":content}]}))
+    } else if provider == "router" {
+        req.send_json(json!({"model":model,"input_audio":{"data":audio,"format":"wav"}}))
+    } else {
+        let boundary = "----LemmahopVoice6Ae095";
+        let part = format!("--{boundary}\r\nContent-Disposition: form-data; name=");
+        let mut body = format!(
+            "{part}\"model\"\r\n\r\n{model}\r\n\
+             {part}\"response_format\"\r\n\r\njson\r\n\
+             {part}\"file\"; filename=\"voice.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
+        )
+        .into_bytes();
+        body.extend(wav);
+        body.extend(format!("\r\n--{boundary}--\r\n").as_bytes());
+        req.set(
+            "Content-Type",
+            &format!("multipart/form-data; boundary={boundary}"),
+        )
+        .send_bytes(&body)
+    }
+    .map_err(http)?;
+    let reply: Value = serde_json::from_reader(response.into_reader().take(2_000_000))
+        .map_err(|_| "Expected JSON from service")?;
+    let text = if op == "voice" {
+        &reply["text"]
+    } else {
+        &reply["choices"][0]["message"]["content"]
+    };
+    text.as_str()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|answer| {
+            if op == "chat" && v["includeUsage"] == true {
+                metered(answer, &reply["usage"], None)
+            } else {
+                answer.to_string()
+            }
+        })
+        .ok_or("Empty response. Check model and endpoint.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn cli_settings() {
+        let mut cmd = Command::new("codex");
+        cli_model(&mut cmd, "").unwrap();
+        assert_eq!(cmd.get_args().count(), 0);
+        cli_model(&mut cmd, "test-model").unwrap();
+        assert_eq!(
+            cmd.get_args().collect::<Vec<_>>(),
+            ["--model", "test-model"]
+        );
+        assert!(cli_model(&mut cmd, "--version").is_err());
+        let info = cli_summary(
+            "codex",
+            &json!({"email":"a@example.org","secret":"private"}),
+            &json!([{"model":"test-model"},{"hidden":true,"model":"other"}]),
+        );
+        assert_eq!(
+            info,
+            json!({"label":"Signed in as a@example.org","models":["test-model"]})
+        );
+    }
+    #[test]
+    fn usage_metadata() {
+        let events = r#"{"type":"item.completed","usage":{"input_tokens":999}}
+{"type":"turn.completed","usage":{"input_tokens":100,"cached_input_tokens":50,"output_tokens":30}}"#;
+        let reply: Value =
+            serde_json::from_str(&metered("answer", &codex_usage(events), None)).unwrap();
+        assert_eq!(reply["usage"]["input"], 100);
+        assert!(reply["usage"]["cacheRead"].is_null());
+        assert_eq!(reply["usage"]["cached"], 50);
+        let reply:Value=serde_json::from_str(&claude_reply(r#"{"result":"hello","usage":{"input_tokens":10,"cache_read_input_tokens":20,"output_tokens":5},"total_cost_usd":0.01}"#).unwrap()).unwrap();
+        assert_eq!(reply["usage"]["cacheRead"], 20);
+        assert_eq!(reply["usage"]["cost"], 0.01);
+        assert_eq!(reply["answer"], "hello");
+        assert!(claude_reply(r#"{"is_error":true,"result":"error"}"#).is_err());
+    }
+    #[test]
+    fn destination_policy() {
+        for s in [
+            "http://example.org/stt",
+            "ftp://localhost",
+            "https://user:pass@example.org",
+            "https://example.org/?token=a",
+        ] {
+            assert!(endpoint(s).is_err())
+        }
+        for s in [
+            "https://laptop.example.ts.net/inference",
+            "http://127.0.0.1:8080/inference",
+            "http://localhost:9000/v1/audio/transcriptions",
+        ] {
+            assert!(endpoint(s).is_ok())
+        }
+    }
+    #[test]
+    fn compatible_services() {
+        for op in ["voice", "chat"] {
+            let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}/test", server.local_addr().unwrap());
+            let handle = std::thread::spawn(move || {
+                use std::io::BufRead;
+                let (mut stream, _) = server.accept().unwrap();
+                let mut reader = std::io::BufReader::new(&stream);
+                let mut length = 0;
+                let mut auth = false;
+                loop {
+                    let mut line = String::new();
+                    reader.read_line(&mut line).unwrap();
+                    if line == "\r\n" {
+                        break;
+                    }
+                    if let Some(size) = line.to_lowercase().strip_prefix("content-length: ") {
+                        length = size.trim().parse().unwrap()
+                    }
+                    if line.to_lowercase().contains("authorization: bearer dummy") {
+                        auth = true
+                    }
+                }
+                assert!(auth);
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                let response = if op == "voice" {
+                    let s = String::from_utf8_lossy(&body);
+                    assert!(
+                        s.contains("filename=\"voice.wav\"")
+                            && s.contains("RIFF")
+                            && s.contains("whisper-1")
+                    );
+                    json!({"text":"test speech"})
+                } else {
+                    assert_eq!(
+                        serde_json::from_slice::<Value>(&body).unwrap()["messages"][0]["content"],
+                        "tutor"
+                    );
+                    json!({"choices":[{"message":{"content":"test chat"}}]})
+                };
+                write!(stream,"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n{response}").unwrap()
+            });
+            let mut wav = [0; 64];
+            wav[..12].copy_from_slice(b"RIFF1234WAVE");
+            let reply=run(json!({"op":op,"provider":"api","model":"whisper-1","url":url,"audio":STANDARD.encode(wav),"key":"dummy","prompt":"tutor"}),Path::new(".")).unwrap();
+            assert_eq!(
+                reply,
+                if op == "voice" {
+                    "test speech"
+                } else {
+                    "test chat"
+                }
+            );
+            handle.join().unwrap()
+        }
+    }
+}

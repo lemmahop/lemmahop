@@ -1,0 +1,87 @@
+use serde_json::Value;
+#[tauri::command]
+async fn workspace(request: Value) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::any(request))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn identity(action: String) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::identity::identity(&action))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn link_any(words: String) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::identity::link(words))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn protect_any(words: String, linked: bool) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::identity::protect(words, linked))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn extract(kind: String, source: String) -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::material::extract(kind, source))
+        .await
+        .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn feedback(title: String, body: String, image: String) -> Result<u64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::feedback::submit(title, body, image)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn studio(app: tauri::AppHandle, request: Value) -> Result<String, String> {
+    use tauri::Manager;
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::studio::run(request, &dir))
+        .await
+        .map_err(|e| e.to_string())?
+}
+// Desktop webviews do not consistently support blob downloads. Only create
+// new notebooks in Downloads. The caller cannot supply a directory or extension.
+#[tauri::command]
+async fn export_notebook(
+    app: tauri::AppHandle,
+    name: String,
+    data: Value,
+) -> Result<String, String> {
+    use tauri::Manager;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::notebook::write_notebook(&dir, &name, &data)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .invoke_handler(tauri::generate_handler![
+            workspace,
+            export_notebook,
+            identity,
+            link_any,
+            protect_any,
+            extract,
+            feedback,
+            studio
+        ])
+        .build(tauri::generate_context!())
+        .expect("launch failed")
+        .run(|_, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                #[cfg(target_os = "linux")]
+                let _ = lemmahop_core::mic::stop(true);
+                lemmahop_core::identity::stop()
+            }
+        });
+}

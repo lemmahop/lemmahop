@@ -1,0 +1,11 @@
+{
+  "productName": "Lemmahop",
+  "version": "0.1.0",
+  "identifier": "dev.lemmahop.lab",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Lemmahop", "width": 1080, "height": 820 }]
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"] }
+}

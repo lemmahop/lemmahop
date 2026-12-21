@@ -1,0 +1,30 @@
+{
+  "private": true,
+  "dependencies": {
+    "@upmade/engine": "0.7.1",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.2",
+    "gpt-tokenizer": "4.1.2",
+    "katex": "0.19.1",
+    "markdown-it": "15.1.1",
+    "pdfjs-dist": "5.7.284",
+    "pixi.js": "8.24.0",
+    "prettier": "3.10.3",
+    "pyodide": "0.29.3",
+    "yjs": "13.6.33"
+  },
+  "scripts": {
+    "validate:course": "node validation/check.mjs",
+    "test:learners": "node validation/learners.mjs --codex",
+    "python:science": "node science.cjs",
+    "dev": "cargo tauri dev",
+    "build": "cargo tauri build",
+    "ios:init": "cargo tauri ios init",
+    "ios:dev": "cargo tauri ios dev",
+    "ios:build": "cargo tauri ios build",
+    "tauri": "cargo tauri",
+    "build:ui": "esbuild board.js --metafile=node_modules/.board-meta.json --bundle --minify --outfile=ui/build/board.js --loader:.woff2=file --loader:.ttf=file --loader:.woff=file && esbuild tokens.js --bundle --minify --outfile=ui/build/tokens.js --metafile=node_modules/.tokens-meta.json && node notices.cjs",
+    "test": "node --test validation/*.test.mjs && pnpm run build:ui && cargo test --manifest-path core/Cargo.toml && python3 smoke.py && python3 studio_smoke.py && python3 forest_smoke.py && python3 notebook_smoke.py && python3 journey_smoke.py && python3 assignment_smoke.py && python3 folder_smoke.py && python3 travel_smoke.py"
+  },
+  "packageManager": "pnpm@11.27.0"
+}

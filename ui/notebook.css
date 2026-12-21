@@ -1,0 +1,127 @@
+#notebook {
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 28px);
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+#notebook::backdrop {
+  background: #080c16b8;
+}
+#notebook .tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#notebook button {
+  width: auto;
+  padding: 8px 12px;
+  margin: 2px 0 6px;
+  font-size: 15px;
+  min-height: 42px;
+}
+#notebook select {
+  max-width: 100%;
+  min-width: 0;
+  flex: 1;
+}
+#notebook h2 {
+  margin: 3px auto 10px 0;
+}
+#notebook summary {
+  color: var(--blue);
+}
+#notebook section {
+  display: block;
+  background: var(--bar);
+  margin: 14px 0;
+  border-radius: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+}
+#notebook section:focus-within {
+  border-color: var(--blue);
+}
+#notebook textarea,
+#notebook pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    15px/1.6 ui-monospace,
+    monospace;
+  tab-size: 4;
+}
+#notebook textarea {
+  resize: vertical;
+  min-height: 72px;
+  margin: 8px 0;
+}
+#notebook pre {
+  margin: 8px 0 0;
+  color: var(--mint);
+  max-height: 36vh;
+  overflow: auto;
+}
+#notebook pre[data-error] {
+  color: var(--peach);
+}
+#notebook .prose {
+  white-space: pre-wrap;
+  margin: 6px 0;
+}
+#notebook small {
+  margin-right: auto;
+  letter-spacing: 0.04em;
+}
+#notebook output {
+  display: block;
+  color: var(--dim);
+  margin-top: 8px;
+}
+#notebook details {
+  margin-block: 8px;
+}
+#notebook .sticky {
+  position: sticky;
+  top: calc(-1 * clamp(14px, 2vw, 28px));
+  background: var(--bg);
+  z-index: 1;
+  padding-block: 4px;
+}
+#notebook .sticky output {
+  margin: 0 auto 0 0;
+}
+
+#notebook .run {
+  font-variant-emoji: text;
+}
+#notebook :is(textarea, button) {
+  scroll-margin-top: 95px;
+}
+#notebook .run:disabled {
+  opacity: 0.65;
+}
+#notebook .sticky {
+  border-bottom: 1px solid var(--line);
+}
+#notebook .sticky output {
+  font-size: 0.9em;
+}
+@media (max-width: 600px) {
+  #notebook select {
+    flex-basis: 100%;
+  }
+  #notebook .tools {
+    gap: 5px;
+  }
+  #notebook button {
+    font-size: 14px;
+    padding: 8px;
+  }
+}

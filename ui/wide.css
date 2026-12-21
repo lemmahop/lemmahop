@@ -1,0 +1,93 @@
+@media (min-width: 1200px) {
+  :root {
+    --ui: clamp(17px, 1.27vw, 24px);
+  }
+  header,
+  main {
+    max-width: min(91vw, 1780px);
+    padding-inline: 2vw;
+  }
+  body,
+  #studio,
+  #library,
+  #notebook {
+    font-size: var(--ui);
+  }
+  h1 {
+    font-size: 2.28em;
+  }
+  h2,
+  #mapFocus h2 {
+    font-size: 1.26em;
+  }
+  header button,
+  #newCourse,
+  #editCourse button,
+  #theme,
+  #sync,
+  #xp,
+  #mapFocus details,
+  #morning,
+  #forest button:not(.stop),
+  #forest select,
+  #studio button,
+  #studio :is(textarea, select, input:not([type="checkbox"])),
+  #cards div div button,
+  .enterCourse span,
+  #notebook button,
+  #notebook select {
+    font-size: calc(var(--ui) * 0.92);
+    padding: 0.55em 0.85em;
+  }
+  #flyHint,
+  small,
+  label {
+    font-size: calc(var(--ui) * 0.8);
+  }
+  #mapView {
+    height: clamp(535px, min(53vw, 62vh), 1030px);
+  }
+  #mapView:not(.compact) #route .stop span {
+    font-size: calc(var(--ui) * 0.85);
+    padding: 0.5em 0.7em;
+  }
+  #route .stop b {
+    width: 1.5em;
+    height: 1.5em;
+    line-height: 1.5em;
+  }
+  #mapView:not(.compact) #route button.stop {
+    min-height: 6.5em;
+  }
+  #mapFocus {
+    padding: 0.8em 1em;
+  }
+  #cards {
+    grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
+  }
+  #cards > div {
+    max-width: 28em;
+  }
+  .enterCourse strong {
+    font-size: 1.4em;
+  }
+  #reading {
+    max-width: 42em;
+  }
+  #lesson p {
+    font-size: 1.15em;
+  }
+  #studio {
+    width: min(94vw, 76em);
+  }
+  body #library {
+    width: min(92vw, 36em);
+  }
+  #notebook {
+    width: min(90vw, 56em);
+  }
+  #notebook pre,
+  #notebook textarea {
+    font-size: 0.92em;
+  }
+}

@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>Lemmahop · Courses</title>
+  <link rel="icon" href="lemmahop.png" />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: #202c31;
+      background: #f8f7f1;
+      font: 16px/1.5 system-ui;
+    }
+    header,
+    main {
+      max-width: 980px;
+      margin: auto;
+      padding: 22px;
+    }
+    header,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    header {
+      border-bottom: 1px solid #deded4;
+      font-weight: 750;
+    }
+    header b {
+      font-size: 23px;
+      letter-spacing: -1px;
+    }
+    i {
+      display: inline-block;
+      width: 25px;
+      height: 24px;
+      background: #5845dc;
+      border-radius: 50% 50% 50% 6%;
+      transform: rotate(-22deg);
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    small,
+    label {
+      font-weight: 700;
+      color: #6257ac;
+      font-size: 12px;
+      letter-spacing: 1.4px;
+    }
+    h1 {
+      font: bold clamp(34px, 5vw, 52px)/1.1 Georgia;
+      margin: 10px 0;
+      letter-spacing: -1.6px;
+    }
+    p {
+      margin: 8px 0 18px;
+      color: #516065;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 20px;
+      margin-top: 24px;
+    }
+    article {
+      border: 1px solid #deded4;
+      background: white;
+      padding: 24px;
+      border-radius: 22px;
+      box-shadow: 0 4px #ebeae2;
+    }
+    article:first-child {
+      background: #eeecfd;
+      border-color: #e0dcfa;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      margin: 12px 0;
+    }
+    input {
+      width: 100%;
+      accent-color: #5945dc;
+    }
+    button,
+    textarea {
+      font: inherit;
+      border: 1px solid #dcdce2;
+      background: white;
+      border-radius: 12px;
+      padding: 12px;
+      width: 100%;
+      margin: 5px 0;
+      color: inherit;
+    }
+    button {
+      box-shadow: 0 3px #dedee4;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #5945dc;
+      background: #f1eeff;
+    }
+    button.primary {
+      background: #5743d6;
+      color: white;
+      box-shadow: 0 3px #392999;
+    }
+    h2 {
+      font-size: 21px;
+      line-height: 1.35;
+      margin: 14px 0;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 650;
+    }
+    details {
+      margin-top: 20px;
+    }
+    textarea {
+      resize: vertical;
+    }
+    a {
+      color: #5445b4;
+    }
+    footer {
+      margin: 26px 0;
+      color: #576162;
+      font-size: 14px;
+    }
+    #msg {
+      color: #6444ba;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 720px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+      main,
+      header {
+        padding: 16px;
+      }
+      article {
+        padding: 18px;
+      }
+    }
+  </style>
+  <link rel="stylesheet" href="arcade.css" />
+  <link rel="stylesheet" href="courses.css" />
+  <link rel="stylesheet" href="assignments.css" />
+  <header>
+    <div class="headerNav">
+      <button id="toMap" hidden>← Topic map</button>
+      <button id="home" hidden>← Courses</button>
+    </div>
+    <b class="brand"><img src="lemmahop.png" alt="" /><span>Lemmahop</span></b>
+    <div class="headerTools">
+      <button
+        id="gear"
+        aria-label="Settings"
+        aria-expanded="false"
+        aria-controls="preferences"
+      >
+        ⚙
+      </button>
+    </div>
+    <div id="preferences" hidden>
+      <div id="sync" role="status"></div>
+      <button id="tutorSettings" aria-haspopup="dialog">Tutor settings</button>
+      <button id="help" aria-keyshortcuts="?" aria-haspopup="dialog">
+        ? Keyboard shortcuts
+      </button>
+      <label for="theme">Reading theme</label>
+      <button
+        id="report"
+        aria-keyshortcuts="Shift+B"
+        style="width: auto; padding: 5px 10px; font-size: 13px"
+      >
+        Feedback ⇧B</button
+      ><select id="theme" aria-label="Color scheme">
+        <option value="dark">JetBrains Dark</option>
+        <option value="warm">Darcula</option>
+        <option value="day">IntelliJ Light</option>
+      </select>
+    </div>
+  </header>
+  <main>
+    <div id="courses">
+      <div class="row">
+        <h1 tabindex="-1">My courses</h1>
+        <button class="primary" id="newCourse">+ New course</button>
+      </div>
+      <button id="importSemester" aria-haspopup="dialog">Import course folder</button>
+      <button id="learnFolder" aria-haspopup="dialog">Learn from a folder</button>
+      <button id="connectHome" hidden>Connect Any to sync your courses</button>
+      <div id="cards"></div>
+      <button id="sample">+ Explore Sample · Two lecture example</button>
+    </div>
+    <div id="course" hidden>
+      <small>TOPIC MAP</small>
+      <h1 tabindex="-1"></h1>
+      <p id="counts"></p>
+      <details id="importSummary" hidden></details>
+      <details id="aboutCourse">
+        <summary>About this course</summary>
+        <footer>
+          
+          <a
+            href="https://en.wikipedia.org/wiki/Iris_flower_data_set"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Iris demonstration ↗</a
+          ><br />Illustrative points in two dimensions. The real data has four
+          measurements.
+        </footer>
+      </details>
+      <section id="todayPlan" aria-label="Learning plan"></section>
+      <div id="pending"></div>
+      <div id="forest">
+        <div class="forestTools">
+          <button id="fullMap" aria-keyshortcuts="F" title="Toggle full map (F)">⛶ Full map</button>
+          <button id="prevPath" aria-label="Previous path">←</button>
+          <select id="pathPicker" aria-label="Jump to a path"></select>
+          <button id="nextPath" aria-label="Next path">→</button>
+          <button id="overview" aria-expanded="false" aria-controls="directory">
+            All paths
+          </button>
+        </div>
+        <div id="directory" hidden>
+          <nav id="regions" aria-label="Learning paths"></nav>
+          <label for="findStop">Find a lesson or path</label>
+          <input type="search" id="findStop" autocomplete="off" />
+          <div id="forestMatches"></div>
+        </div>
+        <div id="mapView" tabindex="0" aria-label="Course topics. WASD to fly, arrows to select, Space to resume.">
+          <canvas id="woods" aria-hidden="true"></canvas>
+          <div id="nearby"></div>
+          <div id="terrain">
+            <div id="motes" aria-hidden="true"></div>
+            <div id="route"></div>
+            <canvas
+              id="pip"
+              width="172"
+              height="96"
+              hidden
+              aria-hidden="true"
+            ></canvas>
+          </div>
+        </div>
+        <div class="forestTools" id="camera">
+          <button id="minus" aria-label="Zoom out">−</button>
+          <button id="fit">Fit</button>
+          <button id="plus" aria-label="Zoom in">+</button>
+          <button id="locate">Resume</button>
+          <small id="flyHint">WASD · Drag · Scroll to zoom</small>
+          <button id="timeOfDay">Day</button>
+          <button id="flies" aria-label="Fireflies and motion">✧</button>
+        </div>
+        <div id="mapFocus" aria-live="polite"></div>
+        <div id="morning" aria-live="polite"></div>
+      </div>
+      <div id="areaInfo"></div>
+    </div>
+    <div id="reading" hidden>
+      <small></small>
+      <h1 tabindex="-1"></h1>
+      <div id="studyMode"></div><div id="lesson"></div>
+      <button id="practice" class="primary">Try the quiz →</button>
+      <button id="openNotebook">Experiment · Python notebook</button>
+      <button id="branchLesson">Dig deeper · Grow a branch</button>
+      <div id="forestQuiz" hidden>
+        <h2 id="testPrompt"></h2>
+        <div id="responses"></div>
+        <p role="status" id="testHint"></p>
+      </div>
+      <button id="explainStudio" hidden>Discuss with tutor</button>
+      <div id="scaleQuiz" hidden>
+        <h2>Which change keeps the same nearest neighbors?</h2>
+        <button id="oneAxis">Multiply only width by 10</button>
+        <button id="bothAxes">Multiply both measurements by 10</button>
+        <p role="status" id="explain"></p>
+      </div>
+    </div>
+    <div id="iris" hidden>
+      <div class="row">
+        <div
+          id="meter"
+          role="progressbar"
+          aria-label="Lesson progress"
+          aria-valuemin="0"
+          aria-valuemax="2"
+        >
+          <div></div>
+        </div>
+        <span id="xp"></span>
+      </div>
+      <small>MACHINE LEARNING　 /　 LAB 01</small>
+      <h1>Meet your nearest neighbors</h1>
+      <p>
+        Predict the star’s species. Each outlined flower votes for its own
+        species.
+      </p>
+      <section>
+        <article>
+          <div class="row">
+            <strong>Iris field notes</strong><span>✦ Unknown</span>
+          </div>
+          <svg
+            viewBox="0 0 360 225"
+            role="img"
+            aria-label="Illustrative petal lengths and widths. The closest point is green. The next two are orange."
+          ></svg>
+          <div class="row">
+            <strong style="color: #007968">● Versicolor</strong
+            ><strong style="color: #a34810">◆ Virginica</strong>
+          </div>
+          <div class="row" style="margin-top: 20px">
+            <label for="k">NEIGHBORS</label><b id="count"></b>
+          </div>
+          <div class="detents">
+            <div class="rail" aria-hidden="true">
+              <span>1</span><span>3</span><span>5</span>
+              <strong>1</strong>
+            </div>
+            <input type="range" min="1" max="5" step="2" value="1" id="k" />
+          </div>
+          <div id="votes" aria-live="polite"></div>
+        </article>
+        <article>
+          <small id="step"></small>
+          <h2 id="prompt"></h2>
+          <div id="answers"></div>
+          <div id="reply">
+            <svg viewBox="0 0 76 86" aria-hidden="true">
+              <ellipse cx="38" cy="79" rx="26" ry="4" fill="var(--shadow)" />
+              <g
+                stroke="#452884"
+                stroke-width="2.6"
+                stroke-linejoin="round"
+                fill="#ad91ff"
+              >
+                <path
+                  d="M19 36C-9 -4 22 -6 30 30L41 29C43 -10 73 0 57 35C85 62 56 78 38 78C8 78 -1 52 19 36Z"
+                />
+                <path
+                  d="M15 14L23 29M55 12L49 28"
+                  stroke="#ffd0e1"
+                  stroke-width="5"
+                  stroke-linecap="round"
+                />
+                <ellipse
+                  cx="38"
+                  cy="55"
+                  rx="24"
+                  ry="17"
+                  fill="#fff9ef"
+                  stroke="none"
+                />
+                <path
+                  d="M27 50v5M49 50v5M34 59Q38 65 42 59"
+                  stroke="#302045"
+                  stroke-linecap="round"
+                  fill="none"
+                  stroke-width="3"
+                />
+                <path
+                  d="M20 59h4M52 59h4"
+                  stroke="#f8a0a9"
+                  stroke-width="4"
+                  stroke-linecap="round"
+                />
+                <ellipse cx="22" cy="75" rx="10" ry="5" />
+                <ellipse cx="54" cy="75" rx="10" ry="5" />
+              </g>
+            </svg>
+            <div id="msg" role="status"></div>
+          </div>
+          <details>
+            <summary>Dig deeper</summary>
+            <button id="branchLab">Grow a branch</button>
+            <p>
+              The dashed lines connect the star to the <em>k</em> closest
+              flowers. At <em>k</em> = 1, the closest flower decides. At
+              <em>k</em> = 3, the other two can outvote it.
+            </p>
+          </details>
+          <details id="notes">
+            <summary>My field notes</summary>
+            <textarea
+              maxlength="15000"
+              rows="4"
+              placeholder="Write notes here. Use $k^2$ for math."
+              aria-label="My field notes"
+            ></textarea>
+            <div
+              id="noteMath"
+              aria-label="Math preview"
+              data-html2canvas-ignore
+              hidden
+            ></div>
+            <div id="pictures" data-html2canvas-ignore></div>
+            <label for="picture">Paste or add a photo</label
+            ><input id="picture" type="file" accept="image/*" />
+            <div id="imageError" role="alert"></div>
+            <p id="sharing"></p>
+          </details>
+        </article>
+      </section>
+    </div>
+
+    <div id="resolve" hidden>
+      <button id="useRemote">Use Any version</button
+      ><button>Keep local version</button>
+    </div>
+  </main>
+  <dialog id="shortcuts" aria-labelledby="shortcutTitle">
+    <h2 id="shortcutTitle">Keyboard shortcuts</h2>
+    <dl>
+      <dt>?</dt>
+      <dd>Show shortcuts</dd>
+      <dt>1 / 2 / 3</dt><dd>Choose a lesson answer</dd>
+      <dt>Esc</dt>
+      <dd>Close a dialog or leave a field</dd>
+      <dt>F · Esc</dt><dd>Toggle full map · Return to course</dd>
+      <dt>WASD · Space</dt><dd>Fly around the map · Resume</dd>
+      <dt>Arrows · Enter</dt><dd>Select a landmark · Open lesson</dd>
+      <dt>Alt + Enter</dt><dd>Ask about selected lesson text</dd>
+      <dt>Shift + B</dt>
+      <dd>Send feedback</dd>
+      <dt>T</dt>
+      <dd>Choose a theme</dd>
+      <dt>L</dt>
+      <dd>Open the course library</dd>
+      <dt>V</dt>
+      <dd>Hold to speak in the lab or studio</dd>
+    </dl>
+    <small>IRIS LAB</small>
+    <dl>
+      <dt>1 / 2</dt>
+      <dd>Choose an answer</dd>
+      <dt>K</dt>
+      <dd>Focus the slider</dd>
+      <dt>← / →</dt>
+      <dd>Change the number of neighbors</dd>
+      <dt>N</dt>
+      <dd>Write notes</dd>
+      <dt>D</dt>
+      <dd>Dig deeper</dd>
+    </dl>
+    <form method="dialog"><button>Close</button></form>
+  </dialog>
+  <dialog id="editCourse">
+    <form>
+      <h2></h2>
+      <label for="courseName">Course name</label>
+      <input id="courseName" maxlength="80" autocomplete="off" placeholder="Optional if you enter a goal" />
+      <div id="goalFields">
+        <label for="courseGoal">What do you want to be able to do?</label>
+        <textarea id="courseGoal" rows="3" maxlength="800" placeholder="Build and train a small language model from scratch"></textarea>
+        <details id="planOptions"><summary>Experience, deadline and study time</summary>
+          <label for="background">What do you already know?</label>
+          <textarea id="background" rows="2" maxlength="500"></textarea>
+          <label for="deadline">Target date and time</label>
+          <input type="datetime-local" id="deadline"/>
+          <label for="minutes">Minutes per day</label>
+          <input type="number" id="minutes" min="5" max="720" value="20" required/>
+          <label for="basis">Use</label>
+          <select id="basis"><option value="mixed">My sources and tutor knowledge</option><option value="sources">My sources only</option><option value="tutor">Tutor knowledge only</option></select>
+        </details>
+      </div>
+      <p hidden>
+        Remove this course and its map from this workspace? Saved source pages
+        and notes will be kept.
+      </p>
+      <button class="primary" id="saveCourse"></button>
+      <button type="button" id="cancelCourse">Cancel</button>
+    </form>
+  </dialog>
+  <script>
+    const $ = (s) => document.querySelector(s);
+    let state;
+    function persist() {
+      window.irisProgress.change();
+    }
+    const pts = [
+      [158, 100, 0],
+      [205, 91, 1],
+      [202, 143, 1],
+      [131, 135, 0],
+      [122, 75, 0],
+      [260, 58, 1],
+      [68, 155, 0],
+      [278, 122, 1],
+      [82, 103, 0],
+      [295, 42, 1],
+      [46, 128, 0],
+      [231, 36, 1],
+    ];
+    pts.sort(
+      ([x, y], [a, b]) =>
+        (x - 180) ** 2 + (y - 111) ** 2 - (a - 180) ** 2 - (b - 111) ** 2,
+    );
+    function plot() {
+      const k = state.k;
+      $("#k").value = k;
+      $(".rail strong").textContent=k;
+      $(".rail").style.setProperty("--stop",((k-1)*25)+"%");
+      $("#count").textContent = "k = " + k;
+      let chart =
+        '<path d="M25 25V198H345 M25 65H345 M25 110H345 M25 155H345 M100 25V198 M180 25V198 M260 25V198" stroke="var(--line)" fill="none"/><g fill="var(--dim)" font-size="12"><text x="146" y="218">Petal length →</text><text transform="translate(14 150) rotate(-90)">Petal width →</text></g>';
+      let orange = 0;
+      pts.forEach(([x, y, c], i) => {
+        if (i < k) {
+          orange += c;
+          chart +=
+            '<path stroke="var(--blue)" stroke-width="2" stroke-dasharray="3 3" d="M180 111L' +
+            x +
+            " " +
+            y +
+            '"/><circle fill="var(--bar)" stroke="#998acc" cx="' +
+            x +
+            '" cy="' +
+            y +
+            '" r="13"/>';
+        }
+        chart +=
+          '<g transform="translate(' +
+          x +
+          " " +
+          y +
+          ')">' +
+          (c
+            ? '<path d="M0 -8L8 0L0 8L-8 0Z" fill="#df752c"/>'
+            : '<circle r="7" fill="#098c77"/>') +
+          "</g>";
+      });
+      $("#iris article:first-child svg").innerHTML =
+        chart +
+        '<path d="M180 98Q182 109 193 111Q182 113 180 124Q178 113 167 111Q178 109 180 98" fill="var(--violet)"/>';
+      $("#votes").textContent = k - orange + " green · " + orange + " orange";
+    }
+    $("#k").oninput = (e) => {
+      state.k = +e.target.value;
+      plot();
+      persist();
+    };
+
+    $("textarea").oninput = (e) => {
+      state.note = e.target.value;
+      persist();
+    };
+    function button(title, fn, primary = false) {
+      const el = document.createElement("button");
+      el.textContent = title;
+      el.onclick = fn;
+      if (primary) el.className = "primary";
+      $("#answers").append(el);
+      return el;
+    }
+    function render() {
+      const { step, score } = state;
+      $("#answers").classList.toggle("choices", step < 2);
+      $("#msg").classList.remove("win");
+      $("#meter").setAttribute("aria-valuenow", step);
+      $("#meter div").style.width = step * 50 + "%";
+      $("#xp").textContent = step * 10 + " XP · " + step + "/2";
+      $("#answers").replaceChildren();
+      $("#msg").textContent =
+        step === 2 ? "Lab complete!" : "Each outlined point gets one vote.";
+      $("#step").textContent =
+        step === 2 ? "LAB COMPLETE" : "QUESTION 0" + (step + 1) + " / 02";
+      $("#prompt").textContent = [
+        "At k = 1, which species wins?",
+        "Move to k = 3. Which species wins now?",
+        score + "/2 correct on the first try",
+      ][step];
+      if (step < 2) {
+        ["Versicolor", "Virginica"].forEach((name, i) =>
+          button(name, () => {
+            $("#msg").classList.remove("win");
+            if (state.k !== step * 2 + 1) {
+              $("#msg").textContent =
+                "Set the slider to k = " + (step * 2 + 1) + " first.";
+              return;
+            }
+            if (i !== step) {
+              state.missed = true;
+              persist();
+              $("#msg").textContent =
+                "Try again. Count only the outlined points.";
+              return;
+            }
+            if (!state.missed) state.score++;
+            state.missed = false;
+            if (step === 1) window.courseMap.complete("neighbors", false);
+            state.step++;
+            persist();
+            render();
+            reward();
+            $(step ? "#answers button" : "#k").focus({ preventScroll: true });
+            $("#msg").textContent = step
+              ? "Two orange flowers outvote the green one. Now we predict Virginica."
+              : "Exactly. The closest flower is green.";
+          }),
+        );
+      } else {
+        $("#notes").open = true;
+        button("Continue to topic map →", () => $("#toMap").click(), true);
+        button("Practice again", () => {
+          state = { ...state, step: 0, score: 0, k: 1, note: state.note };
+          plot();
+          persist();
+          render();
+        });
+      }
+    }
+  </script>
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="build/board.js"></script>
+  <script src="merge.js"></script>
+  <script src="progress.js"></script>
+  <script src="arcade.js"></script>
+  <script src="transcripts.js"></script>
+  <script src="pipeline.js"></script>
+  <script src="history.js"></script>
+  <script src="travel.js"></script>
+  <link rel="stylesheet" href="flight.css" />
+  <script src="flight.js"></script>
+  <script src="library.js"></script>
+  <script src="feedback.js"></script>
+  <link rel="stylesheet" href="build/board.css" />
+  <link rel="stylesheet" href="studio.css" />
+
+  <script src="usage.js"></script>
+  <script src="voice.js"></script>
+  <script src="studio.js"></script>
+  <script src="visuals.js"></script>
+  <script src="trails.js"></script>
+  <script src="scenes.js"></script>
+  <script src="author.js"></script>
+  <link rel="stylesheet" href="forest.css" />
+  <script src="badges.js"></script>
+  <script src="woodland.js"></script>
+  <script src="forest.js"></script>
+  <script src="python.js"></script>
+  <link rel="stylesheet" href="notebook.css" />
+  <link rel="stylesheet" href="wide.css" />
+  <script src="notebook.js"></script>
+  <script src="journey.js"></script>
+  <script src="teaching.js"></script>
+  <script src="deadlines.js"></script>
+  <script src="assignments.js"></script>
+  <link rel="stylesheet" href="passage.css" />
+  <script src="passage.js"></script>
+  <script src="concepts.js"></script>
+  <script src="courses.js"></script>
+  <link rel="stylesheet" href="discover.css" />
+  <script src="folder.js"></script>
+  <script src="course-folder.js"></script>
+  <script src="discover.js"></script>
+</html>

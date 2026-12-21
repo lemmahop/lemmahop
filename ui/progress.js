@@ -1,0 +1,375 @@
+// Device drafts are isolated per identity, network and space. Never upload an old
+// local demo note just because the user connects a different account.
+window.irisProgress = (() => {
+  let current;
+  const status = document.querySelector("#sync"),
+    resolve = document.querySelector("#resolve");
+  const fresh = () => ({ step: 0, k: 1, score: 0, missed: false, note: "" });
+  const encode = ({ step, score, k, missed, note, reviews, courses }) =>
+    JSON.stringify([
+      step,
+      score,
+      k,
+      !!missed,
+      note,
+      reviews || [],
+      courses || null,
+    ]);
+  function decode({ progress, note }) {
+    const { step, score, k, missed } = progress;
+    if (
+      ![0, 1, 2].includes(step) ||
+      ![0, 1, 2].includes(score) ||
+      score > step ||
+      ![1, 3, 5].includes(k) ||
+      typeof note !== "string"
+    )
+      throw Error("Unreadable Any progress");
+    return {
+      step,
+      score,
+      k,
+      missed: !!missed,
+      note,
+      courses: progress.courses,
+      reviews: Array.isArray(progress.reviews) ? progress.reviews : [],
+    };
+  }
+  function display(data) {
+    state = { ...data };
+    $("#notes textarea").value = state.note;
+    $("#notes textarea").maxLength = Math.max(15000, state.note.length);
+    plot();
+    render();
+    previews();
+    window.courseMap?.refresh();
+  }
+  function remember(session) {
+    localStorage.setItem(session.key, draftCodec.encode(session.record));
+  }
+  function message(session, text) {
+    if (session !== current) return;
+    status.textContent = text;
+    window.Travel?.sync(text, session.mode);
+    const gear = $("#gear");
+    gear.title = "Settings · " + text;
+    gear.setAttribute("aria-label", "Settings · " + text);
+    gear.dataset.sync =
+      text.startsWith("Local copy") || session.conflict
+        ? "warning"
+        : !session.call
+          ? "local"
+          : text.startsWith("Saved") || text.startsWith("Ready")
+            ? "ready"
+            : "pending";
+  }
+  async function sync(session) {
+    if (
+      session !== current ||
+      !session.call ||
+      session.busy ||
+      session.conflict
+    )
+      return;
+    session.busy = true;
+    const record = session.record;
+    try {
+      const remote = await session.call("resume");
+      if (session !== current) return;
+      const version = remote?.version ?? null;
+      if (version !== record.version) {
+        if (!remote) throw Error("Missing Any page. Check your workspace.");
+        const other = decode(remote);
+        const merged =
+          record.dirty && encode(record.data) !== encode(other)
+            ? mergeProgress(session.base, record.data, other)
+            : other;
+        if (!merged) {
+          session.conflict = { other, version };
+          resolve.hidden = false;
+          message(
+            session,
+            "Another edit arrived. Choose which version to keep.",
+          );
+          return;
+        }
+        record.version = version;
+        session.base = structuredClone(other);
+        record.data = merged;
+        record.dirty = encode(merged) !== encode(other);
+        remember(session);
+        display(merged);
+      }
+      while (record.dirty && session === current) {
+        const content = encode(record.data);
+        const snapshot = structuredClone(record.data);
+        const { note, ...progress } = snapshot;
+        const saved = await session.call("checkpoint", {
+          note,
+          progress,
+          version: record.version,
+        });
+        if (!saved.version) throw Error("Missing save confirmation");
+        if (session !== current) return;
+        session.base = snapshot;
+        record.version = saved.version;
+        record.dirty = content !== encode(record.data);
+        remember(session);
+      }
+      if (session === current && session.afterSync) {
+        session.afterSync();
+        session.afterSync = null;
+      }
+      message(
+        session,
+        record.version
+          ? "Saved in Any · " + session.name
+          : "Ready to save in Any · " + session.name,
+      );
+    } catch (e) {
+      const unreachable = String(e).includes("Cannot reach Any on port");
+      const reason = unreachable && session.managed
+        ? "Built-in Any didn’t respond. Lemmahop will retry automatically."
+        : String(e);
+      message(session, "Local copy · " + reason);
+    } finally {
+      session.busy = false;
+    }
+  }
+  function connect(target, call, afterSync) {
+    if (current) clearTimeout(current.timer);
+    const id = target
+      ? "iris-v2:" +
+        JSON.stringify([target.network, target.account, target.space])
+      : "iris-v1";
+    const cached = draftCodec.decode(localStorage.getItem(id));
+    const record =
+      target && cached
+        ? cached
+        : {
+            data: target ? fresh() : cached || fresh(),
+            version: null,
+            dirty: false,
+          };
+    window.tutorHistory?.workspace(id);
+    current = {
+      key: id,
+      managed: !!target?.managed,
+      mode: target ? (target.managed ? "Built-in Any" : "Any Desktop") : "",
+      afterSync,
+      base: record.dirty ? null : structuredClone(record.data),
+      call: target ? call : null,
+      name: target?.name,
+      space: target?.space,
+      record,
+    };
+    resolve.hidden = true;
+    $("#notes").open = false;
+    $("#sharing").textContent = target
+      ? "Notes and images are visible to space members. Progress stays private."
+      : "Saved on this device only.";
+    $("#imageError").textContent = "";
+    display(record.data);
+    message(current, target ? "Checking Any…" : "Saved on this device");
+    sync(current);
+    if (document.readyState !== "loading") window.Travel?.connect();
+  }
+  function change() {
+    const session = current;
+    previews();
+    if (!session?.call) {
+      localStorage.setItem("iris-v1", draftCodec.encode(state));
+      return;
+    }
+    session.record.data = { ...state };
+    session.record.dirty = true;
+    remember(session);
+    if (session.conflict) return;
+    message(session, "Saving to Any…");
+    clearTimeout(session.timer);
+    session.timer = setTimeout(() => sync(session), 500);
+  }
+  resolve.onclick = (e) => {
+    if (!e.target.matches("button") || !current.conflict) return;
+    const { other, version } = current.conflict;
+    current.base = structuredClone(other);
+    current.record.version = version;
+    if (e.target.id === "useRemote") {
+      current.record.data = other;
+      current.record.dirty = false;
+      display(other);
+    }
+    current.conflict = null;
+    resolve.hidden = true;
+    remember(current);
+    sync(current);
+  };
+  const refresh = () => {
+    if (current && !document.hidden) sync(current);
+  };
+  window.addEventListener("online", () => {
+    refresh();
+    if (current) previews();
+  });
+  window.addEventListener("focus", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  setInterval(refresh, 20000);
+  // Local previews never resolve arbitrary Markdown destinations or external URLs.
+  function localFile(id, data) {
+    return new Promise((ok, fail) => {
+      const req = indexedDB.open("lemmahop-media", 1);
+      req.onupgradeneeded = () => req.result.createObjectStore("pictures");
+      req.onerror = () => fail(req.error);
+      req.onsuccess = () => {
+        const db = req.result,
+          tx = db.transaction("pictures", data ? "readwrite" : "readonly");
+        const store = tx.objectStore("pictures"),
+          op = data ? store.put(data, id) : store.get(id);
+        tx.oncomplete = () => {
+          db.close();
+          ok(op.result);
+        };
+        tx.onabort = () => {
+          db.close();
+          fail(tx.error);
+        };
+      };
+    });
+  }
+  function previews() {
+    const math = $("#noteMath");
+    if (window.showMath) math.hidden = !showMath(math, state.note);
+
+    const session = current,
+      container = $("#pictures");
+    const matches = [
+      ...state.note.matchAll(
+        /!\[[^\]]*\]\((any:\/\/f\/([\w.-]+)\/|local:\/\/)([\w-]+)\)/g,
+      ),
+    ];
+    const links = matches
+      .filter((m) =>
+        session.space ? m[2] === session.space : m[1] === "local://",
+      )
+      .slice(0, 20);
+    const signature = JSON.stringify(links.map((m) => m[0]));
+    if (session.images === signature) return;
+    session.images = signature;
+    container.replaceChildren();
+    for (const m of links) {
+      const img = new Image();
+      img.alt = "Field note image";
+      container.append(img);
+      const read = session.call
+        ? session.call("image", { file: m[3] })
+        : localFile(m[3]);
+      read
+        .then((src) => {
+          if (src?.startsWith("data:image/png;base64,")) img.src = src;
+          else img.alt = "Preview unavailable";
+        })
+        .catch(() => {
+          img.alt = "Preview unavailable";
+          session.images = null;
+        });
+    }
+  }
+  async function addPicture(file) {
+    const session = current,
+      area = $("#notes textarea"),
+      warning = $("#imageError");
+    if (!file || session.upload) return;
+    session.upload = true;
+    const url = URL.createObjectURL(file);
+    try {
+      warning.textContent = "Preparing image…";
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const scale = Math.min(
+        1,
+        1800 / Math.max(img.naturalWidth, img.naturalHeight),
+      );
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const png = canvas.toDataURL("image/png");
+      if (!png.startsWith("data:image/png;") || png.length > 8388608)
+        throw Error("Try a smaller picture.");
+      if (current !== session) return;
+      if (area.value.length + 220 > area.maxLength)
+        throw Error("Not enough room for an image link.");
+      if (session.call) {
+        const sent = await Travel.image(png.split(",")[1]);
+        if (session === current)
+          warning.textContent = sent
+            ? ""
+            : "Image queued. It will appear at the end of your field notes.";
+        return;
+      }
+      const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join(
+        "-",
+      );
+      await localFile(id, png);
+      const link = "local://" + id;
+      if (current !== session) return;
+      const insertion = "\n\n![Field notes](" + link + ")\n\n";
+      const pos =
+        document.activeElement === area
+          ? area.selectionStart
+          : area.value.length;
+      area.setRangeText(insertion, pos, pos, "end");
+      area.dispatchEvent(new Event("input"));
+      warning.textContent = "";
+    } catch (e) {
+      if (current === session) warning.textContent = String(e);
+    } finally {
+      session.upload = false;
+      URL.revokeObjectURL(url);
+    }
+  }
+  $("#picture").onchange = (e) => {
+    addPicture(e.target.files[0]);
+    e.target.value = "";
+  };
+  $("#notes textarea").onpaste = (e) => {
+    const file = [...e.clipboardData.files].find((f) =>
+      f.type.startsWith("image/"),
+    );
+    if (file) {
+      e.preventDefault();
+      addPicture(file);
+    }
+  };
+  window.addEventListener("DOMContentLoaded", previews);
+  async function deliver(job, save, immediate = false) {
+    const session = current;
+    if (!session.call || job.scope !== session.key || session.conflict)
+      throw Error("Resolve the Any connection first.");
+    if (!job.link) {
+      job.link = await session.call("attach", { png: job.png });
+      delete job.png;
+      await save();
+    }
+    if (current !== session || session.conflict)
+      throw Error("Reconnect this space.");
+    const area = $("#notes textarea"),
+      tag = "![Field notes](" + job.link + ")";
+    if (!area.value.includes(tag)) {
+      if (area.value.length + tag.length + 2 > area.maxLength)
+        throw Error("Make room in your field notes.");
+      const pos =
+        immediate && document.activeElement === area
+          ? area.selectionStart
+          : area.value.length;
+      area.setRangeText("\n" + tag + "\n", pos, pos, "end");
+      area.dispatchEvent(new Event("input"));
+    }
+    $("#imageError").textContent = "";
+  }
+  return {
+    change, connect, addPicture, deliver, scope: () => current.key,
+    retry: () => sync(current),
+  };
+})();

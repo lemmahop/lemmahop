@@ -1,0 +1,20 @@
+[package]
+name="lemmahop"
+version="0.1.0"
+edition="2021"
+[build-dependencies]
+tauri-build= { version = "2", features = [] }
+[dependencies]
+tauri= { version = "2", features = [] }
+lemmahop-core= {path="../core"}
+serde_json="1"
+[features]
+default= ["custom-protocol"]
+custom-protocol= ["tauri/custom-protocol"]
+[lib]
+name="lemmahop_app"
+crate-type= ["staticlib", "cdylib", "rlib"]
+[target.'cfg(target_os = "ios")'.dependencies]
+lemmahop-core= {path="../core",features= ["whisper-rs"] }
+[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+lemmahop-core= {path="../core",features= ["bundled-any"] }

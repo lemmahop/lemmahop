@@ -1,0 +1,243 @@
+(() => {
+  const dialog = document.createElement("dialog");
+  dialog.id = "feedback";
+  dialog.setAttribute("aria-label", "Issue preview");
+  dialog.innerHTML = `
+ <style>
+ #feedback{width:min(660px,96vw);padding:20px;border:0;border-radius:20px;color:#202c31;max-height:92dvh}
+ #feedback::backdrop{background:#15163699}
+ #feedback canvas{display:block;max-height:40vh;max-width:100%;margin:auto;cursor:crosshair;touch-action:none;outline:1px solid #ddd}
+ #feedback input{padding:10px;font:inherit;border:1px solid #ddd;border-radius:10px}
+ #feedback p{font-size:14px;margin:10px 0}
+ #feedback output{overflow-wrap:anywhere}
+ #feedback .row button{width:auto;padding:5px 12px}
+ </style>
+ <form>
+ <div class="row"><strong>Report an issue</strong><button type="button" id="cancel">Close</button></div>
+ <canvas tabindex="0" aria-label="Arrow annotation. Move with arrow keys. Press Enter to start and finish."></canvas>
+ <div class="row"><p>Drag or use arrows and Enter.</p><button id="undo" type="button">Undo</button></div>
+ <input required maxlength="120" placeholder="Issue title" aria-label="Issue title">
+ <textarea rows="2" maxlength="5000" placeholder="What happened? What did you expect?" aria-label="Issue details"></textarea>
+ <p id="notice"></p>
+ <output></output>
+ <button type="submit" class="primary"></button>
+ </form>`;
+  document.body.append(dialog);
+  const el = (s) => dialog.querySelector(s);
+  const canvas = el("canvas"),
+    ctx = canvas.getContext("2d"),
+    send = el("[type=submit]"),
+    status = el("output");
+  const desktop = !!window.__TAURI__?.core;
+  const repo = "https://github.com/lukas-mertens/lemmahop";
+  el("#notice").textContent = desktop
+    ? "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending."
+    : "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.";
+  let image,
+    arrows = [],
+    start,
+    busy = false;
+  function paint(extra = []) {
+    ctx.drawImage(image, 0, 0);
+    ctx.lineCap = "round";
+    for (const [x, y, a, b] of [...arrows, ...extra]) {
+      const t = Math.atan2(b - y, a - x),
+        l = Math.min(24, Math.hypot(a - x, b - y) * 0.5);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(a, b);
+      for (const angle of [t + 0.55, t - 0.55]) {
+        ctx.moveTo(a, b);
+        ctx.lineTo(a - l * Math.cos(angle), b - l * Math.sin(angle));
+      }
+      for (const [color, width] of [
+        ["white", 8],
+        ["#eb2451", 5],
+      ]) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
+    }
+    el("#undo").disabled = !arrows.length;
+  }
+  function point(e) {
+    const r = canvas.getBoundingClientRect();
+    return [
+      ((e.clientX - r.left) * canvas.width) / r.width,
+      ((e.clientY - r.top) * canvas.height) / r.height,
+    ];
+  }
+  let cursor;
+  function aim() {
+    paint(start ? [[...start, ...cursor]] : []);
+    ctx.beginPath();
+    ctx.arc(...cursor, 7, 0, Math.PI * 2);
+    ctx.strokeStyle = "#eb2451";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  }
+  canvas.onfocus = () => {
+    cursor = [canvas.width / 2, canvas.height / 2];
+    aim();
+  };
+  canvas.onblur = () => {
+    start = null;
+    paint();
+  };
+  canvas.onkeydown = (e) => {
+    if (busy) return;
+    const direction = {
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+    }[e.key];
+    if (direction) {
+      e.preventDefault();
+      cursor = cursor.map((n, i) =>
+        Math.min(
+          i ? canvas.height : canvas.width,
+          Math.max(0, n + direction[i] * (e.shiftKey ? 1 : 12)),
+        ),
+      );
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (start) {
+        arrows.push([...start, ...cursor]);
+        start = null;
+      } else start = cursor.slice();
+    } else return;
+    aim();
+  };
+  canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || busy) return;
+    canvas.setPointerCapture(e.pointerId);
+    start = point(e);
+  };
+  canvas.onpointermove = (e) => {
+    if (start && e.isPrimary) paint([[...start, ...point(e)]]);
+  };
+  canvas.onpointerup = (e) => {
+    if (!start || !e.isPrimary) return;
+    arrows.push([...start, ...point(e)]);
+    start = null;
+    paint();
+  };
+  canvas.onpointercancel = () => {
+    start = null;
+    paint();
+  };
+  el("#undo").onclick = () => {
+    arrows.pop();
+    paint();
+  };
+  el("#cancel").onclick = () => dialog.close();
+  dialog.oncancel = (e) => {
+    if (busy) e.preventDefault();
+  };
+  async function capture() {
+    if (
+      busy ||
+      dialog.open ||
+      document.querySelector("#backup:not([hidden]), #restore:not([hidden])")
+    )
+      return;
+    busy = true;
+    try {
+      image = await html2canvas(document.body, {
+        scale: 1,
+        x: scrollX,
+        y: scrollY,
+        width: innerWidth,
+        height: innerHeight,
+        logging: false,
+        backgroundColor: "#f8f7f1",
+        onclone: (doc) => {
+          doc.querySelectorAll("input[type=password]").forEach((field) => {
+            field.value = "";
+            field.removeAttribute("value");
+          });
+          doc.querySelectorAll("textarea").forEach((field) => {
+            field.value = "";
+            field.textContent = "";
+            field.placeholder = "Hidden for feedback";
+          });
+        },
+      });
+      canvas.width = image.width;
+      canvas.height = image.height;
+      arrows = [];
+      start = null;
+      paint();
+      canvas.toDataURL();
+      status.textContent = "";
+      send.textContent = desktop
+        ? "Create GitHub issue"
+        : "Download PNG & open GitHub draft";
+      dialog.showModal();
+      el("input").focus();
+    } catch (err) {
+      alert("Could not capture the lesson. " + err);
+    } finally {
+      busy = false;
+    }
+  }
+  document.querySelector("#report").onclick = capture;
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.repeat ||
+      e.isComposing ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      !e.shiftKey ||
+      e.key.toLowerCase() !== "b" ||
+      e.target.closest("input,textarea,[contenteditable]")
+    )
+      return;
+    e.preventDefault();
+    capture();
+  });
+  el("form").onsubmit = async (e) => {
+    e.preventDefault();
+    const title = el("input").value.trim(),
+      body = el("textarea").value;
+    if (!title || busy) return;
+    paint();
+    const png = canvas.toDataURL();
+    if (!desktop) {
+      const link = document.createElement("a");
+      link.download = "lemmahop.png";
+      link.href = png;
+      link.click();
+      window.open(
+        repo + "/issues/new?" + new URLSearchParams({ title, body }),
+        "_blank",
+        "noopener,noreferrer",
+      );
+      return;
+    }
+    busy = true;
+    status.textContent = "Sending…";
+    const controls = dialog.querySelectorAll("button,input,textarea");
+    controls.forEach((c) => (c.disabled = true));
+    try {
+      const number = await window.__TAURI__.core.invoke("feedback", {
+        title,
+        body,
+        image: png.split(",")[1],
+      });
+      el("form").reset();
+      dialog.close();
+      document.querySelector("#report").textContent =
+        "Sent #" + number + " · ⇧B";
+    } catch (err) {
+      status.textContent = String(err);
+    } finally {
+      busy = false;
+      controls.forEach((c) => (c.disabled = false));
+      paint();
+    }
+  };
+})();

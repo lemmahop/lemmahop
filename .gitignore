@@ -1,0 +1,10 @@
+target/
+gen/
+.env
+.DS_Store
+
+.direnv/
+node_modules/
+ui/build/
+
+__pycache__/

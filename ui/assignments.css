@@ -1,0 +1,191 @@
+#assignments {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  width: min(940px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  padding: clamp(12px, 3vw, 30px);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+#assignments::backdrop {
+  background: #080c16b8;
+}
+#assignments :is(h2, h3, p) {
+  margin: 0.6em 0;
+}
+#assignments .taskRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+#assignments .taskRow > :is(h2, small, strong):first-child {
+  margin-right: auto;
+}
+#assignments :is(button, input, select, textarea) {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 16px;
+}
+#assignments :is(input, textarea, select) {
+  background: var(--bar);
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#assignments input[type="checkbox"] {
+  margin-right: 8px;
+}
+#assignments textarea {
+  width: 100%;
+}
+#assignments :is(p, summary, label, .taskItem span) {
+  color: var(--dim);
+  font-size: 15px;
+}
+#assignments .taskCard {
+  padding: clamp(12px, 2vw, 22px);
+  background: var(--bar);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin-block: 14px;
+  overflow: auto;
+}
+#assignments .taskCard p {
+  color: inherit;
+  font-size: inherit;
+}
+#assignments .taskGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  align-items: center;
+  text-align: center;
+}
+#assignments .taskGrid > * {
+  font-size: 15px;
+  letter-spacing: 0;
+  padding: 8px 0;
+  color: var(--dim);
+}
+#assignments .taskGrid button {
+  min-height: 44px;
+  background: var(--bg);
+  color: var(--blue);
+}
+#assignments .today {
+  outline: 2px solid var(--blue);
+  border-radius: 10px;
+}
+#assignments .taskGrid .sent {
+  color: var(--mint);
+}
+#assignments .late,
+#openTasks.late,
+#assignments .taskGrid .late {
+  color: var(--peach);
+}
+#assignments .taskItem {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding: 14px;
+}
+#assignments .taskItem strong {
+  margin-right: auto;
+}
+#assignments .taskItem span {
+  font-weight: 500;
+}
+#assignments pre,
+#assignments .paperPage {
+  overflow: auto;
+  max-width: 100%;
+  margin: 0;
+}
+#assignments img {
+  max-width: 100%;
+}
+#assignments .taskOutput {
+  color: var(--mint);
+  margin-top: 12px;
+}
+#assignments .paperPage canvas {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+#assignments td,
+#assignments th {
+  border: 1px solid var(--line);
+  padding: 0.35rem;
+}
+#assignments summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+#assignments #taskMessage:empty {
+  display: none;
+}
+@media (min-width: 850px) {
+  #taskBody:has(.taskList) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  #taskBody:has(.taskList) > :is(p, details) {
+    grid-column: 1/-1;
+  }
+  #taskBody:has(.taskList) > .taskCard {
+    margin: 0;
+  }
+}
+#assignments .taskCard {
+  display: block;
+  min-width: 0;
+}
+#assignments .taskCard h1 {
+  font-size: 1.55rem;
+}
+#assignments .taskList .taskItem > span:last-child {
+  flex-basis: 100%;
+}
+#assignments .taskList .taskItem span.late {
+  color: var(--peach);
+}
+#assignments .taskList .taskItem span.sent {
+  color: var(--mint);
+}
+#assignments .taskGrid button {
+  border: 1px solid currentColor;
+}
+#assignments .taskGrid button:after {
+  content: "";
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  margin: 2px auto 0;
+}
+#assignments .taskGrid small {
+  white-space: nowrap;
+}
+#assignments .taskRow input[type="datetime-local"] {
+  min-height: 44px;
+}
+#assignments .taskList {
+  min-width: 0;
+}

@@ -1,0 +1,168 @@
+#discoverFolder {
+  width: min(620px, 94vw);
+  max-height: 90dvh;
+  box-sizing: border-box;
+  padding: clamp(16px, 4vw, 30px);
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--bar);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+#discoverFolder::backdrop {
+  background: #12112aba;
+}
+#discoverFolder h2 {
+  margin-bottom: 0;
+}
+#discoverFolder p {
+  font-size: 0.95em;
+  line-height: 1.48;
+}
+#discoverFolder :is(button, input:not([type="checkbox"]), textarea) {
+  width: 100%;
+  margin: 6px 0;
+  white-space: normal;
+  box-sizing: border-box;
+}
+#discoverFolder :is(input:not([type="checkbox"]), textarea) {
+  font: inherit;
+  background: var(--bg);
+  color: inherit;
+  border: 1px solid var(--line);
+  padding: 12px;
+  border-radius: 10px;
+}
+#discoverFolder #folderClose {
+  width: auto;
+}
+#discoverFolder label,
+#discoverFolder summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 12px;
+  cursor: pointer;
+  color: var(--text);
+  font: inherit;
+}
+#discoverFolder summary {
+  display: list-item;
+  line-height: 1.5;
+  padding: 12px 0;
+  min-height: 0;
+  color: var(--blue);
+}
+#discoverFolder input[type="checkbox"] {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+  accent-color: var(--blue);
+}
+#fileRows,
+#folderPreview {
+  max-height: 34vh;
+  overflow: auto;
+  background: var(--bg);
+  border-radius: 8px;
+  padding: 12px;
+  white-space: pre-wrap;
+  font: 0.86em/1.5 monospace;
+}
+#ideas > div {
+  background: var(--bg);
+  border-radius: 14px;
+  padding: 14px;
+  margin: 15px 0;
+}
+#ideas label {
+  font-weight: bold;
+}
+#ideas p {
+  margin: 4px 0;
+}
+#folderStatus {
+  color: var(--blue);
+  position: sticky;
+  bottom: 0;
+  background: var(--bar);
+}
+#folderStatus:empty {
+  display: none;
+}
+#learnFolder {
+  margin: 8px 0;
+  width: auto;
+}
+#discoverFolder #ideaTitle {
+  margin: 20px 0 8px;
+  scroll-margin-top: 12px;
+}
+#discoverFolder #ideas > div:has(input:checked) {
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+#discoverFolder #folderTutor,
+#discoverFolder #askFolder:not(.primary) {
+  width: auto;
+  padding: 8px 14px;
+  font-size: 0.95em;
+}
+#discoverFolder #folderNotice,
+#discoverFolder #folderDestination {
+  font-size: 0.9em;
+  color: var(--dim);
+  margin: 10px 0;
+}
+#discoverFolder #focusQuestion {
+  line-height: 1.45;
+  font-weight: 600;
+  margin-top: 12px;
+}
+#importSemester {
+  margin: 8px 8px 8px 0;
+  width: auto;
+}
+#semesterList {
+  max-height: 34vh;
+  overflow: auto;
+}
+#semesterList label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8em;
+  margin: 8px 0;
+  font-size: 0.88em;
+}
+#semesterList select {
+  color: inherit;
+  background: var(--bg);
+  font: inherit;
+  padding: 8px;
+  min-height: 44px;
+  border-radius: 8px;
+}
+#semesterNotice {
+  color: var(--dim);
+}
+#discoverFolder #semesterTutor {
+  width: auto;
+  font-size: 0.88em;
+}
+#importSummary summary {
+  padding: 10px 0;
+  color: var(--blue);
+  cursor: pointer;
+}
+#pending details {
+  max-width: 100%;
+}
+#pending details[open] {
+  flex: 1 0 100%;
+}
+#pending summary {
+  cursor: pointer;
+  padding: 12px;
+  color: var(--blue);
+}
+#pending details button {
+  margin: 4px 8px 8px 0;
+}

@@ -1,0 +1,36 @@
+network:
+  nodeconf: |
+    networkId: N9DU6hLkTAbvcpji3TCKPPd3UQWKGyzUxGmgJEyvhByqAjfD
+    nodes:
+      - peerId: FAKE_PEER_ID1
+        addresses:
+          - 127.0.0.1:6666
+          - 127.0.0.1:6667
+          - quic://127.0.0.1:8888
+        types:
+          - tree
+      - peerId: FAKE_PEER_ID2
+        addresses:
+          - 127.0.0.1:6666
+          - 127.0.0.1:6667
+          - quic://127.0.0.1:8888
+        types:
+          - file
+      - peerId: FAKE_PEER_ID3
+        addresses:
+          - 127.0.0.1:6666
+          - 127.0.0.1:6667
+          - quic://127.0.0.1:8888
+        types:
+          - coordinator
+      - peerId: FAKE_PEER_ID4
+        addresses:
+          - 127.0.0.1:6666
+          - 127.0.0.1:6667
+          - quic://127.0.0.1:8888
+        types:
+          - consensus
+p2p:
+  enabled: false
+index:
+  embedder: none

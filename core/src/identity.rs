@@ -1,0 +1,583 @@
+use super::{
+    vault::{self, Secret},
+    Reply,
+};
+use serde_json::json;
+use serde_json::Value;
+use std::io::{BufRead, BufReader, Write};
+use std::path::Path;
+use std::{
+    path::PathBuf,
+    process::{Child, Command, Stdio},
+    sync::Mutex,
+    time::Duration,
+};
+
+use std::collections::VecDeque;
+use std::time::Instant;
+static EVENTS: Mutex<VecDeque<Value>> = Mutex::new(VecDeque::new());
+pub(crate) fn log(message: impl AsRef<str>) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
+    let mut list = EVENTS.lock().unwrap();
+    if list.len() == 100 {
+        list.pop_front();
+    }
+    list.push_back(json!({"time":now,"message":message.as_ref()}));
+}
+
+// Never retain stderr text. It may contain credentials, request data or file paths.
+fn diagnostic(line: &str) -> Option<&'static str> {
+    let s = line.to_ascii_lowercase();
+    [
+        "out of memory",
+        "no space left on device",
+        "permission denied",
+        "address already in use",
+        "database is locked",
+        "too many open files",
+        "segmentation violation",
+        "fatal error",
+        "panic:",
+    ]
+    .into_iter()
+    .find(|msg| s.contains(msg))
+}
+
+#[derive(Default)]
+struct Restarts {
+    attempts: VecDeque<Instant>,
+    reported: bool,
+}
+impl Restarts {
+    fn allow(&mut self, now: Instant) -> bool {
+        self.attempts
+            .retain(|t| now.duration_since(*t) < Duration::from_secs(60));
+        if self.attempts.len() >= 3 {
+            return false;
+        }
+        self.attempts.push_back(now);
+        true
+    }
+}
+static WATCH: [std::sync::Once; 2] = [const { std::sync::Once::new() }; 2];
+fn watch(linked: bool) {
+    WATCH[linked as usize].call_once(|| {
+        std::thread::spawn(move || loop {
+            std::thread::sleep(Duration::from_secs(2));
+            let _ = run("monitor", linked, None);
+        });
+    });
+}
+
+struct Server {
+    restarts: Restarts,
+    child: Child,
+    port: u16,
+    account: String,
+    // Dropped after Drop::drop has stopped the child.
+    _exe: Option<tempfile::TempPath>,
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        stop_child(&mut self.child)
+    }
+}
+
+static CHILDREN: [Mutex<Option<Server>>; 2] = [const { Mutex::new(None) }; 2];
+
+pub fn stop() {
+    for slot in &CHILDREN {
+        slot.lock().unwrap().take();
+    }
+}
+
+fn stop_child(child: &mut Child) {
+    if let Ok(None) = child.try_wait() {
+        #[cfg(unix)]
+        {
+            // SAFETY: this is our own unreaped child, so its PID cannot be reused.
+            unsafe {
+                libc::kill(child.id() as libc::pid_t, libc::SIGINT);
+            }
+        }
+        for _ in 0..30 {
+            if matches!(child.try_wait(), Ok(Some(_))) {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        let _ = child.kill();
+        let _ = child.wait();
+    }
+}
+
+fn root() -> Result<PathBuf, String> {
+    let home = std::env::var_os("HOME").ok_or("Missing home directory")?;
+    Ok(PathBuf::from(home).join(".local/share/lemmahop/any"))
+}
+
+// The caller keeps the file until the child exits. macOS kills a process whose
+// executable is unlinked while it runs, because code pages are checked against
+// the signature as they load. Never reuse a cached executable.
+#[cfg(feature = "bundled-any")]
+fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
+    use std::{io::Write, os::unix::fs::PermissionsExt};
+    let dir = root()?.with_file_name("runtime");
+    let unpack = || -> std::io::Result<_> {
+        std::fs::create_dir_all(&dir)?;
+        let mut file = tempfile::Builder::new().prefix("any-").tempfile_in(dir)?;
+        file.write_all(include_bytes!(env!("LEMMAHOP_ANY_BIN")))?;
+        file.as_file()
+            .set_permissions(std::fs::Permissions::from_mode(0o700))?;
+        Ok(file.into_temp_path())
+    };
+    let path = unpack().map_err(|e| format!("Cannot prepare the included Any server. {e}"))?;
+    Ok((Command::new(path.as_os_str()), Some(path)))
+}
+
+fn cli(cmd: &str, dir: &std::path::Path) -> Result<(Command, Option<tempfile::TempPath>), String> {
+    #[cfg(feature = "bundled-any")]
+    let (mut c, path) = executable()?;
+    #[cfg(not(feature = "bundled-any"))]
+    let (mut c, path) = (Command::new("any"), None);
+    for (name, _) in std::env::vars_os() {
+        if name.to_string_lossy().starts_with("ANY_") {
+            c.env_remove(name);
+        }
+    }
+    c.arg(cmd)
+        .arg("--data-dir")
+        .arg(dir)
+        .env("ANY_INDEX_EMBEDDER", "none")
+        .env("XDG_CONFIG_HOME", dir.join("config"))
+        .env("HOME", dir);
+    // Keep an unrelated ~/.config/any/config.yaml from overriding this device.
+    if dir.join("config.yaml").is_file() {
+        c.arg("--config").arg(dir.join("config.yaml"));
+    }
+    Ok((c, path))
+}
+
+fn read_port(file: &std::path::Path) -> Option<u16> {
+    let addr = std::fs::read_to_string(file).ok()?;
+    addr.trim()
+        .strip_prefix("127.0.0.1:")?
+        .parse()
+        .ok()
+        .filter(|p| *p >= 1024)
+}
+
+// Only inspect Any's own address hints. No wallet access or network scan.
+fn discover() -> Reply {
+    let mut ports = std::collections::BTreeSet::from([2046u16]);
+    let home = std::env::var_os("HOME").ok_or("Missing home directory")?;
+    let mut roots = vec![PathBuf::from(home).join(".any")];
+    if let Some(dir) = std::env::var_os("ANY_DATA_DIR")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+    {
+        roots.push(dir)
+    }
+    for dir in roots {
+        if let Some(p) = read_port(&dir.join("server.addr")) {
+            ports.insert(p);
+        }
+        for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+            if entry.file_type().is_ok_and(|t| t.is_dir()) {
+                if let Some(p) = read_port(&entry.path().join("server.addr")) {
+                    ports.insert(p);
+                }
+            }
+        }
+    }
+    let client = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout(Duration::from_millis(650))
+        .build();
+    let mut found = Vec::new();
+    for port in ports.into_iter().take(16) {
+        let url = format!("http://127.0.0.1:{port}/v1/health");
+        let Ok(response) = client.get(&url).call() else {
+            continue;
+        };
+        let Ok(info) = response.into_json::<serde_json::Value>() else {
+            continue;
+        };
+        if let Some(account) = info["account"].as_str().filter(|s| super::segment(s)) {
+            found.push(json!({"port":port,"account":account,"network":info["networkId"]}));
+        }
+    }
+    Ok(json!(found))
+}
+
+const START_ERROR: &str = "Could not start the included Any server.";
+const MISSING: &str =
+    "Account credential missing. Open Workspace and sign in again with your recovery words.";
+const PENDING:&str="Waiting for the first sync. Check your connection, then reopen your Any account to retry. Your sign-in is saved.";
+
+fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
+    let (mut cmd, exe) = cli("run", dir)?;
+    if managed {
+        cmd.args(["--mode", "managed"]);
+    }
+    let mut child = cmd
+        .args(["--addr", "127.0.0.1:0"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| {
+            log(format!("Any launch failed ({:?})", e.kind()));
+            START_ERROR
+        })?;
+    let pid = child.id();
+    log(format!("Started Any PID {pid}"));
+    if let Some(pipe) = child.stderr.take() {
+        std::thread::spawn(move || {
+            for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+                if let Some(category) = diagnostic(&line) {
+                    log(format!("Any PID {pid} · {category}"))
+                }
+            }
+        });
+    }
+    Ok(Server {
+        restarts: Restarts::default(),
+        child,
+        port: 0,
+        account: String::new(),
+        _exe: exe,
+    })
+}
+
+// Read the address and control token only from our own child's pipe. Never
+// send account credentials to a port from the webview or a server.addr file.
+fn handshake(server: &mut Server, managed: bool) -> Result<Secret, String> {
+    let pipe = server.child.stdout.take().ok_or(START_ERROR)?;
+    let (send, recv) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut lines = BufReader::new(pipe).lines();
+        if let Some(Ok(line)) = lines.next() {
+            let token = if managed {
+                lines.next().and_then(Result::ok).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let _ = send.send((line, Secret::new(token)));
+        }
+        // Drain any further output without logging sensitive material.
+        for line in lines {
+            if line.is_err() {
+                break;
+            }
+        }
+    });
+    let (addr, token) = recv
+        .recv_timeout(Duration::from_secs(30))
+        .map_err(|_| START_ERROR)?;
+    server.port = addr
+        .strip_prefix("LISTENING 127.0.0.1:")
+        .and_then(|s| s.parse::<u16>().ok())
+        .filter(|p| *p >= 1024)
+        .ok_or(START_ERROR)?;
+    if !managed {
+        return Ok(token);
+    }
+    let token = token
+        .strip_prefix("CONTROL_TOKEN ")
+        .filter(|s| !s.is_empty() && s.bytes().all(|c| c.is_ascii_hexdigit()))
+        .ok_or(START_ERROR)?;
+    Ok(Secret::new(token.to_owned()))
+}
+
+fn authorize(
+    dir: &Path,
+    words: Option<&str>,
+    expected: Option<&str>,
+) -> Result<(Server, Option<Secret>), String> {
+    let mut server = spawn(dir, true)?;
+    let token = handshake(&mut server, true)?;
+    let url = format!("http://127.0.0.1:{}/v1/auth", server.port);
+    let agent = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout(Duration::from_secs(60))
+        .build();
+    let mut request = json!({});
+    if let Some(words) = words {
+        request["mnemonic"] = json!(words)
+    }
+    let mut response:Value=agent.post(&url).set("X-Any-Control-Token",&token)
+        .send_json(request).map_err(|_|"Any could not open this account. Check the recovery words and close other Lemmahop windows.")?
+        .into_json().map_err(|_|START_ERROR)?;
+    let account = response["accountId"]
+        .as_str()
+        .filter(|id| super::segment(id))
+        .ok_or(START_ERROR)?;
+    if expected.is_some_and(|id| id != account) {
+        return Err(
+            "These words belong to a different account. Your original wallet is unchanged.".into(),
+        );
+    }
+    server.account = account.to_owned();
+    let generated = if words.is_none() {
+        Some(Secret::new(
+            response["mnemonic"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .ok_or(START_ERROR)?
+                .to_owned(),
+        ))
+    } else {
+        None
+    };
+    response["mnemonic"] = Value::Null;
+    Ok((server, generated))
+}
+
+fn wait_ready(server: &mut Server) -> Reply {
+    for _ in 0..150 {
+        if !matches!(server.child.try_wait(), Ok(None)) {
+            return Err(START_ERROR.into());
+        }
+        if let Ok(info) = super::any(json!({"op":"connect","port":server.port})) {
+            if info["account"] == server.account {
+                return Ok(json!(server.port));
+            }
+            return Err("Any account changed. Reopen Workspace.".into());
+        }
+        std::thread::sleep(Duration::from_millis(100))
+    }
+    Err(PENDING.into())
+}
+
+fn credential(account: &str) -> String {
+    format!("any-account-{account}")
+}
+
+fn read_marker(dir: &Path) -> Result<Option<String>, String> {
+    match std::fs::read_to_string(dir.join("managed-account")) {
+        Ok(id) if super::segment(&id) => Ok(Some(id)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        _ => Err("Cannot read the local Any account ID.".into()),
+    }
+}
+fn mark(dir: &Path, account: &str) -> Result<(), String> {
+    let error = "Could not save the Any account ID.";
+    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|_| error)?;
+    file.write_all(account.as_bytes()).map_err(|_| error)?;
+    file.as_file().sync_all().map_err(|_| error)?;
+    file.persist_noclobber(dir.join("managed-account"))
+        .map_err(|_| error)?;
+    Ok(())
+}
+
+pub fn identity(action: &str) -> Reply {
+    if action == "diagnostics" {
+        return Ok(json!(&*EVENTS.lock().unwrap()));
+    }
+    if action == "clear-diagnostics" {
+        EVENTS.lock().unwrap().clear();
+        return Ok(Value::Null);
+    }
+    if action == "discover" {
+        return discover();
+    }
+    if action == "bundled" {
+        return Ok(json!(cfg!(feature = "bundled-any")));
+    }
+    run(
+        action.strip_prefix("linked-").unwrap_or(action),
+        action.starts_with("linked-"),
+        None,
+    )
+}
+pub fn link(words: String) -> Reply {
+    run("link", true, Some(Secret::new(words)))
+}
+pub fn protect(words: String, linked: bool) -> Reply {
+    run("protect", linked, Some(Secret::new(words)))
+}
+
+fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
+    let mut slot = CHILDREN[usize::from(linked)].lock().unwrap();
+    let monitoring = action == "monitor";
+    let action = if monitoring {
+        match slot.as_mut() {
+            Some(s) => {
+                if !matches!(s.child.try_wait(), Ok(Some(_))) {
+                    return Ok(Value::Null);
+                }
+            }
+            _ => return Ok(Value::Null),
+        }
+        "start"
+    } else {
+        action
+    };
+    let dir = if linked {
+        root()?.with_file_name("any-linked")
+    } else {
+        root()?
+    };
+    let managed = read_marker(&dir)?;
+    let legacy = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| {
+            e.file_type().is_ok_and(|t| t.is_dir()) && e.path().join("wallet.key").is_file()
+        })
+        .filter_map(|e| e.file_name().into_string().ok())
+        .find(|id| super::segment(id));
+    let expected = managed.as_deref().or(legacy.as_deref());
+    match action {
+        "exists" => return Ok(json!(expected.is_some())),
+        "custody" => {
+            return Ok(json!(if legacy.is_some() {
+                "legacy"
+            } else if managed.is_some() {
+                "keyring"
+            } else {
+                "none"
+            }))
+        }
+        "init" if !linked && expected.is_none() => {}
+        "link" if words.is_some() && linked && expected.is_none() => {}
+        "protect" if words.is_some() && expected.is_some() => {}
+        "start" if expected.is_some() => {}
+        _ => return Err("Reopen Workspace to check the current account.".into()),
+    }
+    if action == "start" {
+        watch(linked);
+        let mut history = VecDeque::new();
+        if let Some(server) = slot.as_mut() {
+            if Some(server.account.as_str()) != expected {
+                return Err("Any account changed. Reopen Workspace.".into());
+            }
+            let Some(status) = server.child.try_wait().map_err(|_| START_ERROR)? else {
+                return wait_ready(server);
+            };
+            let pid = server.child.id();
+            if !server.restarts.reported {
+                log(format!("Any PID {pid} exited unexpectedly ({status})"));
+                server.restarts.reported = true;
+            }
+            if !server.restarts.allow(Instant::now()) {
+                return Err(
+                    "Built-in Any keeps stopping. Retrying after a one-minute cooldown.".into(),
+                );
+            }
+            history = server.restarts.attempts.clone();
+            log(format!(
+                "Restarting Any (attempt {} of 3 in one minute)",
+                history.len()
+            ));
+        }
+        // Keep the exited handle on failure. The monitor can retry without
+        // ever starting an account that was deliberately stopped.
+        let launch = || -> Result<Server, String> {
+            let server = if let Some(id) = managed {
+                let phrase = vault::read(&credential(&id))?.ok_or(MISSING)?;
+                authorize(&dir, Some(&phrase), Some(&id))?.0
+            } else {
+                // Compatibility only. Never create a new standalone wallet.
+                let mut s = spawn(&dir, false)?;
+                handshake(&mut s, false)?;
+                s.account = legacy.ok_or(MISSING)?;
+                s
+            };
+            Ok(server)
+        };
+        let mut server = launch().inspect_err(|err| {
+            log(match err.as_str() {
+                MISSING => "Cannot reopen Any · keyring entry missing",
+                START_ERROR => "Any startup handshake failed",
+                _ => "Could not unlock or authorize Any",
+            })
+        })?;
+        server.restarts.attempts = history;
+        let result = wait_ready(slot.insert(server));
+        match &result {
+            Ok(port) => log(format!("Any ready on local port {port}")),
+            Err(_) => log("Any has not passed the startup check"),
+        }
+        return result;
+    }
+    if !cfg!(feature = "bundled-any") {
+        return Err("Sign-in requires the bundled Any server.".into());
+    }
+    let phrase = words.map(|s| Secret::new(s.split_whitespace().collect::<Vec<_>>().join(" ")));
+    if phrase.as_ref().is_some_and(|w| {
+        w.len() > 512 || !matches!(w.split_whitespace().count(), 12 | 15 | 18 | 21 | 24)
+    }) {
+        return Err("Check the recovery words and try again.".into());
+    }
+    // Fail before generating a new identity if no system keyring is available.
+    vault::read("any-availability")?;
+    slot.take();
+    let (mut server, generated) = authorize(&dir, phrase.as_deref().map(String::as_str), expected)?;
+    let value = generated.as_ref().or(phrase.as_ref()).ok_or(START_ERROR)?;
+    vault::save(&credential(&server.account), value)?;
+    if action == "protect" && legacy.is_some() {
+        // Only retire the old key after verifying an actual restart from the
+        // keyring, with the same account and a readable list of spaces.
+        let id = server.account.clone();
+        drop(server);
+        let saved = vault::read(&credential(&id))?.ok_or(MISSING)?;
+        server = authorize(&dir, Some(&saved), Some(&id))?.0;
+        wait_ready(&mut server)?;
+    }
+    if managed.is_none() {
+        mark(&dir, &server.account)?
+    }
+    if action == "protect" && legacy.as_deref() == Some(server.account.as_str()) {
+        std::fs::remove_file(dir.join(&server.account).join("wallet.key"))
+            .map_err(|_| "Keyring verified, but the old wallet file remains. Retry migration.")?;
+    }
+    *slot = Some(server);
+    watch(linked);
+    match generated {
+        Some(s) => Ok(json!(s.as_str())),
+        None => Ok(json!(true)),
+    }
+}
+
+#[cfg(all(
+    test,
+    feature = "bundled-any",
+    any(target_os = "linux", target_os = "macos")
+))]
+#[test]
+fn bundled_server_opens_and_reopens_a_disposable_account() {
+    // Loopback fixture only. Never access the developer's keychain or account.
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("config.yaml"),
+        include_bytes!("../../lab.yaml"),
+    )
+    .unwrap();
+    let (mut first, words) = authorize(dir.path(), None, None).unwrap();
+    wait_ready(&mut first).unwrap();
+    let account = first.account.clone();
+    drop(first);
+    let words = words.unwrap();
+    let (mut reopened, _) = authorize(dir.path(), Some(&words), Some(&account)).unwrap();
+    wait_ready(&mut reopened).unwrap();
+}
+
+#[test]
+fn bounded_restarts_and_diagnostics() {
+    let mut policy = Restarts::default();
+    let now = Instant::now();
+    for _ in 0..3 {
+        assert!(policy.allow(now));
+    }
+    assert!(!policy.allow(now + Duration::from_secs(59)));
+    assert!(policy.allow(now + Duration::from_secs(60)));
+    assert_eq!(diagnostic("panic: private details"), Some("panic:"));
+    assert_eq!(diagnostic("CONTROL_TOKEN secret"), None);
+}
