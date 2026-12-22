@@ -165,6 +165,24 @@ def travel(p):
     assert [path["name"] for path in paths] == p.locator("#sidePanel h3").all_inner_texts()
     assert p.locator("#sidePanel .lessonRow").count() == 12
     assert manifest["credit"] in p.inner_text("#sidePanel")
+    # Only the path somebody is on is unfolded. The others show their name and size.
+    folds = p.locator("#sidePanel details")
+    unfolded = lambda: folds.evaluate_all("all=>all.map(d=>d.open)")
+    assert unfolded() == [True] + [False] * (len(paths) - 1), unfolded()
+    assert p.locator("#sidePanel .lessonRow:visible").count() == len(lessons[0])
+    p.locator("#sidePanel summary").nth(1).focus()
+    p.keyboard.press("Enter")
+    assert unfolded()[1]
+    p.click(f"#sidePanel .lessonRow:has-text('{lessons[1][3]['name']}')")
+    # What somebody folds or unfolds stays that way when the list is drawn again.
+    p.locator("#sidePanel summary").nth(0).click()
+    p.wait_for_timeout(50)
+    p.evaluate("App.redraw()")
+    assert unfolded()[:2] == [False, True], unfolded()
+    # Choosing a stop on the map unfolds its path.
+    stop(p, lessons[0][1]).evaluate("b=>b.click()")
+    p.evaluate("App.redraw()")
+    assert unfolded()[0]
     p.click(f"#sidePanel .lessonRow:has-text('{lessons[1][3]['name']}')")
     assert lessons[1][3]["name"] in p.inner_text("#stopCard h2") and p.is_visible("#sidePanel")
     unfocus(p)

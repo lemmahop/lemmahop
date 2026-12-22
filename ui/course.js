@@ -140,6 +140,8 @@ window.CourseMap = (() => {
     open = null,
     chosen = null,
     tab = "";
+  // Which paths are unfolded in the contents, and the stop they were opened for.
+  let unfolded = { course: null, at: null, paths: new Set() };
   const current = () => Courses.get(open);
 
   function begin(c, t) {
@@ -452,14 +454,50 @@ window.CourseMap = (() => {
       box.append(
         h("p", "Know some of this already? ", findStart(c, "button.link")),
       );
+    // Only the path somebody is on starts unfolded, so a long course stays easy
+    // to survey. Choosing a stop on the map unfolds its path as well.
+    if (unfolded.course !== c.id)
+      unfolded = { course: c.id, at: null, paths: new Set() };
+    const here = m.paths.some((p) => p.stops.some((s) => s.id === chosen))
+      ? chosen
+      : m.paths.flatMap((p) => p.stops).find((s) => s.next)?.id;
+    if (here && here !== unfolded.at) {
+      unfolded.at = here;
+      unfolded.paths.add(
+        m.paths.find((p) => p.stops.some((s) => s.id === here)).id,
+      );
+    }
+    const list = h("div.paths");
+    box.append(list);
     for (const p of m.paths) {
+      const learned = p.stops.filter((s) => s.stage).length,
+        due = p.stops.filter((s) => s.due).length,
+        mine = unfolded.paths;
       const area =
         Courses.areas(c).find((a) => a.source === p.id) ||
         c.plan?.paths.find((x) => x.id === p.id);
-      box.append(
+      list.append(
         h(
-          "section",
-          h("h3", p.name),
+          "details",
+          {
+            open: mine.has(p.id),
+            ontoggle: (e) =>
+              mine[e.currentTarget.open ? "add" : "delete"](p.id),
+          },
+          h(
+            "summary",
+            h("h3", p.name),
+            h(
+              "small",
+              { class: due ? "due" : "" },
+              due
+                ? due + " to recall"
+                : learned
+                  ? learned + " of " + p.stops.length
+                  : p.stops.length +
+                    (p.stops.length === 1 ? " lesson" : " lessons"),
+            ),
+          ),
           area?.intro && math("p", area.intro),
           p.stops.map((s) =>
             h(

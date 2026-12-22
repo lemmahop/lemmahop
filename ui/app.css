@@ -968,10 +968,64 @@ main > #course {
   display: grid;
   gap: 24px;
 }
-.outline section > p {
-  margin: 4px 0 8px;
+.outline summary {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 10px 8px 6px;
+  border-radius: 12px;
+  list-style: none;
+}
+.outline summary::-webkit-details-marker {
+  display: none;
+}
+.outline summary:hover {
+  background: var(--raised);
+}
+.outline summary::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid var(--dim);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.outline details[open] > summary::before {
+  transform: rotate(45deg);
+}
+.outline summary h3 {
+  margin: 0;
+}
+.outline summary small {
+  font-weight: 400;
+  white-space: nowrap;
+}
+.outline summary small.due {
+  color: var(--text);
+  font-weight: 600;
+}
+/* The lessons sit below the name of their path. */
+.outline details > :not(summary) {
+  margin-left: 20px;
+}
+.outline details > .lessonRow {
+  width: calc(100% - 20px);
+}
+.outline details > p {
+  margin: 2px 10px 8px 30px;
   color: var(--dim);
   font-size: 15px;
+}
+.outline details[open] {
+  padding-bottom: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .outline summary::before {
+    transition: none;
+  }
 }
 .lessonRow {
   display: grid;
