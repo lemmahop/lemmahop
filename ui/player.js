@@ -3,6 +3,7 @@
 //           with one question answered from memory
 //   recall  only questions, mixed across courses, never with the text in view
 //   read    a finished lesson as a reference page
+//   find    a few hard questions that decide where a course starts
 window.Player = (() => {
   const page = $("#lesson"),
     deck = h("div#deck", { hidden: true }),
@@ -144,14 +145,16 @@ window.Player = (() => {
       h("kbd", "↵"),
     );
     bar.replaceChildren(
-      h(
-        "button.quiet#askPip",
-        { onclick: () => Pip.open(), title: "Ask Pip (A)" },
-        face("pip"),
-        h("span.label", " Ask Pip"),
-      ),
-      h("span.space"),
       ...[
+        // Help would only hide what somebody does not know yet.
+        run?.mode !== "find" &&
+          h(
+            "button.quiet#askPip",
+            { onclick: () => Pip.open(), title: "Ask Pip (A)" },
+            face("pip"),
+            h("span.label", " Ask Pip"),
+          ),
+        h("span.space"),
         hint &&
           h("button", { onclick: hint, title: "Hint (H)", id: "hint" }, "Hint"),
         unsure &&
@@ -446,7 +449,7 @@ window.Player = (() => {
   }
 
   // One question from first look to final feedback. Calls finish({result, ...}).
-  function check(s, { recall, again, last, finish }) {
+  function check(s, { recall, again, last, kind, finish }) {
     const box = h("div.check"),
       notes = h("div"),
       item = inputs[s.kind](s, submit, update);
@@ -458,13 +461,15 @@ window.Player = (() => {
     box.append(
       h(
         "small.kind",
-        s.guess
-          ? "Take a guess"
-          : again
-            ? "One more look"
-            : recall || last
-              ? "From memory"
-              : kinds[s.kind],
+        kind
+          ? kind
+          : s.guess
+            ? "Take a guess"
+            : again
+              ? "One more look"
+              : recall || last
+                ? "From memory"
+                : kinds[s.kind],
       ),
       prompt,
       item.el,
@@ -813,13 +818,19 @@ window.Player = (() => {
             : Memory.GOOD
           : Memory.AGAIN;
       if (!beat.again) remember(beat, grade, r);
-      if (grade === Memory.AGAIN && !beat.again)
+      if (grade === Memory.AGAIN && !beat.again && !beat.back)
         run.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
       const when = h(
         "small",
         { style: "display:block;margin-top:14px" },
-        beat.again ? "" : "Next recall " + Memory.distance(days(beat)) + ". ",
-        readLink(beat),
+        beat.back
+          ? "You skipped this one. Its lesson is back in your course."
+          : [
+              beat.again
+                ? ""
+                : "Next recall " + Memory.distance(days(beat)) + ". ",
+              readLink(beat),
+            ],
       );
       box.append(when);
     } else if (
@@ -900,7 +911,7 @@ window.Player = (() => {
       beat.result = g >= 3 ? "right" : "missed";
       if (run.mode === "recall") {
         if (!beat.again) remember(beat, g, r);
-        if (g === Memory.AGAIN && !beat.again)
+        if (g === Memory.AGAIN && !beat.again && !beat.back)
           run.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
       } else run.grade = g;
       if (r.verdict?.misconception)
@@ -935,7 +946,15 @@ window.Player = (() => {
         { g: grade, q: beat.card },
       ),
     );
-    run.results.push({ course: course.id, lesson, grade });
+    // A skipped idea has to prove itself once. If it is gone, the lesson returns.
+    if (Courses.get(course.id).skipped?.[lesson.id]) {
+      if (!right) {
+        beat.back = true;
+        Courses.update(course.id, (c) => Placement.restore(c, lesson.id));
+      } else if (grade >= Memory.GOOD)
+        Courses.update(course.id, (c) => Placement.confirm(c, lesson.id));
+    }
+    run.results.push({ course: course.id, lesson, grade, back: beat.back });
   }
 
   // --- endings ------------------------------------------------------------------
@@ -1095,6 +1114,16 @@ window.Player = (() => {
         Courses.get(run.next.course) &&
         Courses.find(Courses.get(run.next.course), run.next.lesson);
     const rows = run.results.map((r) => {
+      if (r.back)
+        return h(
+          "button.lessonRow",
+          {
+            onclick: () => App.go("course", { id: r.course, at: r.lesson.id }),
+          },
+          h("span.dot", { data: { state: "ahead" } }),
+          math("span", r.lesson.name),
+          h("small", "lesson is back"),
+        );
       const c = Courses.get(r.course),
         m = Memory.get(c, r.lesson.id),
         when = Math.max(
@@ -1135,7 +1164,8 @@ window.Player = (() => {
     );
     const g = canvas.getContext("2d");
     g.scale(2, 2);
-    run.results.slice(0, 7).forEach((r, i, all) => {
+    const planted = run.results.filter((r) => !r.back);
+    planted.slice(0, 7).forEach((r, i, all) => {
       const m = Memory.get(Courses.get(r.course), r.lesson.id);
       g.save();
       g.translate(130 + (i - (all.length - 1) / 2) * 34, 112);
@@ -1155,6 +1185,215 @@ window.Player = (() => {
         h("button", { onclick: () => App.go("today") }, "Enough for today"),
     });
     if (then) end.append(h("small", "Next: ", math("span", then.lesson.name)));
+    run.key = run.hint = null;
+    reach(end);
+  }
+
+  // --- where to start -------------------------------------------------------------
+  function findStart() {
+    const c = Courses.get(run.course),
+      test = Placement.open(c.id);
+    run.test = test;
+    const left = Placement.rows(c).filter((t) => !t.done).length;
+    list.append(
+      h(
+        "div.step.enter#findStart",
+        h("h1", "Let’s find your starting point"),
+        h(
+          "p",
+          `Up to ${Placement.MOST} questions, and they begin hard on purpose. Nobody is meant to solve all of them.`,
+        ),
+        h(
+          "p",
+          `What you can already do is skipped, so you don’t have to sit through all ${left} lessons. If you don’t know something, say so. That helps more than a guess.`,
+        ),
+      ),
+    );
+    if (test.state.asked.length) return nextQuestion();
+    whenReady(() =>
+      controls({ label: "Show the first question", act: nextQuestion }),
+    );
+  }
+  // No question that could still arrive would be asked.
+  const enough = (test) =>
+    !Placement.pick(
+      test.state,
+      test.state.list.map((t) => ({ lesson: t.n, uses: [] })),
+    );
+  // Runs `then` as soon as there is a question or it is clear that none will come.
+  function whenReady(then) {
+    const { test } = run,
+      mine = run;
+    test.onchange = null;
+    if (
+      Placement.pick(test.state, test.questions, test.writing) ||
+      !test.writing ||
+      enough(test)
+    ) {
+      if (!test.questions.length) return cannotFind();
+      return then();
+    }
+    controls({ label: "Pip is thinking of a question …", busy: true });
+    test.onchange = () => run === mine && whenReady(then);
+  }
+  function cannotFind() {
+    const { test, course } = run;
+    list.append(
+      h(
+        "div.notice",
+        (test.error || "No question turned out well enough.") +
+          " You can try again or simply start with the first lesson.",
+      ),
+    );
+    controls({
+      label: "Try again",
+      act() {
+        Placement.prepare(test);
+        list.replaceChildren();
+        findStart();
+      },
+      extra: h(
+        "button",
+        {
+          onclick() {
+            Placement.close(course);
+            App.go("course", { id: course });
+          },
+        },
+        "To the course",
+      ),
+    });
+  }
+  function nextQuestion() {
+    const { test } = run;
+    whenReady(() => {
+      const q = Placement.pick(test.state, test.questions, test.writing);
+      if (!q) return startingPoint();
+      list.replaceChildren();
+      const before = run.at;
+      if (run.beats.length) {
+        run.beats[run.at].done = true;
+        run.at++;
+      }
+      const beat = { steps: [q.step] };
+      run.beats.push(beat);
+      advance(before);
+      const el = h("div.step.enter"),
+        box = check(q.step, {
+          recall: true,
+          kind: "Question " + (test.state.asked.length + 1),
+          finish: (r) => sorted(q, beat, r, box),
+        });
+      el.append(box);
+      list.append(el);
+      reach(el, false);
+      box.start();
+    });
+  }
+  function sorted(q, beat, r, box) {
+    const { test } = run,
+      right = r.result === "right",
+      before = Placement.skippable(test.state).length;
+    beat.result = right ? "right" : "missed";
+    beat.answer = r;
+    test.state = Placement.answer(test.state, q, right, {
+      why: right ? undefined : run.wrong.at(-1)?.why,
+    });
+    run.wrong = [];
+    const lesson = test.state.list[q.lesson - 1],
+      more = Placement.skippable(test.state).length - before;
+    box.append(
+      h(
+        "small",
+        { style: "display:block;margin-top:14px" },
+        right
+          ? more > 0
+            ? `That points to ${more === 1 ? "one lesson" : more + " lessons"} you can skip.`
+            : ""
+          : ["Then this stays in your course: ", math("span", lesson.name)],
+      ),
+    );
+    advance(run.at);
+    const over =
+      enough(test) ||
+      (!test.writing && !Placement.pick(test.state, test.questions));
+    controls({
+      label: over ? "See where you start" : "Next question",
+      act: nextQuestion,
+      extra:
+        !over && h("button.quiet", { onclick: startingPoint }, "That’s enough"),
+    });
+  }
+  function startingPoint() {
+    const { test, course } = run,
+      { list: all, asked } = test.state,
+      skip = new Set(Placement.skippable(test.state).map((t) => t.id)),
+      offered = all.filter((t) => skip.has(t.id)),
+      open = all.filter((t) => !t.done);
+    test.onchange = null;
+    // No more questions are needed, so none are written.
+    test.control?.abort();
+    const title = h("h1"),
+      about = h("p");
+    function draw() {
+      const first = open.find((t) => !skip.has(t.id));
+      title.replaceChildren(
+        first ? "You start with " : "You know all of this already",
+        first ? math("span", "“" + first.name + "”") : "",
+      );
+      about.textContent = !offered.length
+        ? "Good to know. The course begins with the basics, and the lessons address what you just missed."
+        : `You skip ${skip.size} of ${open.length} lessons, because you solved ${asked.filter((a) => a.right).length === 1 ? "a question that needs" : "questions that need"} them.`;
+    }
+    const rows = offered.map((t) => {
+      const button = h("button.quiet"),
+        dot = h("span.dot"),
+        paint = () => {
+          const on = skip.has(t.id);
+          dot.dataset.state = on ? "known" : "ahead";
+          button.textContent = on ? "Keep it" : "Skip it";
+          button.setAttribute(
+            "aria-label",
+            (on ? "Keep the lesson " : "Skip the lesson ") + t.name,
+          );
+        };
+      button.onclick = () => {
+        if (!skip.delete(t.id)) skip.add(t.id);
+        paint();
+        draw();
+      };
+      paint();
+      return h("div.lessonRow.skipRow", dot, math("span", t.name), button);
+    });
+    draw();
+    const end = h(
+      "div.step.enter#startingPoint",
+      title,
+      about,
+      rows.length > 0 &&
+        h(
+          "small",
+          { style: "display:block;margin-top:8px" },
+          "Each skipped idea comes back as a short recall within the next days. If you miss it then, its lesson returns.",
+        ),
+      rows.length > 0 && h("div.nextList", rows),
+    );
+    list.replaceChildren(end);
+    if (run.beats.length) run.beats[run.at].done = true;
+    advance(run.at);
+    controls({
+      label: "Start here",
+      act() {
+        const ids = [...skip];
+        Courses.update(course, (c) => Placement.apply(c, test.state, ids));
+        Writer.drop(course, ids);
+        Placement.close(course);
+        const c = Courses.get(course),
+          first = Placement.rows(c).find((t) => !t.done);
+        if (first?.written) App.go("lesson", { course, lesson: first.id });
+        else App.go("course", { id: course, at: first?.id });
+      },
+    });
     run.key = run.hint = null;
     reach(end);
   }
@@ -1255,7 +1494,7 @@ window.Player = (() => {
   // --- entry ----------------------------------------------------------------------
   function header() {
     head.replaceChildren();
-    if (run.mode === "recall") return;
+    if (run.mode === "recall" || run.mode === "find") return;
     const c = Courses.get(run.course),
       place = Courses.find(c, run.lesson.id);
     const more = h(
@@ -1323,6 +1562,12 @@ window.Player = (() => {
         .filter((q) => q !== undefined);
     // Prefer a question that has not come up yet, then the one asked longest ago.
     let index = cards.findIndex((_, i) => !asked.includes(i));
+    // A skipped idea is first asked with a question that has a clear answer.
+    if (t.brief && !asked.length)
+      index = Math.max(
+        0,
+        cards.findIndex((s) => s.kind !== "explain"),
+      );
     if (index < 0)
       index = cards
         .map((_, i) => i)
@@ -1345,6 +1590,14 @@ window.Player = (() => {
     window.Pip?.close?.();
     list.replaceChildren();
     list.classList.remove("closed");
+    if (data.find) {
+      Courses.select(data.find);
+      run = { ...base("find"), course: data.find };
+      line.hidden = deck.hidden = false;
+      header();
+      findStart();
+      return place();
+    }
     if (data.recall) {
       run = { ...base("recall"), next: data.then, back: data.back };
       for (const { course, lesson } of data.recall) {
@@ -1442,6 +1695,8 @@ window.Player = (() => {
   function place() {
     if (!run) return {};
     line.hidden = run.mode === "read";
+    if (run.mode === "find")
+      return { back: () => App.go("course", { id: run.course }) };
     if (run.mode === "recall")
       return {
         title: "Recall",
@@ -1467,7 +1722,7 @@ window.Player = (() => {
       primary?.();
     } else if (/^[1-5]$/.test(e.key)) run?.key?.(Number(e.key));
     else if (e.key.toLowerCase() === "h") run?.hint?.();
-    else if (e.key.toLowerCase() === "a") {
+    else if (e.key.toLowerCase() === "a" && run?.mode !== "find") {
       e.preventDefault();
       Pip.open();
     } else return false;
@@ -1485,7 +1740,7 @@ window.Player = (() => {
   // What the tutor may know about the page. An open question travels with its
   // answer, so the tutor can help without giving it away.
   function context() {
-    if (!run || App.view() !== "lesson") return null;
+    if (!run || run.mode === "find" || App.view() !== "lesson") return null;
     const beat = run.beats[run.at],
       open = beat?.steps.find(
         (s) => s.type === "check" && !s.guess && !beat.answer,

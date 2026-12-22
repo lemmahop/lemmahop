@@ -989,6 +989,13 @@ main > #course {
 .lessonRow:hover {
   background: var(--raised);
 }
+#findStart p,
+#startingPoint p {
+  margin-top: 12px;
+}
+#startingPoint .nextList {
+  margin-top: 16px;
+}
 .lessonRow small {
   text-align: right;
 }

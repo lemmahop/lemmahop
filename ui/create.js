@@ -716,6 +716,15 @@
       mine.course ? "Add to the course" : "Start learning",
     );
     start.onclick = () => finish(mine, start);
+    const find = h(
+      "button",
+      {
+        style: "min-height:50px",
+        title: "A few hard questions show which lessons you can skip",
+        onclick: () => finish(mine, find, true),
+      },
+      "Skip what I know",
+    );
     mine.out.replaceChildren(
       ...[
         name,
@@ -733,6 +742,8 @@
         h(
           "div.actions.stick",
           start,
+          // Only for whole courses. A few added lessons are quickly judged by name.
+          !mine.course && all >= 4 && find,
           h("button.quiet", { onclick: edit }, "Back"),
         ),
       ].filter(Boolean),
@@ -746,7 +757,7 @@
     }
   }
   // Saves the material first. The plan then points to the saved sources.
-  async function finish(mine, button) {
+  async function finish(mine, button, find) {
     button.disabled = true;
     const scope = irisProgress.scope(),
       id = mine.course?.id || crypto.randomUUID(),
@@ -801,8 +812,11 @@
           ),
         );
       mine.done = true;
+      // Known before the queue looks, so it does not write what may be skipped.
+      if (find) Placement.open(id);
       Writer.pump();
-      App.go("course", { id, at: first.id });
+      if (find) App.go("lesson", { find: id });
+      else App.go("course", { id, at: first.id });
     } catch (e) {
       button.disabled = false;
       mine.change.textContent = String(e.message || e);

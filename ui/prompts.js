@@ -517,17 +517,23 @@ CHECK YOUR WORK
   });
 
   // --- a second pair of eyes ----------------------------------------------------------
-  const solve = ({ name, steps }) => ({
-    system: `You test a lesson before learners see it. You receive its steps in order. The checks come without their answers.
+  const solve = ({ name, steps, alone }) => ({
+    system: `${
+      alone
+        ? `You test questions before learners see them. They come without their answers. Each one is asked on its own to find out whether somebody already knows the topic named in "lesson".
 
-Work through the lesson like a careful learner. Use only what the steps before a check have shown, plus everyday knowledge. Checks marked "later" are asked weeks afterwards without the lesson in view, so they must contain every number and fact they need.
+Solve every check with everything you know about the topic. It may demand knowledge, but every number and condition of its particular case must be in the question.`
+        : `You test a lesson before learners see it. You receive its steps in order. The checks come without their answers.
+
+Work through the lesson like a careful learner. Use only what the steps before a check have shown, plus everyday knowledge. Checks marked "later" are asked weeks afterwards without the lesson in view, so they must contain every number and fact they need.`
+    }
 
 For every check return
 - step: its number
 - answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" the word, for "explain" one sentence
-- doubt: empty if there is exactly one defensible answer and the lesson taught it. Otherwise say concretely what is ambiguous, wrong, or not taught yet, in one sentence.
+- doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
 
-Then list other real errors in "errors": wrong facts, wrong calculations, a term or symbol used before it was explained, a picture that contradicts the text. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.`,
+Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.`,
     prompt: guard + "\n" + data({ lesson: name, steps }),
     schema: {
       type: "object",
@@ -707,6 +713,94 @@ Math goes in $...$ as LaTeX. Use the language of the lesson.`,
     },
   });
 
+  // --- where to start -------------------------------------------------------------------
+  const checkFormat = format
+    .slice(
+      format.indexOf('{"type":"check","kind":"number"'),
+      format.indexOf('{"type":"check","kind":"explain"'),
+    )
+    .trim();
+  const placement = ({ goal, background, lessons, about }) => ({
+    system: `You find out what somebody already knows before they start a course. You receive its lessons. Lessons they can already do will be skipped, so a lucky guess must not look like knowledge.
+
+Write one question for each lesson number in "ask_about", in that order.
+- "lesson" is that number. The question needs this lesson and, the later it comes in the course, the more of the lessons before it. A question about a late lesson is as demanding as one in a good final exam: somebody who solves it must really master what it builds on. A question about an early lesson needs only the basics.
+- "uses" are the numbers of the other lessons somebody must master to solve it, only those that are truly necessary, never one that merely belongs to the topic. None of them comes later in the course.
+- Test doing, not vocabulary: apply, calculate, decide, order, predict in a concrete case. Somebody who has heard the terms but cannot use them must fail.
+- Hard means more thinking, not more reading or arithmetic. At most 70 words, numbers that work in the head, one or two minutes.
+- Each question stands alone. It contains every number and condition of its case, but does not teach the idea. It never mentions the course or a lesson.
+- Only these kinds, because they are hard to guess. "order" and "sort" have at least 4 items. "sort" uses every group. With "gap" only one word can fit, and "accept" lists every form of it that is right.
+
+${checkFormat}
+- "why" explains the solution in 1 to 3 sentences to somebody who missed it. No hints.
+
+Solve each question yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX. Write in the language of the lessons.`,
+    prompt:
+      guard +
+      "\n" +
+      data({
+        goal: goal || undefined,
+        says_about_themselves: background || undefined,
+        lessons,
+        ask_about: about,
+      }),
+    schema: {
+      type: "object",
+      properties: {
+        questions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              lesson: { type: "integer" },
+              uses: { type: "array", items: { type: "integer" } },
+              check: lessonSchema.properties.steps.items,
+            },
+            required: ["lesson", "uses", "check"],
+          },
+        },
+      },
+      required: ["questions"],
+    },
+  });
+  // A skipped lesson leaves a short entry behind: something to look up and
+  // something to recall.
+  const entries = ({ course, goal, lessons }) => ({
+    system: `Somebody has shown that they already know some lessons of a course and skips them. Write a short entry for each, to look it up later and to check in a few days whether it is really there.
+
+For each lesson return
+- n: its number
+- summary: the core of the idea in 2 to 4 sentences, correct and concrete, with the formula or rule if there is one
+- ask: a question that makes them explain the core idea in their own words
+- points: the 2 or 3 things a complete explanation mentions, each one short sentence
+- check: one question that needs the idea in a concrete case. It stands alone, contains every number and fact it needs, takes about a minute and cannot be solved by guessing. Its kind is one of these.
+
+${checkFormat}
+
+Solve each check yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX. Write in the language of the lessons.`,
+    prompt: guard + "\n" + data({ course, goal: goal || undefined, lessons }),
+    schema: {
+      type: "object",
+      properties: {
+        entries: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              n: { type: "integer" },
+              summary: { type: "string" },
+              ask: { type: "string" },
+              points: { type: "array", items: { type: "string" } },
+              check: lessonSchema.properties.steps.items,
+            },
+            required: ["n", "summary", "ask", "points", "check"],
+          },
+        },
+      },
+      required: ["entries"],
+    },
+  });
+
   // --- explaining it to Lemma ----------------------------------------------------------------
   const lemma = ({ topic, points, turns }) => ({
     system: `You are Lemma, a young rabbit in a learning app. The person you talk to has just learned something, and you want them to explain it to you. You know everyday things like carrots, weather, money and games. You know nothing about this topic.
@@ -772,6 +866,8 @@ Return
     fix,
     draw,
     fresh,
+    placement,
+    entries,
     lemma,
     lemmaReview,
     guard,

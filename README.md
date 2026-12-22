@@ -41,6 +41,12 @@ Type what you want to understand on the start page. Add what you already know, a
 
 With your own material, you decide whether lessons may go beyond it. Your material and goal go to the tutor you chose. Requests count against your plan or cost money.
 
+### Skip what you know
+
+After planning, choose “Skip what I know”, or start it later from the first lesson on the map. The app asks up to eight questions. They start hard, because solving one hard question can settle several lessons at once. After a miss they get clearly easier. In the end you see which lessons you can skip and why, and you can keep any of them.
+
+A skipped idea comes back as a recall within the next days. If you miss it, its lesson returns.
+
 ## While learning
 
 - **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.

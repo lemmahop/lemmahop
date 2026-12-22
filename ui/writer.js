@@ -340,18 +340,21 @@ window.Writer = (() => {
         : off;
     return "";
   }
-  async function reader(name, all, { signal, later }) {
+  async function reader(name, all, { signal, later = Infinity, alone }) {
     const report = await Tutor.json(
       {
         ...Prompts.solve({
           name,
+          alone,
           steps: Prompts.blind(all).map((s, i) =>
             i >= later ? { ...s, later: true } : s,
           ),
         }),
         kind: "background",
+        // Somebody is waiting for a question, nobody for a lesson.
+        urgent: alone || undefined,
         signal,
-        title: "Solving a new lesson",
+        title: alone ? "Solving a new question" : "Solving a new lesson",
       },
       (v) =>
         Array.isArray(v?.checks) && Array.isArray(v?.errors)
@@ -518,11 +521,16 @@ window.Writer = (() => {
       .sort((a, b) => b.time - a.time)
       .slice(0, 5)
       .map((e) => e.confusion);
-    const t = c.target || {};
+    const t = c.target || {},
+      known = Placement.rows(c)
+        .filter((x) => c.skipped?.[x.id])
+        .map((x) => x.name)
+        .slice(-12);
     return {
       goal: t.goal || c.plan?.about || undefined,
       already_knows: t.background || undefined,
       recent_mistakes: mistakes.length ? mistakes : undefined,
+      skipped_because_already_known: known.length ? known : undefined,
     };
   }
   const idea = (t) =>
@@ -657,6 +665,182 @@ window.Writer = (() => {
     };
   }
 
+  // --- where to start -----------------------------------------------------------------
+  // Hard to guess, so a right answer means something.
+  const telling = (s) =>
+    s?.type === "check" &&
+    !s.guess &&
+    ["number", "gap", "order", "sort"].includes(s.kind) &&
+    !Lesson.problem(s) &&
+    (!["order", "sort"].includes(s.kind) || s.items.length >= 4);
+  // Three small requests at once are faster than a big one, and a broken reply
+  // costs only its part. Every question is handed over as soon as a second reader
+  // has solved it.
+  async function placement(c, list, { signal, onQuestion }) {
+    const wantedLessons = Placement.targets(list),
+      groups = [0, 1, 2]
+        .map((g) => wantedLessons.filter((_, i) => i % 3 === g))
+        .filter((g) => g.length);
+    const results = await Promise.allSettled(
+      groups.map((about) => ask(c, list, about, { signal, onQuestion })),
+    );
+    if (results.every((r) => r.status === "rejected")) throw results[0].reason;
+  }
+  async function ask(c, list, about, { signal, onQuestion }) {
+    let raw = "",
+      seen = 0;
+    const checks = [];
+    const take = (rows) => {
+      for (const row of rows.slice(seen)) {
+        seen++;
+        const step = tidy({ ...row?.check, type: "check" });
+        delete step.hint;
+        if (!about.includes(row?.lesson) || !telling(step)) continue;
+        const uses = (Array.isArray(row.uses) ? row.uses : []).filter(
+          (n) => n !== row.lesson && list[n - 1],
+        );
+        checks.push(
+          reader(c.name, [step], { signal, alone: true }).then(({ found }) => {
+            if (!found.size) onQuestion({ lesson: row.lesson, uses, step });
+          }),
+        );
+      }
+    };
+    const value = await Tutor.json(
+      {
+        ...Prompts.placement({
+          goal: c.target?.goal || c.plan?.about,
+          background: c.target?.background,
+          about,
+          lessons: list.map(({ n, name, can, needs }) => ({
+            n,
+            name,
+            can: can || undefined,
+            needs: needs.length ? needs : undefined,
+          })),
+        }),
+        kind: "background",
+        urgent: true,
+        signal,
+        title: "Finding the starting point",
+        onRepair: () => (raw = ""),
+        onJson(delta) {
+          raw += delta;
+          // The last one may still be growing.
+          take((Tutor.partial(raw)?.questions || []).slice(0, -1));
+        },
+      },
+      (v) =>
+        Array.isArray(v?.questions) ? [] : ["Return the list of questions."],
+    );
+    take(value.questions);
+    const results = await Promise.allSettled(checks),
+      failed = results.find((r) => r.status === "rejected");
+    if (failed && results.every((r) => r.status === "rejected"))
+      throw failed.reason;
+  }
+  // Skipped lessons without an entry. They count as learned once it is there.
+  const bare = (c) =>
+    c.plan?.device !== device || c.plan.write === "paused"
+      ? []
+      : missing(c, true).filter(({ row }) => c.skipped?.[row.id]);
+  const filling = new Set();
+  async function fill(courseId) {
+    const c = Courses.get(courseId),
+      rows = bare(c).slice(0, 8),
+      scope = irisProgress.scope(),
+      k = key(courseId, "entries");
+    filling.add(courseId);
+    try {
+      if (!Courses.room()) throw full();
+      const reply = await Tutor.json(
+        {
+          ...Prompts.entries({
+            course: c.name,
+            goal: c.target?.goal,
+            lessons: rows.map(({ row }, i) => ({
+              n: i + 1,
+              name: row.name,
+              can: row.can,
+            })),
+          }),
+          kind: "write",
+          title: "Noting what you know",
+        },
+        (v) =>
+          Array.isArray(v?.entries) && v.entries.length
+            ? []
+            : ["Return the list of entries."],
+      );
+      const made = reply.entries
+        .map((e) => {
+          const steps = [
+              { type: "text", text: words(e.summary, 1400) },
+              tidy({
+                type: "check",
+                kind: "explain",
+                prompt: words(e.ask, 900),
+                answer: words(e.summary, 1200),
+                points: (e.points || []).slice(0, 4),
+              }),
+            ],
+            check = tidy({ ...e.check, type: "check" });
+          return {
+            ...rows[e.n - 1],
+            steps,
+            cards: telling(check) ? [check] : [],
+          };
+        })
+        .filter((e) => e.row && !e.steps.some((s) => Lesson.problem(s)));
+      if (!made.length)
+        throw Object.assign(Error("No usable entry."), { code: "format" });
+      const all = made.flatMap((e) => e.cards),
+        { found } = all.length
+          ? await reader(c.name, all, { alone: true })
+          : { found: new Map() };
+      const bad = new Set([...found.keys()].map((n) => all[n - 1]));
+      if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
+      Courses.update(courseId, (now) => {
+        for (const { path, row, steps, cards } of made)
+          if (now.skipped?.[row.id] && !Courses.find(now, row.id))
+            now = Placement.settle(
+              place(now, path, {
+                id: row.id,
+                name: row.name,
+                can: row.can,
+                brief: true,
+                ...Lesson.classic(steps),
+                steps,
+                cards: cards.filter((s) => !bad.has(s)),
+                concept: row.name,
+                requires: row.needs || [],
+                ...(row.from?.length
+                  ? { from: row.from, pageId: row.from[0][0] }
+                  : {}),
+              }),
+              row.id,
+            );
+        return now;
+      });
+      trouble.delete(k);
+    } catch (error) {
+      const count = (trouble.get(k)?.count || 0) + 1;
+      trouble.set(k, { count, until: Date.now() + 20000 * 2 ** count });
+    } finally {
+      filling.delete(courseId);
+      tell();
+      clearTimeout(timer);
+      timer = setTimeout(pump, 300);
+    }
+  }
+  // Lessons in the making that nobody needs any more.
+  function drop(courseId, ids) {
+    for (const job of jobs.values())
+      if (job.course === courseId && ids.includes(job.lesson))
+        job.control.abort();
+    for (const id of ids) early.get(id)?.control.abort();
+  }
+
   // --- the queue ------------------------------------------------------------------------
   // Nothing about the queue is stored. What is missing follows from the plan, so
   // writing continues after a restart without any bookkeeping.
@@ -667,21 +851,29 @@ window.Writer = (() => {
     timer;
   const key = (c, t) => c + "/" + t;
   const tell = () => window.dispatchEvent(new Event("writing"));
-  function missing(c) {
+  function missing(c, all = false) {
     const have = new Set(Courses.lessons(c).map((t) => t.id));
     return (c.plan?.paths || []).flatMap((path) =>
-      path.lessons.filter((t) => !have.has(t.id)).map((row) => ({ path, row })),
+      path.lessons
+        .filter((t) => !have.has(t.id) && (all || !c.skipped?.[t.id]))
+        .map((row) => ({ path, row })),
     );
   }
   function wanted(c) {
     const open = missing(c);
     if (!open.length || c.plan.device !== device) return [];
-    if (c.plan.write === "all") return open;
+    if (c.plan.write === "all" && !Placement.running(c.id)) return open;
     if (c.plan.write === "paused") return [];
-    const ready = Courses.lessons(c).filter(
-      (t) => !Courses.done(c, t.id),
-    ).length;
-    return open.slice(0, Math.max(0, AHEAD - ready));
+    // Until the starting point is known, most of the next lessons may be skipped.
+    const ahead = Placement.running(c.id) ? 1 : AHEAD,
+      near = new Set(
+        Placement.rows(c)
+          .filter((t) => !t.done)
+          .slice(0, ahead)
+          .map((t) => t.id),
+      );
+    // In the order of the course, so a lesson that has returned comes first.
+    return open.filter(({ row }) => near.has(row.id));
   }
   function pump() {
     clearTimeout(timer);
@@ -694,6 +886,12 @@ window.Writer = (() => {
     if (!Tutor.ready() || (!navigator.onLine && !courseTutor.offlineCapable()))
       return;
     let next = Infinity;
+    for (const c of Courses.all()) {
+      const bad = trouble.get(key(c.id, "entries"));
+      if (filling.has(c.id) || bad?.count >= 3 || !bare(c).length) continue;
+      if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
+      else fill(c.id);
+    }
     for (const c of Courses.all())
       for (const { row } of wanted(c)) {
         if (jobs.size >= Travel.limit()) return;
@@ -752,10 +950,13 @@ window.Writer = (() => {
           Courses.find(now, lessonId) ||
           !now.plan?.paths.some((p) => p.id === path.id)
             ? now
-            : place(
-                now,
-                now.plan.paths.find((p) => p.id === path.id),
-                build(row, reply, reference),
+            : Placement.settle(
+                place(
+                  now,
+                  now.plan.paths.find((p) => p.id === path.id),
+                  build(row, reply, reference),
+                ),
+                row.id,
               ),
         );
       } catch {
@@ -965,6 +1166,8 @@ window.Writer = (() => {
     retry,
     rewrite,
     headStart,
+    placement,
+    drop,
     mode,
     status,
     missing,

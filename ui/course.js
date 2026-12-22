@@ -30,6 +30,9 @@ window.CourseMap = (() => {
       };
     }
     function draft(row) {
+      // Skipped a moment ago. Its short entry is still being written.
+      if (c.skipped?.[row.id])
+        return { id: row.id, name: row.name, stage: 1, status: "skipped" };
       const s = Writer.status(c.id, row.id);
       return {
         id: row.id,
@@ -194,7 +197,9 @@ window.CourseMap = (() => {
             state === "due"
               ? "Time to recall"
               : learned
-                ? "Learned"
+                ? c.skipped?.[t.id]
+                  ? "Skipped"
+                  : "Learned"
                 : first
                   ? "Next lesson"
                   : "Not started",
@@ -239,7 +244,11 @@ window.CourseMap = (() => {
             state === "due"
               ? "Recall it now"
               : learned
-                ? "Read it again"
+                ? t.brief
+                  ? "Read the summary"
+                  : c.skipped?.[t.id]
+                    ? "Read the lesson"
+                    : "Read it again"
                 : c.started?.includes(t.id)
                   ? "Continue"
                   : "Start",
@@ -256,6 +265,11 @@ window.CourseMap = (() => {
               },
               "Recall now",
             ),
+          (t.brief || c.skipped?.[t.id]) && takeAnyway(c, t),
+          state === "ahead" &&
+            !c.done.length &&
+            Placement.available(c) &&
+            findStart(c),
           whole &&
             h(
               "button",
@@ -269,7 +283,45 @@ window.CourseMap = (() => {
       ].filter(Boolean),
     );
   }
+  const takeAnyway = (c, t) =>
+    h(
+      "button",
+      {
+        onclick() {
+          Courses.update(c.id, (x) => Placement.restore(x, t.id));
+          select(t.id);
+          view();
+        },
+      },
+      "Take the lesson",
+    );
+  // A few hard questions instead of lessons somebody does not need.
+  function findStart(c, kind = "button") {
+    const go = () => App.go("lesson", { find: c.id });
+    return h(
+      kind,
+      {
+        title: "A few hard questions show which lessons you can skip",
+        onclick: () =>
+          Tutor.ready()
+            ? go()
+            : courseTutor.configure(() => Tutor.ready() && go()),
+      },
+      Placement.running(c.id) ? "Continue the questions" : "Skip what I know",
+    );
+  }
   function sketch(c, t, path) {
+    if (c.skipped?.[t.id])
+      return card.replaceChildren(
+        h("div.row", h("span.chip.known", "Skipped"), h("small", path.name)),
+        math("h2", t.name),
+        math("p", t.can),
+        h(
+          "small",
+          "You solved a question that needs this. Pip is noting it down for a recall in a few days.",
+        ),
+        h("div.actions", takeAnyway(c, t)),
+      );
     const s = Writer.status(c.id, t.id),
       busy = s.state === "writing";
     const write = h(
@@ -311,7 +363,11 @@ window.CourseMap = (() => {
                 ? "Pip writes lessons shortly before you reach them."
                 : "This course is written on the device it was planned on. You can also write single lessons here.",
             ),
-        h("div.actions", write),
+        h(
+          "div.actions",
+          write,
+          !c.done.length && Placement.available(c) && findStart(c),
+        ),
       ].filter(Boolean),
     );
   }
@@ -391,6 +447,10 @@ window.CourseMap = (() => {
           c.plan?.about ? " " : "",
           Courses.bundled(c.id)?.credit || c.credit || "",
         ),
+      );
+    if (Placement.available(c))
+      box.append(
+        h("p", "Know some of this already? ", findStart(c, "button.link")),
       );
     for (const p of m.paths) {
       const area =

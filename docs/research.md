@@ -28,6 +28,9 @@ These statements were checked against their sources in December 2026 by a second
 - **In the app:** The old setting for a preferred style is gone. You can ask for a different explanation of a lesson at any time.\
   **Evidence:** Matching lessons to a learner's stated style, such as visual or verbal, has no dependable benefit: the latest meta-analysis found a small average gain in low-quality studies, and only about a quarter of results showed the pattern the theory needs. [Clinton-Lisell & Litzinger (2024)](https://doi.org/10.3389/fpsyg.2024.1428732)
 
+- **In the app:** “Skip what I know” looks for the first lesson that is new to you, so you do not sit through explanations you no longer need.\
+  **Evidence:** The same finding as for worked examples: people who already know a topic usually do better with less help. We found no study of this particular test. Its rules were only tried on simulated learners, see [placement](placement.md). [Tetzlaff, Simonsmeier, Peters & Brod (2025)](https://d-nb.info/1398457086/34)
+
 ## The AI tutor
 
 - **In the app:** While a question is open, Pip gives hints and never the answer. The solution is one honest button away: “I don’t know”.\

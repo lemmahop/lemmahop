@@ -10,9 +10,12 @@ window.mergeProgress = (base, left, right) => {
       if (
         ["started", "done", "items"].includes(k) &&
         [...l, ...r].every((t) => typeof t === "string") &&
-        (b || []).every((t) => l.includes(t) && r.includes(t))
+        (!b || b.every((t) => typeof t === "string"))
       )
-        return [...new Set([...l, ...r])];
+        // A lesson can also be taken back, after a skipped idea was missed.
+        return [...new Set([...l, ...r])].filter(
+          (t) => !b?.includes(t) || (l.includes(t) && r.includes(t)),
+        );
       if (
         [
           "courses",
@@ -45,6 +48,8 @@ window.mergeProgress = (base, left, right) => {
         .slice(-20);
     if (parent === "memory" && object(l) && object(r))
       return l.last >= r.last ? l : r;
+    if (parent === "skipped" && object(l) && object(r))
+      return l.time >= r.time ? l : r;
     if (parent === "cards" && object(l) && object(r))
       return l.due >= r.due ? l : r;
     if (object(l) && object(r) && (!b || object(b))) {
