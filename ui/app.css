@@ -1790,6 +1790,24 @@ body:is(.docked, .noted) #deck {
   flex: 1;
   font: 400 20px var(--serif);
 }
+.pipSays {
+  grid-template-columns: 32px 1fr;
+}
+#topics {
+  margin-bottom: 14px;
+}
+#topics .actions {
+  margin-top: 8px;
+  gap: 8px;
+}
+#topics .chip {
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.lastTalk p {
+  margin: 10px 0;
+  font-size: 15px;
+}
 #talk {
   flex: 1;
   overflow: auto;

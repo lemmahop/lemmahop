@@ -101,3 +101,20 @@ test("two devices can study on the same day", () => {
   const [day] = Object.values(both.courses[0].activity);
   assert.equal(day.xp, day.items.length * 10);
 });
+
+test("two devices keep the latest conversation with Lemma", () => {
+  const talk = (time, text) => ({
+      courses: [
+        { id: "c", talks: { p: { time, turns: [{ learner: text }] } } },
+      ],
+    }),
+    base = talk(1, "first");
+  for (const [a, b] of [
+    [talk(3, "late"), talk(2, "early")],
+    [talk(2, "early"), talk(3, "late")],
+  ])
+    assert.equal(
+      mergeProgress(base, a, b).courses[0].talks.p.turns[0].learner,
+      "late",
+    );
+});

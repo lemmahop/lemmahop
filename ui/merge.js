@@ -48,7 +48,13 @@ window.mergeProgress = (base, left, right) => {
         .slice(-20);
     if (parent === "memory" && object(l) && object(r))
       return l.last >= r.last ? l : r;
-    if (parent === "skipped" && object(l) && object(r))
+    // Skipped lessons, conversations with Lemma and their results: the latest
+    // one counts.
+    if (
+      ["skipped", "talks", "taught"].includes(parent) &&
+      object(l) &&
+      object(r)
+    )
       return l.time >= r.time ? l : r;
     if (parent === "cards" && object(l) && object(r))
       return l.due >= r.due ? l : r;
