@@ -81,8 +81,12 @@ window.Courses = (() => {
     return null;
   }
   const listeners = new Set();
+  const LIMIT = 8000000,
+    size = (list) => new Blob([JSON.stringify(list)]).size;
+  // Is there space for another lesson?
+  const room = () => size(all()) < LIMIT - 60000;
   function save(list, commit = true) {
-    if (new Blob([JSON.stringify(list)]).size > 8000000)
+    if (size(list) > LIMIT)
       throw Error("Your courses are full. Delete one you no longer need.");
     const previous = state.courses;
     state.courses = list;
@@ -168,6 +172,7 @@ window.Courses = (() => {
     current,
     select,
     onChange: (fn) => listeners.add(fn),
+    room,
     bundled: (id) => bundled.get(id),
     lab,
   };

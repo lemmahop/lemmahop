@@ -1,0 +1,150 @@
+# Reference
+
+Details that the [README](../README.md) leaves out.
+
+## University assignments
+
+Open a course and choose **Assignments → Import folder**. **Add files** works when the device has no folder picker. Select up to 150 files and 150 MB per batch. For example, `ml-exercises01.pdf` and `ml-exercise01.ipynb` form one assignment. `ml-exercise02-A4.ipynb` and `ml-exercise02-A5.ipynb` join exercise 2. CSV files are available to all assignments in this course. File names must be unique. Check the groups before saving.
+
+- Lemmahop scans text on the first 12 PDF pages and Markdown or raw notebook cells locally. It recognizes common English and German submission labels and dates with a four-digit year. A date without a time stays date-only. Review every suggestion and its source. Scans without text, missing years, relative dates and ambiguous wording may require manual entry.
+- Enable **Extract deadlines with the tutor** before import or choose **Check dates with tutor** in the preview. Each exercise sends up to 60 KB of PDF and notebook text to the selected tutor, even when the local scan finds no dates. Code cells, outputs and CSV data stay local. The tutor returns dates and quotes. Lemmahop checks each quote against the file and flags disagreements with recognizable dates. Review conflicting deadlines before saving. **Fill empty dates weekly** is optional and uses the first date as a starting point.
+- Select a highlighted calendar day to filter the list. Open an exercise to change the deadline, take notes or mark it ready or submitted. The app does not submit coursework. Use the university portal for that.
+- **View original** opens a local copy. Notebook previews render Markdown, math, code, text output and PNGs. Active content is disabled. Choose **Open working copy** to edit Python and Markdown notebooks within the practice lab limits below. Opt in to include the course CSVs under their original filenames in the offline kernel. Code runs only when you request it. Notebook export preserves existing cell IDs and metadata. It clears stale outputs in edited cells. Download the original for a byte-for-byte copy.
+- In an Any workspace, dates, filenames, status, notes and edited notebooks save with private course progress. Original file bytes stay in IndexedDB on the importing device. Reimport the same files on another device to reconnect them. Keep independent copies of your materials. A folder import takes a snapshot and does not watch the folder for changes.
+
+## Python practice notebooks
+
+Open a lesson, then **⋯ → Try it in a Python notebook**. Run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.
+
+- **Run** or **Shift + Enter** executes one cell. The first run starts bundled [Pyodide](https://pyodide.org/) in a dedicated worker inside a sandboxed frame. No Python installation or Jupyter server is needed. **Reset Python** stops the worker. A cell times out after 30 seconds, or 90 seconds in scientific mode.
+- **Generate practice with tutor** shows the destination before sending the lesson title, text and question. It creates a separate notebook. Check the code before running it. Imported and generated cells never run automatically.
+- **Import** reads Python and Markdown source from Jupyter v4 `.ipynb` files up to 5 MB. **Export .ipynb** saves source with fresh cell IDs. The desktop app creates a new file in Downloads. The browser uses its own download settings. Outputs, widgets, attachments and custom metadata are omitted. Keep original files if you need them.
+- Notebook edits save with the course and count toward its workspace quota. Avoid storing secrets in cells. Variables and outputs stay in memory until you reset, switch notebooks or close the lab. Running cells does not award quiz credit.
+
+This editor supports Python's standard library, text output and math in Markdown cells. Other Markdown is shown as plain text. Run `pnpm python:science` before development or packaging to download and verify pinned wheels for NumPy, SciPy, pandas, Matplotlib and scikit-learn. Enable **Scientific Python** in the notebook to load them offline and display the last plot as a PNG. Switching modes resets the kernel. Jupyter magics, interactive widgets and stdin remain unsupported. Each notebook holds up to 60 cells and 64 KB of serialized source. The UI build copies the pinned runtime and includes its license and source links in `ui/build/THIRD_PARTY.txt`.
+
+## Whiteboard and oral practice
+
+Open a lesson, then **⋯ → Draw and talk on the whiteboard**. From a source, select a passage first to focus the tutor. A turn uses at most the first 10,000 characters of the selection or page. The exercise works one question at a time. Open **Topic map** to ask the tutor for topics, or explore the built-in Iris questions. Use **Select** on the board and **Link selected object** to make a topic return to the same landmark.
+
+- In **Settings**, select voice and tutor independently. Enter full endpoints including the route. API keys stay in memory by default. In the native app, **Save key** stores a credential for the exact endpoint and task in the OS keyring. **Use saved key** selects it and **Forget key** deletes it. Credentials are shared by workspaces under this OS login. The web version uses session-only keys. Models and URLs persist locally. Never put credentials in the URL.
+- Tap **Record** and **Stop**, or hold **V** outside a text field. Stopping sends the recording to the selected speech provider. **Discard** cancels before transcription. Recordings stop after four minutes. Linux defaults to parec through PulseAudio or PipeWire. Uncheck the Linux option to use WebKit if supported. Browsers require HTTPS or localhost and microphone permission.
+- Check the editable transcript, write in the same box or add a photo. Dollar-delimited math uses KaTeX. The tutor receives up to five recent pass or fail results for a tracked lesson. **Check answer** sends the current explanation, attached photo, exercise context and recent turns to the tutor. **Dig deeper** and **Experiment** offer a detour with a return button. The graph supports Gaussian density, linear and quadratic functions. The tutor selects a graph and suggests an exercise. Model output never runs as app code.
+- **Include visible board** adds the viewport PNG and up to 400 timestamped pointer samples from the most recent recording. **Polish sketch** always shares the visible board, then previews a separate vector drawing that you can accept or discard. Remove a photo before sharing the board. The tutor can point to a spot on a screenshot. There is no live shared cursor session or word-level speech alignment.
+- **Review** opens the earliest scheduled question for this topic, even if early. Correct answers advance through 1, 3, 7, 14 and 30 days. Misses return after ten minutes. Only explicit tutor grades count. The last 16 cards live in private lesson progress. The tutor can make mistakes.
+- Editable Upmade boards live in IndexedDB per workspace. **Save board to course** snapshots the entire board in private progress. **Load saved copy** imports the saved objects. The board does not stream edits between devices. Topic links are device-local. Use **Save sketch to notes** for a normal PNG attachment, or save the transcript, reply or photo to the existing field notes. Any space members can see these notes. Save important work before changing topics. Conversations and unsaved drafts are in memory.
+
+### Voice providers
+
+| Setting            | Configuration                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| On device          | Desktop uses whisper-cli with WHISPER_MODEL or the downloaded multilingual Tiny model. The iOS target uses whisper-rs with a cached model context. Download checks the upstream model checksum.                |
+| whisper.cpp server | Default is http://127.0.0.1:8080/inference. Use the actual path and port on your server.                                                                                                                       |
+| OpenAI compatible  | Multipart WAV file, model and response_format=json. Supply a full URL ending in /v1/audio/transcriptions or your provider's equivalent.                                                                        |
+| OpenRouter         | Uses the [speech API](https://openrouter.ai/docs/guides/overview/multimodal/speech-to-text) with base64 WAV. Enter your key in the speech field. Tutor calls use a separate key field. Both may incur charges. |
+
+To use a laptop server on iPad, keep whisper-server on laptop loopback, restrict access to your devices in Tailscale, and use [Tailscale Serve](https://tailscale.com/kb/1312/serve) on the laptop. For example, run `tailscale serve http://127.0.0.1:8080` and append `/inference` to the HTTPS address it prints. Check that the proxy exposes only the intended service. The iPad's localhost refers to the iPad. Browser requests also require CORS on the service. No network service is started by Lemmahop.
+
+Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file removed after the process returns. No audio is stored in Any. Remote providers may log submissions. System speech synthesis may use a network voice.
+
+### Tutor providers
+
+Open **⚙ → Tutor settings** from any course or the course list. On desktop choose **ChatGPT · Codex CLI**. Settings show the email when the CLI reports it. Use **Refresh account and models** after switching accounts. Choose a Codex model, a Claude alias, or enter a custom model ID. **CLI default** leaves the model flag unset. The choice applies to new tutor requests, including planning and deadline extraction. Check the account before using **Sign in with ChatGPT**, which launches the official `codex login` browser flow and changes the desktop CLI login. Lemmahop never imports OAuth tokens. Codex uses ephemeral read-only exec in a temporary directory, with user config ignored. Claude Code uses the installed signed-in `claude -p` with tools disabled and supports text here. Availability, limits and billing follow your CLI account and provider terms. Neither CLI supplies the transcription service. Use a vision-capable model for photos or sketches.
+
+Browser and iPad users can choose OpenRouter or an OpenAI-compatible chat completions endpoint. The desktop CLI, Any server launcher, media import tools and GitHub CLI are desktop features. The iOS target requires macOS, Xcode, CMake, Rust iOS targets and Tauri iOS project generation and signing. Run `pnpm ios:init` then `pnpm ios:dev` or `pnpm ios:build` after installing the frontend dependencies. Native iPad capture and local inference are experimental and have not yet been device-tested.
+
+### Voice providers
+
+| Setting            | Configuration                                                                                                                                                                                                  |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| On device          | Desktop uses whisper-cli with WHISPER_MODEL or the downloaded multilingual Tiny model. The iOS target uses whisper-rs with a cached model context. Download checks the upstream model checksum.                |
+| whisper.cpp server | Default is http://127.0.0.1:8080/inference. Use the actual path and port on your server.                                                                                                                       |
+| OpenAI compatible  | Multipart WAV file, model and response_format=json. Supply a full URL ending in /v1/audio/transcriptions or your provider's equivalent.                                                                        |
+| OpenRouter         | Uses the [speech API](https://openrouter.ai/docs/guides/overview/multimodal/speech-to-text) with base64 WAV. Enter your key in the speech field. Tutor calls use a separate key field. Both may incur charges. |
+
+To use a laptop server on iPad, keep whisper-server on laptop loopback, restrict access to your devices in Tailscale, and use [Tailscale Serve](https://tailscale.com/kb/1312/serve) on the laptop. For example, run `tailscale serve http://127.0.0.1:8080` and append `/inference` to the HTTPS address it prints. Check that the proxy exposes only the intended service. The iPad's localhost refers to the iPad. Browser requests also require CORS on the service. No network service is started by Lemmahop.
+
+Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file removed after the process returns. No audio is stored in Any. Remote providers may log submissions. System speech synthesis may use a network voice.
+
+## Sync with Any
+
+Linux and macOS desktop builds include Any v0.7.3 and start it on loopback with a free port. Choose **⚙ → Sync with Any**.
+
+- **Sign in with Any** adds this computer as a separate device of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
+- **Create a new identity** makes an independent account and a new study space. Write down the recovery words privately.
+- **Connect through Any Desktop instead** uses an account that is already running. Keep Desktop open.
+
+Local courses stay on this device when you connect.
+
+### Recovery
+
+Lemmahop checks its child process every two seconds and allows up to three automatic restarts per minute. A timeout or HTTP error alone does not trigger a restart. Open **Saved work → Any diagnostics** or select your workspace in Settings and choose **Any diagnostics**. The log keeps the last 100 events in memory. It includes process exits, restart attempts, selected error categories and failed request sizes. It excludes raw server output, request bodies and credentials.
+
+Large course saves use several private settings entries to stay below Any’s 1 MB request limit. Lemmahop checks the pieces and the previous revision before publishing the new version. Update Lemmahop on every device before opening a split save. Older versions can still read ordinary snapshots. If you see **Local copy** after updating, open **Saved work → Retry sync** with the same account and space. Keep the local data until the save succeeds.
+
+### System keyring
+
+On macOS, unlock your login keychain and allow Lemmahop to save or read its sign-in when prompted.
+
+On Linux, use an unlocked Secret Service provider in your desktop session. GNOME Keyring and KWallet with Secret Service integration are supported through the Rust keyring crate. On NixOS you can enable GNOME Keyring with `services.gnome.gnome-keyring.enable = true;` if you do not already have a provider. The development shell supplies the test tools. It does not configure your login session.
+
+New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.7.3/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. There is no plaintext fallback for new accounts. If the entry was lost, use **Restore sign-in** in the workspace picker with your backed-up recovery words.
+
+**Existing standalone users** can continue opening the old wallet. To migrate, back up your recovery words, open the workspace picker and choose **Protect … with keyring**. Confirm with the same account’s recovery words. This restarts Any and may register a new device. Lemmahop checks the account ID and reopens the space list from the saved credential before removing the old unencrypted `wallet.key`. This does not erase backups of that file. A wrong phrase cannot replace the original account.
+
+Any remains in developer preview. Keep independent backups. The keyring protects credentials, while the device key, account ID, local database and app caches remain on disk. Built-in account data lives under `~/.local/share/lemmahop/any-linked` and `~/.local/share/lemmahop/any`. Feedback capture is disabled while entering or viewing recovery words. Protect local access to your computer, including loopback services. All members of a shared space can read its notes, images and course material.
+
+### What is saved where
+
+- When connected, Lemmahop stores courses, answers and memory in the account-private [Any per-space settings](https://github.com/anyproto/any/blob/v0.7.3/docs/03-api.md#per-space-settings-account-private) under `lemmahopIrisV1`. A separate key `lemmahopIrisNoteV1` points to the note. Progress alone creates no visible page.
+- New native Any pages appear under **Outline → Lemmahop → course**, grouped into **Sources**, **Concepts** and **Notes** as needed. Any can also show these pages in **Recent**. After the first successful sync on each connection, Lemmahop checks for unfiled pages you created in older versions. It uses saved course links and the Iris note ID. Older tagged imports without a course go under **Unsorted**. It skips pages already in collections and keeps the original page IDs and contents. In shared spaces, members can see the folder names, including course titles. You can also run **Input material → Organize unfiled pages in Any** for one course. Private course data, including bulk folder excerpts and map drawings, stays in account settings.
+- The first note or attachment creates **Iris lab · Field notes**, an ordinary Any page in the selected space. All space members can read it. Use a private space for personal work. The editor uses Any Markdown. Stick to Markdown-compatible blocks when editing the same page in Any.
+- Paste a photo into the notes field or choose an image. Lemmahop converts it to PNG (up to 1800 pixels on the longest edge and 6 MiB), attaches it to the page and inserts a [native Any file link](https://github.com/anyproto/any/blob/v0.7.3/docs/19-links.md). Removing the link does not delete the file. The editor previews up to 20 of its attached PNGs. Field notes preview LaTeX as you type. Use `$...$` for inline math and `$$...$$` for a separate line. The original text stays editable.
+- Drafts are cached locally per account and space. Saves run after a short pause. Lemmahop checks for changes on focus and every 20 seconds while visible. Independent changes merge when a common base is available. If an external update conflicts with a local draft, copy anything you want to keep before choosing one version. Avoid editing simultaneously on disconnected devices. “Saved in Any” means the local Any server accepted the update. Network replication is handled by Any.
+- The browser and local demo use device storage only, including IndexedDB for images. Previous local notes remain in the local demo. Connecting does not upload those notes or previous review snapshots.
+
+## Any lab and desktop shell
+
+On macOS, run `pnpm dev` or `pnpm build` as usual. The first build downloads the official Any v0.7.3 archive for the Rust target (Apple Silicon or Intel), checks the archive and executable against pinned SHA-256 hashes, and caches the executable in Cargo’s build directory. The compiled app embeds it. For offline builds, point `LEMMAHOP_ANY_BIN` at the matching unmodified `any` executable from the [release](https://github.com/anyproto/any/releases/tag/v0.7.3).
+
+On Linux, the Nix shell provides the pinned executable at build time. For other native Linux build environments, set `LEMMAHOP_ANY_BIN` to the absolute path of a trusted [Any v0.7.3](https://github.com/anyproto/any/releases/tag/v0.7.3) executable or install it on PATH before compiling. The Linux app embeds that executable, including its platform-specific dynamic loader references. No runtime CLI installation is needed for Any on a compatible system. Mobile and Windows builds do not yet include a server.
+
+On Linux or macOS, run `cargo test --manifest-path core/Cargo.toml --features bundled-any bundled_server_opens` to create and reopen a disposable account on the loopback fixture without touching saved credentials.
+
+On Linux, to test managed sign-in, wallet migration and API credentials with a temporary home, private D-Bus session and GNOME Keyring, run `cargo test --manifest-path core/Cargo.toml --features bundled-any --test bundled`.
+
+For the optional external-server lab use Any v0.7.3 on PATH. This developer preview can break data compatibility. Only use disposable data. Keep recovery phrases private. The supplied network fixture uses placeholder peers on loopback, disables discovery and embeddings and provides no remote backup. Expect connection warnings. Never point the lab at a real account.
+
+From the repo root in a clean shell, start a separate local server. Keep this terminal open.
+
+    export ANY_DATA_DIR="$(mktemp -d)"
+    any init --config lab.yaml
+    any run --config lab.yaml --addr 127.0.0.1:21461
+
+From another terminal at the repo root, after LISTENING appears, create a lab space with curl and jq. Run the Rust integration test. The tests write a material page and create a disposable space for progress and attachment checks.
+
+    export LEMMAHOP_SPACE=$(curl -fsS http://127.0.0.1:21461/v1/spaces \
+      -H 'Content-Type: application/json' -d '{"name":"Lemmahop"}' | jq -er .id)
+    cargo test --manifest-path core/Cargo.toml -- --ignored --nocapture
+
+Install [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and launch from that same second terminal.
+
+    pnpm dev
+
+Choose **Connect through Any Desktop instead** and connect to port 21461 and choose the lab space. Answer a question, type a note and attach a picture. Wait for “Saved in Any” and reopen the same space to check your work. Stop Any with Ctrl+C.
+
+## Debug tutor replies
+
+Open **Tutor settings → Prompt history** and enable recording before retrying. Search for a filename or phrase. **Issues only** shows flagged replies and failed attempts. Select an attempt to inspect or copy the prompt and raw text reply. For example, an outline with an overlong concept shows the path number, concept position and length. Check the retry before assuming a source was skipped.
+
+Recording is off by default. History stays in memory for this workspace until reload, workspace change or **Clear**. The viewer keeps up to 400 attempts or 16 million characters. It captures the text Lemmahop sends through its tutor and the text it receives. It excludes attachments, connection credentials and provider-internal instructions. Prompts can include private material. Check copied text before sharing it.
+
+## Send feedback
+
+Run `gh auth status` in the shell and use `gh auth login` if needed. The desktop app uses your GitHub CLI login and needs repository contents and issues write access.
+
+Press **Shift+B** outside text fields or click **Feedback**. Drag on the preview or focus it and use the arrow keys to position the cursor, Enter to start and finish an arrow, use Undo to remove the last arrow, then enter a title and optional details. Escape cancels. The bundled html2canvas 1.4.1 renders the app viewport locally and masks textareas. Rendering can differ from the actual screen. Review the image for sensitive details.
+
+**Create GitHub issue** uploads the PNG to the feedback-images branch of lukas-mertens/lemmahop (created from main on first use), then files an issue linking the image. Images remain in Git history even if issue creation fails or the issue is deleted. This is a maintainer workflow. In a regular browser the button downloads the PNG and opens a prefilled issue draft. Drag the file into that draft before submitting.
+
+The smoke test mocks the desktop command and the Rust test simulates GitHub. Neither sends a report.

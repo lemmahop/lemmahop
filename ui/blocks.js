@@ -142,8 +142,9 @@ window.Blocks = (() => {
       }),
       rail = h("div.rail");
     let pointer = false;
-    input.onpointerdown = () => (pointer = true);
-    input.onkeydown = () => (pointer = false);
+    // A handler that returns false would cancel the key.
+    input.addEventListener("pointerdown", () => (pointer = true));
+    input.addEventListener("keydown", () => (pointer = false));
     input.oninput = () => {
       let value = Number(input.value);
       if (pointer)

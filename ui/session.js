@@ -29,8 +29,8 @@ window.Session = (() => {
   // learners this kept more than starting with the weakest.
   const choose = (rows, room) =>
     [...rows].sort((a, b) => b.recall - a.recall).slice(0, room);
-  // Neighbours come from different courses or paths, so every question first
-  // needs the thought "what kind of problem is this?".
+  // Neighbours come from different courses or paths, so one answer does not
+  // give away the next. Mixing unrelated subjects by itself has no reliable effect.
   function mix(rows) {
     const rest = [...rows],
       out = [];

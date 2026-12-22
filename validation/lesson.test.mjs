@@ -150,3 +150,55 @@ test("problems are reported in words a tutor can repair", () => {
   assert.ok(found.some((x) => x.includes("exactly one ___")));
   assert.ok(found.some((x) => x.includes("End with an explain check")));
 });
+test("a right option that stands out by length is reported", () => {
+  const check = (...texts) => ({
+    type: "check",
+    kind: "choice",
+    prompt: "Why?",
+    options: texts.map((text) => ({ text, why: "Because." })),
+    correct: 0,
+    why: "Because.",
+  });
+  const long =
+    "Because the antibody only touches this one patch, which has not changed";
+  assert.equal(
+    Lesson.leaks([check(long, "It is bigger", "By luck")]).length,
+    1,
+  );
+  assert.equal(Lesson.leaks([check("It is red", long, "By luck")]).length, 0);
+});
+test("a typo is forgiven, a different term is not", () => {
+  const right = (word, said) =>
+    Lesson.grade({ kind: "gap", accept: [word], why: "w" }, said).right;
+  for (const said of ["photosynthesis", "photosyntesis", "photosynhtesis"])
+    assert.ok(right("photosynthesis", said), said);
+  for (const [a, b] of [
+    ["unsupervised", "supervised"],
+    ["covariance", "variance"],
+    ["independent", "dependent"],
+    ["hypertension", "hypotension"],
+    ["exothermic", "endothermic"],
+    ["absorption", "adsorption"],
+  ]) {
+    assert.ok(!right(a, b), a + " / " + b);
+    assert.ok(!right(b, a), b + " / " + a);
+  }
+});
+test("options may differ in a single symbol or in case", () => {
+  const problem = (...options) =>
+    Lesson.problem({
+      type: "check",
+      kind: "choice",
+      prompt: "Which one is right?",
+      why: "w",
+      correct: 0,
+      options: options.map((text) => ({ text, why: "x" })),
+    });
+  for (const pair of [
+    ["$a < b$", "$a > b$"],
+    ["$x = −1$", "$x = 1$"],
+    ["Bb", "BB"],
+  ])
+    assert.doesNotMatch(String(problem(...pair) || ""), /identical/);
+  assert.match(problem("The same.", "The  same"), /identical/);
+});

@@ -246,7 +246,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"try","kind":"plot","title":"...","task":"what to do and what to watch","x":[-4,4],"y":[0,1],"xLabel":"...","yLabel":"...","sliders":[{"id":"s","label":"...","min":0.5,"max":3,"step":0.1,"value":1,"stops":[1,2]}],"curves":[{"y":"exp(-x^2/(2*s^2))","label":"..."}],"points":[[1,2]],"readouts":[{"label":"...","value":"s^2"}]}
 {"type":"try","kind":"bars","title":"...","task":"...","max":1,"sliders":[...],"bars":[{"label":"...","value":"n/60"}]}
 {"type":"try","kind":"cases","title":"...","task":"...","a":"...","b":"...","both":3,"onlyA":1,"onlyB":9,"neither":7}
-  Something to change and watch. 1 to 3 sliders. Formulas may use + - * / ^ ( ), comparisons, x, slider ids, pi, e, sin cos tan exp ln sqrt abs min max floor ceil round sigmoid relu step if(c,a,b) fact choose(n,k). Pick ranges in which something visibly happens.
+  Something to change and watch. 1 to 3 sliders with at most 400 positions each. Formulas may use + - * / ^ ( ), comparisons, x, slider ids, pi, e, sin cos tan exp ln sqrt abs min max floor ceil round sigmoid relu step if(c,a,b) fact choose(n,k). Pick ranges in which something visibly happens.
 
 {"type":"example","title":"...","steps":[{"text":"one line of the solution","ask":"optional: why is this allowed?"}]}
   A worked example, 2 to 7 lines, uncovered one by one.
@@ -270,7 +270,8 @@ HOW A GOOD LESSON WORKS
 5. One worked example is solved completely, line by line, with the reasoning. Put an "ask" on the one or two lines where the reason is worth thinking about.
 6. It checks often, with at least three kinds of checks. One needs a calculation or a construction, one a decision. Aim at the mistakes people really make. Every wrong option and every trap names the exact error in the thinking.
 7. One check moves the idea to a new situation that looks different.
-8. The last step is an "explain" check about the core idea, answered from memory.
+8. Once, where it fits, it shows what this idea does for the goal of the course, in one or two concrete sentences. Somebody who asks "why am I learning this?" finds the answer.
+9. The last step is an "explain" check about the core idea, answered from memory.
 
 Use 10 to 16 steps, 4 to 6 of them checks that count. Never more than two text steps in a row.
 
@@ -466,6 +467,7 @@ CHECK YOUR WORK
   };
   const lesson = ({
     course,
+    goal,
     path,
     name,
     can,
@@ -484,6 +486,7 @@ CHECK YOUR WORK
       "\n" +
       data({
         course,
+        goal: goal || undefined,
         path,
         lesson: { name, can },
         earlier_lessons: before?.length ? before : undefined,
@@ -557,6 +560,7 @@ Then list other real errors in "errors": wrong facts, wrong calculations, a term
     },
   });
   // The same lesson without anything that gives an answer away.
+  const list = (v) => (Array.isArray(v) ? v : []);
   const blind = (steps) =>
     steps.map((s, i) => {
       if (s.type !== "check") return { step: i + 1, ...s };
@@ -574,9 +578,11 @@ Then list other real errors in "errors": wrong facts, wrong calculations, a term
       return {
         step: i + 1,
         ...rest,
-        ...(s.options ? { options: s.options.map((o) => o.text) } : {}),
-        ...(s.kind === "order" ? { items: [...s.items].sort() } : {}),
-        ...(s.kind === "sort" ? { items: s.items.map((x) => x.text) } : {}),
+        ...(s.options ? { options: list(s.options).map((o) => o?.text) } : {}),
+        ...(s.kind === "order" ? { items: [...list(s.items)].sort() } : {}),
+        ...(s.kind === "sort"
+          ? { items: list(s.items).map((x) => x?.text) }
+          : {}),
       };
     });
 

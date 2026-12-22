@@ -1,4 +1,5 @@
-"""Walk the two tutor-authored paths offline, including search and review."""
+"""The course map and the twelve bundled Sample lessons: move on the map, ask about a passage, solve everything, sync two devices."""
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
@@ -8,157 +9,260 @@ import shutil
 from playwright.sync_api import sync_playwright
 
 root = Path("examples/sample")
-paths = [json.loads((root / entry["file"]).read_text())["lessons"]
-         for entry in json.loads((root / "course.json").read_text())["paths"]]
-server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="ui"))
+manifest = json.loads((root / "course.json").read_text())
+paths = [json.loads((root / entry["file"]).read_text()) for entry in manifest["paths"]]
+lessons = [[{**t, "id": f"{entry['id']}-{i + 1}"} for i, t in enumerate(path["lessons"])] for entry, path in zip(manifest["paths"], paths)]
+COURSE = manifest["id"]
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    p = browser.new_page(viewport={"width": 1180, "height": 1024}, reduced_motion="reduce")
-    errors = []
-    p.on("pageerror", lambda e: errors.append(str(e)))
-    p.set_default_timeout(4000)
-    p.goto(f"http://127.0.0.1:{server.server_port}/")
-    # Connect through the production sync layer. Only the Any transport is simulated.
-    connect = """saved => {
-      window.remote = saved;
-      irisProgress.connect({network:"official", account:"test", space:"s", name:"Study"},
-        async (op, data) => {
-          if (op === "resume") return window.remote;
-          if (op !== "checkpoint") throw Error(op);
-          window.remote = structuredClone({...data, version:crypto.randomUUID()});
-          return window.remote;
-        });
-    }"""
-    p.evaluate(connect, None)
-    p.click("#sample")
-    assert p.locator(".stop").count() == 6 and p.is_disabled(".stop:nth-child(2)")
-    assert p.locator(".stop strong").all_text_contents() == [t["name"] for t in paths[0]]
-    first = p.evaluate("[terrain.dataset.cell, ...Array.from(route.children,b=>b.style.cssText)]")
-    p.click("#fullMap")
-    assert p.is_hidden("#shelf")
-    assert p.eval_on_selector("#forest", "f=>f.offsetWidth===innerWidth && f.offsetHeight===innerHeight")
-    p.click("#overview")
-    p.keyboard.press("Escape")
-    assert p.is_hidden("#directory") and p.is_hidden("#shelf")
-    p.keyboard.press("Escape")
-    assert p.is_visible("#shelf")
-    p.focus("#mapView")
-    left = p.locator("#terrain").bounding_box()["x"]
-    p.keyboard.down("d")
-    p.wait_for_function("left => terrain.getBoundingClientRect().left < left - 12", arg=left)
-    p.keyboard.up("d")
-    p.keyboard.press("Space")
-    assert abs(p.locator("#terrain").bounding_box()["x"] - left) < 1
-    p.click("#minus")
-    p.click("#minus")
-    p.click('#nearby button[data-cell="1,0"]')
-    assert p.input_value("#pathPicker") == "sample-02"
-    p.click("#overview")
-    p.fill("#findStop", paths[0][3]["name"])
-    p.click("#forestMatches button")
-    assert p.input_value("#pathPicker") == "sample-01"
-    assert paths[0][3]["name"] in p.inner_text("#mapFocus")
-    p.click("#locate")
-    p.click("#plus")
-    assert p.evaluate("terrain.clientWidth > mapView.clientWidth")
-    p.click("#fit")
-    bounds = p.locator("#mapView").bounding_box()
-    x, y = bounds["x"] + 30, bounds["y"] + 30
+URL = f"http://127.0.0.1:{server.server_port}/"
+# Production sync with a simulated Any. window.remote is what the space holds.
+CONNECT = """saved => {
+  window.remote = saved;
+  irisProgress.connect({network:"official", account:"test", space:"s", name:"Study"},
+    async (op, data) => {
+      if (window.unreachable) throw Error("Cannot reach Any on port 21323");
+      if (op === "resume") return window.remote;
+      if (op !== "checkpoint") throw Error(op);
+      window.remote = structuredClone({...data, version:crypto.randomUUID()});
+      return window.remote;
+    });
+}"""
+
+
+def session(work, width=1180, height=920, storage=None):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        p = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+        p.set_default_timeout(5000)
+        errors = []
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        p.goto(URL)
+        if storage:
+            p.evaluate("rows=>{for(const [k,v] of Object.entries(rows))localStorage.setItem(k,v)}", storage)
+            p.reload()
+        result = work(p)
+        assert not errors, errors
+        browser.close()
+        return result
+
+
+def fits(p):
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def unfocus(p):
+    p.evaluate("document.activeElement.blur()")
+
+
+def open_map(p):
+    p.click(f"#today .courseCard button.open:has-text('{manifest['name'][:20]}')")
+    p.wait_for_selector("#course:not([hidden]) .stop")
+
+
+def stop(p, lesson):
+    return p.locator(f"#map .stop[data-stop='{lesson['id']}']")
+
+
+def center(p, lesson):
+    box = stop(p, lesson).bounding_box()
+    return box["x"] + box["width"] / 2, box["y"]
+
+
+def spots(p):
+    """Where every lesson stands when the whole map is in view."""
+    p.click("#mapTools [aria-label='Show the whole map']")
+    p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+    return p.locator("#map .stop").evaluate_all("all=>all.map(b=>[b.dataset.stop,b.style.transform])")
+
+
+# --- the map ------------------------------------------------------------------------
+def travel(p):
+    flat = [t for path in lessons for t in path]
+    open_map(p)
+    stops = p.locator("#map .stop")
+    assert [s["name"] for s in flat] == stops.locator("span:first-child").all_text_contents()
+    assert p.locator(".stop[data-state=next]").get_attribute("data-stop") == flat[0]["id"]
+    assert p.locator(".stop[data-state=ahead]").count() == 11
+    assert p.locator("#map .islandName").count() == 2
+    assert "Next lesson" in p.inner_text("#stopCard") and flat[0]["name"] in p.inner_text("#stopCard")
+    assert p.eval_on_selector("#map", "m=>m.clientWidth===innerWidth && m.getBoundingClientRect().bottom<=innerHeight")
+    fits(p)
+    # Keys walk along the lessons and never past the ends.
+    p.keyboard.press("ArrowLeft")
+    assert flat[0]["name"] in p.inner_text("#stopCard")
+    for t in flat[1:3]:
+        p.keyboard.press("ArrowRight")
+        assert t["name"] in p.inner_text("#stopCard h2") and "Not started" in p.inner_text("#stopCard")
+        assert stop(p, t).get_attribute("aria-pressed") == "true"
+    # The card must never cover the lesson it describes.
+    for size in ((1180, 920), (820, 700), (390, 844)):
+        p.set_viewport_size({"width": size[0], "height": size[1]})
+        fits(p)
+        for t in flat:
+            stop(p, t).evaluate("b=>b.click()")
+            p.wait_for_function("""id => {
+              const b=document.querySelector(`.stop[data-stop="${id}"]`).getBoundingClientRect(), c=stopCard.getBoundingClientRect()
+              const x=b.x+b.width/2, y=b.y+4
+              return x>0 && x<innerWidth && y>60 && y<innerHeight && !(x>c.left && x<c.right && y>c.top && y<c.bottom)
+            }""", arg=t["id"])
+    p.set_viewport_size({"width": 1180, "height": 920})
+    # Zoom with buttons, keys and the wheel, which keeps the point under the pointer in place.
+    p.click("#mapTools [aria-label='Show the whole map']")
+    a, b = lessons[0][2], lessons[0][4]
+    wide = lambda: abs(center(p, a)[0] - center(p, b)[0])
+
+    def until(test):
+        for _ in range(100):
+            if test():
+                return True
+            p.wait_for_timeout(20)
+        raise AssertionError("The map did not move as expected")
+    p.wait_for_timeout(60)
+    whole = wide()
+    p.click("#mapTools [aria-label='Zoom in']")
+    until(lambda: wide() > whole * 1.2)
+    p.click("#mapTools [aria-label='Zoom out']")
+    until(lambda: abs(wide() - whole) < 2)
+    p.keyboard.press("+")
+    until(lambda: wide() > whole * 1.2)
+    p.keyboard.press("0")
+    until(lambda: abs(wide() - whole) < 2)
+    bounds = p.locator("#map").bounding_box()
+    x, y = bounds["x"] + bounds["width"] - 60, bounds["y"] + 90
     p.mouse.move(x, y)
-    old = p.locator("#terrain").bounding_box()
+    old = center(p, a), center(p, b)
     p.mouse.wheel(0, -120)
-    p.wait_for_function("w => terrain.getBoundingClientRect().width > w", arg=old["width"])
-    new = p.locator("#terrain").bounding_box()
-    assert abs((x-old["x"])/old["width"] - (x-new["x"])/new["width"]) < .001
+    until(lambda: wide() > whole * 1.1)
+    new = center(p, a), center(p, b)
+    scale = (new[0][0] - new[1][0]) / (old[0][0] - old[1][0])
+    assert abs(new[0][0] - x - scale * (old[0][0] - x)) < 1.5
     p.mouse.down()
-    p.mouse.move(x+55,y+25,steps=4)
+    p.mouse.move(x - 55, y + 25, steps=4)
     p.mouse.up()
-    assert abs(p.locator("#terrain").bounding_box()["x"]-new["x"]-55) < 1
-    p.click("#fit")
-    p.click("#mapFocus summary")
-    p.select_option("#mapFocus select","autumn")
-    p.click('#mapFocus button:text-is("bridge")')
-    p.click("text=Illustrate landmarks")
-    p.evaluate("""() => {
-      window.savedSender=courseTutor.sender;
-      courseTutor.sender=()=>async prompt=>JSON.stringify(JSON.parse(prompt.split('\\n').at(-1)).lessons.map(
-        (t,i)=>({cue:"Draw "+i,layers:[["owl","rose",50,50,80]]})));
-    }""")
-    p.click("text=Draw this landmark")
-    p.click(".atelier button:text-is('Close')")
-    assert p.evaluate("courseMap.current().scenery['sample-01-1']") == "bridge"
-    p.click("text=Illustrate landmarks")
-    p.click("text=Draw this path")
-    assert p.locator(".atelier label").count()==6
-    p.locator(".atelier input[type=checkbox]").first.uncheck()
-    p.click("text=Use selected drawings")
-    p.evaluate("courseTutor.sender=savedSender")
-    p.focus("#mapView")
-    p.keyboard.press("f")
-    assert p.is_hidden("#shelf")
-    p.keyboard.press("Enter")
-    # Select a word with the mouse. No request until the learner asks.
-    p.evaluate("""() => {
-      window.asks=[];
-      window.oldSender=courseTutor.sender;
-      courseTutor.sender=()=>async prompt=>{
-        asks.push(JSON.parse(prompt.split('\\n').at(-1)));
-        return "Think of $P(Y)$ as a probability.";
-      };
-    }""")
-    paragraph=p.locator("#lesson p").first
-    paragraph.dblclick(position={"x":12,"y":12})
+    until(lambda: abs(center(p, a)[0] - new[0][0] + 55) < 1.5 and abs(center(p, a)[1] - new[0][1] - 25) < 1.5)
+    # A press on the picture above a name selects it, a second one on the name opens the lesson.
+    p.keyboard.press("0")
+    until(lambda: abs(wide() - whole) < 2)
+    x, y = center(p, lessons[0][2])
+    p.mouse.click(x, y - 24)
+    assert lessons[0][2]["name"] in p.inner_text("#stopCard h2")
+    stop(p, lessons[0][2]).evaluate("b=>b.click()")
+    assert p.is_visible("#lesson") and p.inner_text("#lesson h1") == lessons[0][2]["name"]
+    p.click("#back")
+    assert lessons[0][2]["name"] in p.inner_text("#stopCard h2")
+    assert "Continue" in p.inner_text("#stopCard .primary")
+    # The list beside the map.
+    p.click("#courseTabs button:has-text('Contents')")
+    assert [path["name"] for path in paths] == p.locator("#sidePanel h3").all_inner_texts()
+    assert p.locator("#sidePanel .lessonRow").count() == 12
+    assert manifest["credit"] in p.inner_text("#sidePanel")
+    p.click(f"#sidePanel .lessonRow:has-text('{lessons[1][3]['name']}')")
+    assert lessons[1][3]["name"] in p.inner_text("#stopCard h2") and p.is_visible("#sidePanel")
+    unfocus(p)
+    p.keyboard.press("Escape")
+    assert p.is_hidden("#sidePanel") and p.is_visible("#course")
+    p.set_viewport_size({"width": 390, "height": 844})
+    p.click("#courseTabs button:has-text('Contents')")
+    fits(p)
+    p.click(f"#sidePanel .lessonRow:has-text('{lessons[0][1]['name']}')")
+    assert p.is_hidden("#sidePanel") and lessons[0][1]["name"] in p.inner_text("#stopCard h2")
+    unfocus(p)
+    p.keyboard.press("Escape")
+    assert p.is_visible("#today")
+    print("Map, zoom, drag, keys and contents passed")
+
+
+# --- words and formulas in a lesson ----------------------------------------------------
+def passages(p):
+    asks = []
+
+    def reply(route):
+        asks.append(route.request.post_data_json["messages"][-1]["content"])
+        text = "Think of $P(Y)$ as a **probability**. <img src=x>\n\n- Time saved\n- Errors avoided"
+        rows = [json.dumps({"choices": [{"delta": {"content": part}}]}) for part in (text[:20], text[20:])]
+        route.fulfill(content_type="text/event-stream", body="".join(f"data: {r}\n\n" for r in rows) + "data: [DONE]\n\n")
+    p.route("**/v1/chat/completions", reply)
+    p.evaluate("""url => localStorage.setItem("lemmahop-studio-1", JSON.stringify({tutor:{provider:"api",url,model:"test"}}))""", URL + "v1/chat/completions")
+    p.reload()
+    open_map(p)
+    p.click("#stopCard .primary")
+    paragraph = p.locator("#lesson .step.text p").first
+    paragraph.dblclick(position={"x": 12, "y": 12})
     p.wait_for_selector("#askPassage")
-    quote=p.evaluate("getSelection().toString().trim()")
-    assert quote and not p.evaluate("asks.length")
-    before=p.evaluate("scrollY")
+    quote = p.evaluate("getSelection().toString().trim()")
+    assert quote and not asks, "Nothing is sent before the learner asks"
+    before = p.evaluate("scrollY")
     p.click("#askPassage")
-    assert p.inner_text("#passage blockquote")==quote
-    p.fill("#passage textarea","What does that mean?")
+    assert p.inner_text("#talk .quoted") == quote
+    p.fill("#dock textarea", "What does that mean?")
     p.keyboard.press("Enter")
-    p.wait_for_selector("#passage [role=log] .katex")
-    assert p.evaluate("asks[0].quote")==quote
-    assert p.evaluate("asks[0].paragraph")==paths[0][0]["intro"]
-    p.fill("#passage textarea","An example?")
-    p.click("#passage .primary")
-    p.wait_for_function("asks.length===2")
-    assert p.evaluate("asks[1].previous[0].question")=="What does that mean?"
+    p.wait_for_selector("#talk .prose .katex")
+    assert p.locator("#talk .prose li").count() == 2 and p.locator("#talk .prose strong").count() == 1
+    assert not p.locator("#talk img").count(), "A reply cannot load pictures"
+    assert f'"they_marked_this_text":{{"text":"{quote}"' in asks[0] and "What does that mean?" in asks[0]
+    assert paths[0]["lessons"][0]["steps"][0]["text"] in asks[0]
+    p.wait_for_selector("#dock .starters button:has-text('Explain it another way')")
+    p.fill("#dock textarea", "An example?")
+    p.click("#askForm button[aria-label=Ask]")
+    p.wait_for_function("document.querySelectorAll('#talk .prose').length===2")
+    assert '"conversation":[{"learner":"What does that mean?"' in asks[1] and "they_marked_this_text" not in asks[1]
+    p.locator("#talk button:text-is('Keep in my notes')").first.click()
+    assert "What does that mean?" in p.input_value("#notes textarea")
+    p.focus("#dock textarea")
     p.keyboard.press("Escape")
-    assert p.evaluate("scrollY")==before
-    # Select just a rendered symbol. Its accessible and visual layers must agree.
-    p.locator("#lesson .katex-html .mathnormal").first.evaluate(
-        "node=>getSelection().selectAllChildren(node)")
-    p.click("#askPassage")
-    p.fill("#passage textarea","What is x?")
+    assert p.is_hidden("#dock") and p.evaluate("scrollY") == before
+    # Part of a formula is quoted as its source. The keyboard works as well.
+    symbol = p.locator("#lesson .step.text .katex-html .mathnormal")
+    checks = [s for s in lessons[0][0]["steps"] if s["type"] == "check"]
+    while not symbol.count():
+        box = p.locator("#lesson div.check:not(:has(.feedback))")
+        if box.count():
+            solve(p, box, checks.pop(0))
+        p.click("#deck .primary")
+    symbol.first.evaluate("node=>getSelection().selectAllChildren(node)")
+    p.wait_for_selector("#askPassage")
+    p.keyboard.press("Alt+Enter")
+    source = symbol.first.evaluate("n=>n.closest('.katex').querySelector('annotation').textContent")
+    assert json.dumps("$" + source + "$")[1:-1] in json.dumps(p.locator("#talk .quoted").last.locator("annotation").first.evaluate("n=>'$'+n.textContent+'$'"))
+    p.fill("#dock textarea", "What is this?")
     p.keyboard.press("Enter")
-    p.wait_for_function("asks.length===3")
-    assert p.evaluate("asks[2].quote")=="$x$"
-    assert p.evaluate("asks[2].paragraph")==paths[0][0]["explanation"]
-    assert p.evaluate("asks[2].previous")==[]
+    p.wait_for_function("document.querySelectorAll('#talk .prose').length===3")
+    assert '"text":' + json.dumps("$" + source + "$") in asks[2]
+    p.focus("#dock textarea")
     p.keyboard.press("Escape")
-    # Leave while the tutor is still thinking. Read the reply from this lesson.
-    p.evaluate("courseTutor.sender=()=>()=>new Promise(resolve=>window.finishReply=resolve)")
-    paragraph.dblclick(position={"x":12,"y":12})
-    p.click("#askPassage")
-    p.fill("#passage textarea","What about B2B software with a few high-paying customers?")
+    p.click("#back")
+    # A known idea in a text opens a refresher and returns to the same place.
+    stop(p, lessons[0][3]).evaluate("b=>b.click()")
+    p.click("#stopCard .primary")
+    link = p.locator("#lesson .conceptLink").filter(has_text="nearest neighbor")
+    if not link.count():
+        p.click("#deck .primary")
+    assert link.count() == 1
+    link.focus()
+    y, known = p.evaluate("[scrollY, JSON.stringify(Courses.current())]")
     p.keyboard.press("Enter")
-    p.wait_for_function("!!window.finishReply")
+    assert p.inner_text("#conceptName") == "One nearest neighbor"
+    p.click("#conceptReader > details > summary")
+    p.locator("#conceptReader > details p").first.wait_for()
     p.keyboard.press("Escape")
-    p.evaluate(r"""finishReply("Measure **outcomes** for each customer.\n\n- Time saved\n- Errors avoided\n\nCompare $x$ with the baseline. <img src=x>")""")
-    p.click("#reading .lessonAnswers button")
-    assert p.inner_text("#answerReader blockquote")==quote
-    assert p.locator("#answerReader li").count()==2
-    assert p.locator("#answerReader .katex").count()==1
-    assert not p.locator("#answerReader img").count()
-    p.keyboard.press("Escape")
-    p.evaluate("courseTutor.sender=oldSender")
+    p.wait_for_selector("#conceptReader", state="detached")
+    assert p.evaluate("[scrollY, JSON.stringify(Courses.current())]") == [y, known]
+    assert link.evaluate("e=>e===document.activeElement")
     # Inline matrices need their own line, including on a phone.
-    for width in (390,1180):
-        p.set_viewport_size(dict(width=width,height=920))
-        assert p.evaluate(r"""async()=>{
+    for width in (390, 1180):
+        p.set_viewport_size({"width": width, "height": 920})
+        fine = p.evaluate(r"""async()=>{
           const p=document.createElement("p")
-          document.querySelector("#lesson").append(p)
+          document.querySelector("#lesson .step.text").append(p)
           showMath(p,String.raw`Use 1 for ink. $X=\begin{pmatrix}1&1&1\\0&0&1\\0&1&0\end{pmatrix}$ The label is $y=7$.`)
           await document.fonts.ready
           const [matrix,label]=p.querySelectorAll(".katex")
@@ -172,98 +276,173 @@ with sync_playwright() as pw:
           const fits=above<=bounds.top && below>=bounds.bottom &&
             (!bracket || Math.abs(bracket.getBoundingClientRect().top-bracket.parentElement.getBoundingClientRect().top)<1) &&
             p.scrollWidth<=p.clientWidth && getComputedStyle(label).display==="inline"
+          const seen=[above,bounds.top,bounds.bottom,below,p.scrollWidth,p.clientWidth]
           p.remove()
-          return fits
+          return fits || seen
         }""")
-    for n, lessons in enumerate(paths):
+        assert fine is True, f"Matrix at {width}: {fine}"
+    print("Passages, formulas, refreshers and matrices passed")
+
+
+# --- solving lessons -------------------------------------------------------------------
+def solve(p, box, s):
+    kind = s["kind"]
+    if kind == "choice":
+        return box.locator(f".option[data-index='{s['correct']}']").click()
+    if kind in ("number", "gap"):
+        box.locator("input").fill(str(s["answer"] if kind == "number" else s["accept"][0]))
+        return p.keyboard.press("Enter")
+    if kind == "sort":
+        for i, item in enumerate(s["items"]):
+            box.locator(f"[data-item='{i}'] button").nth(item["bin"]).click()
+    if kind == "order":
+        while True:
+            at = box.evaluate("""(box,items)=>{const plain=items.map(t=>{const e=document.createElement("span");showMath(e,t);return e.textContent})
+              const now=[...box.querySelectorAll("li .text")].map(x=>plain.indexOf(x.textContent)); return now.findIndex((v,j)=>j&&now[j-1]>v)}""", s["items"])
+            if at < 0:
+                break
+            box.locator("li").nth(at).locator("[aria-label='Move up']").click()
+    if kind == "explain":
+        box.locator("textarea").fill("In my own words")
+        p.keyboard.press("Enter")
+        assert s["answer"].split("$")[0].split("**")[0][:20] in box.inner_text()
+        return box.locator(".grades button:has-text('Got it')").click()
+    p.click("#deck .primary")
+
+
+def play(p, t, miss=False):
+    """Read and answer until the lesson ends. With miss, the first question goes wrong and must come back."""
+    queue = [s for s in t["steps"] if s["type"] == "check"]
+    open_check = p.locator("#lesson div.check:not(:has(.feedback))")
+    asked = right = 0
+    while not p.locator("#lesson .finish").count():
+        if not open_check.count():
+            p.keyboard.press("Enter")
+            continue
+        s, box = queue.pop(0), p.locator("#lesson div.check").last
+        again = s.get("again")
+        if again:
+            assert "One more look" in box.inner_text()
+        if miss and not s.get("guess") and s["kind"] == "choice":
+            miss = False
+            asked += 1
+            wrong = (s["correct"] + 1) % len(s["options"])
+            box.locator(f".option[data-index='{wrong}']").click()
+            assert s["options"][wrong]["why"][:15].split("$")[0] in box.inner_text() and s["why"][:30].split("$")[0] not in box.inner_text()
+            solve(p, box, s)
+            assert "Now it fits" in box.inner_text()
+            queue.insert(len(queue) - 1, {**s, "again": True})
+            continue
+        solve(p, box, s)
+        if s["kind"] != "explain" and not s.get("guess"):
+            assert box.locator(".feedback.right").count(), s["prompt"]
+            asked, right = asked + (not again), right + (not again)
+    assert not queue and not p.locator("#lesson .katex-error").count()
+    said = p.inner_text("#lesson .finish")
+    assert (f"All {asked} questions right" if asked == right else f"{right} of {asked} right") in said, said
+    assert t["name"] in said and "Planted" in said
+
+
+def study(p, n, other=None):
+    p.evaluate(CONNECT, None)
+    if other:
+        p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Ready')")
+        p.evaluate("window.unreachable = true")
+    open_map(p)
+    first = spots(p)
+    stop(p, lessons[n][0]).evaluate("b=>b.click()")
+    p.click("#stopCard .primary")
+    for i, t in enumerate(lessons[n]):
+        assert p.inner_text("#lesson h1") == t["name"]
+        play(p, t, miss=not i)
+        if i == 5:
+            break
         if n:
-            p.click("#nextPath")
-        for i, lesson in enumerate(lessons):
-            if n or i:
-                p.locator(".stop").nth(i).click()
-            if not n and i==3:
-                link=p.locator("#lesson .conceptLink").filter(has_text="nearest neighbor")
-                assert link.count()==1
-                link.focus()
-                y=p.evaluate("scrollY")
-                done=p.evaluate("courseMap.current().done")
-                p.keyboard.press("Enter")
-                assert p.inner_text("#conceptName")=="One nearest neighbor"
-                p.click("#conceptReader > details > summary")
-                p.locator("#conceptReader > details").get_by_text("The closest training flower",exact=False).wait_for()
-                p.keyboard.press("Escape")
-                assert p.evaluate("scrollY")==y
-                assert p.evaluate("courseMap.current().done")==done
-                assert link.evaluate("e=>e===document.activeElement")
-            p.click("#practice")
-            if "diagram" in lesson:
-                assert p.locator("#lesson .lessonFlow li").all_text_contents() == lesson["diagram"]
-                reminder = p.locator("#lesson details").filter(has_text="Remind me")
-                reminder.locator("summary").click()
-                assert reminder.locator("p").is_visible()
-            choices = p.locator("#responses button")
-            assert choices.count() == 3
-            if not i:
-                p.click(f'#responses [data-choice="{(lesson["correct"] + 1) % 3}"]')
-                assert p.inner_text("#testHint")
-            if not n and not i:
-                p.emulate_media(reduced_motion="no-preference")
-            p.click(f'#responses [data-choice="{lesson["correct"]}"]')
-            if not n and not i:
-                assert p.locator("#responses button:disabled").count()==3
-                assert p.eval_on_selector("#responses .quizWin","b=>getComputedStyle(b).animationName")=="quizBounce"
-                p.wait_for_selector("#reading",state="hidden")
-                p.emulate_media(reduced_motion="reduce")
-            assert p.locator(".stop").nth(i).get_attribute("data-state") == "2"
-            if not n and not i:
-                assert p.is_hidden("#shelf") and p.input_value("#pathPicker")=="sample-01"
-                p.click("#fullMap")
-                assert p.is_visible("#shelf")
-            p.click('#mapFocus summary:text-is("Why?")')
-    # Include a learner-created branch. The twelve bundled topics use stable IDs.
-    p.evaluate("""() => {
-      const area = ForestPlan.compile({...sampleExample.files['bayes.json'],
-        name:"Extra path", lessons:[{...sampleExample.files['bayes.json'].lessons[0],
-          name:"New question"}]}, courseMap.outline().map(t => t.name));
-      courseMap.extend({...area, parent:"sample-01-4", source:"new-path", curiosity:"More?"});
-    }""")
-    p.wait_for_function("window.remote?.progress.courses.at(-1).areas?.length === 1")
+            p.click("#back")
+            stop(p, lessons[n][i + 1]).evaluate("b=>b.click()")
+            p.click("#stopCard .primary")
+        elif i:
+            p.click("#deck button:has-text('Next lesson')")
+        else:
+            # Through the map: the finished lesson has grown, then the next one is offered.
+            p.click("#deck button:text-is('Map')")
+            p.wait_for_selector(f".stop[data-stop='{t['id']}'][data-state=known]")
+            p.wait_for_selector(f"#stopCard h2:text-is('{lessons[n][1]['name']}')")
+            p.click("#stopCard .primary")
+    # The end of a path invites to explain all of it.
+    p.click(f"#lesson button:has-text('Explain “{paths[n]['name']}” to Lemma')")
+    assert p.is_visible("#teach")
+    p.click("#back")
+    assert p.locator("#map .stop[data-state=known]").count() == 6
+    storage = p.evaluate("({...localStorage})")
+    if other:
+        # Back online. Six lessons from here and six from the other device become twelve.
+        p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
+        place, remote, _ = other.result()
+        assert place == first, "Lessons keep their place on the map"
+        p.evaluate("saved => { window.remote = saved; window.unreachable = false; irisProgress.retry() }", remote)
+        done = 12
+    else:
+        done = 6
+    p.wait_for_function("n => window.remote?.progress.courses?.find(c=>c.id==='sample-v1').done.length===n", arg=done)
+    assert p.is_hidden("#resolve")
+    if other:
+        assert p.locator("#map .stop[data-state=known]").count() == 12 and "12 of 12 lessons" in p.inner_text("#where")
+        assert first == spots(p)
+    print(f"Six lessons of “{paths[n]['name']}” passed")
+    return first, p.evaluate("window.remote"), storage
+
+
+def restart(p, first, remote):
+    """The app was closed before it could sync. Both devices still merge. Only a real contradiction asks."""
+    p.evaluate(CONNECT, remote)
+    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Saved')")
+    assert p.is_hidden("#resolve")
+    # Two different notes cannot be merged, also not after a restart.
+    other = p.evaluate("({...window.remote, note:'From the other device', version:'other'})")
+    p.evaluate("""() => { window.unreachable = true; const n = document.querySelector('#notes textarea');
+      n.value = 'From this device'; n.dispatchEvent(new Event('input')) }""")
+    p.reload()
+    p.evaluate(CONNECT, other)
+    p.wait_for_selector("#resolve")
+    p.click("#useRemote")
+    assert p.input_value("#notes textarea") == "From the other device"
+    open_map(p)
+    p.wait_for_function("document.querySelectorAll('#map .stop[data-state=known]').length===12")
+    assert p.is_hidden("#resolve") and first == spots(p)
+    memory = p.evaluate("Courses.get('sample-v1').memory")
+    assert set(memory) == {t["id"] for path in lessons for t in path}
+    # A path that grew from a lesson, as the writer stores it.
+    p.evaluate("""t => Courses.update("sample-v1", c => ({...c, areas:[...(c.areas||[]).filter(a=>a.source!=="new-path"),
+      {source:"new-path", name:"Extra path", parent:"sample-01-4", biome:"marsh", lessons:[{...t, id:"new-1", name:"New question"}]}]}))""", lessons[0][0])
+    p.wait_for_function("window.remote.progress.courses.find(c=>c.id==='sample-v1').areas?.some(a=>a.source==='new-path')")
     saved = p.evaluate("window.remote")
-    assert not errors, errors
-    p.close()
-    p = browser.new_page(viewport={"width": 1180, "height": 1024})
-    p.set_default_timeout(4000)
-    p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto(f"http://127.0.0.1:{server.server_port}/")
-    p.evaluate(connect, saved)
-    p.click('.enterCourse:has-text("Sample")')
-    assert p.input_value("#pathPicker") == "new-path"
-    assert "New question" in p.inner_text("#mapFocus")
-    assert paths[0][3]["name"] in p.inner_text("#areaInfo")
-    p.select_option("#pathPicker","sample-01")
-    assert first == p.evaluate("[terrain.dataset.cell, ...Array.from(route.children,b=>b.style.cssText)]")
-    p.click("#nextPath")
-    assert p.locator('.stop[data-state="2"]').count() == 6
-    p.click('#morning button:text-is("Later")')
-    p.click('#morning button:text-is("Review")')
-    p.click('#morning button:text-is("Open letter")')
-    p.click('#morning button:text-is("Got it")')
-    p.click('#morning button:text-is("Later")')
-    assert p.evaluate("courseMap.current().owls.cards['sample-01-1'].interval") == 2
-    assert p.evaluate("courseMap.current().biomes['sample-01']") == "autumn"
-    assert p.evaluate("courseMap.current().scenery['sample-01-1']") == "bridge"
-    assert p.evaluate("courseMap.current().scenery['sample-01-2'].cue") == "Draw 1"
+    p.evaluate("localStorage.clear()")
+    p.reload()
+    p.evaluate(CONNECT, saved)
+    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Saved')")
+    open_map(p)
+    assert p.locator("#map .stop").count() == 13 and p.locator("#map .islandName").count() == 3
+    assert p.locator(".stop[data-state=next]").get_attribute("data-stop") == "new-1"
+    assert "New question" in p.inner_text("#stopCard")
     p.set_viewport_size({"width": 390, "height": 844})
-    p.click("#fullMap")
-    p.click("#nextPath")
-    assert p.eval_on_selector("#forest", "f=>f.scrollWidth===innerWidth && f.offsetHeight===innerHeight")
-    p.click("#fullMap")
-    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    p.click("#fit")
-    assert p.evaluate("terrain.clientWidth <= mapView.clientWidth")
-    p.locator(".stop").last.click()
-    assert p.is_visible("#reading")
-    p.wait_for_function("window.remote.progress.courses.at(-1).owls?.cards['sample-01-1'].interval === 2")
-    assert not errors, errors
-    browser.close()
-    print("Sample navigation, all twelve quizzes, saved progress and recall passed")
+    fits(p)
+    p.keyboard.press("0")
+    p.wait_for_function("[...document.querySelectorAll('#map .stop')].every(b=>b.style.visibility!=='hidden')")
+    # A learned lesson opens as a page to read, with the answers folded away.
+    stop(p, lessons[0][4]).evaluate("b=>b.click()")
+    assert "Learned" in p.inner_text("#stopCard")
+    p.click("#stopCard button:text-is('Read it again')")
+    assert p.is_visible("#lesson details.check summary") and p.is_hidden("#lesson details.check > div")
+    fits(p)
+    print("Restart, a branch and the phone layout passed")
+
+
+with ThreadPoolExecutor(3) as pool:
+    online = pool.submit(session, partial(study, n=0))
+    offline = pool.submit(session, partial(study, n=1, other=online))
+    rest = [pool.submit(session, work) for work in (travel, passages)]
+    first, remote, storage = offline.result()
+    session(partial(restart, first=first, remote=remote), storage=storage)
+    for job in rest:
+        job.result()

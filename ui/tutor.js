@@ -3,7 +3,8 @@
 window.Tutor = (() => {
   const native = () => window.__TAURI__?.core;
   // Which command line tutors are installed. Unknown until the app has looked.
-  let tools = null;
+  let tools = null,
+    looking = !!native();
   const looked = (async () => {
     if (!native()) return;
     try {
@@ -11,6 +12,12 @@ window.Tutor = (() => {
     } catch {
       tools = null;
     }
+    // The settings load after this file.
+    if (document.readyState === "loading")
+      await new Promise((done) =>
+        document.addEventListener("DOMContentLoaded", done, { once: true }),
+      );
+    looking = false;
     window.courseTutor?.suggest?.(tools);
     window.dispatchEvent(new Event("tutorChanged"));
   })();
@@ -46,9 +53,12 @@ window.Tutor = (() => {
   }
   const asProblem = (e) => {
     if (e instanceof Problem) return e;
-    if (e?.code) return new Problem(e.code, e.message || "");
     const text = String(e?.message || e);
+    // Browser exceptions carry an old number as their code, so names go first.
     if (e?.name === "AbortError") return new Problem("cancelled", "");
+    if (e?.name === "TimeoutError") return new Problem("timeout", text);
+    if (e?.code && typeof e.code === "string")
+      return new Problem(e.code, e.message || "");
     if (/HTTP (401|403)/.test(text)) return new Problem("login", text);
     if (/HTTP (402|429)/.test(text)) return new Problem("limit", text);
     if (/HTTP 404/.test(text)) return new Problem("model", text);
@@ -304,14 +314,15 @@ window.Tutor = (() => {
     tutorUsage.record(r.provider, usage, meter);
     return { answer, data: null, usage };
   }
-  async function ask(request) {
+  async function ask(request, trace = {}) {
+    trace.stage = request.title || "Pip";
     const c = config(),
       full = (request.system ? request.system + "\n\n" : "") + request.prompt;
     try {
       const run = () =>
         tutorHistory.capture(
           { ...c, model: model(c, request.kind), prompt: full },
-          { stage: request.title || "Pip" },
+          trace,
           () =>
             send(request).then((r) => {
               request.reply = r;
@@ -331,7 +342,8 @@ window.Tutor = (() => {
   async function json(request, check = () => []) {
     let note = "";
     for (let round = 0; ; round++) {
-      const reply = await ask({ ...request, prompt: request.prompt + note });
+      const trace = {},
+        reply = await ask({ ...request, prompt: request.prompt + note }, trace);
       let value, problems;
       try {
         value = reply.data ? mend(reply.data) : parse(reply.answer);
@@ -340,6 +352,7 @@ window.Tutor = (() => {
         problems = [e.message];
       }
       if (!problems.length) return value;
+      trace.issue?.(problems.slice(0, 12).join("\n"));
       if (round >= (request.repairs ?? 1)) {
         const e = new Problem("format", problems.slice(0, 3).join(" "));
         e.value = value;
@@ -393,6 +406,7 @@ window.Tutor = (() => {
     mend,
     explainError,
     looked,
+    settled: () => !looking,
     tools: () => tools,
     model: (kind) => model(config(), kind),
   };

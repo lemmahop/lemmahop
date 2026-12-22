@@ -255,6 +255,7 @@
     draw();
     await read(mine, items);
   }
+  const is = (item, type) => type.test(item.file?.name || "");
   // Reads a group of items. Captions and their text copy become one source.
   function read(mine, items) {
     const job = (async () => {
@@ -285,14 +286,36 @@
         });
         if (!mine.items.includes(item)) mine.items.push(item);
       }
-      // Whatever was merged into another file leaves the list.
-      mine.items = mine.items.filter((x) => !got.has(x));
+      // Whatever was merged into another file leaves the list, and so does the
+      // HTML export of a slide deck that also exists as a PDF.
+      const decks = new Set(
+        mine.items
+          .filter((x) => x.role === "slides" && x.text && is(x, /\.pdf$/i))
+          .map((x) => x.name.toLowerCase()),
+      );
+      mine.items = mine.items.filter(
+        (x) =>
+          !got.has(x) &&
+          !(
+            x.role === "slides" &&
+            is(x, /\.html?$/i) &&
+            decks.has(x.name.toLowerCase())
+          ),
+      );
       mine.note.textContent = "";
       draw();
     })();
     mine.reading = Promise.all([mine.reading, job]);
     return job;
   }
+  const excerpts = (name, found) => ({
+    id: crypto.randomUUID(),
+    name,
+    text: FolderStudy.pack(found.slice(0, 40))
+      .map((f) => "## " + f.path + "\n" + f.text)
+      .join("\n\n"),
+    role: "reading",
+  });
   // A folder is either a course with lectures and exercise sheets, or a project
   // whose files explain how something works.
   async function addFolder(files) {
@@ -324,6 +347,22 @@
       mine.note.textContent =
         items.length +
         " files found. Exercise sheets become assignments, everything else becomes lessons.";
+      // Code next to the documents. Scripts of a saved web page don't count.
+      const code = files.filter((f) =>
+        /\.(rs|py|go|java|kt|c|cc|cpp|h|hpp|cs|rb|swift|scala|jl|r|hs|sql|sh)$/i.test(
+          f.name,
+        ),
+      );
+      const parts = code.length
+        ? await FolderStudy.scan(code, () => run === mine)
+        : [];
+      if (run !== mine || !parts.length) return;
+      mine.items.push(excerpts(name + " · code", parts));
+      mine.note.textContent +=
+        " Excerpts from " +
+        Math.min(40, parts.length) +
+        " code files are included.";
+      draw();
       return;
     }
     mine.note.textContent =
@@ -332,10 +371,7 @@
     if (run !== mine) return;
     if (!found.length)
       return void (mine.note.textContent = "No readable files in this folder.");
-    const text = FolderStudy.pack(found.slice(0, 40))
-      .map((f) => "## " + f.path + "\n" + f.text)
-      .join("\n\n");
-    mine.items.push({ id: crypto.randomUUID(), name, text, role: "reading" });
+    mine.items.push(excerpts(name, found));
     mine.note.textContent =
       "Took excerpts from " +
       Math.min(40, found.length) +
@@ -489,7 +525,8 @@
         mine.sorted = true;
       }
       const pages = await sources(mine);
-      if (run !== mine || signal.aborted) return;
+      if (run !== mine) return;
+      signal.throwIfAborted();
       mine.pages = pages;
       const topic =
         mine.branch && Courses.find(mine.course, mine.branch).lesson;
@@ -531,14 +568,14 @@
       if (wish && previous) {
         mine.outline = previous;
         review(mine);
-        if (e.code !== "cancelled")
+        if (!signal.aborted && e.code !== "cancelled")
           mine.change.textContent = Tutor.explainError(e);
         return;
       }
       out.remove();
       mine.box.hidden = false;
       mine.note.textContent =
-        e.code === "cancelled" ? "" : Tutor.explainError(e);
+        signal.aborted || e.code === "cancelled" ? "" : Tutor.explainError(e);
     }
   }
   // The first lesson does not wait for the learner to finish reading the plan.
@@ -729,6 +766,8 @@
       const first = mine.outline.paths[0].lessons[0];
       if (JSON.stringify([first.name, first.can]) !== mine.first)
         mine.cancelStart?.();
+      const unread = mine.items.filter((x) => x.error).map((x) => x.name);
+      if (unread.length) extra.importSummary = { skipped: unread };
       const outline = {
         ...mine.outline,
         paths: mine.outline.paths.map((p) => ({
@@ -803,13 +842,15 @@
       mine.sort.checked ? courseTutor.sender() : null,
     );
   }
-  const merge = (c, extra) =>
-    extra.assignments
+  const merge = (c, extra) => ({
+    ...(extra.importSummary ? { importSummary: extra.importSummary } : {}),
+    ...(extra.assignments
       ? {
           assignments: [...(c.assignments || []), ...extra.assignments],
           datasets: [...(c.datasets || []), ...extra.datasets],
         }
-      : {};
+      : {}),
+  });
   async function saveOnly() {
     const mine = run;
     mine.keep.disabled = true;
@@ -907,6 +948,17 @@
     run = null;
     page.replaceChildren();
   }
+  // One stray Escape must not throw away a plan or the added files.
+  let warned = 0;
+  function keys(e) {
+    if (e.key !== "Escape" || !run) return false;
+    if (!run.outline && !run.items.length && !run.goal.value.trim())
+      return false;
+    if (Date.now() - warned < 4000) return false;
+    warned = Date.now();
+    App.toast("Press Escape again to leave without saving this course.");
+    return true;
+  }
   for (const type of ["dragover", "dragleave", "drop"])
     root.addEventListener(type, (e) => {
       if (!run || run.box?.hidden || !e.dataTransfer?.types.includes("Files"))
@@ -915,5 +967,5 @@
       page.classList.toggle("drop", type === "dragover");
       if (type === "drop") addFiles([...e.dataTransfer.files]);
     });
-  App.register("create", { show, hide });
+  App.register("create", { show, hide, keys });
 })();

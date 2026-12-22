@@ -599,9 +599,19 @@
     App.view() === "today" && !document.querySelector("dialog[open]") && show();
   Theme.onChange(redraw);
   let timer;
+  function refresh() {
+    clearTimeout(timer);
+    // Somebody is typing a question. The page can wait.
+    if (
+      page.contains(document.activeElement) &&
+      ask.contains(document.activeElement)
+    )
+      timer = setTimeout(refresh, 1500);
+    else App.keepFocus(page, redraw);
+  }
   window.addEventListener("writing", () => {
     clearTimeout(timer);
-    timer = setTimeout(redraw, 600);
+    timer = setTimeout(refresh, 600);
   });
   // A new day can begin while the app stays open.
   let day = Journey.day();

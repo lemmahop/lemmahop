@@ -110,7 +110,8 @@ window.Memory = (() => {
       s,
       d: clamp(5 + events.filter((e) => !e.result).length * 0.6, 1, 10),
       last,
-      due: card?.due || 0,
+      // Finished without a card: ask from the next morning on.
+      due: card?.due || (last ? morning(last, 1) : 0),
       reps: Math.max(1, events.filter((e) => e.type === "recall").length),
       lapses: 0,
       top: stageOf(s),

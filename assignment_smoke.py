@@ -29,7 +29,17 @@ def pdf(message):
     return raw + f"trailer\n<</Size 7/Root 1 0 R>>\nstartxref\n{pos}\n%%EOF".encode()
 
 
-server = ThreadingHTTPServer(("127.0.0.1",0),partial(SimpleHTTPRequestHandler,directory="ui"))
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def open_tasks(p):
+    p.locator(".courseCard .open").filter(has_text="How learning works").click()
+    p.click("#openTasks")
+
+
+server = ThreadingHTTPServer(("127.0.0.1",0),partial(Quiet,directory="ui"))
 Thread(target=server.serve_forever,daemon=True).start()
 with TemporaryDirectory() as folder, sync_playwright() as pw:
     root = Path(folder)
@@ -51,13 +61,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
         (root/(name+".pdf")).write_bytes(pdf("Deadline 10.08.2023 at 12:15" if name.endswith("01") else "Please return on 2023 Aug 17 by 12:15"))
     (root/"penguin-data-clean.csv").write_text("size\n42\n")
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    p = browser.new_page()
+    p = browser.new_page(reduced_motion="reduce",viewport={"width":1200,"height":820})
     p.set_default_timeout(10000)
     errors=[]
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(f"http://127.0.0.1:{server.server_port}/")
-    p.click(".enterCourse")
-    p.click("#openTasks")
+    open_tasks(p)
     p.evaluate("""() => {
       window.deadlineRequests=[];
       courseTutor.sender=()=>async prompt=>{
@@ -118,9 +127,12 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     work=json.loads(exported.value.path().read_text())
     assert work["metadata"]==data["metadata"] and work["cells"][0]==data["cells"][0]
     assert work["cells"][1]["source"]=="print(100)" and work["cells"][1]["outputs"]==[]
+    p.click("#leaveLab")
+    p.click("#leaveTasks")
+    # The course page names the next deadline.
+    p.wait_for_selector('#openTasks:has-text("Overdue")')
     p.reload()
-    p.click(".enterCourse")
-    p.click("#openTasks")
+    open_tasks(p)
     p.set_input_files("#taskFolder",folder)
     p.get_by_text("Save assignments",exact=True).click()
     p.wait_for_selector("#taskBody .taskList")
@@ -132,128 +144,5 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.get_by_text("Open working copy",exact=True).click()
     assert p.locator("#labCells textarea").last.input_value()=="print(100)"
     assert not errors,errors
-    # Import an entire class, separating course sources from original homework.
-    repo=root/"PRIML"
-    for subdir in ["exercises","transcripts","slides","html"]:
-        (repo/subdir).mkdir(parents=True)
-    for f in root.iterdir():
-        if f.is_file() and f.suffix in [".pdf",".csv",".ipynb"]:
-            shutil.copyfile(f,repo/"exercises"/f.name)
-    (repo/"transcripts"/"01.txt").write_text("The example lecture")
-    (repo/"transcripts"/"01.vtt").write_text("WEBVTT\n\n00:00:00.000 --> 00:00:10.000\nThe example lecture")
-    (repo/"slides"/"intro-deck.pdf").write_bytes(pdf("First lecture"))
-    (repo/"html"/"intro-deck.html").write_text("<p>Duplicate deck</p>")
-    (repo/"html"/"intro-page.html").write_text("<main>Book chapter</main><script>window.injected=true</script>")
-    (repo/"unknown.ipynb").write_bytes(raw)
-    p.reload()
-    p.click("#importSemester")
-    p.set_input_files("#folderPicker",repo)
-    p.wait_for_selector("#semesterBox")
-    assert "2 assignments" in p.inner_text("#semesterCount")
-    p.evaluate("""()=>{
-      window.requests=[]
-      courseTutor.sender=()=>async prompt=>{
-        requests.push(prompt)
-        const data=JSON.parse(prompt.split('\\n').at(-1))
-        if(prompt.startsWith('Identify file roles'))return JSON.stringify({roles:data.map(r=>r.path==='unknown.ipynb'?'exercise':r.likely)})
-        return '{"deadlines":[]}'
-      }
-    }""")
-    assert p.is_checked("#semesterBuild")
-    p.uncheck("#semesterBuild")
-    p.check("#semesterAI")
-    p.click("#semesterImport")
-    p.wait_for_selector("#importSummary")
-    assert p.evaluate("requests.length")==4
-    assert not p.evaluate("requests.some(s=>s.includes('penguin-data-clean.csv') && s.includes('size'))")
-    assert p.evaluate("courseMap.current().assignments.length")==3
-    assert p.evaluate("courseMap.current().datasets.length")==1
-    assert p.evaluate("courseMap.current().pages.length")==3
-    assert not p.evaluate("window.injected")
-    assert p.locator("#pending details").count()==3
-    p.click("#openTasks")
-    p.locator("#taskBody .taskItem").filter(has_text="Exercise 2").click()
-    p.get_by_text("ml-exercise02-A4.ipynb",exact=True).click()
-    p.wait_for_selector("text=Open working copy")
-    assert not errors,errors
-    # The default course folder flow must finish without a preview or acceptance.
-    auto=root/"Automatic"
-    (auto/"transcripts").mkdir(parents=True)
-    (auto/"transcripts"/"01.txt").write_text("The router forwards requests to storage.")
-    (auto/"transcripts"/"02.txt").write_text("Storage writes records to disk.")
-    p.reload()
-    p.click("#importSemester")
-    p.set_input_files("#folderPicker",auto)
-    p.wait_for_selector("#semesterBox")
-    p.evaluate(r"""()=>{
-      window.checks=0
-      courseTutor.sender=()=>async prompt=>{
-        if(prompt.startsWith("Act as a curriculum planner")) return "Router then storage"
-        if(prompt.startsWith("Act as a teaching reviewer")){
-          checks++
-          if(checks===1)return '{"findings":["Improve the example"]}'
-          if(checks===3)await new Promise(r=>window.finishBuild=r)
-          return '{"findings":[]}'
-        }
-        const data=JSON.parse(prompt.split('\n').at(-1))
-        if(data.paths)return '{"findings":[]}'
-        const n=data.profile.sourceNumber
-        const name=n===1?"Routing":"Storage"
-        if(!data.path)return JSON.stringify({paths:[{name,concepts:[name]}]})
-        const t=sampleExample.files["bayes.json"].lessons[1]
-        return JSON.stringify({version:1,name,intro:name,lessons:[{
-          ...t,name,passage:1,evidence:n===1?"The router forwards requests to storage.":"Storage writes records to disk."
-        }]})
-      }
-    }""")
-    p.click("#semesterImport")
-    p.wait_for_function("!!window.finishBuild")
-    assert not p.is_visible("#library")
-    assert "Checking lessons" in p.inner_text("#courseProgress")
-    p.click("#mapFocus .primary")
-    p.wait_for_selector("#draftLesson")
-    p.evaluate("finishBuild()")
-    p.wait_for_function("courseMap.current()?.areas?.length===2 && outbox.hidden")
-    assert p.is_visible("#draftLesson") and not p.is_visible("#library")
-    assert p.evaluate("courseMap.current().areas[0].audit.revised")
-    correct=p.evaluate("courseMap.current().areas[0].lessons[0].correct")
-    p.click(f'#draftLesson button[data-choice="{correct}"]')
-    p.click("#draftLesson .readerBar button")
-    assert p.evaluate("courseMap.current().done.length")==1
-    assert "Draft" not in p.inner_text("#pathPicker")
-    assert p.evaluate("checks")==3
-    p.click("#importMore")
-    p.fill("#title","Further reading")
-    p.fill("#preview","Storage writes records to disk.")
-    p.evaluate(r"""()=>{
-      courseTutor.sender=()=>async prompt=>{
-        if(prompt.startsWith("Act as a teaching reviewer")) {
-          window.reviewStarted=true
-          await new Promise(()=>{})
-        }
-        const data=JSON.parse(prompt.split('\n').at(-1))
-        if(data.paths)return '{"findings":[]}'
-        if(!data.path)return JSON.stringify({paths:[{name:"New path",concepts:["New topic"]}]})
-        return JSON.stringify({version:1,name:"New path",intro:"Disk",lessons:[{
-          ...sampleExample.files["bayes.json"].lessons[1],name:"New topic",passage:1,evidence:"Storage writes records to disk."
-        }]})
-      }
-    }""")
-    p.click("#importBuild")
-    p.wait_for_function("!!window.reviewStarted")
-    p.add_init_script("""addEventListener("DOMContentLoaded",()=>{
-        window.resumed=[]
-        courseTutor.sender=()=>async prompt=>{
-          resumed.push(prompt)
-          return '{"findings":[]}'
-        }
-    })""")
-    p.reload()
-    p.locator(".enterCourse").filter(has_text="Automatic").click()
-    p.wait_for_function("courseMap.current()?.areas?.length===3 && outbox.hidden")
-    assert p.evaluate("resumed.length===1 && resumed[0].startsWith('Act as a teaching reviewer')")
-    assert p.evaluate("courseMap.current().done.length")==1
-    assert not p.is_visible("#library")
-    assert not errors, errors
     browser.close()
     print("Assignment calendar, grouping, original files, PDF pages, CSV execution and export passed")

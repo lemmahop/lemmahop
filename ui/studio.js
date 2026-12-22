@@ -386,9 +386,7 @@
       "study-map:" + JSON.stringify([key, topic, source.slice(0, 100)]);
     stops =
       JSON.parse(localStorage.getItem(trailKey) || "null") ||
-      (source
-        ? []
-        : []);
+      (source ? [] : []);
     currentStop = stops.find((s) => s.question === question);
     drawTrail();
   }
@@ -430,9 +428,7 @@
     el("mastery").value = reviews.filter((r) => r?.level > 0).length;
     el("round").textContent = "ORAL PRACTICE · " + history.length + " turns";
     el("sharingHint").textContent =
-      (source
-        ? "Includes up to 10,000 characters from this page. "
-        : "") +
+      (source ? "Includes up to 10,000 characters from this page. " : "") +
       "Tutor receives the current conversation and attached photo. Hold V outside text fields to speak.";
   }
   function reset() {
@@ -466,9 +462,7 @@
     // For the microphone beside other text fields.
     speech: () => ({
       possible:
-        native ||
-        !!config("speech").key ||
-        Travel.local(config("speech").url),
+        native || !!config("speech").key || Travel.local(config("speech").url),
       pulse: el("pulse").checked,
       config: { ...config("speech"), op: "voice" },
     }),
@@ -535,19 +529,12 @@
     d.close();
     App.go("create", { course, branch: lesson.id, goal });
   }
-  function openStudio(
-    title = "Whiteboard",
-    text = "",
-    passed,
-    prompt,
-    lesson,
-  ) {
+  function openStudio(title = "Whiteboard", text = "", passed, prompt, lesson) {
     const parent = lesson || null;
     trackedLesson = parent;
     el("grow").hidden = !parent;
     el("grow").onclick = () => {
-      if (!busy && !active)
-        growFrom(parent);
+      if (!busy && !active) growFrom(parent);
     };
     onPass = passed;
     const key = irisProgress.scope();
@@ -585,8 +572,7 @@
           );
       });
     }
-    board.theme =
-      Theme.light() === "day" ? "light" : "dark";
+    board.theme = Theme.light() === "day" ? "light" : "dark";
     board.enable();
     destinations();
     render();

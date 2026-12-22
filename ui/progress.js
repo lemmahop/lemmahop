@@ -42,8 +42,18 @@ window.irisProgress = (() => {
     previews();
     window.courseMap?.refresh();
   }
+  // Unsent changes are kept together with the state they started from. After a
+  // restart they can still be merged with what another device has saved.
   function remember(session) {
-    localStorage.setItem(session.key, draftCodec.encode(session.record));
+    const { key, record, base } = session,
+      save = (value) => localStorage.setItem(key, draftCodec.encode(value));
+    if (!record.dirty || !base) return save(record);
+    try {
+      save({ ...record, base: { version: record.version, data: base } });
+    } catch {
+      // Too little storage for both. The changes matter more.
+      save(record);
+    }
   }
   function message(session, text) {
     if (session !== current) return;
@@ -150,13 +160,17 @@ window.irisProgress = (() => {
             version: null,
             dirty: false,
           };
+    // Only valid if no older version of the app has synced in between.
+    const start =
+      record.base?.version === record.version ? record.base?.data : null;
+    delete record.base;
     window.tutorHistory?.workspace(id);
     current = {
       key: id,
       managed: !!target?.managed,
       mode: target ? (target.managed ? "Built-in Any" : "Any Desktop") : "",
       afterSync,
-      base: record.dirty ? null : structuredClone(record.data),
+      base: record.dirty ? start || null : structuredClone(record.data),
       call: target ? call : null,
       name: target?.name,
       space: target?.space,

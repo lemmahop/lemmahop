@@ -42,6 +42,8 @@ window.Player = (() => {
     const w = line.clientWidth,
       height = line.clientHeight,
       ratio = Math.min(3, devicePixelRatio || 1);
+    // No room yet, for example before the title is replaced. Drawn on resize.
+    if (w < 60) return;
     if (line.width !== Math.round(w * ratio)) {
       line.width = Math.round(w * ratio);
       line.height = Math.round(height * ratio);
@@ -118,9 +120,16 @@ window.Player = (() => {
     if (run?.mode !== "learn" || run.redo) return;
     try {
       if (value)
-        localStorage.setItem(placeKey(run.course, run.lesson.id), value);
+        localStorage.setItem(
+          placeKey(run.course, run.lesson.id),
+          JSON.stringify({ at: value, more: run.more }),
+        );
       else localStorage.removeItem(placeKey(run.course, run.lesson.id));
     } catch {}
+  }
+
+  function insert([at, index, again]) {
+    run.beats.splice(at, 0, { steps: [run.steps[index]], again });
   }
 
   // --- the bar at the bottom ---------------------------------------------------
@@ -286,10 +295,12 @@ window.Player = (() => {
         const at = order.indexOf(item),
           to = at + by;
         if (to < 0 || to >= order.length) return;
+        const row = rows.get(item),
+          other = rows.get(order[to]);
         [order[at], order[to]] = [order[to], order[at]];
-        const active = document.activeElement;
-        draw();
-        active?.focus?.();
+        // Only the neighbour moves, so the row keeps the pointer and the focus.
+        if (by < 0) row.after(other);
+        else row.before(other);
       }
       for (const [i, row] of rows) {
         row.onpointerdown = (e) => {
@@ -299,18 +310,16 @@ window.Player = (() => {
         };
         row.onpointermove = (e) => {
           if (!row.classList.contains("held")) return;
-          const at = order.indexOf(i);
-          for (const by of [-1, 1]) {
-            const other = rows.get(order[at + by]);
-            if (!other) continue;
-            const r = other.getBoundingClientRect();
-            if (
-              by < 0
-                ? e.clientY < r.top + r.height / 2
-                : e.clientY > r.top + r.height / 2
-            )
-              return move(i, by);
-          }
+          // A quick drag can pass several rows at once.
+          for (const by of [-1, 1])
+            for (;;) {
+              const other = rows.get(order[order.indexOf(i) + by]);
+              if (!other) break;
+              const r = other.getBoundingClientRect(),
+                middle = r.top + r.height / 2;
+              if (by < 0 ? e.clientY >= middle : e.clientY <= middle) break;
+              move(i, by);
+            }
         };
         row.onpointerup = row.onpointercancel = () =>
           row.classList.remove("held");
@@ -568,12 +577,14 @@ window.Player = (() => {
           verdict = { failed: Tutor.explainError(error) };
         }
         thinking.remove();
-        if (!box.isConnected) return;
+        // "I don't know" may have answered in the meantime.
+        if (over || !box.isConnected) return;
       }
       busy = false;
       reveal(answer, verdict);
     }
     function reveal(answer, verdict) {
+      if (over) return;
       item.lock(true);
       const points = h(
         "ul.points",
@@ -822,7 +833,9 @@ window.Player = (() => {
           final.kind === "explain" && lastIndex > run.at
             ? lastIndex
             : run.beats.length;
-      run.beats.splice(at, 0, { steps: [s], again: (beat.again || 0) + 1 });
+      const extra = [at, run.steps.indexOf(s), (beat.again || 0) + 1];
+      insert(extra);
+      run.more.push(extra);
     }
     advance(run.at);
     controls({ label, act: step });
@@ -1259,7 +1272,12 @@ window.Player = (() => {
           "div",
           math("small", place.area.name),
           math("h1", run.lesson.name),
-          h("small", `About ${Lesson.minutes(run.lesson)} minutes`),
+          h(
+            "small",
+            `About ${Lesson.minutes(run.lesson)} minutes` +
+              // Studying in order to teach is what makes teaching useful later.
+              (run.mode === "learn" ? " · You will explain this to Lemma" : ""),
+          ),
         ),
         more,
       ),
@@ -1359,11 +1377,23 @@ window.Player = (() => {
         resumeTo: data.resume,
       };
       if (!read) {
-        run.beats = beats(Lesson.steps(t));
+        run.steps = Lesson.steps(t);
+        run.beats = beats(run.steps);
+        run.more = [];
         let at = 0;
         try {
-          if (!data.fresh && !data.redo)
-            at = Number(localStorage.getItem(placeKey(c.id, t.id))) || 0;
+          if (!data.fresh && !data.redo) {
+            const place = JSON.parse(
+              localStorage.getItem(placeKey(c.id, t.id)),
+            );
+            at = place?.at ?? (Number(place) || 0);
+            // Questions that were missed before come again, also after a restart.
+            for (const extra of place?.more || [])
+              if (run.steps[extra[1]]) {
+                insert(extra);
+                run.more.push(extra);
+              }
+          }
         } catch {}
         // Come back to the same step. What was read before stays above it.
         run.start = run.at = Math.min(at, run.beats.length - 1);

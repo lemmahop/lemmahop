@@ -126,6 +126,17 @@ window.App = (() => {
   function redraw() {
     if (views[current]) go(current, undefined, { focus: false });
   }
+  // Redraws a part of the page and returns to the same button afterwards.
+  function keepFocus(box, draw) {
+    const old = document.activeElement,
+      name = (el) => el.getAttribute("aria-label") || el.textContent.trim();
+    draw();
+    if (!old || old === document.body || old.isConnected) return;
+    if (document.activeElement !== document.body) return;
+    [...box.querySelectorAll(old.tagName)]
+      .find((el) => name(el) === name(old))
+      ?.focus({ preventScroll: true });
+  }
   function toast(text, action) {
     const box = h("div", text);
     if (action)
@@ -309,6 +320,7 @@ window.App = (() => {
     back,
     redraw,
     toast,
+    keepFocus,
     confirm,
     menu,
     notes,

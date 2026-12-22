@@ -385,6 +385,19 @@ svg.i {
 .katex {
   font-size: 1.08em;
 }
+/* A matrix can be much taller than the line it stands in. */
+.katex:has(.mtable) {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: 0.65em;
+  text-align: center;
+}
+.katex:has(.mtable) > .katex-html {
+  display: inline-block;
+  white-space: nowrap;
+  min-width: max-content;
+}
 .katex-display {
   margin: 0.6em 0;
   overflow-x: auto;
@@ -1975,6 +1988,7 @@ ul.slips {
 }
 .files {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
 }
 .file {

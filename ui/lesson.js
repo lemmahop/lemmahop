@@ -19,6 +19,12 @@ window.Lesson = (() => {
       .toLowerCase()
       .replace(/[^\p{L}\p{N}.,%/+-]+/gu, " ")
       .trim();
+  // Keeps what tells formulas and symbols apart: a < b, −1, Bb and BB.
+  const exact = (s) =>
+    String(s)
+      .normalize("NFKC")
+      .replace(/−/g, "-")
+      .replace(/[\s$*"“”„’'.,;:!?]+/g, "");
   const positional =
     /\b(?:all|none|both) of the above|\b(?:first|second|third|last|middle) (?:choice|option|answer)\b|\b(?:choice|option|answer) [ABCD]\b/i;
 
@@ -176,7 +182,7 @@ window.Lesson = (() => {
       if (!Number.isInteger(s.correct) || !s.options[s.correct])
         return "needs the index of the correct option";
       if (
-        new Set(s.options.map((o) => plain(o.text))).size !== s.options.length
+        new Set(s.options.map((o) => exact(o.text))).size !== s.options.length
       )
         return "has two identical options";
       if (
@@ -307,6 +313,24 @@ window.Lesson = (() => {
       found.push("End with an explain check, answered without looking back.");
     if (steps.length > 22) found.push("Use at most 22 steps.");
     return found;
+  }
+
+  // Models like to spell out the right option. Then its length gives it away.
+  // Worth a repair, but no reason to throw a lesson away.
+  function leaks(steps) {
+    return steps.flatMap((s, i) => {
+      if (s?.type !== "check" || s.kind !== "choice" || problem(s)) return [];
+      const size = s.options.map((o) => plain(o.text).length),
+        right = size[s.correct],
+        next = Math.max(...size.filter((_, k) => k !== s.correct));
+      return right > next * 1.35 && right - next > 14
+        ? [
+            "Step " +
+              (i + 1) +
+              ": The right option is clearly the longest, which gives it away. Shorten it or make the others as specific.",
+          ]
+        : [];
+    });
   }
 
   // --- lessons from earlier versions --------------------------------------
@@ -561,6 +585,17 @@ window.Lesson = (() => {
         : NaN;
     return percent ? n / 100 : n;
   }
+  // One slip in a longer word is forgiven. Two would turn "unsupervised" into
+  // "supervised", and a different beginning is often a different term.
+  function typo(a, b) {
+    if (b.length <= 5 || a.slice(0, 2) !== b.slice(0, 2)) return false;
+    if (distance(a, b) <= 1) return true;
+    const i = [...a].findIndex((x, n) => x !== b[n]);
+    return (
+      a.length === b.length &&
+      a.slice(0, i) + a[i + 1] + a[i] + a.slice(i + 2) === b
+    );
+  }
   function distance(a, b) {
     const row = Array.from({ length: b.length + 1 }, (_, i) => i);
     for (let i = 1; i <= a.length; i++) {
@@ -635,12 +670,7 @@ window.Lesson = (() => {
     if (s.kind === "gap") {
       const said = plain(answer),
         words = s.accept.map(plain);
-      // Forgive a typo in longer words, but not one that makes a different term.
-      const right = words.some(
-        (x) =>
-          said === x ||
-          (x.length > 5 && distance(said, x) <= (x.length > 9 ? 2 : 1)),
-      );
+      const right = words.some((x) => said === x || typo(said, x));
       return {
         right,
         close:
@@ -721,6 +751,7 @@ window.Lesson = (() => {
     cards,
     minutes,
     issues,
+    leaks,
     problem,
     grade,
     solution,
@@ -728,6 +759,7 @@ window.Lesson = (() => {
     sentences,
     group,
     parseNumber,
+    exact,
     plain,
   };
 })();

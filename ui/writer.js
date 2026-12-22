@@ -61,18 +61,21 @@ window.Writer = (() => {
     return [...new Set(found)];
   }
   // Long material is summarised in parts first, so nothing in it is skipped.
+  // Counted in bytes, because a Chinese character costs a model more than a
+  // Latin one.
   const WHOLE = 220000,
     PART = 130000;
   async function digest(passages, { signal, report }) {
     const parts = [[]];
     let size = 0;
     for (const p of passages) {
-      if (size + p.text.length > PART) {
+      const more = Material.bytes(p.text);
+      if (size + more > PART) {
         parts.push([]);
         size = 0;
       }
       parts.at(-1).push(p);
-      size += p.text.length;
+      size += more;
     }
     let read = 0;
     const rows = await Promise.all(
@@ -126,7 +129,7 @@ window.Writer = (() => {
       if (!passages.length)
         throw Error("There is no readable text in this material.");
     }
-    const size = passages.reduce((n, p) => n + p.text.length, 0),
+    const size = passages.reduce((n, p) => n + Material.bytes(p.text), 0),
       material = !size
         ? []
         : size <= WHOLE
@@ -301,7 +304,8 @@ window.Writer = (() => {
         words(Lesson.solution(s).replace(/\n/g, " | "), 200) +
         "”.";
     if (s.kind === "choice") {
-      const chosen = s.options.findIndex((o) => p(o.text) === p(said));
+      const by = (f) => s.options.findIndex((o) => f(o.text) === f(said)),
+        chosen = by(Lesson.exact) >= 0 ? by(Lesson.exact) : by(p);
       const loose =
         chosen >= 0
           ? chosen
@@ -360,7 +364,8 @@ window.Writer = (() => {
     const wrong = new Set();
     for (const row of report.checks) {
       const s = all[row.step - 1];
-      if (s?.type !== "check") continue;
+      // A malformed check is repaired for that reason already.
+      if (s?.type !== "check" || Lesson.problem(s)) continue;
       const off = disagrees(s, row.answer);
       if (off) {
         wrong.add(row.step);
@@ -410,6 +415,7 @@ window.Writer = (() => {
     });
     const findings = [
       ...shapeIssues(),
+      ...Lesson.leaks(all),
       ...[...found].flatMap(([n, texts]) =>
         texts.map((t) => "Step " + n + ": " + t),
       ),
@@ -530,18 +536,16 @@ window.Writer = (() => {
     );
     const before = [
       ...older.map((t) => ({ name: t.name })),
-      ...order
-        .slice(0, at)
-        .map((t) => ({
-          name: t.name,
-          can: t.can,
-          taught:
-            (row.needs || []).some(
-              (n) => Journey.key(n) === Journey.key(t.name),
-            ) && written.has(t.id)
-              ? idea(written.get(t.id))
-              : undefined,
-        })),
+      ...order.slice(0, at).map((t) => ({
+        name: t.name,
+        can: t.can,
+        taught:
+          (row.needs || []).some(
+            (n) => Journey.key(n) === Journey.key(t.name),
+          ) && written.has(t.id)
+            ? idea(written.get(t.id))
+            : undefined,
+      })),
     ].slice(-24);
     let material = [],
       reference = "";
@@ -578,6 +582,7 @@ window.Writer = (() => {
     }
     return {
       course: c.name,
+      goal: c.target?.goal,
       path: { name: path.name, intro: path.intro },
       name: row.name,
       can: row.can,
@@ -685,18 +690,29 @@ window.Writer = (() => {
       timer = setTimeout(pump, pausedUntil - Date.now() + 500);
       return;
     }
+    if (!Tutor.settled()) return;
     if (!Tutor.ready() || (!navigator.onLine && !courseTutor.offlineCapable()))
       return;
+    let next = Infinity;
     for (const c of Courses.all())
-      for (const { path, row } of wanted(c)) {
+      for (const { row } of wanted(c)) {
         if (jobs.size >= Travel.limit()) return;
         const k = key(c.id, row.id),
           bad = trouble.get(k);
-        if (jobs.has(k) || (bad && (bad.count >= 3 || Date.now() < bad.until)))
+        if (jobs.has(k) || bad?.count >= 3) continue;
+        if (bad && Date.now() < bad.until) {
+          next = Math.min(next, bad.until);
           continue;
+        }
         write(c.id, row.id).catch(() => {});
       }
+    if (next < Infinity) timer = setTimeout(pump, next - Date.now() + 100);
   }
+  const full = () =>
+    Object.assign(
+      Error("Your courses are full. Delete one you no longer need."),
+      { code: "full" },
+    );
   function write(courseId, lessonId) {
     const k = key(courseId, lessonId);
     if (jobs.has(k)) return jobs.get(k).promise;
@@ -716,6 +732,7 @@ window.Writer = (() => {
         ),
         row = path.lessons.find((t) => t.id === lessonId),
         ready = early.get(lessonId);
+      if (!Courses.room()) throw full();
       const { reference, ...input } = await brief(c, path, row);
       const reply = await (
         ready ? ready.promise.catch(() => null) : Promise.resolve(null)
@@ -730,24 +747,37 @@ window.Writer = (() => {
       );
       early.delete(lessonId);
       if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
-      Courses.update(courseId, (now) =>
-        Courses.find(now, lessonId) ||
-        !now.plan?.paths.some((p) => p.id === path.id)
-          ? now
-          : place(
-              now,
-              now.plan.paths.find((p) => p.id === path.id),
-              build(row, reply, reference),
-            ),
-      );
+      try {
+        Courses.update(courseId, (now) =>
+          Courses.find(now, lessonId) ||
+          !now.plan?.paths.some((p) => p.id === path.id)
+            ? now
+            : place(
+                now,
+                now.plan.paths.find((p) => p.id === path.id),
+                build(row, reply, reference),
+              ),
+        );
+      } catch {
+        // Nothing is written twice only because there was no room for it.
+        early.set(lessonId, {
+          control: job.control,
+          promise: Promise.resolve(reply),
+        });
+        throw full();
+      }
       trouble.delete(k);
       illustrate(courseId, lessonId, reply.cue);
     })()
       .catch((error) => {
         if (error.code === "cancelled") throw error;
-        const wait = { limit: 15, offline: 0.5, login: 60, missing: 60 }[
-          error.code
-        ];
+        const wait = {
+          limit: 15,
+          offline: 0.5,
+          login: 60,
+          missing: 60,
+          full: 60,
+        }[error.code];
         if (wait) {
           pausedUntil = Date.now() + wait * 60000;
           pauseReason = Tutor.explainError(error);
@@ -764,6 +794,7 @@ window.Writer = (() => {
       .finally(() => {
         jobs.delete(k);
         tell();
+        clearTimeout(timer);
         timer = setTimeout(pump, 300);
       });
     tell();
@@ -851,6 +882,7 @@ window.Writer = (() => {
     const reply = await compose(
       {
         course: c.name,
+        goal: c.target?.goal,
         path: { name: area.name },
         name: lesson.name,
         can: lesson.can || "explain and use the idea of this lesson",
@@ -870,7 +902,12 @@ window.Writer = (() => {
       cards: reply.cards,
       ...(reply.audit.found ? { audit: reply.audit } : {}),
     };
+    // Bundled lessons are never read from the copy inside the course.
+    const bundled = Courses.bundled(courseId)?.areas.some((a) =>
+      a.lessons.some((t) => t.id === lessonId),
+    );
     Courses.update(courseId, (now) =>
+      !bundled &&
       (now.areas || []).some((a) => a.lessons.some((t) => t.id === lessonId))
         ? {
             ...now,
@@ -914,6 +951,11 @@ window.Writer = (() => {
   });
   Courses.onChange(() => {
     clearTimeout(timer);
+    // Deleting a course makes room again.
+    if (/ full\./.test(pauseReason) && Courses.room()) {
+      pausedUntil = 0;
+      pauseReason = "";
+    }
     timer = setTimeout(pump, 400);
   });
   return {

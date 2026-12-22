@@ -174,13 +174,23 @@ async function trial(goal, i) {
   first = path.lessons[0];
   const request = Prompts.lesson({
     course: goal,
+    goal,
     path: path.name,
     name: first.name,
     can: undefined,
     before: [],
     after: path.lessons.slice(1).map((t) => t.name),
   });
-  const reply = Tutor.parse(await ask("opus", request.prompt, request.system));
+  const raw = await ask(
+    "opus",
+    request.prompt +
+      "\n\nReturn only one JSON object that follows this schema:\n" +
+      JSON.stringify(request.schema),
+    request.system,
+  );
+  writeFileSync(resolve(out, i + "-new-raw.txt"), raw);
+  writeFileSync(resolve(out, i + "-old-raw.json"), JSON.stringify(path));
+  const reply = Tutor.parse(raw);
   const a = {
       steps: oldSteps(first),
       after: [{ prompt: first.recall, answer: first.answer }],

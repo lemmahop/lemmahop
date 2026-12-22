@@ -1,100 +1,163 @@
-"""Offline Python, notebook round trip, tutor preview and responsive lesson actions."""
+"""Offline Python, notebook round trip, tutor preview and the course page at three widths."""
 import json
 import shutil
+import time
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="ui"))
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    p = browser.new_page()
-    p.set_default_timeout(8000)
-    errors = []
-    p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto(f"http://127.0.0.1:{server.server_port}/")
-    p.click(".enterCourse")
-    for w,h in [(390,844),(1080,820),(1920,1200)]:
-        p.set_viewport_size({"width":w,"height":h})
-        action = p.locator("#mapFocus .primary")
-        before = action.bounding_box()
-        box = p.locator("#mapFocus").bounding_box()
-        assert 0 < box['x']+box['width']-before['x']-before['width'] < 34
-        p.click("#mapFocus summary")
-        assert abs(action.bounding_box()['x']-before['x']) < 1
-        assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-        p.click("#mapFocus summary")
-        if w>1500:
-            assert p.locator("#mapView").bounding_box()["width"] > 1400
-    p.click("#mapFocus .primary")
-    p.click("#openNotebook")
-    assert not p.locator("iframe").count()
-    run = p.locator("#labCells .run")
-    run.first.click()
-    p.wait_for_selector('#labCells pre:text("4.8")')
-    run.nth(1).click()
-    p.wait_for_selector('#labCells pre:text("Prediction: versicolor")')
-    run.last.click()
-    p.wait_for_selector('#labCells pre:text("AssertionError")')
-    answer = p.locator("#labCells textarea").last
-    answer.fill(answer.input_value().replace("return None","return min((dist(point, x), label) for x, label in flowers)[1]"))
-    answer.press("Shift+Enter")
-    p.wait_for_selector('#labCells pre:text("Both predictions match")')
-    with p.expect_download() as downloaded:
+url = f"http://127.0.0.1:{server.server_port}/"
+COURSE = "Probabilistic reasoning & machine learning"
+LESSON = "One nearest neighbor"
+
+
+def page(pw, **options):
+    p = pw.chromium.launch(executable_path=shutil.which("chromium")).new_page(reduced_motion="reduce", **options)
+    p.set_default_timeout(10000)
+    p.errors = []
+    p.on("pageerror", lambda e: p.errors.append(str(e)))
+    p.goto(url)
+    return p
+
+
+def choose_lesson(p):
+    """Today page, course, contents, lesson. Ends with the lesson selected on the map."""
+    p.locator(".courseCard .open").filter(has_text=COURSE).click()
+    p.wait_for_selector("#stopCard .primary")
+    contents = p.get_by_role("button", name="Contents")
+    if contents.get_attribute("aria-pressed") == "false":
+        contents.click()
+    p.locator("#sidePanel .lessonRow").filter(has_text=LESSON).click()
+    p.wait_for_selector(f'#stopCard h2:text-is("{LESSON}")')
+
+
+def open_notebook(p):
+    choose_lesson(p)
+    p.click("#stopCard .primary")
+    p.wait_for_selector("#lesson h1")
+    p.get_by_role("button", name="More for this lesson").click()
+    p.get_by_role("menuitem", name="Try it in a Python notebook").click()
+    p.wait_for_selector("#notebook[open]")
+
+
+def notebook():
+    with sync_playwright() as pw:
+        p = page(pw, viewport={"width": 1280, "height": 900})
+        open_notebook(p)
+        assert p.inner_text("#labName") == LESSON
+        assert not p.locator("iframe").count()
+        run = p.locator("#labCells .run")
+        run.first.click()
+        p.wait_for_selector('#labCells pre:text("4.8")', timeout=30000)
+        run.nth(1).click()
+        p.wait_for_selector('#labCells pre:text("Prediction: versicolor")')
+        run.last.click()
+        p.wait_for_selector('#labCells pre:text("AssertionError")')
+        answer = p.locator("#labCells textarea").last
+        answer.fill(answer.input_value().replace("return None", "return min((dist(point, x), label) for x, label in flowers)[1]"))
+        answer.press("Shift+Enter")
+        p.wait_for_selector('#labCells pre:text("Both predictions match")')
+        with p.expect_download() as downloaded:
+            p.click("#exportLab")
+        data = json.loads(downloaded.value.path().read_text())
+        assert data["nbformat"] == 4 and data["cells"][-1]["outputs"] == []
+        # Edits survive a reload, the Python process does not.
+        p.reload()
+        open_notebook(p)
+        assert "return min" in answer.input_value()
+        assert not p.locator("iframe").count()
+        data["cells"] = [{"cell_type": "code", "source": ["x = 4\n", "print(x+1)"], "outputs": [{"data": {"text/html": "<img src=x>"}}]}]
+        p.set_input_files("#labFile", {"name": "test.ipynb", "mimeType": "application/json", "buffer": json.dumps(data).encode()})
+        p.wait_for_function("document.querySelector('#labList').value === '1'")
+        assert not p.locator("#labCells img, iframe").count()
+        assert answer.input_value() == "x = 4\nprint(x+1)"
+        # The tutor gets the lesson, never the notebook.
+        p.evaluate("""() => { courseTutor.sender=()=>async prompt=>{
+          if(!prompt.includes('One nearest neighbor')||prompt.includes('print(x+1)')) throw Error("Unexpected tutor context")
+          return JSON.stringify({nbformat:4,cells:[{cell_type:'code',source:'print(42)'}]})
+        }}""")
+        p.click("#labTutor summary")
+        p.click("#generateLab")
+        p.wait_for_function("document.querySelector('#labList').value === '2'")
+        assert not p.locator("iframe").count()
+        run.first.click()
+        p.wait_for_selector('#labCells pre:text("42")', timeout=30000)
+        answer.fill("while True: pass")
+        run.first.click()
+        p.click("#stopLab")
+        assert not p.locator("iframe").count()
+        p.set_viewport_size({"width": 390, "height": 844})
+        assert p.evaluate("notebook.scrollWidth <= notebook.clientWidth")
+        p.evaluate("""() => {window.__TAURI__={core:{invoke:async(op,args)=>{
+           if(op!=="export_notebook"||args.data.nbformat!==4)throw Error("Invalid export")
+           return "/Downloads/demo.ipynb"
+        }}}}""")
         p.click("#exportLab")
-    data = json.loads(downloaded.value.path().read_text())
-    assert data["nbformat"] == 4 and data["cells"][-1]["outputs"] == []
-    p.reload()
-    p.click(".enterCourse")
-    p.click("#mapFocus .primary")
-    p.click("#openNotebook")
-    assert "return min" in answer.input_value()
-    assert not p.locator("iframe").count()
-    data["cells"]=[{"cell_type":"code","source":["x = 4\n","print(x+1)"],"outputs":[{"data":{"text/html":"<img src=x>"}}]}]
-    p.set_input_files("#labFile",{"name":"test.ipynb","mimeType":"application/json","buffer":json.dumps(data).encode()})
-    p.wait_for_function("document.querySelector('#labList').value === '1'")
-    assert not p.locator("#labCells img, iframe").count()
-    assert answer.input_value()=="x = 4\nprint(x+1)"
-    p.evaluate("""() => { courseTutor.sender=()=>async prompt=>{
-      if(!prompt.includes('Nearest neighbors')||prompt.includes('print(x+1)')) throw Error("Unexpected tutor context")
-      return JSON.stringify({nbformat:4,cells:[{cell_type:'code',source:'print(42)'}]})
-    }}""")
-    p.click("#labTutor summary")
-    p.click("#generateLab")
-    p.wait_for_function("document.querySelector('#labList').value === '2'")
-    assert not p.locator("iframe").count()
-    run.first.click()
-    p.wait_for_selector('#labCells pre:text("42")')
-    answer.fill("while True: pass")
-    run.first.click()
-    p.click("#stopLab")
-    assert not p.locator("iframe").count()
-    p.set_viewport_size({"width":390,"height":844})
-    assert p.evaluate("notebook.scrollWidth <= notebook.clientWidth")
-    p.evaluate("""() => {window.__TAURI__={core:{invoke:async(op,args)=>{
-       if(op!=="export_notebook"||args.data.nbformat!==4)throw Error("Invalid export")
-       return "/Downloads/demo.ipynb"
-    }}}}""")
-    p.click("#exportLab")
-    p.wait_for_selector('#labStatus:text("Saved to /Downloads/demo.ipynb")')
-    p.click("#leaveLab")
-    p.evaluate("""() => {
-      window.saved=null;
-      irisProgress.connect({network:"official",account:"test",space:"s",name:"Test"},
-        async (op,data)=>{
-          if(op==="resume")return window.saved;
-          if(op!=="checkpoint")throw Error(op);
-          return window.saved=structuredClone({...data,version:crypto.randomUUID()});
-        });
-    }""")
-    p.click(".enterCourse")
-    p.click("#mapFocus .primary")
-    p.click("#openNotebook")
-    assert "return None" in answer.input_value()
-    answer.fill("print('synced')")
-    p.wait_for_function("window.saved?.progress.courses[0].notebooks.neighbors[0].cells.at(-1).source.includes('synced')")
-    assert not errors,errors
-    browser.close()
-    print("Notebook, offline Python, tutor preview, responsive layout and round trip passed")
+        p.wait_for_selector('#labStatus:text("Saved to /Downloads/demo.ipynb")')
+        p.evaluate("delete window.__TAURI__")
+        p.click("#leaveLab")
+        p.set_viewport_size({"width": 1280, "height": 900})
+        print("Offline Python, export, import, tutor preview and reset passed", flush=True)
+        # Another workspace starts with a clean notebook and saves its own copy.
+        p.evaluate("""() => {
+          window.saved=null;
+          App.go("today");
+          irisProgress.connect({network:"official",account:"test",space:"s",name:"Test"},
+            async (op,data)=>{
+              if(op==="resume")return window.saved;
+              if(op!=="checkpoint")throw Error(op);
+              return window.saved=structuredClone({...data,version:crypto.randomUUID()});
+            });
+        }""")
+        open_notebook(p)
+        assert "return None" in answer.input_value()
+        answer.fill("print('synced')")
+        p.wait_for_function("""window.saved?.progress.courses.find(c=>c.id==='sample-v1')
+          ?.notebooks?.['sample-01-3'][0].cells.at(-1).source.includes('synced')""")
+        assert not p.errors, p.errors
+        p.context.browser.close()
+    print("Notebook edits stay in their workspace and sync", flush=True)
+
+
+def layout():
+    with sync_playwright() as pw:
+        p = page(pw)
+        for w, h in [(390, 844), (1080, 820), (1920, 1200)]:
+            p.set_viewport_size({"width": w, "height": h})
+            p.evaluate("App.go('today')")
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+            choose_lesson(p)
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+            # The main action stays inside its card and the card inside the window.
+            action, card = p.locator("#stopCard .primary").bounding_box(), p.locator("#stopCard").bounding_box()
+            assert card["x"] >= 0 and card["x"] + card["width"] <= w and card["y"] + card["height"] <= h, (w, card)
+            assert card["x"] < action["x"] and action["x"] + action["width"] < card["x"] + card["width"], (w, action, card)
+            assert card["y"] < action["y"] and action["y"] + action["height"] < card["y"] + card["height"], (w, action, card)
+            if w > 1500:
+                assert p.locator("#map").bounding_box()["width"] > 1400
+            p.click("#stopCard .primary")
+            p.wait_for_selector("#deck .primary")
+            assert p.evaluate("document.documentElement.scrollWidth <= innerWidth"), w
+            deck = p.locator("#deck .primary").bounding_box()
+            assert deck["x"] >= 0 and deck["x"] + deck["width"] <= w and deck["y"] + deck["height"] <= h, (w, deck)
+            assert p.evaluate("where.hidden && hopline.clientWidth > 60"), w
+        assert not p.errors, p.errors
+        p.context.browser.close()
+    print("Course and lesson actions stay in place at 390, 1080 and 1920 px", flush=True)
+
+
+start = time.time()
+with ThreadPoolExecutor(2) as pool:
+    for part in [pool.submit(notebook), pool.submit(layout)]:
+        part.result()
+print(f"Notebook passed in {time.time() - start:.1f} s")

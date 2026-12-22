@@ -50,7 +50,13 @@ window.mergeProgress = (base, left, right) => {
     if (object(l) && object(r) && (!b || object(b))) {
       const result = Object.fromEntries(
         [...new Set([...Object.keys(l), ...Object.keys(r)])]
-          .map((key) => [key, merge(b?.[key], l[key], r[key], key, k)])
+          .map((key) => [
+            key,
+            // The points of a day follow from its items, see below.
+            key === "xp" && Array.isArray(l.items) && Array.isArray(r.items)
+              ? l.xp
+              : merge(b?.[key], l[key], r[key], key, k),
+          ])
           .filter(([, v]) => v !== undefined),
       );
       if (Array.isArray(result.items) && typeof result.xp === "number")

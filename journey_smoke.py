@@ -1,312 +1,418 @@
-"""Plan without sources, resume drafts and study a concept using a simulated tutor."""
+"""Learning over weeks: misses, recalls when they are due, what you know, a deadline. Then a course from a goal with a simulated tutor."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
+import re
 import shutil
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), partial(SimpleHTTPRequestHandler, directory="ui"))
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
-    p = browser.new_page(viewport={"width": 390, "height": 844}, reduced_motion="reduce")
-    p.set_default_timeout(5000)
-    errors = []
-    p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto(f"http://127.0.0.1:{server.server_port}/")
-    def tutor(third=False):
-        p.evaluate("""third => {
-          window.calls=[];
-          courseTutor.sender=()=>async prompt=>{
-            calls.push(prompt)
-            if(window.holdRevision)await new Promise(r=>window.finishRevision=r)
-            if(prompt.startsWith('Act as a teaching reviewer'))return '{"findings":["Try a different example"]}'
-            const data=JSON.parse(prompt.split('\\n').at(-1))
-            if(data.quizzes){
-              const original=sampleExample.files["bayes.json"].lessons[1]
-              return JSON.stringify({quizzes:[{...original,name:data.quizzes[0].name}]})
-            }
-            if(data.paths)return '{"findings":[]}'
-            if(!data.path){
-              const paths=[{name:"Observe",concepts:["New topic"]},{name:"Test",concepts:["Another topic"]}]
-              if(third)paths.push({name:"Third",concepts:["Last topic"]})
-              return JSON.stringify({paths})
-            }
-            if(data.path.name==="Third")await new Promise(r=>window.finishThird=r)
-            if(data.path.name==="Test"&&!sessionStorage.paused){sessionStorage.paused="yes";await new Promise(r=>window.finishPath=r);if(!window.allowFinish)throw Error("Paused by test")}
-            const t=structuredClone(sampleExample.files["bayes.json"].lessons[1])
-            if(third && data.path.name==="Test")t.choices[0]="x".repeat(101)
-            return JSON.stringify({version:1,name:data.path.name,intro:"Making decisions",lessons:[{...t,name:data.path.concepts[0],example:"Recall the nearest-neighbour method. The nearest neighbor predicts a label. $x$ is the input.",experiment:{kind:"conditional",title:"Count cases"},chart:{title:"Votes",labels:["A","B"],values:[10,5]}}]})
-          }
-        }""",third)
-    # Hold the second simulated request while studying and importing.
-    def create_goal():
-        p.click("#newCourse")
-        p.fill("#courseGoal","Test background writing")
-        p.click("#saveCourse")
-    create_goal()
-    tutor(third=True)
-    p.evaluate("""()=>{
-      const reply=courseTutor.sender()
-      courseTutor.sender=meter=>async prompt=>{
-        const result=await reply(prompt)
-        tutorUsage.record("codex",{input:100,output:25},meter)
-        return result
-      }
-    }""")
-    p.get_by_text("Plan from goal",exact=False).first.click()
-    p.click("#manualBuild summary")
-    p.click("#generate")
-    p.click("#writePaths")
-    p.wait_for_function("!!window.finishPath && readyPaths.children.length===1")
-    p.click("#flight .usageFold summary")
-    assert "tokens" in p.inner_text("#flight .runUsage")
-    p.click("#minimizePlan")
-    assert p.is_visible("#forest")
-    assert p.locator("#pathPicker option").all_text_contents()==["1 · Draft · Observe"]
-    assert not p.evaluate("courseMap.current().areas?.length")
-    p.click("#mapFocus .primary")
-    assert "New topic" in p.inner_text("#draftLesson")
-    p.keyboard.press("Enter")
-    assert p.is_visible("#draftLesson")
-    for width,height in [(1440,900),(390,844)]:
-        p.set_viewport_size({"width":width,"height":height})
-        assert p.eval_on_selector("#draftLesson","d=>d.offsetWidth===innerWidth && d.offsetHeight===innerHeight && d.scrollWidth===d.clientWidth")
-        page=p.locator(".readerPage").bounding_box()
-        assert page["x"]>=width*.045 and page["width"]<=width*.91
-        p.mouse.click(5,height//2)
-        assert p.is_visible("#draftLesson")
-    link=p.locator("#draftLesson .conceptLink").filter(has_text="nearest-neighbour method")
-    assert link.count()==1
-    link.click()
-    assert p.inner_text("#conceptName")=="Nearest neighbors"
-    p.click("#conceptReader > details > summary")
-    p.locator("#conceptReader > details").get_by_text("daisies",exact=False).wait_for()
-    assert p.eval_on_selector("#conceptReader","e=>e.scrollWidth<=e.clientWidth")
-    p.click("#conceptReader button")
-    assert p.is_visible("#draftLesson")
-    p.locator("#draftLesson .readerPage > p").first.dblclick(position={"x":12,"y":12})
-    p.wait_for_selector("#askPassage")
-    p.keyboard.press("Alt+Enter")
-    p.wait_for_selector("#passage textarea")
-    p.click("#passage > .row button")
-    assert p.is_visible("#draftLesson")
-    p.click("#draftLesson .readerBar button")
-    p.click("#openLibrary")
-    p.wait_for_selector("#materials")
-    p.click("#leave")
-    p.click("#importMore")
-    p.fill("#title","Later source")
-    p.fill("#preview","An article to study next")
-    p.click("#store")
-    p.wait_for_selector("#reader")
-    assert not p.is_visible("#generate")
-    p.click("#leave")
-    p.click("#openLibrary")
-    assert "Later source" in p.inner_text("#items")
-    p.click("#leave")
-    p.click("#activeJob")
-    p.click("#readyPaths button")
-    assert "New topic" in p.inner_text("#draftLesson")
-    correct=p.evaluate("()=>{const t=sampleExample.files['bayes.json'].lessons[1];return t.correct}")
-    p.click(f'#draftLesson button[data-choice="{correct}"]')
-    assert "✓" in p.inner_text("#draftLesson [role=status]")
-    assert p.is_visible("#draftLesson button.quizWin:disabled")
-    assert p.eval_on_selector("#draftLesson .quizWin","b=>getComputedStyle(b).animationName")=="none"
-    p.click("#draftLesson .readerBar button")
-    p.click("#minimizePlan")
-    p.wait_for_selector('#forest .stop[data-state="2"]')
-    assert p.evaluate("courseMap.current().done.length")==0
-    p.click("#forest .stop")
-    p.evaluate("window.allowFinish=true;finishPath()")
-    p.wait_for_function("!!window.finishThird && readyPaths.children.length===2")
-    assert p.evaluate("calls.filter(s=>s.includes('Repair only these quizzes')).length")==1
-    assert "New topic" in p.inner_text("#draftLesson")
-    p.click("#draftLesson .readerBar button")
-    p.click("#nextPath")
-    assert "Another topic" in p.inner_text("#mapFocus")
-    assert p.locator("#pathPicker option").count()==2
-    p.click("#importMore")
-    p.fill("#title","Work in progress")
-    p.evaluate("finishThird()")
-    p.wait_for_function("document.querySelector('#activeJob').textContent==='Review draft'")
-    assert p.input_value("#title")=="Work in progress"
-    p.click("#leave")
-    p.wait_for_selector("#proposal")
-    p.click("#acceptArea")
-    assert p.evaluate("courseMap.current().done.length")==1
-    assert p.locator("#pathPicker option").count()==3
-    assert "Draft" not in p.inner_text("#pathPicker")
-    assert p.evaluate("courseMap.current().pages[0].name")=="Later source"
-    p.evaluate("localStorage.clear(); sessionStorage.clear()")
-    p.reload()
-    p.click("#newCourse")
-    p.fill("#courseGoal","Make decisions under uncertainty")
-    p.click("#planOptions summary")
-    p.fill("#background","Basic algebra")
-    p.fill("#minutes","30")
-    p.fill("#deadline","2030-10-12T10:00")
-    p.click("#saveCourse")
-    for step in (1,2):
-        tutor()
-        p.get_by_text("Plan from goal",exact=False).first.click()
-        p.click("#manualBuild summary")
-        p.click("#generate")
-        p.click("#writePaths")
-        if step==1:
-            p.wait_for_function("!!window.finishPath && readyPaths.children.length===1")
-            assert p.inner_text("#flight small").lower()=="writing path 2 of 2"
-            assert p.eval_on_selector("#flight progress","e=>e.value===1 && e.max===2")
-            p.click("#minimizePlan")
-            assert p.inner_text("#activeJob")=="Writing 2/2"
-            p.click("#activeJob")
-            assert p.is_visible("#flight")
-            p.click("#minimizePlan")
-            p.click("#forest .stop")
-            p.evaluate("finishPath()")
-            p.wait_for_timeout(150)
-            assert p.is_visible("#draftLesson") and not p.is_visible("#library")
-            p.click("#draftLesson .readerBar button")
-            p.wait_for_function('document.querySelector("#library > output").textContent.includes("Paused by test")')
-            assert p.is_visible("#forest")
-            assert "Basic algebra" in p.evaluate("calls[0]")
-            p.reload()
-            p.locator('.enterCourse').last.click()
-    p.wait_for_selector("#proposal")
-    assert p.evaluate("calls.length")==1
-    p.evaluate("""()=>{
-      const reply=courseTutor.sender()
-      courseTutor.sender=()=>async prompt=>{
-        if(!window.finishReview) await new Promise(r=>window.finishReview=r)
-        return reply(prompt)
-      }
-    }""")
-    p.click("#reviewPaths")
-    p.wait_for_function("!!window.finishReview")
-    assert p.inner_text("#minimizePlan")=="Review in background"
-    p.click("#minimizePlan")
-    assert p.inner_text("#activeJob")=="Reviewing 1/2"
-    p.click("#activeJob")
-    assert p.is_visible("#flight")
-    p.click("#minimizePlan")
-    p.click("#forest .stop")
-    p.wait_for_selector("#draftLesson")
-    p.evaluate("finishReview()")
-    p.wait_for_function("activeJob.textContent==='Review complete'")
-    assert p.is_visible("#draftLesson") and not p.is_visible("#library")
-    p.click("#draftLesson .readerBar button")
-    p.click("#activeJob")
-    p.wait_for_selector("#proposal")
-    assert p.evaluate("calls.length")==3
-    p.wait_for_function('document.getElementById("lessonReview").textContent.includes("different example")')
-    before=p.evaluate("calls.length")
-    p.evaluate("window.holdRevision=true")
-    p.click("#lessonReview button:first-of-type")
-    p.wait_for_function("!!window.finishRevision")
-    p.click("#minimizePlan")
-    p.evaluate("holdRevision=false;finishRevision()")
-    p.wait_for_function("activeJob.textContent==='Rewrite complete'")
-    assert not p.is_visible("#library")
-    p.click("#activeJob")
-    p.wait_for_function('document.querySelector("#library > output").textContent.includes("Revised")')
-    assert p.evaluate("calls.length")==before+1
-    p.click("#acceptArea")
-    assert p.locator("#pathPicker option").count()==2
-    p.click("#todayPlan summary")
-    p.get_by_text("Check my level").click()
-    assert p.is_hidden("#lesson") and p.is_visible("#responses")
-    wrong=p.locator("#responses button").evaluate_all("bs=>bs.findIndex(b=>b.dataset.choice==='1')+1")
-    p.keyboard.press(str(wrong))
-    assert "without one" in p.inner_text("#testHint")
-    assert p.is_visible("#lesson")
-    p.locator("#lesson input[type=range]").fill("12")
-    assert "12/60" in p.inner_text("#lesson")
-    p.click("#studyMode summary")
-    p.select_option("#studyMode select","notation")
-    p.click('#responses [data-choice="2"]')
-    assert p.evaluate("courseMap.profile().support.some(x=>x.style==='notation' && x.possibleConfusion)")
-    assert "10 XP" in p.inner_text("#todayPlan")
-    p.click("#mapFocus summary:text-is('Scenery')")
-    p.get_by_text("Draw or choose a badge").click()
-    box=p.locator(".badgeEditor canvas").bounding_box()
-    p.mouse.move(box["x"]+10,box["y"]+10)
-    p.mouse.down()
-    p.mouse.move(box["x"]+100,box["y"]+100,steps=6)
-    p.mouse.up()
-    p.click(".badgeEditor .primary")
-    assert p.evaluate("courseMap.badges().length")==1
-    p.get_by_text("Edit goal").click()
-    p.fill("#courseGoal","Apply decisions to product management")
-    p.click("#saveCourse")
-    assert p.evaluate("courseMap.current().done.length")==1
+URL = f"http://127.0.0.1:{server.server_port}/"
+MONDAY = datetime(2030, 3, 4, 18, 0, tzinfo=ZoneInfo("Europe/Berlin"))
+
+
+def session(work, width, script=""):
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+        p = browser.new_page(viewport={"width": width, "height": 844}, reduced_motion="reduce", timezone_id="Europe/Berlin")
+        p.set_default_timeout(5000)
+        errors = []
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        p.clock.install(time=MONDAY)
+        if script:
+            p.add_init_script(script)
+        p.goto(URL)
+        work(p)
+        assert not errors, errors
+        browser.close()
+
+
+def fits(p):
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    p.evaluate("""async()=>{
-      const inputs=[{id:"s1",name:"Foundations",text:"A first idea"},{id:"s2",name:"Applications",text:"Apply that idea"}];
-      localStorage.setItem("library-v1",JSON.stringify(inputs));
-      inputs.forEach(({id,name})=>courseMap.add({id,name}));
-      const old=courseTutor.sender();
-      calls.length=0;
-      window.work=[]; window.published=[];
-      courseTutor.sender=()=>async prompt=>{
-        const bar=document.querySelector("#flight progress");
-        if(bar.hasAttribute("value") && !document.querySelector("#flight small").textContent.startsWith("Planning")){
-          work.push([bar.value,bar.max])
-          published.push(document.querySelector("#readyPaths").childElementCount)
-        }
-        if(prompt.startsWith("Act as a curriculum planner"))return "Teach foundations before applications.";
-        if(prompt.startsWith("Act as a teaching reviewer"))return old(prompt);
-        const data=JSON.parse(prompt.split('\\n').at(-1))
-        if(!data.profile?.semesterOverview)throw Error("Missing overview")
-        if(!data.paths&&!data.path) {
-          const n=data.profile.sourceNumber;
-          if(n===2)await new Promise(r=>window.finishOutline=r);
-          if(n===2&&!data.earlierTopics.includes("Idea 1"))throw Error("Lost prerequisites")
-          return JSON.stringify({paths:[{name:"Part "+n,concepts:n===2?["IDEA 1","Idea 2","idea 2"]:["Idea 1"]}]})
-        }
-        return old(prompt);
-      }
-    }""")
-    p.get_by_text("Plan all sources",exact=False).click()
-    p.click("#manualBuild summary")
-    p.click("#generate")
-    p.wait_for_function("!!window.finishOutline")
-    assert p.inner_text("#activeJob")=="Planning 2/2"
-    p.click("#minimizePlan")
-    p.click("#home")
-    p.locator(".enterCourse").first.click()
-    p.evaluate("finishOutline()")
-    p.wait_for_function("activeJob.textContent==='Review outline'")
-    assert p.is_hidden("#library")
-    p.click("#activeJob")
-    p.wait_for_selector("#agenda")
-    p.check("#autoReview")
-    p.click("#writePaths")
-    p.wait_for_selector("#proposal")
-    assert p.locator("#auditSummary details").count()==2
-    assert p.evaluate("published")==[0,0,0,0,1,1,1,1]
-    assert p.evaluate("work")==[[n,4] for n in (0,1,1,1,2,3,3,3)]
-    assert p.evaluate("calls.filter(s=>s.includes('priorDraft')).length")==2
-    assert "issue remains" in p.inner_text("#auditSummary")
-    assert p.evaluate("calls.filter(s=>s.startsWith('Act as a teaching reviewer')&&s.includes('A first idea')).length")==2
-    p.click("#trialPanel summary")
-    p.evaluate("""() => {
-      const responses=[{answer:"I chose nine."},{feedback:"Check the group",question:"Which nights?",correct:false},{answer:"Three of twelve."},{accurate:true,adapted:true,noLeak:true,understood:true,reason:"Corrected the complement."}]
-      courseTutor.sender=()=>async()=>JSON.stringify(responses.shift())
-    }""")
-    before=p.evaluate("JSON.stringify(courseMap.current())")
-    p.click("#trialStart")
-    p.wait_for_selector("#trialResults summary")
-    assert "Passed" in p.inner_text("#trialResults")
-    assert p.evaluate("JSON.stringify(courseMap.current())")==before
-    p.click("#acceptArea")
-    assert p.evaluate("courseMap.current().areas.slice(-2).map(a=>a.source)")==["s1","s2"]
-    assert not errors,errors
-    # Simulate a shutdown between the rewrite and its independent recheck.
-    from pathlib import Path
-    run = Path("validation/review-resume.js").read_text()
-    assert p.evaluate(run, True) == [["plan","outline check","write","review","rewrite","review"]]
+
+
+def press(p, key):
+    """A person is slower than one frame. By then the answered control has lost the focus."""
+    p.wait_for_function("!document.activeElement?.disabled")
+    p.keyboard.press(key)
+
+
+OPEN = "#lesson div.check:not(:has(.feedback))"
+
+
+def solve(p, box, s, grade="Got it"):
+    kind = s["kind"]
+    if kind == "choice":
+        return box.locator(f".option[data-index='{s['correct']}']").click()
+    if kind in ("number", "gap"):
+        box.locator("input").fill(str(s["answer"] if kind == "number" else s["accept"][0]))
+        return p.keyboard.press("Enter")
+    if kind == "sort":
+        for i, item in enumerate(s["items"]):
+            box.locator(f"[data-item='{i}'] button").nth(item["bin"]).click()
+    if kind == "order":
+        while True:
+            at = box.evaluate("""(box,items)=>{const plain=items.map(t=>{const e=document.createElement("span");showMath(e,t);return e.textContent})
+              const now=[...box.querySelectorAll("li .text")].map(x=>plain.indexOf(x.textContent)); return now.findIndex((v,j)=>j&&now[j-1]>v)}""", s["items"])
+            if at < 0:
+                break
+            box.locator("li").nth(at).locator("[aria-label='Move up']").click()
+    if kind == "explain":
+        box.locator("textarea").fill("In my own words")
+        p.keyboard.press("Enter")
+        return box.locator(f".grades button:has-text('{grade}')").click()
+    p.click("#deck .primary")
+
+
+def learn(p, course, lesson, miss=0):
+    """Finish an open lesson. The first `miss` scored questions are given up and must come back before the end."""
+    queue = p.evaluate("([c,t])=>Lesson.steps(Courses.find(Courses.get(c),t).lesson).filter(s=>s.type==='check')", [course, lesson])
+    asked, missed, back = sum(1 for s in queue if not s.get("guess") and s["kind"] != "explain"), [], 0
+    while not p.locator("#lesson .finish").count():
+        if not p.locator(OPEN).count():
+            p.keyboard.press("Enter")
+            continue
+        s, box = queue.pop(0), p.locator("#lesson div.check").last
+        if s.get("again"):
+            assert "One more look" in box.inner_text() and len(queue) >= 1
+            back += 1
+        if len(missed) < miss and s["kind"] == "choice" and not s.get("guess"):
+            wrong = (s["correct"] + 1) % len(s["options"])
+            box.locator(f".option[data-index='{wrong}']").click()
+            assert "Not quite" in box.inner_text()
+            p.click("#unsure")
+            assert "Here is how it works" in box.inner_text()
+            missed.append(s["options"][wrong]["why"])
+            queue.insert(len(queue) - 1, {**s, "again": True})
+            continue
+        if not queue:
+            assert "The lesson is hidden" in p.inner_text("#lesson")
+            assert p.locator("#lesson .step.text").first.is_hidden()
+        solve(p, box, s)
+    assert back == miss and not queue
+    said = p.inner_text("#lesson .finish")
+    assert (f"{asked - miss} of {asked} right" if miss else f"All {asked} questions right") in said, said
+    if miss:
+        assert f"Worth remembering · {miss}" in said
+    fits(p)
+    return missed
+
+
+def at(p, days, hour=18):
+    p.clock.set_system_time(MONDAY.replace(hour=hour) + timedelta(days=days))
     p.reload()
-    assert p.evaluate(run, False) == [["review"], {"before":["Improve."],"revised":True,"after":[]}]
-    assert not errors,errors
-    browser.close()
-    print("Goal, draft resume, review, diagnostic, chart, rewards and landmark passed")
+
+
+def card(p, lesson, n):
+    return p.evaluate("([t,n])=>Lesson.cards(Courses.find(Courses.get('learning'),t).lesson)[n]", [lesson, n])
+
+
+# --- weeks with one course ------------------------------------------------------------
+def weeks(p):
+    names = p.evaluate("Object.fromEntries(Courses.lessons(Courses.get('learning')).map(t=>[t.id,t.name]))")
+    a, b, c = list(names)[:3]
+    p.click("#places button[data-view=mind]")
+    assert "Every idea you learn becomes a plant" in p.inner_text("#mind")
+    p.click("#mind button:text-is('Start with a lesson')")
+    p.click("#today button:text-is('Start your first lesson')")
+    assert "You will explain this to Lemma" in p.inner_text("#lesson .lessonHead")
+    first = learn(p, "learning", a, miss=1)
+    assert "Planted. It needs a short recall in 2 days" in p.inner_text("#lesson .finish")
+    p.click("#deck button:text-is('Done for today')")
+    assert p.inner_text("#today h1") == "Done for today"
+    assert "1 new lesson. The next recall is due in 2 days." in p.inner_text("#today .hero")
+    p.click("#today button:text-is('One more lesson')")
+    second = learn(p, "learning", b, miss=1)
+    # What you know, with the two wrong ideas. One is settled by hand.
+    p.click("#back")
+    p.click("#back")
+    assert p.locator("#today .week li.on").count() == 1
+    p.click("#places button[data-view=mind]")
+    assert "You would recall about 2 of 2 ideas today" in p.inner_text("#mind h2")
+    assert p.locator("#mind .slips li").count() == 2
+    slip = lambda why: p.locator("#mind .slips li").filter(has_text=re.split(r"[$*]", why)[0][:40])
+    slip(second[0]).locator("button:text-is('This is clear now')").click()
+    assert not slip(second[0]).count() and slip(first[0]).count() == 1
+    p.click("#mind button:text-is('Due')")
+    assert "Nothing is due right now." in p.inner_text("#mind")
+    p.click("#mind button:text-is('All')")
+    p.fill("#mind input[type=search]", names[b])
+    assert p.locator("#mind tbody tr").count() == 1
+    p.fill("#mind input[type=search]", "")
+    fits(p)
+    # Nothing is asked before its time.
+    at(p, 1)
+    assert "recall" not in p.inner_text("#today h1") and p.inner_text("#today h1") == names[c]
+    # Three days later both ideas are due, on every page.
+    at(p, 3)
+    assert p.inner_text("#today h1") == "2 recalls, then a new lesson"
+    assert p.inner_text("#today .courseCard .chip.due") == "2 due"
+    p.click("#today .courseCard button.open:has-text('How learning works')")
+    assert p.locator("#map .stop[data-state=due]").count() == 2
+    p.click("#back")
+    p.click("#today .hero .primary")
+    asked = []
+    for grade in ("Forgot", "Got it", "Got it"):
+        box = p.locator(OPEN)
+        origin = p.locator("#lesson .step > .kind").first
+        text = box.inner_text()
+        lesson = next(t for t in (a, b) if p.evaluate("([t,said])=>{const e=document.createElement('div');showMath(e,Lesson.cards(Courses.find(Courses.get('learning'),t).lesson)[0].prompt);return said.includes(e.textContent)}", [t, text]))
+        asked.append(lesson)
+        assert ("One more look" if len(asked) == 3 else "From memory") in text
+        assert origin.is_hidden() and p.locator("#lesson .step.text").count() == 0, "Neither the name nor the lesson is in view"
+        box.locator("textarea").fill("What I remember")
+        p.keyboard.press("Enter")
+        box = p.locator("#lesson div.check").last
+        assert "A complete answer" in box.inner_text() and names[lesson] in origin.inner_text()
+        assert box.locator(".grades button small").all_inner_texts()[0] == "tomorrow"
+        fits(p)
+        press(p, "1" if grade == "Forgot" else "3")
+    lost, kept = asked[:2]
+    assert asked[2] == lost != kept
+    said = p.inner_text("#lesson .finish")
+    assert "1 of 2 still there" in said and names[c] in said
+    assert "tomorrow" in p.inner_text(f"#lesson .finish .lessonRow:has-text('{names[lost]}')")
+    assert "tomorrow" not in p.inner_text(f"#lesson .finish .lessonRow:has-text('{names[kept]}')")
+    p.click("#deck button:has-text('On to the new lesson')")
+    assert p.inner_text("#lesson h1") == names[c]
+    p.click("#back")
+    # The next morning only the forgotten idea returns, with another question.
+    at(p, 4, hour=8)
+    assert p.inner_text("#today h1").startswith("1 recall")
+    p.click("#today .hero .primary")
+    s = card(p, lost, 1)
+    if s["kind"] != "explain":
+        solve(p, p.locator(OPEN), s)
+        assert "Next recall" in p.inner_text("#lesson div.check")
+        press(p, "Enter")
+    else:
+        solve(p, p.locator(OPEN), s)
+    assert "All of it is still there" in p.inner_text("#lesson .finish")
+    p.click("#deck button:text-is('Enough for today')")
+    if lost == a:
+        p.click("#places button[data-view=mind]")
+        assert not p.locator("#mind .slips").count(), "A correct recall settles the mistake"
+        p.click("#places button[data-view=today]")
+    # An exam day. Recalling must look better than stopping.
+    p.click("#today button[aria-label='Options for How learning works']")
+    p.click(".menu button:text-is('Goal and pace')")
+    p.fill("dialog[open] textarea >> nth=0", "Study for my finals")
+    p.fill("dialog[open] input[type=date]", "2030-04-07")
+    p.click("dialog[open] button:text-is('Save')")
+    p.reload()
+    p.click("#places button[data-view=mind]")
+    exam = p.locator("#mind section.panel").filter(has_text="days left")
+    text = exam.inner_text()
+    assert "30 days left" in text and "3 lessons are left, about one every 9 days." in text, text
+    keep, stop = (int(n) for n in re.findall(r"(\d+) %", text))
+    assert 0 < stop < keep <= 40, (keep, stop)
+    fits(p)
+    p.click("#places button[data-view=today]")
+    p.click("#today button[aria-label='Options for How learning works']")
+    p.click(".menu button:text-is('Goal and pace')")
+    assert p.input_value("dialog[open] textarea >> nth=0") == "Study for my finals"
+    p.click("dialog[open] button:text-is('Cancel')")
+    # After the exam the forecast is gone. A deleted course takes its memories along.
+    at(p, 40)
+    p.click("#places button[data-view=mind]")
+    assert "days left" not in p.inner_text("#mind") and p.locator("#mind tbody .chip.due").count() == 2
+    p.click("#places button[data-view=today]")
+    for button in ("Cancel", "Delete"):
+        p.click("#today button[aria-label='Options for How learning works']")
+        p.click(".menu button:text-is('Delete')")
+        p.click(f"dialog[open] button:text-is('{button}')")
+        p.wait_for_selector("dialog[open]", state="detached")
+        p.wait_for_selector("#today .courseCard:has-text('How learning works')", state="visible" if button == "Cancel" else "detached")
+    assert "How learning works" in p.inner_text("#today .nextList")
+    p.click("#places button[data-view=mind]")
+    assert "Every idea you learn becomes a plant" in p.inner_text("#mind")
+    print("Misses, due recalls, what you know, deadline and deletion passed")
+
+
+# --- a course from a goal ----------------------------------------------------------------
+# A tutor inside the page. Its log and switches live in sessionStorage, so they survive a reload.
+TUTOR = r"""(()=>{
+  const get=k=>JSON.parse(sessionStorage.getItem(k)||"null"), set=(k,v)=>sessionStorage.setItem(k,JSON.stringify(v));
+  window.calls=()=>get("calls")||[]; window.mock={get,set};
+  const gate=k=>new Promise(r=>{const t=setInterval(()=>{if(!get("hold "+k)){clearInterval(t);r()}},20)});
+  if(!localStorage.getItem("lemmahop-studio-1"))localStorage.setItem("lemmahop-studio-1",JSON.stringify({tutor:{provider:"claude"}}));
+  const lesson=(name,note="")=>{
+    const {steps,cards}=structuredClone(window.source??=Courses.bundled("learning").areas[0].lessons[0]);
+    return {steps:[{type:"text",text:"This page is about "+name+"."+note},...steps.slice(1)],cards,concept:name};
+  };
+  const plan=(data,wish)=>({name:"Fair decisions",about:"Decide under uncertainty.",paths:data.passages
+    ?[{name:"From my notes",intro:"What the notes teach.",biome:"marsh",lessons:[{name:"Notes on odds",can:"read odds",needs:[],from:[1,2]}]}]
+    :[{name:"Odds",intro:"How likely is it?",biome:"alpine",lessons:["Counting chances","Comparing bets",wish?"Short finish":"Long detour"].map(name=>({name,can:"use "+name,needs:[]}))},
+      {name:"Decisions",intro:"What to do now?",biome:"autumn",lessons:["Choosing well","Too much"].map(name=>({name,can:"use "+name,needs:["Counting chances"]}))}]});
+  async function answer(r,say){
+    const line=r.prompt.split("\n")[1], data=JSON.parse(line), s=r.system;
+    const kind=s.startsWith("You plan courses")?"plan":s.startsWith("You write lessons")?"lesson":s.startsWith("You test a lesson")?"solve":s.startsWith("You repair")?"fix":s.startsWith("You draw")?"draw":"?";
+    const name=data.lesson?.name||data.lesson||"";
+    set("calls",[...calls(),{kind,name,prompt:r.prompt}]);
+    if(kind==="plan"){
+      const text=JSON.stringify(plan(data,data.change_this_about_the_plan)), cut=text.indexOf("}",text.indexOf('"lessons"'))+1;
+      say(text.slice(0,cut)); await gate("plan"); say(text.slice(cut));
+      return JSON.parse(text);
+    }
+    if(kind==="lesson"){
+      await gate(name);
+      if((get("broken")||[]).includes(name))return {steps:[],cards:[],concept:name};
+      const made=lesson(name,data.current_version?" Rewritten.":"");
+      if(name==="Counting chances"&&!data.current_version){const q=made.steps.find(x=>x.kind==="choice"&&!x.guess);q.correct=(q.correct+1)%q.options.length;q.options.forEach((o,i)=>{if(i!==q.correct)o.why||="Look again."})}
+      return made;
+    }
+    const all=lesson(""), key=[...all.steps,...all.cards];
+    if(kind==="solve")return {errors:[],checks:data.steps.filter(x=>x.type==="check").map(x=>{
+      const k=key.find(y=>y.prompt===x.prompt);
+      return {step:x.step,doubt:"",answer:k.kind==="sort"?x.items.map(t=>k.bins[k.items.find(i=>i.text===t).bin]).join(" | "):k.kind==="order"?k.items.join(" | "):Lesson.solution(k)}})};
+    if(kind==="fix"){const at=Number(r.prompt.split("Problems:")[1].match(/Step (\d+)/)[1]);return {changes:[{at,step:key.find(y=>y.prompt===data.steps[at-1].prompt)}]}}
+    throw {code:"failed",message:"No drawing today"};
+  }
+  window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
+    if(cmd==="tutor_tools")return {claude:"1.0",codex:null};
+    if(cmd==="tutor_cancel"){set("cancelled",(get("cancelled")||0)+1);window.stopped?.(data.id);return null}
+    if(cmd==="tutor"){
+      const {request,onEvent}=data;
+      const stop=new Promise((_,no)=>{const old=window.stopped;window.stopped=id=>{old?.(id);if(id===request.id)no({code:"cancelled",message:""})}});
+      const value=await Promise.race([answer(request,json=>onEvent.onmessage({json})),stop]);
+      return {answer:JSON.stringify(value),data:value,usage:{input:100,output:25}};
+    }
+    if(cmd==="identity")return data.action==="bundled"?false:"none";
+    return null;
+  }}};
+})()"""
+
+
+def creation(p):
+    calls = lambda kind, name=None: [c for c in p.evaluate("calls()") if c["kind"] == kind and name in (None, c["name"])]
+    hold = lambda name, on: p.evaluate("([k,v])=>mock.set('hold '+k,v)", [name, on])
+    written = lambda n: p.wait_for_function("n=>Courses.lessons(Courses.current()).length===n", arg=n)
+    stop = lambda name: p.locator("#map .stop").filter(has_text=name)
+    choose = lambda name: stop(name).evaluate("b=>b.click()")
+
+    # The plan appears while it is written. Stopping returns to the question.
+    hold("plan", True)
+    p.fill("#today .askBox input[type=text]", "Make decisions under uncertainty")
+    p.click("#today .askBox button:text-is('Plan a course')")
+    assert p.input_value("#goalText") == "Make decisions under uncertainty"
+    fits(p)
+    p.fill("#create .fields textarea", "Basic algebra")
+    p.fill("#create input[type=date]", "2030-10-12")
+    p.click("#create button:text-is('Plan my course')")
+    p.wait_for_selector("#outline .planLesson")
+    assert p.locator("#outline .planLesson").all_inner_texts()[0].startswith("Counting chances") and p.locator("#outline .planLesson").count() == 1
+    p.click("#outline button:text-is('Stop')")
+    p.wait_for_selector("#goalText")
+    assert p.input_value("#goalText") == "Make decisions under uncertainty" and p.evaluate("mock.get('cancelled')") == 1
+    p.evaluate("mock.set('broken',['Comparing bets'])")
+    p.click("#create button:text-is('Plan my course')")
+    p.wait_for_selector("#outline .planLesson")
+    hold("plan", False)
+    p.wait_for_selector("#outline button:text-is('Start learning')")
+    assert all("Basic algebra" in c["prompt"] and "2030-10-12" in c["prompt"] for c in calls("plan"))
+    # Change it in words, rename a lesson, leave one out.
+    p.fill("#outline .askLine input", "Shorter please")
+    p.click("#outline button:text-is('Change the plan')")
+    p.wait_for_function("[...document.querySelectorAll('#outline input')].some(x=>x.value==='Short finish')")
+    assert "previous_plan" in calls("plan")[-1]["prompt"] and "Shorter please" in calls("plan")[-1]["prompt"]
+    p.locator("#outline input[aria-label=Lesson]").nth(3).fill("Choosing calmly")
+    p.click("#outline button[aria-label='Leave out Too much']")
+    assert p.locator("#outline .planLesson").count() == 4
+    fits(p)
+    assert not p.evaluate("Courses.all().some(c=>c.plan)"), "Nothing is saved before the learner agrees"
+    p.click("#outline button:text-is('Start learning')")
+    p.wait_for_selector("#course:not([hidden]) .stop")
+    assert p.locator("#map .stop").count() == 4 and "0 of 4 lessons" in p.inner_text("#where")
+    # The first lesson had a wrong key. A second reader found it and it was repaired.
+    written(1)
+    assert len(calls("fix")) >= 1 and "A careful reader answered" in calls("fix")[-1]["prompt"]
+    right, stored = p.evaluate("""()=>{const own=s=>s.find(x=>x.kind==='choice'&&!x.guess);
+      const a=own(Courses.bundled('learning').areas[0].lessons[0].steps), b=own(Courses.lessons(Courses.current())[0].steps);return [a.options[a.correct].text,b.options[b.correct].text]}""")
+    assert right == stored
+    # The second lesson fails. The course stays usable, and it is tried again by itself.
+    p.wait_for_function("calls().filter(c=>c.kind==='lesson'&&c.name==='Comparing bets').length===2")
+    p.wait_for_function("!Writer.busy(Courses.current().id)")
+    choose("Comparing bets")
+    assert "Write it now" in p.inner_text("#stopCard")
+    for tries, seconds in ((4, 22), (6, 42)):
+        p.wait_for_timeout(500)  # let the queue look once and find nothing to do yet
+        p.clock.fast_forward(seconds * 1000)
+        p.wait_for_function("n=>calls().filter(c=>c.kind==='lesson'&&c.name==='Comparing bets').length===n", arg=tries)
+        p.wait_for_function("!Writer.busy(Courses.current().id)")
+    p.wait_for_selector("#stopCard button:text-is('Try again')")
+    assert "not usable" in p.inner_text("#stopCard")
+    p.evaluate("mock.set('broken',[])")
+    p.click("#stopCard .primary")
+    written(2)
+    p.wait_for_selector("#stopCard button:text-is('Start')")
+    assert not calls("lesson", "Short finish"), "Only two lessons are written ahead"
+    # Learning the first one makes the third one due for writing. A restart continues without a new plan.
+    choose("Counting chances")
+    hold("Short finish", True)
+    p.click("#stopCard .primary")
+    course, first = p.evaluate("[Courses.current().id, Courses.lessons(Courses.current())[0].id]")
+    assert "This page is about Counting chances." in p.inner_text("#lesson")
+    learn(p, course, first)
+    p.click("#deck button:text-is('Map')")
+    p.wait_for_function("calls().some(c=>c.kind==='lesson'&&c.name==='Short finish')")
+    plans = len(calls("plan"))
+    p.reload()
+    p.click("#today .courseCard button.open:has-text('Fair decisions')")
+    p.wait_for_function("calls().filter(c=>c.kind==='lesson'&&c.name==='Short finish').length===2")
+    p.click("#courseTabs button:has-text('Contents')")
+    p.wait_for_selector("#sidePanel .lessonRow:has-text('Short finish'):has-text('writing')")
+    p.click("#sidePanel button:text-is('Pause')")
+    p.wait_for_function("!Writer.busy(Courses.current().id)")
+    hold("Short finish", False)
+    p.wait_for_selector("#sidePanel .notice:has-text('Writing is paused.')")
+    assert p.evaluate("Courses.lessons(Courses.current()).length") == 2
+    p.click("#sidePanel button:text-is('Write everything now')")
+    written(4)
+    assert len(calls("plan")) == plans and calls("lesson", "Choosing calmly")
+    assert p.evaluate("Courses.lessons(Courses.current()).map(t=>t.name)") == ["Counting chances", "Comparing bets", "Short finish", "Choosing calmly"]
+    if p.is_visible("#sidePanel"):
+        p.click("#sidePanel button[aria-label=Close]")
+    # A different version of a learned lesson keeps what was learned.
+    choose("Counting chances")
+    p.click("#stopCard button:text-is('Read it again')")
+    memory = p.evaluate("JSON.stringify(Courses.current().memory)")
+    p.click("#lesson button[aria-label='More for this lesson']")
+    p.click(".menu button:text-is('Explain this lesson differently')")
+    p.click("dialog[open] button:text-is('Shorter')")
+    p.click("dialog[open] button:text-is('Write it again')")
+    p.wait_for_selector("#lesson:has-text('Rewritten.')")
+    assert p.evaluate("[JSON.stringify(Courses.current().memory), Courses.current().done.length]") == [memory, 1]
+    # Notes become lessons that remember their passages.
+    p.click("#back")
+    p.click("#courseTabs button:has-text('Add')")
+    p.click("#create .ways button:has-text('Text')")
+    p.fill("#create textarea[aria-label=Text]", "# Odds\n" + "Odds compare wins with losses. " * 20 + "\n# Payout\n" + "A payout is fair when it matches the odds. " * 20)
+    p.click("#create button:text-is('Add')")
+    p.click("#create button:text-is('Plan the lessons')")
+    p.click("#outline button:text-is('Add to the course')")
+    p.wait_for_selector("#course:not([hidden]) .stop")
+    written(5)
+    assert '"already_in_course":["Counting chances"' in calls("plan")[-1]["prompt"]
+    assert "A payout is fair" in calls("lesson", "Notes on odds")[-1]["prompt"]
+    assert p.evaluate("(()=>{const c=Courses.current(),t=Courses.lessons(c).at(-1);return t.from.length===2&&t.from.every(([x])=>x===c.pages[0].id)})()")
+    fits(p)
+    p.click("#gear")
+    p.click("#tutorSettings")
+    assert "tokens" in p.inner_text("#usageTotals")
+    print("Streamed plan, repair, retry, restart, pause, rewrite and material passed")
+
+
+with ThreadPoolExecutor(3) as pool:
+    for job in [pool.submit(session, weeks, 390), pool.submit(session, creation, 1180, TUTOR)]:
+        job.result()

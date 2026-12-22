@@ -154,7 +154,9 @@ window.CourseMap = (() => {
       });
   }
   const sentence = (text) => Lesson.sentences(text)[0] || "";
+  let hop;
   function select(id) {
+    clearTimeout(hop);
     chosen = id;
     const c = current(),
       found = c && locate(c, id);
@@ -226,6 +228,9 @@ window.CourseMap = (() => {
               h("button.link", { onclick: () => atlas.choose(x.id) }, x.name),
             ]),
           ),
+        !learned &&
+          !whole &&
+          h("small", "At the end of this path you explain it to Lemma."),
         h(
           "div.actions",
           h(
@@ -742,9 +747,9 @@ window.CourseMap = (() => {
       });
       // After the new plant has grown the rabbit hops on to the next stone.
       if (fresh && fresh !== data.celebrate)
-        setTimeout(
+        hop = setTimeout(
           () => App.view() === "course" && open === c.id && atlas.choose(fresh),
-          2100,
+          matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 2100,
         );
       else if (!data?.celebrate && chosen) select(chosen);
     }
@@ -759,8 +764,9 @@ window.CourseMap = (() => {
       show(tab);
       return true;
     }
-    if (e.target.closest?.("button,summary,a,input,select")) return false;
+    if (e.target.closest?.("input,select")) return false;
     if (e.key === "Enter" || e.key === " ") {
+      if (e.target.closest?.("button,summary,a")) return false;
       e.preventDefault();
       card.querySelector(".primary")?.click();
       return true;
@@ -772,13 +778,13 @@ window.CourseMap = (() => {
     }
     return false;
   }
-  App.register("course", { show: view, keys });
+  App.register("course", { show: view, hide: () => clearTimeout(hop), keys });
   const redraw = () => App.view() === "course" && current() && view();
   Theme.onChange(redraw);
   let timer;
   window.addEventListener("writing", () => {
     clearTimeout(timer);
-    timer = setTimeout(redraw, 250);
+    timer = setTimeout(() => App.keepFocus(root, redraw), 250);
   });
   return { model, locate };
 })();

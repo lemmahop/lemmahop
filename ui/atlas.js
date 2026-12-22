@@ -384,6 +384,11 @@ window.Atlas = (() => {
   }
   function stones(g, layout, theme) {
     const p = F.light(theme);
+    // The name of an island stands above it, so no stone goes there.
+    const titled = (x, y) =>
+      layout.islands.some(
+        (i) => Math.abs(x - i.x) < 130 && Math.abs(y - (i.y - i.ry - 26)) < 42,
+      );
     for (const { from, to, branch } of layout.links) {
       const a = layout.islands.find((i) => i.points.includes(from)),
         b = layout.islands.find((i) => i.points.includes(to));
@@ -409,6 +414,7 @@ window.Atlas = (() => {
             s[0] + (e[0] - s[0]) * t + (far ? ((e[1] - s[1]) / far) * bend : 0),
           y =
             s[1] + (e[1] - s[1]) * t - (far ? ((e[0] - s[0]) / far) * bend : 0);
+        if (titled(x, y)) continue;
         if (b.sketch) {
           g.globalAlpha = 0.6;
           F.shape(
@@ -833,7 +839,7 @@ window.Atlas = (() => {
           b.setAttribute("aria-label", s.name + " · " + s.status);
           b.point = q;
           b.onclick = () =>
-            chosen === s.id && !island.sketch && b.dataset.armed
+            chosen === s.id && !island.sketch && "armed" in b.dataset
               ? open?.(s)
               : (arm(b), choose(s.id));
           buttons.set(s.id, b);

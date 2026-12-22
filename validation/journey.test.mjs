@@ -84,3 +84,20 @@ test("lessons written on two devices for the same plan are both kept", () => {
   const c = merge(plan("a"), plan("a", "b"), plan("a", "c"));
   assert.deepEqual(c.areas[0].lessons.map((t) => t.id).sort(), ["a", "b", "c"]);
 });
+test("two devices can study on the same day", () => {
+  const base = {
+    courses: [{ id: "a", done: [], activity: {}, owls: { cards: {} } }],
+  };
+  const study = (...ids) => {
+    let c = structuredClone(base.courses[0]);
+    for (const id of ids) {
+      c = Journey.record(c, id, true, "quiz");
+      c.done = [...c.done, id];
+    }
+    return { courses: [c] };
+  };
+  const both = mergeProgress(base, study("x", "z"), study("y"));
+  assert.deepEqual([...both.courses[0].done].sort(), ["x", "y", "z"]);
+  const [day] = Object.values(both.courses[0].activity);
+  assert.equal(day.xp, day.items.length * 10);
+});

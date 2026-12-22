@@ -135,3 +135,15 @@ test("the first rating of a lesson starts from nothing", () => {
   done.evidence.x[0].time = now - 7 * Memory.DAY;
   assert.ok(Memory.rate(done, "x", Memory.GOOD, now).memory.x.s > first.s);
 });
+test("a lesson finished today in the earlier version waits until tomorrow", () => {
+  const c = {
+    done: ["a", "b"],
+    evidence: { a: [{ time: Date.now(), type: "quiz", result: true }] },
+  };
+  assert.equal(Memory.due(Memory.get(c, "a")), false);
+  assert.equal(
+    Memory.due(Memory.get(c, "a"), Date.now() + 2 * Memory.DAY),
+    true,
+  );
+  assert.equal(Memory.due(Memory.get(c, "b")), true);
+});
