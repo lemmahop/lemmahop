@@ -56,7 +56,10 @@ def solve(p, box, s, grade="Got it"):
     if kind == "choice":
         return box.locator(f".option[data-index='{s['correct']}']").click()
     if kind in ("number", "gap"):
-        box.locator("input").fill(str(s["answer"] if kind == "number" else s["accept"][0]))
+        # Typed key by key. fill() would also work in a field that swallows every key.
+        value = str(s["answer"] if kind == "number" else s["accept"][0])
+        box.locator("input").press_sequentially(value)
+        assert box.locator("input").input_value() == value, "Typing does not work"
         return p.keyboard.press("Enter")
     if kind == "sort":
         for i, item in enumerate(s["items"]):

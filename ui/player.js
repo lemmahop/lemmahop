@@ -23,6 +23,14 @@ window.Player = (() => {
     gap: "Fill the gap",
     explain: "In your own words",
   };
+  // Enter checks the answer. This must not return false: the browser would then
+  // throw away every other key, and nobody could type.
+  function enter(e) {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    primary?.();
+  }
   const shuffled = (n) => {
     const order = [...Array(n).keys()];
     for (let i = n - 1; i > 0; i--) {
@@ -299,9 +307,7 @@ window.Player = (() => {
         placeholder: s.guess ? "Your guess" : "e.g. 0.25 or 1/4",
         oninput: changed,
       });
-      input.onkeydown = (e) =>
-        e.key === "Enter" &&
-        (e.preventDefault(), e.stopPropagation(), primary?.());
+      input.onkeydown = enter;
       return {
         el: h("div.entry", input, s.unit && math("span.unit", s.unit)),
         answer: () => input.value.trim(),
@@ -323,9 +329,7 @@ window.Player = (() => {
           "aria-label": "Missing word",
           oninput: changed,
         });
-      input.onkeydown = (e) =>
-        e.key === "Enter" &&
-        (e.preventDefault(), e.stopPropagation(), primary?.());
+      input.onkeydown = enter;
       return {
         prompt: h(
           "div.prompt.gapLine",
