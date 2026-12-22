@@ -36,8 +36,10 @@ window.Player = (() => {
   const line = $("#hopline"),
     pen = line.getContext("2d");
   let hop = 0,
+    joy = 1,
     from = 0,
     frame;
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   function stones() {
     if (!run || line.hidden) return;
     const w = line.clientWidth,
@@ -73,10 +75,19 @@ window.Player = (() => {
     const t = hop,
       x = left + (from + (run.at - from) * t) * gap;
     if (n)
-      Flora.lemma(pen, x, y - 1 - Math.sin(Math.PI * t) * 13, 0.36, {
-        squash: t > 0 && t < 1 ? -0.12 : 0,
-        turn: 1,
-      });
+      Flora.lemma(
+        pen,
+        x,
+        y -
+          1 -
+          Math.sin(Math.PI * t) * 13 -
+          Math.abs(Math.sin(2 * Math.PI * joy)) * 9 * (1 - joy / 2),
+        0.36,
+        {
+          squash: t > 0 && t < 1 ? -0.12 : 0,
+          turn: 1,
+        },
+      );
   }
   function advance(before) {
     cancelAnimationFrame(frame);
@@ -93,6 +104,69 @@ window.Player = (() => {
     line.setAttribute(
       "aria-label",
       `Step ${run.at + 1} of ${run.beats.length}`,
+    );
+  }
+  // A right answer is worth a moment: leaves fly from where it was given and
+  // Lemma jumps for joy. It shows what somebody did and never asks for more.
+  function cheer(el, big = true) {
+    navigator.vibrate?.(big ? [12, 40, 18] : 10);
+    if (still() || !el?.isConnected) return;
+    const at = el.getBoundingClientRect(),
+      layer = h("div.cheer", { "aria-hidden": "true" }),
+      tones = ["--moss", "--amber", "--violet", "--berry"],
+      count = big ? 26 : 12;
+    layer.style.left = at.left + Math.min(at.width / 2, 40) + "px";
+    layer.style.top = at.top + at.height / 2 + "px";
+    document.body.append(layer);
+    const flights = Array.from({ length: count }, (_, i) => {
+      const leaf = h("i"),
+        angle = -Math.PI * (0.08 + (0.84 * (i + Math.random())) / count),
+        far = (big ? 90 : 55) * (0.6 + Math.random() * 0.8),
+        x = -Math.cos(angle) * far * 1.5,
+        y = Math.sin(angle) * far,
+        turn = (Math.random() - 0.5) * 720;
+      leaf.style.background = `var(${tones[i % tones.length]})`;
+      layer.append(leaf);
+      return leaf.animate(
+        [
+          { transform: "translate(0,0) scale(.3)", opacity: 1 },
+          {
+            transform: `translate(${x}px,${y}px) rotate(${turn / 2}deg)`,
+            opacity: 1,
+            offset: 0.4,
+            easing: "ease-in",
+          },
+          {
+            transform: `translate(${x * 1.25}px,${y + 130}px) rotate(${turn}deg)`,
+            opacity: 0,
+          },
+        ],
+        {
+          duration: 900 + Math.random() * 500,
+          easing: "cubic-bezier(.15,.8,.4,1)",
+          fill: "both",
+        },
+      ).finished;
+    });
+    Promise.allSettled(flights).then(() => layer.remove());
+    const start = performance.now();
+    (function jump(now) {
+      joy = Math.min(1, Math.max(0, (now - start) / 700));
+      stones();
+      if (joy < 1) requestAnimationFrame(jump);
+    })(start);
+  }
+  // The words change, so they do not wear out. A row of first tries is named,
+  // but nothing is said when it ends.
+  function praise() {
+    const words = ["That’s right", "Exactly", "Spot on", "You’ve got it"],
+      asked = run.beats
+        .slice(0, run.at)
+        .filter((b) => b.result && !b.steps.at(-1).guess),
+      row = asked.length - asked.findLastIndex((b) => b.result !== "right");
+    return (
+      words[asked.length % words.length] +
+      (row >= 3 ? ` · ${row} in a row` : "")
     );
   }
   new ResizeObserver(stones).observe(line);
@@ -532,13 +606,14 @@ window.Player = (() => {
       item.show(result, answer);
       if (result.right) {
         item.lock(false);
-        notes.replaceChildren(
-          feedback(
-            "right",
-            tries === 1 ? "That’s right" : "Now it fits",
-            s.why,
-          ),
+        const good = feedback(
+          "right",
+          tries === 1 ? praise() : "Now it fits",
+          s.why,
         );
+        notes.replaceChildren(good);
+        box.classList.add("won");
+        cheer(good.querySelector(".mark"), tries === 1);
         return done(tries === 1 ? "right" : "fixed", { answer });
       }
       report(s, answer, result);
@@ -633,6 +708,10 @@ window.Player = (() => {
           ),
         ].filter(Boolean),
       );
+      if (verdict?.grade >= 3) {
+        box.classList.add("won");
+        cheer(notes.querySelector(".mark"));
+      }
       const suggested = verdict?.grade || (answer ? 0 : 1);
       over = true;
       finish({ result: "said", answer, verdict, suggested, rate: true });
@@ -909,6 +988,8 @@ window.Player = (() => {
         b.classList.toggle("suggested", i + 1 === g);
       });
       beat.result = g >= 3 ? "right" : "missed";
+      // The tutor's verdict has been cheered already.
+      if (g >= 3 && !(r.verdict?.grade >= 3)) cheer(buttons[g - 1]);
       if (run.mode === "recall") {
         if (!beat.again) remember(beat, g, r);
         if (g === Memory.AGAIN && !beat.again && !beat.back)

@@ -62,6 +62,50 @@ fn model(dir: &Path) -> Result<String, String> {
     Ok("Whisper Tiny installed".into())
 }
 
+fn whisper_model(dir: &Path) -> std::path::PathBuf {
+    std::env::var_os("WHISPER_MODEL")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| dir.join("ggml-tiny.bin"))
+}
+
+/// Can a recording be transcribed? Asked before anybody starts to speak.
+/// Returns "ready" or what is missing: "model", "cli", "key" or "server".
+fn voice_ready(v: &Value, dir: &Path) -> Result<String, String> {
+    let provider = field(v, "provider");
+    if provider == "local" {
+        if !whisper_model(dir).is_file() {
+            return Ok("model".into());
+        }
+        #[cfg(not(feature = "whisper-rs"))]
+        if Command::new("whisper-cli")
+            .arg("--help")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status()
+            .is_err()
+        {
+            return Ok("cli".into());
+        }
+        return Ok("ready".into());
+    }
+    let url = service_url("voice", provider, field(v, "url"))?;
+    let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
+    // Only a server on this device is contacted. It may simply not be running.
+    if matches!(parsed.host_str(), Some("localhost" | "127.0.0.1" | "[::1]")) {
+        let up = parsed
+            .socket_addrs(|| None)
+            .map_err(|e| e.to_string())?
+            .iter()
+            .any(|a| std::net::TcpStream::connect_timeout(a, Duration::from_millis(800)).is_ok());
+        return Ok(if up { "ready" } else { "server" }.into());
+    }
+    let keyless = provider == "server"
+        || !field(v, "key").is_empty()
+        || (v["useSaved"] == true && crate::vault::read(&key_name("voice", &url))?.is_some());
+    Ok(if keyless { "ready" } else { "key" }.into())
+}
+
 #[cfg(feature = "whisper-rs")]
 fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
     use std::sync::Mutex;
@@ -536,6 +580,9 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
     if op == "download" {
         return model(dir);
     }
+    if op == "voiceReady" {
+        return voice_ready(&v, dir);
+    }
     let prompt = field(&v, "prompt");
     if prompt.len() > 100_000 {
         return Err("Shorten the question".into());
@@ -569,10 +616,7 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
             return Err("Invalid or oversized recording".into());
         }
         if provider == "local" {
-            let path = std::env::var_os("WHISPER_MODEL")
-                .map(std::path::PathBuf::from)
-                .unwrap_or_else(|| dir.join("ggml-tiny.bin"));
-            return local(&path, &data);
+            return local(&whisper_model(dir), &data);
         }
         data
     } else if op == "chat" {
@@ -677,6 +721,36 @@ mod tests {
         assert_eq!(
             info,
             json!({"label":"Signed in as a@example.org","models":["test-model"]})
+        );
+    }
+    #[test]
+    fn voice_is_checked_before_recording() {
+        let dir = tempfile::tempdir().unwrap();
+        let ask = |v: Value| run(v, dir.path()).unwrap();
+        if std::env::var_os("WHISPER_MODEL").is_none() {
+            assert_eq!(ask(json!({"op":"voiceReady","provider":"local"})), "model");
+            std::fs::write(dir.path().join("ggml-tiny.bin"), "x").unwrap();
+            assert_ne!(ask(json!({"op":"voiceReady","provider":"local"})), "model");
+        }
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/inference", server.local_addr().unwrap());
+        let check = json!({"op":"voiceReady","provider":"server","url":url});
+        assert_eq!(ask(check.clone()), "ready");
+        drop(server);
+        // Tests that start programs at the same time can hold the port a little longer.
+        let closed = (0..40).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            ask(check.clone()) == "server"
+        });
+        assert!(closed);
+        let api = "https://example.org/v1/audio/transcriptions";
+        assert_eq!(
+            ask(json!({"op":"voiceReady","provider":"api","url":api})),
+            "key"
+        );
+        assert_eq!(
+            ask(json!({"op":"voiceReady","provider":"api","url":api,"key":"k"})),
+            "ready"
         );
     }
     #[test]

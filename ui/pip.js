@@ -344,12 +344,82 @@ window.Pip = (() => {
         label,
       );
     let stop = null;
+    const note = h("div.notice", { role: "status", hidden: true });
+    const say = (text, ...actions) => {
+      note.hidden = !text;
+      note.replaceChildren(
+        ...(text
+          ? [h("p", text), h("div.actions", actions.filter(Boolean))]
+          : []),
+      );
+    };
+    const settings = () =>
+      h(
+        "button",
+        { type: "button", onclick: () => courseTutor.configure(() => say("")) },
+        "Voice settings",
+      );
+    const download = () => {
+      const get = h(
+        "button.primary",
+        { type: "button" },
+        "Download it (75 MB)",
+      );
+      get.onclick = async () => {
+        get.disabled = true;
+        get.textContent = "Downloading …";
+        try {
+          await voiceIO.send({ op: "download" });
+          say("Ready. Press Speak and talk.");
+        } catch (e) {
+          say(String(e.message || e), download(), settings());
+        }
+      };
+      return get;
+    };
+    async function write(sound) {
+      button.disabled = true;
+      label.textContent = "Writing it down";
+      try {
+        const text = await voiceIO.send(
+          { ...courseTutor.speech().config, op: "voice" },
+          sound,
+        );
+        say("");
+        if (text && !area.disabled) {
+          area.value = (area.value + " " + text.trim()).trim();
+          area.dispatchEvent(new Event("input"));
+          area.focus();
+        }
+      } catch (e) {
+        // What was said is not lost. It can be sent again.
+        say(
+          String(e.message || e) + " Your recording is still here.",
+          h(
+            "button.primary",
+            { type: "button", onclick: () => write(sound) },
+            "Try again",
+          ),
+          settings(),
+        );
+      } finally {
+        label.textContent = "Speak";
+        button.disabled = false;
+      }
+    }
     button.onclick = async () => {
+      button.disabled = true;
       try {
         if (!stop) {
-          button.disabled = true;
+          say("");
+          const lack = await voiceIO.lacks(courseTutor.speech().config);
+          if (lack)
+            return say(
+              lack.text,
+              lack.need === "model" && download(),
+              settings(),
+            );
           stop = await voiceIO.start(courseTutor.speech().pulse);
-          button.disabled = false;
           button.setAttribute("aria-pressed", "true");
           label.textContent = "Listening. Press to finish";
           return;
@@ -357,19 +427,7 @@ window.Pip = (() => {
         const end = stop;
         stop = null;
         button.setAttribute("aria-pressed", "false");
-        button.disabled = true;
-        label.textContent = "Writing it down";
-        const sound = await end(false),
-          text = await voiceIO.send(
-            { ...courseTutor.speech().config, op: "voice" },
-            sound,
-          );
-        if (text && !area.disabled) {
-          area.value = (area.value + " " + text.trim()).trim();
-          area.dispatchEvent(new Event("input"));
-          area.focus();
-        }
-        label.textContent = "Speak";
+        await write(await end(false));
       } catch (e) {
         stop = null;
         button.setAttribute("aria-pressed", "false");
@@ -379,7 +437,7 @@ window.Pip = (() => {
         button.disabled = false;
       }
     };
-    box.append(button);
+    box.append(button, note);
   }
 
   // --- a different version of a lesson ----------------------------------------------

@@ -92,6 +92,28 @@ window.voiceIO = (() => {
       throw e;
     }
   }
+  // What is missing before a recording can be transcribed, or "" if nothing is.
+  // The answer comes before anybody speaks, so nothing is said for nothing.
+  const missing = {
+    model:
+      "To speak, the app needs a speech model on this device. It is downloaded once.",
+    cli: "To speak, whisper-cli has to be installed on this computer. It is part of whisper.cpp. You can also choose another service.",
+    key: "The speech service you chose needs an API key.",
+    server: "The speech server on this device does not answer. Is it running?",
+    app: "Speech on the device works only in the app. Choose a web service instead.",
+  };
+  async function lacks(config) {
+    let need = "";
+    if (invoke)
+      need = await invoke("studio", {
+        request: { ...config, op: "voiceReady" },
+      });
+    else if (config.provider === "local") need = "app";
+    else if (!config.key && !Travel.local(config.url)) need = "key";
+    return need && need !== "ready"
+      ? { need, text: missing[need] || String(need) }
+      : null;
+  }
   function encode(bytes) {
     let s = "";
     for (let i = 0; i < bytes.length; i += 16384)
@@ -178,5 +200,5 @@ window.voiceIO = (() => {
     if (answer) tutorUsage.record(provider, data.usage, meter);
     return answer;
   }
-  return { start, send };
+  return { start, lacks, send };
 })();

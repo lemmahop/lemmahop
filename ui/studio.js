@@ -732,6 +732,8 @@
     el("record").setAttribute("aria-pressed", "true");
     el("cancelVoice").hidden = false;
     try {
+      const lack = await voiceIO.lacks(config("speech"));
+      if (lack) throw lack.text;
       stopCapture = await voiceIO.start(el("pulse").checked);
       started = performance.now();
       if (pendingStop !== null) return finish(pendingStop);

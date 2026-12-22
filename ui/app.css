@@ -1631,6 +1631,32 @@ body:is(.docked, .noted) main > #lesson {
   font-size: 17px;
   animation: rise 0.25s var(--ease);
 }
+/* Leaves for a right answer. */
+.cheer {
+  position: fixed;
+  z-index: 60;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.cheer i {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -5px;
+  border-radius: 0 70% 0 70%;
+}
+.won .feedback.right .mark {
+  animation: pop 0.5s var(--ease);
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.2) rotate(-30deg);
+  }
+  55% {
+    transform: scale(1.7) rotate(8deg);
+  }
+}
 .feedback .mark {
   font-weight: 800;
 }
