@@ -8,7 +8,6 @@ const notices = [
 // Use the last node_modules segment so pnpm peer variants and scoped
 // packages resolve to their own manifest, including transitive dependencies.
 const { inputs } = require("./node_modules/.board-meta.json");
-Object.assign(inputs, require("./node_modules/.tokens-meta.json").inputs);
 const packages = new Map();
 for (const input of Object.keys(inputs)) {
   const match = input.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//);

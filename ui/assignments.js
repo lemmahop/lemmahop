@@ -41,15 +41,12 @@ window.assignments = (() => {
     };
     return b;
   };
-  const entry = button("Assignments", () => open());
-  entry.id = "openTasks";
-  document.querySelector("#shelf").append(entry);
   const byDate = (a, b) =>
     (a.due || "z").localeCompare(b.due || "z") ||
     a.name.localeCompare(b.name, undefined, { numeric: true });
   const dateText = (a) =>
     a.due
-      ? Deadlines.from(a.due).toLocaleString(undefined, {
+      ? Deadlines.from(a.due).toLocaleString("en-GB", {
           dateStyle: "medium",
           timeStyle: a.due.length === 10 ? undefined : "short",
         })
@@ -61,18 +58,17 @@ window.assignments = (() => {
     (a.due.length === 10
       ? a.due < Journey.day()
       : Date.parse(a.due) < Date.now());
-  function refresh(c) {
-    const next = (c.assignments || [])
+  // The next open deadline, for the button on the course page.
+  function next(c) {
+    const a = (c?.assignments || [])
       .filter((a) => pending(a) && a.due)
       .sort(byDate)[0];
-    entry.textContent = next
-      ? "Assignments · " +
-        (late(next) ? "Overdue · " : "Next · ") +
-        dateText(next)
-      : "Assignments";
-    entry.classList.toggle("late", !!next && !!late(next));
-    if (dialog.open && (courseId !== c.id || scope !== irisProgress.scope()))
-      dialog.close();
+    return (
+      a && {
+        text: (late(a) ? "Overdue · " : "Due ") + dateText(a),
+        late: !!late(a),
+      }
+    );
   }
   let courseId,
     scope,
@@ -88,8 +84,7 @@ window.assignments = (() => {
   }
   function patch(edit) {
     course();
-    const c = courseMap.patch(edit);
-    refresh(c);
+    courseMap.patch(edit);
   }
   function change(id, fields) {
     patch((c) => ({
@@ -124,7 +119,10 @@ window.assignments = (() => {
     overview();
   }
   $("leaveTasks").onclick = () => dialog.close();
-  dialog.onclose = clear;
+  dialog.onclose = () => {
+    clear();
+    courseMap.refresh();
+  };
   async function original(id, bytes, space = scope, owner = courseId) {
     const key = JSON.stringify([space, owner, id]);
     db ??= new Promise((res, rej) => {
@@ -583,7 +581,7 @@ window.assignments = (() => {
       row(
         el(
           "strong",
-          month.toLocaleDateString(undefined, {
+          month.toLocaleDateString("en-GB", {
             month: "long",
             year: "numeric",
           }),
@@ -872,5 +870,5 @@ window.assignments = (() => {
       body.append(section);
     }
   }
-  return { refresh, grouping, fromFolder };
+  return { open, next, grouping, fromFolder };
 })();

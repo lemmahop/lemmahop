@@ -25,7 +25,6 @@ window.Travel = (() => {
   const running = new Set(),
     cancelled = new Set();
   const live = new Map();
-  const progress = new Map();
   let db,
     items = [],
     sync = "",
@@ -66,7 +65,7 @@ window.Travel = (() => {
   indicator.setAttribute("aria-haspopup", "dialog");
   panel.id = "delivery";
   panel.setAttribute("aria-label", "Connection and saved work");
-  document.querySelector(".headerTools").append(indicator);
+  document.querySelector(".headerTools").prepend(indicator);
   document.body.append(panel);
   const element = (tag, text, fn) => {
     const e = document.createElement(tag);
@@ -136,26 +135,7 @@ window.Travel = (() => {
     parent.append(host);
     lessonAnswers();
   }
-  function builds(id) {
-    return items.filter(
-      (j) => j.publish && j.scope === scope() && j.snapshot.course.id === id,
-    );
-  }
-  function updateProgress() {
-    const button = document.getElementById("courseProgress");
-    if (!button) return;
-    const jobs = builds(courseMap.current()?.id);
-    const current = jobs.find((j) => j.error) || jobs[0];
-    button.hidden = !current;
-    if (current)
-      button.textContent = current.error
-        ? current.next === null
-          ? "Course needs attention →"
-          : "Waiting for connection…"
-        : progress.get(current.id) || "Preparing lessons…";
-  }
   function draw() {
-    updateProgress();
     const waiting = items.filter((j) => !j.ready).length,
       done = items.length - waiting;
     const label = [
@@ -207,9 +187,7 @@ window.Travel = (() => {
         element(
           "p",
           j.ready
-            ? j.type === "course"
-              ? "Ready for review"
-              : "Answer ready"
+            ? "Answer ready"
             : j.error ||
                 live.get(j.id) ||
                 j.status ||
@@ -219,22 +197,6 @@ window.Travel = (() => {
       if (j.answer) {
         row.append(element("button", "Read answer", () => readAnswer(j)));
       }
-      if (j.type === "course" && j.ready && !busy)
-        row.append(
-          element("button", "Review", () => {
-            if (!matches(j)) {
-              row.querySelector("p").textContent =
-                "Restore the original tutor and model first.";
-              return;
-            }
-            if (!window.reopenCourseJob(j)) {
-              row.querySelector("p").textContent =
-                "Close the current activity and reopen the original course.";
-              return;
-            }
-            panel.close();
-          }),
-        );
       if (!busy && !j.ready)
         row.append(
           element("button", "Retry now", () => {
@@ -242,12 +204,9 @@ window.Travel = (() => {
             execute(j);
           }),
         );
-      if (!busy || j.type === "course")
+      if (!busy)
         row.append(
           element("button", j.ready ? "Dismiss" : "Cancel", () => {
-            if (busy) cancelled.add(j.id);
-            const planId = j.planId || restored.get(j.id)?.planId;
-            if (planId) courseMap.setPreview(planId);
             remove(j);
           }),
         );
@@ -258,51 +217,10 @@ window.Travel = (() => {
     panel.showModal();
     draw();
   };
-  // Retain a lightweight identity for cancellation, never a copy of the course.
-  const restored = new Map();
-  // Offline and already finished jobs may never enter execute(). Replay only
-  // their cached, reviewed prefix without saving or starting a tutor call.
-  async function restoreMap(j) {
-    const token = {};
-    restored.set(j.id, token);
-    const valid = () => j.scope === scope() && restored.get(j.id) === token;
-    const stop = new Error("End of cached lessons");
-    try {
-      const plan = await Curriculum.prepare({
-        ...j.snapshot,
-        cachedOnly: true,
-        valid,
-        report: () => {},
-        send: async () => {
-          throw stop;
-        },
-      });
-      if (!valid()) return;
-      token.planId = plan.id;
-      const publish = window.draftPublisher(
-        plan.id,
-        j.snapshot.course.id,
-        j.scope,
-      );
-      await plan.generate(j.auto, undefined, (path) => {
-        if (valid()) publish(path);
-      });
-    } catch (error) {
-      if (error !== stop && valid())
-        console.warn("Could not restore the cached map.");
-    }
-  }
-  async function finishDraft(id) {
-    courseMap.setPreview(id);
-    localStorage.removeItem("draft-passes:" + id);
-    for (const j of items)
-      if (j.planId === id || restored.get(j.id)?.planId === id) await remove(j);
-  }
   async function refresh() {
     const ticket = ++epoch,
       key = scope();
     if (scopeId !== key) {
-      restored.clear();
       scopeId = key;
       items = [];
       panel.close();
@@ -312,29 +230,14 @@ window.Travel = (() => {
     }
     const rows = await store("list", key);
     if (ticket !== epoch || key !== scope()) return;
-    const buildsKey = () =>
-      items
-        .filter((j) => j.publish)
-        .map((j) => j.id)
-        .join();
-    const previous = buildsKey();
-    items = rows.sort((a, b) => a.created - b.created);
-    if (previous !== buildsKey()) courseMap.refresh();
+    // Earlier versions queued whole courses here. They stay where they are.
+    items = rows
+      .filter((j) => j.type !== "course")
+      .sort((a, b) => a.created - b.created);
     lessonAnswers();
-    for (const j of items) {
-      if (
-        j.type !== "course" ||
-        j.phase !== "write" ||
-        running.has(j.id) ||
-        restored.has(j.id)
-      )
-        continue;
-      restoreMap(j);
-    }
     draw();
   }
   const remove = async (j) => {
-    restored.delete(j.id);
     await store("delete", j.id);
     await refresh();
   };
@@ -382,11 +285,14 @@ window.Travel = (() => {
       waiting.shift()();
     }
   }
-  async function limited(send) {
-    await new Promise((resolve) => {
-      waiting.push(resolve);
-      drain();
-    });
+  // A question from the learner never waits behind background writing.
+  async function limited(send, urgent = false) {
+    if (urgent) inFlight++;
+    else
+      await new Promise((resolve) => {
+        waiting.push(resolve);
+        drain();
+      });
     try {
       return await send();
     } finally {
@@ -528,81 +434,6 @@ window.Travel = (() => {
         }),
       );
   }
-  async function course(snapshot, phase, auto, fn, publish = false) {
-    const j = job("course", snapshot.course.name, {
-      snapshot,
-      phase,
-      auto,
-      publish,
-    });
-    j.id =
-      "course-" +
-      (await Curriculum.hash(
-        JSON.stringify([
-          j.scope,
-          j.destination,
-          snapshot.course.id,
-          snapshot.sources,
-          snapshot.revision,
-        ]),
-      ));
-    if (running.has(j.id))
-      throw Error("This job is running. Check Saved work.");
-    if (!matches(j)) throw Error("Workspace or tutor changed.");
-    if (
-      items.some(
-        (item) =>
-          item.type === "course" &&
-          (publish || item.publish) &&
-          item.snapshot.course.id === snapshot.course.id &&
-          item.snapshot.sources.some((p) =>
-            snapshot.sources.some((s) => s.id === p.id),
-          ),
-      )
-    )
-      throw Error("These sources already have a job. Open Saved work.");
-    if (!fn) {
-      if (items.some((item) => item.id === j.id))
-        throw Error("Already queued. Open Saved work.");
-      await save(j);
-      pump();
-      return;
-    }
-    restored.delete(j.id);
-    return runCourse(j, fn);
-  }
-  async function runCourse(j, fn) {
-    running.add(j.id);
-    try {
-      await save(j);
-      const valid = () => !cancelled.has(j.id) && matches(j);
-      check(j);
-      const handle = {};
-      restored.set(j.id, handle);
-      const result = await fn(valid, handle);
-      j.planId = handle.planId;
-      check(j);
-      if (j.phase === "write") {
-        j.ready = true;
-        await save(j);
-      } else await remove(j);
-      return result;
-    } catch (e) {
-      if (transient(e)) {
-        await defer(j, e);
-        throw Error(
-          "Connection interrupted. Saved work will resume automatically.",
-        );
-      } else if (j.phase === "write" && !cancelled.has(j.id)) await defer(j, e);
-      else await remove(j);
-      throw e;
-    } finally {
-      live.delete(j.id);
-      running.delete(j.id);
-      cancelled.delete(j.id);
-      draw();
-    }
-  }
   async function execute(j) {
     if (running.has(j.id) || j.scope !== scope() || j.ready) return;
     running.add(j.id);
@@ -615,89 +446,10 @@ window.Travel = (() => {
       } else if (j.type === "image") {
         await irisProgress.deliver(j, () => save(j));
         await remove(j);
-      } else {
-        const valid = () =>
-          matches(j) &&
-          !cancelled.has(j.id) &&
-          courseMap.hasCourse(j.snapshot.course.id);
-        if (!valid()) throw Error("Open the original library to continue.");
-        const plan = await Curriculum.prepare({
-          ...j.snapshot,
-          send: courseTutor.sender(undefined, valid),
-          valid,
-          progress: (_, name, i, total) => {
-            progress.set(j.id, "Reading source " + (i + 1) + " of " + total);
-            updateProgress();
-          },
-          report: (msg) => {
-            if (j.publish && msg.includes("Loading saved path")) return;
-            live.set(j.id, msg);
-            draw();
-          },
-        });
-        if (j.phase === "write") {
-          j.planId = plan.id;
-          restored.set(j.id, { planId: plan.id });
-          const publish = window.draftPublisher(
-            plan.id,
-            j.snapshot.course.id,
-            j.scope,
-          );
-          const paths = await plan.generate(
-            j.auto,
-            (phase, title, index, total) => {
-              const action =
-                phase === "Writing path"
-                  ? "Writing"
-                  : phase === "Rewriting"
-                    ? "Improving"
-                    : "Checking";
-              progress.set(
-                j.id,
-                action +
-                  " lessons · " +
-                  (index + 1) +
-                  " of " +
-                  total +
-                  " paths",
-              );
-              live.set(
-                j.id,
-                phase + " " + (index + 1) + " / " + total + " · " + title,
-              );
-              draw();
-            },
-            (path) => {
-              if (valid()) publish(path);
-            },
-          );
-          if (j.publish) {
-            check(j);
-            const id = j.snapshot.course.id;
-            if (!courseMap.published(id, plan.id)) {
-              if (!paths.length) throw Error("No lessons were created.");
-              courseMap.extend(
-                { ...paths[0], planId: plan.id },
-                paths.slice(1),
-                courseMap.draftPasses(plan.id),
-                id,
-              );
-            }
-            courseMap.setPreview(plan.id);
-            await remove(j);
-            localStorage.removeItem("draft-passes:" + plan.id);
-            await plan.discard().catch(() => {});
-            return;
-          }
-        }
-        check(j);
-        j.ready = true;
-        await save(j);
       }
     } catch (e) {
       if (!cancelled.has(j.id)) await defer(j, e);
     } finally {
-      progress.delete(j.id);
       live.delete(j.id);
       running.delete(j.id);
       cancelled.delete(j.id);
@@ -705,7 +457,7 @@ window.Travel = (() => {
     }
   }
   function pump(force = false) {
-    for (const type of ["image", "question", "course"]) {
+    for (const type of ["image", "question"]) {
       const available =
         (type === "image" ? 1 : limit()) -
         items.filter((j) => j.type === type && running.has(j.id)).length;
@@ -744,25 +496,13 @@ window.Travel = (() => {
   window.addEventListener("offline", draw);
   setInterval(() => pump(), 1500);
   return {
-    finishDraft,
-    build: (snapshot) => course(snapshot, "write", true, undefined, true),
-    building: (id) =>
-      new Set(builds(id).flatMap((j) => j.snapshot.sources.map((s) => s.id))),
-    updateProgress,
-    uses: (course, id) =>
-      items.some(
-        (j) =>
-          j.type === "course" &&
-          j.snapshot.course.id === course &&
-          j.snapshot.sources.some((p) => p.id === id),
-      ),
     infer,
+    limited,
     limit,
     configure,
     question,
     prose,
     attachAnswers,
-    course,
     local,
     transient,
     connect,

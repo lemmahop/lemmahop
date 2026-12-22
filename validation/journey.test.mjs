@@ -21,38 +21,66 @@ test("concepts carry evidence and prerequisites across courses", () => {
   assert.deepEqual([...topic.needs], [Journey.key("Probability")]);
   assert.deepEqual(Journey.context(b, graph).needsReview, ["one"]);
 });
-test("daily XP resists repeat clicks and recalls adapt to recent misses", () => {
-  let c = {
-    done: ["x"],
-    owls: { cards: { x: { interval: 10, due: Date.now() + 3600000 } } },
-  };
+test("points of a day resist repeat clicks", () => {
+  let c = { done: ["x"] };
   for (const type of ["quiz", "quiz", "recall", "recall"])
     c = Journey.record(c, "x", true, type);
-  const info = Journey.stats(c, [{ id: "x", recall: "Explain" }]);
-  assert.equal(info.xp, 15);
-  assert.equal(info.streak, 1);
-  assert.equal(info.ready, 1);
-  assert.equal(Journey.interval(c, "x", true), 25);
-  c = Journey.record(c, "x", false, "recall");
-  assert.equal(Journey.interval(c, "x", true), 14);
-  assert.equal(Journey.interval(c, "x", false), 1);
-  assert.equal(Journey.stats(c, [{ id: "x" }]).ready, 0);
+  const [today] = Object.values(c.activity);
+  assert.equal(today.xp, 15);
+  assert.equal(c.evidence.x.length, 4);
 });
-test("concurrent completions combine while overlapping text and deletion conflicts require a choice", () => {
+const merge = (base, left, right) => {
+  const wrap = (c) => ({ courses: [{ id: "x", name: "Course", ...c }] });
+  return mergeProgress(wrap(base), wrap(left), wrap(right))?.courses[0];
+};
+test("lessons finished on two devices combine, conflicting text needs a choice", () => {
   const course = { id: "x", done: [], name: "Course" };
-  const base = { courses: [course] };
-  const left = {
-    courses: [Journey.record({ ...course, done: ["a"] }, "a", true, "quiz")],
-  };
-  const right = {
-    courses: [Journey.record({ ...course, done: ["b"] }, "b", true, "quiz")],
-  };
-  const result = mergeProgress(base, left, right);
-  assert.deepEqual(result.courses[0].done, ["a", "b"]);
-  assert.equal(Journey.stats(result.courses[0], []).xp, 20);
-  assert.equal(mergeProgress(base, left, { courses: [] }), null);
+  const c = merge(
+    course,
+    Journey.record({ ...course, done: ["a"] }, "a", true, "quiz"),
+    Journey.record({ ...course, done: ["b"] }, "b", true, "quiz"),
+  );
+  assert.deepEqual(c.done, ["a", "b"]);
+  assert.equal(Object.values(c.activity)[0].xp, 20);
+  assert.equal(
+    mergeProgress(
+      { courses: [course] },
+      { courses: [{ ...course, done: ["a"] }] },
+      { courses: [] },
+    ),
+    null,
+  );
   assert.equal(
     mergeProgress({ note: "a" }, { note: "b" }, { note: "c" }),
     null,
   );
+});
+test("answers to the same idea on two devices are all kept", () => {
+  const old = { time: 1, type: "quiz", result: true };
+  const c = merge(
+    { evidence: { a: [old] }, memory: { a: { s: 1, last: 1 } } },
+    {
+      evidence: { a: [old, { time: 30, type: "recall", result: true }] },
+      memory: { a: { s: 4, last: 30 } },
+      owls: { cards: { a: { due: 90 } } },
+    },
+    {
+      evidence: { a: [old, { time: 20, type: "recall", result: false }] },
+      memory: { a: { s: 2, last: 20 } },
+      owls: { cards: { a: { due: 50 } } },
+    },
+  );
+  assert.deepEqual(
+    c.evidence.a.map((e) => e.time),
+    [1, 20, 30],
+  );
+  assert.equal(c.memory.a.last, 30);
+  assert.equal(c.owls.cards.a.due, 90);
+});
+test("lessons written on two devices for the same plan are both kept", () => {
+  const plan = (...lessons) => ({
+    areas: [{ source: "p", lessons: lessons.map((id) => ({ id, name: id })) }],
+  });
+  const c = merge(plan("a"), plan("a", "b"), plan("a", "c"));
+  assert.deepEqual(c.areas[0].lessons.map((t) => t.id).sort(), ["a", "b", "c"]);
 });

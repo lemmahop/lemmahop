@@ -13,6 +13,9 @@ import {
 } from "@upmade/engine/dist/components";
 import katex from "katex";
 import "katex/dist/katex.min.css";
+import "@fontsource/young-serif/latin.css";
+import "@fontsource/young-serif/latin-ext.css";
+import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
 defineCustomElementUpmadeEngine();
 window.makeBoard = (container, id, theme) => {
   const board = document.createElement("upmade-engine");
@@ -91,15 +94,22 @@ window.showMath = (el, text) => {
   return end > 0;
 };
 
-// Bundled examples are data. The same compiler handles live tutor replies.
-import manifest from "./examples/sample/course.json";
+// Bundled courses are data. The same rules check them and what the tutor writes.
+import learning from "./examples/learning/course.json";
+import learningPath from "./examples/learning/learning.json";
+import sample from "./examples/sample/course.json";
 import intro from "./examples/sample/introduction.json";
 import bayes from "./examples/sample/bayes.json";
-window.sampleExample = {
-  manifest,
-  files: { "introduction.json": intro, "bayes.json": bayes },
-};
-import "./world.js";
+import iris from "./examples/iris/course.json";
+import lab from "./examples/iris/lab.json";
+window.bundledCourses = [
+  { manifest: learning, files: { "learning.json": learningPath } },
+  {
+    manifest: sample,
+    files: { "introduction.json": intro, "bayes.json": bayes },
+  },
+  { manifest: iris, files: { "lab.json": lab } },
+];
 
 // Compress large local drafts before WebView storage. Legacy plain JSON stays readable.
 import { zlibSync, unzlibSync, strToU8, strFromU8 } from "fflate";

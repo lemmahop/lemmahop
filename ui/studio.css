@@ -31,7 +31,7 @@
 #shelf #startStudio {
   width: auto;
   margin: 3px 0 7px;
-  font: 600 14px system-ui;
+  font: 600 14px var(--sans);
   padding: 9px 13px;
 }
 #studio button[aria-pressed="true"] {
@@ -63,7 +63,7 @@
 #studio output {
   display: block;
   color: var(--dim);
-  font: 500 14px/1.5 system-ui;
+  font: 500 14px/1.5 var(--sans);
   letter-spacing: normal;
 }
 #studio .desk,

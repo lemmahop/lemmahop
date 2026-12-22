@@ -1,5 +1,4 @@
-// Only aggregate counters live on disk. A run belongs to its sender, so other
-// tutor requests made during background writing don't change its total.
+// Only aggregate counters live on disk.
 window.tutorUsage = (() => {
   const key = "lemmahop-usage-1";
   const names = {
@@ -65,7 +64,7 @@ window.tutorUsage = (() => {
     const parts = [t.calls + " " + (t.calls === 1 ? "reply" : "replies")];
     if (t.measured)
       parts.push(
-        t.tokens.toLocaleString() +
+        t.tokens.toLocaleString("en-US") +
           " tokens" +
           (t.measured < t.calls ? " (partial)" : ""),
       );
@@ -86,7 +85,7 @@ window.tutorUsage = (() => {
         label +
         " " +
         (t[k + "Calls"]
-          ? t[k].toLocaleString() +
+          ? t[k].toLocaleString("en-US") +
             (t[k + "Calls"] < t.calls ? " (partial)" : "")
           : "—"),
     );
@@ -117,7 +116,7 @@ window.tutorUsage = (() => {
                 ? minutes + "m"
                 : "Limit";
         const when = reset
-          ? new Date(reset * 1000).toLocaleString(undefined, {
+          ? new Date(reset * 1000).toLocaleString("en-GB", {
               weekday: "short",
               hour: "numeric",
               minute: "2-digit",
@@ -129,133 +128,10 @@ window.tutorUsage = (() => {
       })
       .join("\n");
   }
-  let worker,
-    sequence = 0;
-  function run() {
-    const t = empty();
-    let nextCheck = 0;
-    const quota = document.getElementById("flightQuota");
-    quota.run = t;
-    quota.textContent = "";
-    const folds = document.querySelectorAll(".usageFold");
-    let estimate, setting, reported, modelName, current;
-    function context() {
-      const capacity = reported || Number(localStorage.getItem(setting));
-      const source = estimate?.source || 0;
-      const percent = (n) =>
-        ((n * 100) / (capacity || estimate.input || 1)).toFixed(1) + "%";
-      for (const fold of folds) {
-        const field = fold.querySelector("input");
-        if (document.activeElement !== field) field.value = capacity || "";
-        field.disabled = !!reported;
-        fold
-          .querySelector(".usageRing")
-          .style.setProperty("--source", estimate ? percent(source) : "0%");
-        fold
-          .querySelector(".usageRing")
-          .style.setProperty(
-            "--input",
-            estimate ? percent(estimate.input) : "0%",
-          );
-        fold.querySelector(".usageLabel").textContent =
-          estimate && source
-            ? "Sources ≈ " +
-              percent(source) +
-              (capacity ? " of context" : " of prompt")
-            : "Usage";
-        fold.querySelector(".contextStats").textContent = estimate
-          ? (modelName || "Tutor") +
-            " · Latest request\nSource material ≈ " +
-            source.toLocaleString() +
-            " tokens\nWhole prompt ≈ " +
-            estimate.input.toLocaleString() +
-            " tokens" +
-            (capacity ? " · " + percent(estimate.input) + " of context" : "") +
-            "\nLocal o200k estimate. Excludes provider instructions and output. " +
-            (reported
-              ? "Limit reported by provider."
-              : capacity
-                ? "Using your limit."
-                : "Enter your model’s limit to compare with its context window.")
-          : "No prompt estimate yet.";
-      }
-    }
-    for (const fold of folds) {
-      fold.open = false;
-      fold.querySelector("input").onchange = (e) => {
-        if (!setting || reported) return;
-        const n = Number(e.target.value);
-        if (Number.isSafeInteger(n) && n > 0) localStorage.setItem(setting, n);
-        else localStorage.removeItem(setting);
-        e.target.blur();
-        context();
-      };
-    }
-    function update() {
-      for (const el of document.querySelectorAll(".runUsage"))
-        el.textContent = t.calls
-          ? "This run · " +
-            describe(t) +
-            "\nCache counts are included in input. — means unavailable."
-          : "";
-    }
-    update();
-    return {
-      t,
-      update,
-      windowSize(value) {
-        if (count(value) && value) {
-          reported = value;
-          context();
-        }
-      },
-      request(prompt, provider, model) {
-        modelName = model || names[provider];
-        const key = "lemmahop-context:" + provider + ":" + (model || "default");
-        if (key !== setting) reported = null;
-        setting = key;
-        current = ++sequence;
-        estimate = null;
-        context();
-        try {
-          worker ??= new Worker("build/tokens.js");
-          worker.onmessage = ({ data }) => {
-            if (data.id === current && quota.run === t) {
-              estimate = data;
-              context();
-            }
-          };
-          worker.postMessage({ id: current, prompt });
-        } catch {
-          /* Telemetry must not block a request. */
-        }
-      },
-      check(provider) {
-        if (provider !== "codex" || !window.__TAURI__ || Date.now() < nextCheck)
-          return;
-        nextCheck = Date.now() + 90000;
-        quota.textContent = "";
-        voiceIO
-          .send({ op: "cliInfo", provider })
-          .then((raw) => {
-            if (quota.run === t) {
-              const details = limits(JSON.parse(raw).limits);
-              quota.textContent = details ? "Codex account\n" + details : "";
-            }
-          })
-          .catch(() => {});
-      },
-    };
-  }
-  function record(provider, usage, meter) {
+  function record(provider, usage) {
     if (!Object.hasOwn(names, provider)) return;
     const t = (totals[provider] ??= empty());
     add(t, usage || {});
-    if (meter) {
-      add(meter.t, usage || {});
-      meter.windowSize(usage?.context ?? usage?.context_window);
-      meter.update();
-    }
     const last = empty();
     add(last, usage || {});
     const line = document.getElementById("lastUsage");
@@ -265,5 +141,5 @@ window.tutorUsage = (() => {
     } catch {}
     render();
   }
-  return { run, record, render, limits };
+  return { record, render, limits };
 })();

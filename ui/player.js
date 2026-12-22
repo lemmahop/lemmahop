@@ -1,0 +1,1487 @@
+// Plays lessons and recalls. The page grows downwards one step at a time.
+//   learn   teaches first, asks often, brings missed questions back and ends
+//           with one question answered from memory
+//   recall  only questions, mixed across courses, never with the text in view
+//   read    a finished lesson as a reference page
+window.Player = (() => {
+  const page = $("#lesson"),
+    deck = h("div#deck", { hidden: true }),
+    bar = h("div.column"),
+    column = h("div.column"),
+    head = h("div.lessonHead"),
+    list = h("div.steps", { "aria-live": "polite" });
+  column.append(head, list);
+  deck.append(bar);
+  page.append(column, deck);
+  let run = null;
+  const kinds = {
+    choice: "Choose one",
+    number: "Work it out",
+    order: "Put these in order",
+    sort: "Sort these",
+    gap: "Fill the gap",
+    explain: "In your own words",
+  };
+  const shuffled = (n) => {
+    const order = [...Array(n).keys()];
+    for (let i = n - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    return order;
+  };
+
+  // --- the line of stones in the header --------------------------------------
+  const line = $("#hopline"),
+    pen = line.getContext("2d");
+  let hop = 0,
+    from = 0,
+    frame;
+  function stones() {
+    if (!run || line.hidden) return;
+    const w = line.clientWidth,
+      height = line.clientHeight,
+      ratio = Math.min(3, devicePixelRatio || 1);
+    if (line.width !== Math.round(w * ratio)) {
+      line.width = Math.round(w * ratio);
+      line.height = Math.round(height * ratio);
+    }
+    const css = getComputedStyle(document.documentElement),
+      tone = (name) => css.getPropertyValue(name).trim(),
+      n = run.beats.length,
+      gap = Math.min(54, (w - 44) / Math.max(1, n - 1)),
+      left = (w - gap * (n - 1)) / 2,
+      y = height - 11;
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, w, height);
+    run.beats.forEach((beat, i) => {
+      const ask = beat.steps.some((s) => s.type === "check"),
+        r = Math.min(ask ? 9 : 6, gap * 0.36);
+      pen.beginPath();
+      pen.ellipse(left + i * gap, y, r, r * 0.68, 0, 0, Math.PI * 2);
+      pen.fillStyle =
+        beat.result === "missed"
+          ? tone("--berry")
+          : beat.done
+            ? tone(ask ? "--moss" : "--violet")
+            : tone("--line");
+      pen.fill();
+    });
+    const t = hop,
+      x = left + (from + (run.at - from) * t) * gap;
+    if (n)
+      Flora.lemma(pen, x, y - 1 - Math.sin(Math.PI * t) * 13, 0.36, {
+        squash: t > 0 && t < 1 ? -0.12 : 0,
+        turn: 1,
+      });
+  }
+  function advance(before) {
+    cancelAnimationFrame(frame);
+    from = before;
+    const start = performance.now(),
+      still =
+        matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        before === run.at;
+    (function tick(now) {
+      hop = still ? 1 : Math.min(1, (now - start) / 420);
+      stones();
+      if (hop < 1) frame = requestAnimationFrame(tick);
+    })(start);
+    line.setAttribute(
+      "aria-label",
+      `Step ${run.at + 1} of ${run.beats.length}`,
+    );
+  }
+  new ResizeObserver(stones).observe(line);
+  Theme.onChange(stones);
+
+  // --- beats -----------------------------------------------------------------
+  // A picture belongs to the sentence that introduces it, so both appear together.
+  function beats(steps) {
+    const out = [];
+    for (const s of steps) {
+      const last = out.at(-1);
+      if (
+        last &&
+        last.steps.length === 1 &&
+        last.steps[0].type === "text" &&
+        (s.type === "figure" || s.type === "try")
+      )
+        last.steps.push(s);
+      else out.push({ steps: [s] });
+    }
+    return out;
+  }
+  const placeKey = (c, id) =>
+    "lemmahop-place:" + irisProgress.scope() + ":" + c + ":" + id;
+  function bookmark(value) {
+    if (run?.mode !== "learn" || run.redo) return;
+    try {
+      if (value)
+        localStorage.setItem(placeKey(run.course, run.lesson.id), value);
+      else localStorage.removeItem(placeKey(run.course, run.lesson.id));
+    } catch {}
+  }
+
+  // --- the bar at the bottom ---------------------------------------------------
+  let primary = null;
+  function controls({ label, act, hint, unsure, extra, busy }) {
+    primary = act && !busy ? act : null;
+    const main = h(
+      "button.primary",
+      { onclick: () => primary?.(), disabled: !act || busy },
+      label,
+      " ",
+      h("kbd", "↵"),
+    );
+    bar.replaceChildren(
+      h(
+        "button.quiet#askPip",
+        { onclick: () => Pip.open(), title: "Ask Pip (A)" },
+        face("pip"),
+        h("span.label", " Ask Pip"),
+      ),
+      h("span.space"),
+      ...[
+        hint &&
+          h("button", { onclick: hint, title: "Hint (H)", id: "hint" }, "Hint"),
+        unsure &&
+          h("button.quiet", { onclick: unsure, id: "unsure" }, "I don’t know"),
+        extra,
+        label && main,
+      ].filter(Boolean),
+    );
+  }
+  const face = (name) => {
+    const box = h("span");
+    box.innerHTML = Flora.face[name];
+    const pic = box.firstElementChild;
+    pic.setAttribute("width", "30");
+    pic.setAttribute("height", "30");
+    pic.style.cssText = "width:30px;height:30px;vertical-align:middle";
+    return pic;
+  };
+
+  // --- checks ------------------------------------------------------------------
+  // Each kind returns { el, answer(), show(result), lock() }. `submit` is called
+  // by the control itself when choosing is already the answer.
+  const inputs = {
+    choice(s, submit) {
+      const box = h("div.options", { role: "group" }),
+        order = s.fixed ? [...s.options.keys()] : shuffled(s.options.length);
+      const buttons = order.map((index, i) =>
+        h(
+          "button.option",
+          { data: { index }, onclick: () => submit(index) },
+          h("kbd.mark", String(i + 1)),
+          math("span", s.options[index].text),
+        ),
+      );
+      box.append(...buttons);
+      const by = (index) =>
+        buttons.find((b) => Number(b.dataset.index) === index);
+      return {
+        el: box,
+        key: (n) => buttons[n - 1]?.click(),
+        show(result, answer) {
+          const b = by(answer);
+          if (result === "guess") b.classList.add("picked");
+          else {
+            b.classList.add(result.right ? "right" : "wrong");
+            b.querySelector(".mark").textContent = result.right ? "✓" : "✕";
+            b.disabled = true;
+          }
+        },
+        lock(reveal) {
+          for (const b of buttons) {
+            b.disabled = true;
+            if (reveal && Number(b.dataset.index) === s.correct) {
+              b.classList.add("right");
+              b.querySelector(".mark").textContent = "✓";
+            } else if (!b.matches(".right,.wrong,.picked"))
+              b.classList.add("faded");
+          }
+        },
+      };
+    },
+    number(s, submit, changed) {
+      const input = h("input", {
+        type: "text",
+        inputMode: "decimal",
+        autocomplete: "off",
+        "aria-label": "Your answer",
+        placeholder: s.guess ? "Your guess" : "e.g. 0.25 or 1/4",
+        oninput: changed,
+      });
+      input.onkeydown = (e) =>
+        e.key === "Enter" &&
+        (e.preventDefault(), e.stopPropagation(), primary?.());
+      return {
+        el: h("div.entry", input, s.unit && math("span.unit", s.unit)),
+        answer: () => input.value.trim(),
+        ready: () => input.value.trim() !== "",
+        focus: () => input.focus({ preventScroll: true }),
+        show() {},
+        lock(reveal) {
+          input.disabled = true;
+          if (reveal) input.value = String(s.answer);
+        },
+      };
+    },
+    gap(s, submit, changed) {
+      const [before, after] = s.prompt.split("___"),
+        input = h("input", {
+          type: "text",
+          autocomplete: "off",
+          spellcheck: false,
+          "aria-label": "Missing word",
+          oninput: changed,
+        });
+      input.onkeydown = (e) =>
+        e.key === "Enter" &&
+        (e.preventDefault(), e.stopPropagation(), primary?.());
+      return {
+        prompt: h(
+          "div.prompt.gapLine",
+          math("span", before),
+          input,
+          math("span", after),
+        ),
+        el: h("div"),
+        answer: () => input.value,
+        ready: () => input.value.trim() !== "",
+        focus: () => input.focus({ preventScroll: true }),
+        show() {},
+        lock(reveal) {
+          input.disabled = true;
+          if (reveal) input.value = s.accept[0];
+        },
+      };
+    },
+    order(s) {
+      let order = shuffled(s.items.length);
+      if (order.every((v, i) => v === i)) order.reverse();
+      const ul = h("ol.orderList");
+      const rows = new Map(
+        s.items.map((text, i) => [
+          i,
+          h(
+            "li",
+            math("span.text", text),
+            h(
+              "button.quiet",
+              { "aria-label": "Move up", onclick: () => move(i, -1) },
+              icon("up"),
+            ),
+            h(
+              "button.quiet",
+              { "aria-label": "Move down", onclick: () => move(i, 1) },
+              icon("down"),
+            ),
+          ),
+        ]),
+      );
+      const draw = () => ul.append(...order.map((i) => rows.get(i)));
+      function move(item, by) {
+        const at = order.indexOf(item),
+          to = at + by;
+        if (to < 0 || to >= order.length) return;
+        [order[at], order[to]] = [order[to], order[at]];
+        const active = document.activeElement;
+        draw();
+        active?.focus?.();
+      }
+      for (const [i, row] of rows) {
+        row.onpointerdown = (e) => {
+          if (e.target.closest("button") || row.dataset.locked) return;
+          row.setPointerCapture(e.pointerId);
+          row.classList.add("held");
+        };
+        row.onpointermove = (e) => {
+          if (!row.classList.contains("held")) return;
+          const at = order.indexOf(i);
+          for (const by of [-1, 1]) {
+            const other = rows.get(order[at + by]);
+            if (!other) continue;
+            const r = other.getBoundingClientRect();
+            if (
+              by < 0
+                ? e.clientY < r.top + r.height / 2
+                : e.clientY > r.top + r.height / 2
+            )
+              return move(i, by);
+          }
+        };
+        row.onpointerup = row.onpointercancel = () =>
+          row.classList.remove("held");
+      }
+      draw();
+      return {
+        el: ul,
+        answer: () => [...order],
+        ready: () => true,
+        show(result) {
+          for (const [at, i] of order.entries()) {
+            const bad = !result.right && result.wrong.includes(at);
+            rows.get(i).classList.toggle("wrong", bad);
+            rows.get(i).classList.toggle("right", !bad);
+          }
+        },
+        lock(reveal) {
+          if (reveal) {
+            order = s.items.map((_, i) => i);
+            draw();
+          }
+          for (const row of rows.values()) {
+            row.dataset.locked = "yes";
+            row.classList.remove("wrong");
+            row.classList.add("right");
+            for (const b of row.querySelectorAll("button")) b.disabled = true;
+          }
+        },
+      };
+    },
+    sort(s, submit, changed) {
+      const picks = s.items.map(() => null),
+        rows = shuffled(s.items.length).map((i) => {
+          const seg = h(
+            "div.segments",
+            s.bins.map((name, b) =>
+              h(
+                "button",
+                {
+                  "aria-pressed": "false",
+                  onclick(e) {
+                    picks[i] = b;
+                    for (const x of seg.children)
+                      x.setAttribute(
+                        "aria-pressed",
+                        String(x === e.currentTarget),
+                      );
+                    row.classList.remove("wrong", "right");
+                    changed();
+                  },
+                },
+                math("span", name),
+              ),
+            ),
+          );
+          const row = h(
+            "div.sortItem",
+            { data: { item: i } },
+            math("span", s.items[i].text),
+            seg,
+          );
+          return row;
+        });
+      const by = (i) => rows.find((r) => Number(r.dataset.item) === i);
+      return {
+        el: h("div.sortItems", rows),
+        answer: () => [...picks],
+        ready: () => picks.every((p) => p !== null),
+        show(result) {
+          s.items.forEach((_, i) => {
+            const bad = !result.right && result.wrong.includes(i);
+            by(i).classList.toggle("wrong", bad);
+            by(i).classList.toggle("right", !bad);
+          });
+        },
+        lock(reveal) {
+          s.items.forEach((x, i) => {
+            const row = by(i);
+            row.classList.remove("wrong");
+            row.classList.add("right");
+            [...row.querySelectorAll("button")].forEach((b, n) => {
+              if (reveal) b.setAttribute("aria-pressed", String(n === x.bin));
+              b.disabled = true;
+            });
+          });
+        },
+      };
+    },
+    explain(s, submit, changed) {
+      const area = h("textarea", {
+        rows: 4,
+        maxLength: 4000,
+        placeholder: "A few words are enough. Say it as you would to a friend.",
+        "aria-label": "Your answer",
+        oninput: changed,
+      });
+      area.onkeydown = (e) => {
+        if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+          e.preventDefault();
+          e.stopPropagation();
+          primary?.();
+        }
+      };
+      const box = h("div.answerBox", area);
+      window.Pip?.microphone?.(area, box);
+      return {
+        el: box,
+        answer: () => area.value.trim(),
+        ready: () => true,
+        focus: () => area.focus({ preventScroll: true }),
+        show() {},
+        lock: () => (area.disabled = true),
+      };
+    },
+  };
+  function feedback(kind, title, text) {
+    const mark = { right: "✓", wrong: "✕", plain: "→" }[kind];
+    return h(
+      "div.feedback." + kind,
+      { role: "status" },
+      h("span.mark", { "aria-hidden": "true" }, mark),
+      h("div", title && h("strong", title), text && Blocks.prose(text)),
+    );
+  }
+
+  // One question from first look to final feedback. Calls finish({result, ...}).
+  function check(s, { recall, again, last, finish }) {
+    const box = h("div.check"),
+      notes = h("div"),
+      item = inputs[s.kind](s, submit, update);
+    let tries = 0,
+      hinted = false,
+      over = false,
+      busy = false;
+    const prompt = item.prompt || h("div.prompt", Blocks.prose(s.prompt));
+    box.append(
+      h(
+        "small.kind",
+        s.guess
+          ? "Take a guess"
+          : again
+            ? "One more look"
+            : recall || last
+              ? "From memory"
+              : kinds[s.kind],
+      ),
+      prompt,
+      item.el,
+      notes,
+    );
+    const hint = () => {
+      if (hinted || !s.hint) return;
+      hinted = true;
+      notes.append(feedback("plain", "Hint", s.hint));
+      update();
+    };
+    function unsure() {
+      if (over) return;
+      if (s.kind === "explain") return reveal("");
+      over = true;
+      item.lock(true);
+      notes.replaceChildren(
+        feedback(
+          "plain",
+          "Here is how it works",
+          [
+            s.kind === "number" || s.kind === "gap"
+              ? "The answer is **" + Lesson.solution(s) + "**."
+              : "",
+            s.why,
+          ]
+            .filter(Boolean)
+            .join(" "),
+        ),
+      );
+      done("unsure");
+    }
+    function done(result, more = {}) {
+      over = true;
+      finish({ result, tries, hinted, ...more });
+    }
+    function submit(answer) {
+      if (over || busy) return;
+      if (s.guess) {
+        item.show("guess", answer);
+        item.lock(false);
+        notes.replaceChildren(
+          feedback(
+            "plain",
+            "",
+            s.kind === "number"
+              ? "Keep that number in mind."
+              : "Keep that thought. Now look.",
+          ),
+        );
+        return done("guess");
+      }
+      if (s.kind === "explain") return judge(answer);
+      const result = Lesson.grade(s, answer);
+      if (result.invalid) {
+        notes.replaceChildren(feedback("plain", "", result.why));
+        return;
+      }
+      tries++;
+      item.show(result, answer);
+      if (result.right) {
+        item.lock(false);
+        notes.replaceChildren(
+          feedback(
+            "right",
+            tries === 1 ? "That’s right" : "Now it fits",
+            s.why,
+          ),
+        );
+        return done(tries === 1 ? "right" : "fixed", { answer });
+      }
+      report(s, answer, result);
+      if (recall || tries >= (s.kind === "choice" ? s.options.length - 1 : 3)) {
+        item.lock(true);
+        const solution = ["number", "gap"].includes(s.kind)
+          ? "The answer is **" + Lesson.solution(s) + "**. "
+          : "";
+        notes.replaceChildren(
+          feedback("wrong", "Not this time", result.why),
+          feedback("plain", "", solution + (s.why || "")),
+        );
+        return done("wrong", { answer });
+      }
+      notes.replaceChildren(
+        feedback("wrong", result.close ? "Close" : "Not quite", result.why),
+      );
+      update();
+    }
+    // Free text. The tutor compares it with the key points. Without a tutor the
+    // learner does that, which is good practice as well.
+    async function judge(answer) {
+      if (!answer) return reveal("");
+      busy = true;
+      update();
+      let verdict = null;
+      if (Tutor.ready()) {
+        const thinking = h(
+          "div.feedback.plain",
+          h("span.mark", "→"),
+          h(
+            "div",
+            h("span.thinking", h("i"), h("i"), h("i")),
+            h("span.visuallyHidden", "Pip is reading your answer"),
+          ),
+        );
+        notes.append(thinking);
+        try {
+          verdict = await Tutor.judge(s, answer, run?.lesson);
+        } catch (error) {
+          verdict = { failed: Tutor.explainError(error) };
+        }
+        thinking.remove();
+        if (!box.isConnected) return;
+      }
+      busy = false;
+      reveal(answer, verdict);
+    }
+    function reveal(answer, verdict) {
+      item.lock(true);
+      const points = h(
+        "ul.points",
+        s.points.map((p, i) => {
+          const hit = verdict?.points?.[i];
+          return h(
+            "li",
+            { data: { hit: hit === undefined ? "" : hit ? "yes" : "no" } },
+            h(
+              "span.mark",
+              {
+                "aria-label":
+                  hit === undefined ? "" : hit ? "covered" : "missing",
+              },
+              hit === undefined ? "•" : hit ? "✓" : "○",
+            ),
+            math("span", p),
+          );
+        }),
+      );
+      notes.replaceChildren(
+        ...[
+          verdict?.feedback &&
+            feedback(
+              verdict.grade >= 3 ? "right" : "plain",
+              "",
+              verdict.feedback,
+            ),
+          verdict?.failed &&
+            h("div.notice", verdict.failed + " Compare it yourself this time."),
+          h(
+            "div.feedback.plain",
+            h("span.mark", "→"),
+            h(
+              "div",
+              h("strong", "A complete answer"),
+              Blocks.prose(s.answer),
+              h("small", answer ? "What it needs" : "Key points"),
+              points,
+            ),
+          ),
+        ].filter(Boolean),
+      );
+      const suggested = verdict?.grade || (answer ? 0 : 1);
+      over = true;
+      finish({ result: "said", answer, verdict, suggested, rate: true });
+    }
+    function update() {
+      if (over) return;
+      const open = s.kind === "explain";
+      controls({
+        label:
+          s.kind === "choice"
+            ? ""
+            : s.guess
+              ? "Lock it in"
+              : open
+                ? "Compare"
+                : "Check",
+        act:
+          s.kind === "choice"
+            ? null
+            : item.ready() || open
+              ? () => submit(item.answer())
+              : null,
+        hint: !s.guess && s.hint && !hinted ? hint : null,
+        unsure: s.guess ? null : unsure,
+        busy,
+      });
+    }
+    run.key = (n) => !over && item.key?.(n);
+    run.hint = () => !over && hint();
+    box.start = () => {
+      update();
+      item.focus?.();
+    };
+    return box;
+  }
+  const report = (s, answer, result) => {
+    run.wrong.push({
+      prompt: s.prompt,
+      thought: s.kind === "choice" ? s.options[answer].text : String(answer),
+      why: result.why,
+    });
+  };
+
+  // --- showing steps ------------------------------------------------------------
+  function reach(el, focus = true) {
+    el.tabIndex = -1;
+    if (focus) el.focus({ preventScroll: true });
+    const top = el.getBoundingClientRect().top + scrollY - 92,
+      still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top, behavior: still ? "auto" : "smooth" });
+  }
+  function wrap(s, content) {
+    const el = h("div.step." + s.type, content);
+    if (s.type === "text" && run.lesson)
+      courseMap.linkConcepts(content, run.lesson);
+    return el;
+  }
+  function showBeat() {
+    const beat = run.beats[run.at];
+    if (!beat) return finish();
+    const first = [];
+    let example;
+    for (const s of beat.steps) {
+      if (s.type === "check") return showCheck(beat, s);
+      const content =
+          s.type === "example"
+            ? (example = Blocks.example(s, 1))
+            : Blocks.render(s),
+        el = wrap(s, content);
+      el.classList.add("enter");
+      list.append(el);
+      first.push(el);
+    }
+    const next = () => {
+      if (example?.left()) {
+        example.more();
+        label();
+        example.lastElementChild.lastElementChild.scrollIntoView({
+          block: "center",
+          behavior: "smooth",
+        });
+        return;
+      }
+      step();
+    };
+    const label = () =>
+      controls({
+        label: example?.left()
+          ? "Next line"
+          : run.at + 1 < run.beats.length
+            ? "Continue"
+            : "Finish",
+        act: next,
+      });
+    label();
+    if (run.at > run.start) reach(first[0]);
+    bookmark(run.at);
+  }
+  function step() {
+    const before = run.at;
+    run.beats[run.at].done = true;
+    run.at++;
+    advance(before);
+    showBeat();
+  }
+  function showCheck(beat, s) {
+    const lastRecall =
+        run.mode === "learn" &&
+        run.at === run.beats.length - 1 &&
+        s.kind === "explain",
+      recall = run.mode === "recall";
+    if (recall) list.replaceChildren();
+    list.classList.toggle("closed", lastRecall && !beat.again);
+    if (lastRecall) for (const el of list.children) el.hidden = true;
+    const el = h("div.step.enter");
+    if (recall && beat.from)
+      el.append(
+        h("small.kind", beat.from.lesson.name + " · " + beat.from.course.name),
+      );
+    const box = check(s, {
+      recall,
+      again: beat.again,
+      last: lastRecall,
+      finish: (r) => answered(beat, s, r, box, el),
+    });
+    // The name of the idea can be the answer, so a recall shows it afterwards.
+    const origin = el.querySelector(":scope > .kind");
+    if (origin) origin.hidden = true;
+    el.append(box);
+    list.append(el);
+    if (lastRecall) {
+      const peek = h(
+        "button.link",
+        {
+          onclick() {
+            run.peeked = true;
+            for (const x of list.children) x.hidden = false;
+            peek.remove();
+          },
+        },
+        "Show the lesson again",
+      );
+      el.append(
+        h(
+          "p.peek",
+          { style: "margin-top:12px" },
+          h("small", "The lesson is hidden, so this comes from you. "),
+          peek,
+        ),
+      );
+    }
+    if (run.at > run.start || recall) reach(el, false);
+    box.start();
+    bookmark(run.at);
+  }
+  function answered(beat, s, r, box, el) {
+    beat.result = ["right", "guess"].includes(r.result)
+      ? "right"
+      : r.result === "said"
+        ? null
+        : "missed";
+    beat.answer = r;
+    for (const x of list.children) x.hidden = false;
+    const origin = el.querySelector(":scope > .kind");
+    if (origin) origin.hidden = false;
+    el.querySelector(".peek")?.remove();
+    if (!s.guess && r.result !== "said" && !beat.again) {
+      run.asked++;
+      if (r.result === "right") run.right++;
+    }
+    const label =
+      run.at + 1 < run.beats.length
+        ? "Continue"
+        : run.mode === "recall"
+          ? "Finish"
+          : "Finish lesson";
+    if (r.rate) return rate(beat, s, r, box, label);
+    if (run.mode === "recall") {
+      const grade =
+        r.result === "right"
+          ? r.hinted
+            ? Memory.HARD
+            : Memory.GOOD
+          : Memory.AGAIN;
+      if (!beat.again) remember(beat, grade, r);
+      if (grade === Memory.AGAIN && !beat.again)
+        run.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
+      const when = h(
+        "small",
+        { style: "display:block;margin-top:14px" },
+        beat.again ? "" : "Next recall " + Memory.distance(days(beat)) + ". ",
+        readLink(beat),
+      );
+      box.append(when);
+    } else if (
+      !["right", "guess"].includes(r.result) &&
+      (beat.again || 0) < 2
+    ) {
+      // Ask again before the final question, when the explanation is no longer fresh.
+      const lastIndex = run.beats.length - 1,
+        final = run.beats[lastIndex].steps[0],
+        at =
+          final.kind === "explain" && lastIndex > run.at
+            ? lastIndex
+            : run.beats.length;
+      run.beats.splice(at, 0, { steps: [s], again: (beat.again || 0) + 1 });
+    }
+    advance(run.at);
+    controls({ label, act: step });
+  }
+  const readLink = (beat) =>
+    h(
+      "button.link",
+      { onclick: () => peek(beat.from.course.id, beat.from.lesson.id) },
+      "Read the lesson",
+    );
+  const days = (beat) => {
+    const m = Memory.get(Courses.get(beat.from.course.id), beat.from.lesson.id);
+    return Math.max(
+      1,
+      Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
+    );
+  };
+  // The learner decides how it went. The tutor only suggests.
+  function rate(beat, s, r, box, label) {
+    const names = ["Forgot", "Shaky", "Got it", "Easy"],
+      where = beat.from
+        ? { course: beat.from.course.id, id: beat.from.lesson.id }
+        : { course: run.course, id: run.lesson.id },
+      plan = Memory.preview(Courses.get(where.course), where.id);
+    let chosen = false;
+    const buttons = names.map((name, i) =>
+      h(
+        "button" + (r.suggested === i + 1 ? ".suggested" : ""),
+        { onclick: () => pick(i + 1) },
+        h("span", name),
+        h(
+          "small",
+          run.mode === "learn" && run.redo ? "" : Memory.distance(plan[i]),
+        ),
+      ),
+    );
+    const row = h(
+      "div.grades",
+      { role: "group", "aria-label": "How well did you remember it?" },
+      buttons,
+    );
+    box.append(
+      h(
+        "p",
+        { style: "margin-top:18px;font-weight:600" },
+        "How well did it come to you?",
+      ),
+      row,
+    );
+    run.key = (n) => buttons[n - 1]?.click();
+    run.hint = null;
+    function pick(g) {
+      if (chosen) return;
+      chosen = true;
+      buttons.forEach((b, i) => {
+        b.disabled = true;
+        b.classList.toggle("suggested", i + 1 === g);
+      });
+      beat.result = g >= 3 ? "right" : "missed";
+      if (run.mode === "recall") {
+        if (!beat.again) remember(beat, g, r);
+        if (g === Memory.AGAIN && !beat.again)
+          run.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
+      } else run.grade = g;
+      if (r.verdict?.misconception)
+        run.wrong.push({
+          prompt: s.prompt,
+          thought: r.answer,
+          why: r.verdict.misconception,
+        });
+      step();
+    }
+    controls({
+      label: r.suggested ? names[r.suggested - 1] : "",
+      act: r.suggested ? () => pick(r.suggested) : null,
+    });
+    row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+  function remember(beat, grade, r) {
+    const { course, lesson } = beat.from,
+      right = grade > Memory.AGAIN,
+      miss = run.wrong.at(-1);
+    Courses.update(course.id, (c) =>
+      Journey.record(
+        Memory.rate(c, lesson.id, grade),
+        lesson.id,
+        right,
+        "recall",
+        undefined,
+        right
+          ? undefined
+          : r.verdict?.misconception ||
+              (miss?.prompt === beat.steps[0].prompt ? miss.why : undefined),
+        { g: grade, q: beat.card },
+      ),
+    );
+    run.results.push({ course: course.id, lesson, grade });
+  }
+
+  // --- endings ------------------------------------------------------------------
+  function finish() {
+    list.classList.remove("closed");
+    if (run.mode === "recall") return finishRecall();
+    const { course, lesson } = run,
+      share = run.asked ? run.right / run.asked : 1;
+    // The final question counts most. Many misses on the way make it less certain.
+    let grade = run.grade || (share > 0.6 ? Memory.GOOD : Memory.HARD);
+    if (run.peeked || share < 0.5) grade = Math.min(grade, Memory.HARD);
+    const before = Courses.done(Courses.get(course), lesson.id);
+    Courses.update(course, (c) => {
+      let next = before && run.redo ? c : Memory.rate(c, lesson.id, grade);
+      if (!before) next = { ...next, done: [...next.done, lesson.id] };
+      const wrong = [
+        ...new Map(run.wrong.map((w) => [w.prompt, w])).values(),
+      ].slice(0, 3);
+      for (const w of wrong)
+        next = Journey.record(next, lesson.id, false, "quiz", undefined, w.why);
+      return Journey.record(next, lesson.id, true, before ? "retry" : "quiz");
+    });
+    bookmark(null);
+    const c = Courses.get(course),
+      m = Memory.get(c, lesson.id),
+      when = Math.max(
+        1,
+        Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
+      ),
+      upcoming = Courses.next(c),
+      place = Courses.find(c, lesson.id),
+      last = place && place.area.lessons.every((t) => Courses.done(c, t.id));
+    const canvas = h("canvas", {
+        width: 520,
+        height: 440,
+        role: "img",
+        "aria-label": "A new plant for " + lesson.name,
+      }),
+      grow = () => paintPlant(canvas, lesson.id, before);
+    const again = run.wrong.length
+      ? h(
+          "details.recap",
+          h(
+            "summary",
+            "Worth remembering · " +
+              new Set(run.wrong.map((w) => w.prompt)).size,
+          ),
+          [...new Map(run.wrong.map((w) => [w.prompt, w])).values()].map((w) =>
+            h(
+              "div.feedback.plain",
+              h("span.mark", "→"),
+              h(
+                "div",
+                Blocks.prose(w.prompt.replace("___", "…")),
+                h("small", Blocks.prose(w.why || "")),
+              ),
+            ),
+          ),
+        )
+      : null;
+    const heading = math("h2", lesson.name);
+    const end = h(
+      "div.step.finish.enter",
+      canvas,
+      heading,
+      h(
+        "p",
+        before
+          ? "Refreshed. The next recall is " + Memory.distance(when) + "."
+          : `Planted. It needs a short recall ${Memory.distance(when)}, or it fades.`,
+      ),
+      run.asked > 0 &&
+        h(
+          "small",
+          run.right === run.asked
+            ? `All ${run.asked} questions right at the first try`
+            : `${run.right} of ${run.asked} right at the first try`,
+        ),
+      last &&
+        h(
+          "div.actions",
+          h(
+            "button",
+            { onclick: () => Pip.teach(course, place.area.source) },
+            "Explain “" + place.area.name + "” to Lemma",
+          ),
+        ),
+      again,
+    );
+    list.append(end);
+    grow();
+    const go = run.then;
+    controls({
+      label: upcoming ? "Next lesson" : "Back to the map",
+      act: () =>
+        upcoming
+          ? App.go("lesson", { course, lesson: upcoming.id })
+          : App.go("course", { id: course, celebrate: lesson.id }),
+      extra:
+        (upcoming || go === "today") &&
+        h(
+          "button",
+          {
+            onclick: () =>
+              App.go(go === "today" ? "today" : "course", {
+                id: course,
+                celebrate: lesson.id,
+              }),
+          },
+          go === "today" ? "Done for today" : "Map",
+        ),
+    });
+    if (upcoming) end.append(h("small", "Next: ", math("span", upcoming.name)));
+    run.key = run.hint = null;
+    reach(end);
+    window.dispatchEvent(
+      new CustomEvent("lessonFinished", {
+        detail: { course, lesson: lesson.id },
+      }),
+    );
+  }
+  function paintPlant(canvas, id, before) {
+    const g = canvas.getContext("2d"),
+      still = matchMedia("(prefers-reduced-motion: reduce)").matches,
+      start = performance.now(),
+      stage = Math.max(
+        1,
+        Memory.stage(Memory.get(Courses.get(run.course), id)),
+      );
+    (function tick(now) {
+      const t = still ? 1 : Math.min(1, (now - start) / 1300),
+        grow = before ? 1 : 1 - Math.pow(1 - Math.min(1, t * 1.6), 3);
+      g.setTransform(2, 0, 0, 2, 0, 0);
+      g.clearRect(0, 0, 260, 220);
+      Flora.halo(g, 130, 110, 104, "#b9a2ff", 0.16);
+      Flora.stone(g, 118, 176, 42, Theme.light(), true);
+      g.save();
+      g.translate(112, 168);
+      g.scale(1.5 * grow + 0.001, 1.5 * grow + 0.001);
+      Flora.plant(g, id, stage, false, Theme.light());
+      g.restore();
+      const jump =
+        Math.max(0, Math.sin((t - 0.35) * Math.PI * 2.2)) * (t < 1 ? 26 : 0);
+      Flora.lemma(g, 196, 190 - jump, 0.86, {
+        happy: true,
+        turn: -1,
+        squash: jump > 4 ? -0.1 : 0,
+      });
+      if (t < 1 && canvas.isConnected) requestAnimationFrame(tick);
+    })(start);
+  }
+  function finishRecall() {
+    list.replaceChildren();
+    const kept = run.results.filter((r) => r.grade > 1).length,
+      then =
+        run.next &&
+        Courses.get(run.next.course) &&
+        Courses.find(Courses.get(run.next.course), run.next.lesson);
+    const rows = run.results.map((r) => {
+      const c = Courses.get(r.course),
+        m = Memory.get(c, r.lesson.id),
+        when = Math.max(
+          1,
+          Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
+        );
+      return h(
+        "button.lessonRow",
+        { onclick: () => peek(r.course, r.lesson.id) },
+        h("span.dot", { data: { state: r.grade > 1 ? "known" : "due" } }),
+        math("span", r.lesson.name),
+        h("small", Memory.distance(when)),
+      );
+    });
+    const canvas = h("canvas", {
+      width: 520,
+      height: 260,
+      style: "height:130px",
+    });
+    const end = h(
+      "div.step.finish.enter",
+      canvas,
+      h(
+        "h2",
+        kept === run.results.length
+          ? "All of it is still there"
+          : kept
+            ? `${kept} of ${run.results.length} still there`
+            : "Good that you checked",
+      ),
+      h(
+        "p",
+        kept === run.results.length
+          ? "Each of these can now rest longer."
+          : "What slipped comes back tomorrow. Forgetting and recalling again is how it sticks.",
+      ),
+      h("div.nextList", rows),
+    );
+    const g = canvas.getContext("2d");
+    g.scale(2, 2);
+    run.results.slice(0, 7).forEach((r, i, all) => {
+      const m = Memory.get(Courses.get(r.course), r.lesson.id);
+      g.save();
+      g.translate(130 + (i - (all.length - 1) / 2) * 34, 112);
+      g.scale(0.62, 0.62);
+      Flora.plant(g, r.lesson.id, Memory.stage(m), false, Theme.light());
+      g.restore();
+    });
+    list.append(end);
+    controls({
+      label: then ? "On to the new lesson" : "Done",
+      act: () =>
+        then
+          ? App.go("lesson", { ...run.next, then: "today" })
+          : App.go(run.back ? "course" : "today", { id: run.back }),
+      extra:
+        then &&
+        h("button", { onclick: () => App.go("today") }, "Enough for today"),
+    });
+    if (then) end.append(h("small", "Next: ", math("span", then.lesson.name)));
+    run.key = run.hint = null;
+    reach(end);
+  }
+
+  // --- the reference page ---------------------------------------------------------
+  function readPage() {
+    const c = Courses.get(run.course),
+      t = run.lesson,
+      m = Memory.get(c, t.id);
+    list.replaceChildren(
+      ...Lesson.steps(t)
+        .filter((s) => !s.guess)
+        .map((s) => {
+          if (s.type !== "check") return wrap(s, Blocks.render(s));
+          const answer =
+            s.kind === "explain"
+              ? s.answer
+              : Lesson.solution(s).replace(/\n/g, "\n\n") +
+                "\n\n" +
+                (s.why || "");
+          return h(
+            "div.step",
+            h(
+              "details.check",
+              h("summary", Blocks.prose(s.prompt.replace("___", "…"))),
+              h("div", { style: "margin-top:14px" }, Blocks.prose(answer)),
+            ),
+          );
+        }),
+    );
+    extras(c, t);
+    const state = Courses.status(c, t);
+    controls({
+      label: state === "ahead" ? "Start the lesson" : "Recall it now",
+      act: () =>
+        state === "ahead"
+          ? App.go("lesson", { course: c.id, lesson: t.id, fresh: true })
+          : recallOne(c, t),
+      extra:
+        state !== "ahead" &&
+        h(
+          "button",
+          {
+            onclick: () =>
+              App.go("lesson", { course: c.id, lesson: t.id, redo: true }),
+          },
+          "Do the lesson again",
+        ),
+    });
+    if (m && state !== "ahead")
+      head.append(
+        h(
+          "p",
+          { style: "margin-top:8px" },
+          h(
+            "small",
+            `You would remember this with about ${Math.round(Memory.recall(m) * 100)} % probability. Next recall ${Memory.distance(Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY))}.`,
+          ),
+        ),
+      );
+  }
+  function extras(c, t) {
+    const box = h("div.step");
+    window.Visuals?.media?.(box, t, c);
+    if (t.reference)
+      box.append(
+        h("small", { style: "display:block" }, "Source · " + t.reference),
+      );
+    if (box.childElementCount) list.append(box);
+  }
+  const recallOne = (c, t) =>
+    App.go("lesson", { recall: [{ course: c.id, lesson: t.id }], back: c.id });
+  // Read a lesson in the middle of something else and return to the same place.
+  let paused = null;
+  function peek(course, lesson) {
+    paused = {
+      run,
+      nodes: [...list.children],
+      top: scrollY,
+      bar: [...bar.children],
+      primary,
+    };
+    App.go("lesson", { course, lesson, read: true, resume: true });
+  }
+  function resume() {
+    const p = paused;
+    paused = null;
+    run = p.run;
+    App.go("lesson", undefined);
+    header();
+    list.replaceChildren(...p.nodes);
+    bar.replaceChildren(...p.bar);
+    primary = p.primary;
+    advance(run.at);
+    window.scrollTo(0, p.top);
+  }
+
+  // --- entry ----------------------------------------------------------------------
+  function header() {
+    head.replaceChildren();
+    if (run.mode === "recall") return;
+    const c = Courses.get(run.course),
+      place = Courses.find(c, run.lesson.id);
+    const more = h(
+      "button.quiet.icon",
+      { "aria-label": "More for this lesson", title: "More" },
+      icon("more"),
+    );
+    more.onclick = () => App.menu(more, tools(c, run.lesson));
+    head.append(
+      h(
+        "div.row",
+        { style: "align-items:flex-start" },
+        h(
+          "div",
+          math("small", place.area.name),
+          math("h1", run.lesson.name),
+          h("small", `About ${Lesson.minutes(run.lesson)} minutes`),
+        ),
+        more,
+      ),
+    );
+  }
+  function tools(c, t) {
+    return [
+      ["Try it in a Python notebook", () => openPythonNotebook(t, c.id)],
+      [
+        "Draw and talk on the whiteboard",
+        () =>
+          window.studyPage(
+            t.name,
+            t.body.join("\n\n"),
+            undefined,
+            t.question || t.recall,
+            t,
+          ),
+      ],
+      [
+        "Dig deeper into this",
+        () => App.go("create", { course: c.id, branch: t.id }),
+      ],
+      ["Explain this lesson differently", () => Pip.rewrite(c.id, t.id)],
+      ...(window.Workspace?.shareable?.()
+        ? [["Share as a page in Any", () => Workspace.share(c, t)]]
+        : []),
+      ...(run.mode === "learn"
+        ? [
+            [
+              "Start over",
+              () =>
+                App.go("lesson", { course: c.id, lesson: t.id, fresh: true }),
+            ],
+          ]
+        : []),
+    ];
+  }
+  function pickCard(c, t) {
+    const cards = Lesson.cards(t),
+      asked = (c.evidence?.[t.id] || [])
+        .map((e) => e.q)
+        .filter((q) => q !== undefined);
+    // Prefer a question that has not come up yet, then the one asked longest ago.
+    let index = cards.findIndex((_, i) => !asked.includes(i));
+    if (index < 0)
+      index = cards
+        .map((_, i) => i)
+        .sort((a, b) => asked.lastIndexOf(a) - asked.lastIndexOf(b))[0];
+    return { step: cards[index], card: index };
+  }
+  const base = (mode) => ({
+    mode,
+    at: 0,
+    start: 0,
+    right: 0,
+    asked: 0,
+    wrong: [],
+    results: [],
+    beats: [],
+  });
+  function show(data) {
+    if (!data) return place();
+    if (!data.resume) paused = null;
+    window.Pip?.close?.();
+    list.replaceChildren();
+    list.classList.remove("closed");
+    if (data.recall) {
+      run = { ...base("recall"), next: data.then, back: data.back };
+      for (const { course, lesson } of data.recall) {
+        const c = Courses.get(course),
+          found = c && Courses.find(c, lesson);
+        if (!found) continue;
+        const { step, card } =
+          data.fresh?.[lesson] || pickCard(c, found.lesson);
+        if (step)
+          run.beats.push({
+            steps: [step],
+            card,
+            from: { course: { id: c.id, name: c.name }, lesson: found.lesson },
+          });
+      }
+      if (!run.beats.length) return void queueMicrotask(() => App.go("today"));
+    } else {
+      Courses.select(data.course);
+      const c = Courses.get(data.course),
+        t = Courses.find(c, data.lesson).lesson,
+        read =
+          data.read || (Courses.done(c, t.id) && !data.redo && !data.fresh);
+      run = {
+        ...base(read ? "read" : "learn"),
+        course: c.id,
+        lesson: t,
+        redo: data.redo,
+        then: data.then,
+        from: data.from,
+        resumeTo: data.resume,
+      };
+      if (!read) {
+        run.beats = beats(Lesson.steps(t));
+        let at = 0;
+        try {
+          if (!data.fresh && !data.redo)
+            at = Number(localStorage.getItem(placeKey(c.id, t.id))) || 0;
+        } catch {}
+        // Come back to the same step. What was read before stays above it.
+        run.start = run.at = Math.min(at, run.beats.length - 1);
+        if (!c.started?.includes(t.id) && !c.done.includes(t.id))
+          Courses.update(c.id, (x) => ({
+            ...x,
+            started: [...(x.started || []), t.id],
+          }));
+      }
+    }
+    line.hidden = run.mode === "read";
+    deck.hidden = false;
+    header();
+    if (run.mode === "read") readPage();
+    else {
+      for (const beat of run.beats.slice(0, run.at)) {
+        beat.done = true;
+        for (const s of beat.steps)
+          if (!s.guess)
+            list.append(
+              s.type === "check"
+                ? h(
+                    "div.step",
+                    h(
+                      "details.check",
+                      h("summary", Blocks.prose(s.prompt.replace("___", "…"))),
+                      h(
+                        "div",
+                        { style: "margin-top:14px" },
+                        Blocks.prose(s.why || s.answer || ""),
+                      ),
+                    ),
+                  )
+                : wrap(s, Blocks.render(s)),
+            );
+      }
+      showBeat();
+      advance(run.at);
+      if (run.at)
+        requestAnimationFrame(() =>
+          reach(list.children[list.children.length - 1], false),
+        );
+    }
+    return place();
+  }
+  function place() {
+    if (!run) return {};
+    line.hidden = run.mode === "read";
+    if (run.mode === "recall")
+      return {
+        title: "Recall",
+        back: () =>
+          run.back ? App.go("course", { id: run.back }) : App.go("today"),
+      };
+    return {
+      // The stones need the room, so the name of the course only shows while reading.
+      title: run.mode === "read" ? Courses.get(run.course)?.name : "",
+      back: () =>
+        paused
+          ? resume()
+          : run.from
+            ? App.go(run.from)
+            : App.go("course", { id: run.course, at: run.lesson.id }),
+    };
+  }
+  function keys(e) {
+    if (e.key === "Escape") return false;
+    const button = e.target.closest?.("button,summary,a,input[type=range]");
+    if ((e.key === "Enter" || e.key === " ") && !button) {
+      e.preventDefault();
+      primary?.();
+    } else if (/^[1-5]$/.test(e.key)) run?.key?.(Number(e.key));
+    else if (e.key.toLowerCase() === "h") run?.hint?.();
+    else if (e.key.toLowerCase() === "a") {
+      e.preventDefault();
+      Pip.open();
+    } else return false;
+    return true;
+  }
+  App.register("lesson", {
+    show,
+    keys,
+    hide() {
+      line.hidden = true;
+      deck.hidden = true;
+      window.Pip?.close?.();
+    },
+  });
+  // What the tutor may know about the page. An open question travels with its
+  // answer, so the tutor can help without giving it away.
+  function context() {
+    if (!run || App.view() !== "lesson") return null;
+    const beat = run.beats[run.at],
+      open = beat?.steps.find(
+        (s) => s.type === "check" && !s.guess && !beat.answer,
+      );
+    const seen = (
+      run.mode === "read"
+        ? Lesson.steps(run.lesson)
+        : run.beats.slice(0, run.at + 1).flatMap((b) => b.steps)
+    ).filter((s) => s !== open);
+    return {
+      mode: run.mode,
+      course: run.course || beat?.from?.course.id,
+      lesson: run.lesson || beat?.from?.lesson,
+      seen,
+      open,
+      wrong: run.wrong.slice(-4),
+      last:
+        beat?.answer?.answer !== undefined
+          ? {
+              step: beat.steps[0],
+              said: beat.answer.answer,
+              result: beat.answer.result,
+            }
+          : null,
+    };
+  }
+  return {
+    context,
+    peek,
+    running: () => !!run && run.mode !== "read" && App.view() === "lesson",
+  };
+})();

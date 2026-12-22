@@ -1,0 +1,764 @@
+// Draws every step of a lesson that is not a check. Each function takes plain
+// data and returns an element, so the player, the reference page and the
+// preview of a new course look the same.
+window.Blocks = (() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = (tag, attributes, ...children) => {
+    const el = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attributes || {}))
+      el.setAttribute(k, v);
+    el.append(...children);
+    return el;
+  };
+  const format = (n, digits) => {
+    if (!Number.isFinite(n)) return "–";
+    const d = digits ?? (Math.abs(n) >= 100 ? 0 : Math.abs(n) >= 10 ? 1 : 2);
+    return Number(n.toFixed(d))
+      .toLocaleString("en-US", { maximumFractionDigits: d })
+      .replace(/^-/, "−");
+  };
+  const prose = (text) => {
+    const box = h("div");
+    readMarkdown(box, text);
+    return box;
+  };
+
+  // --- figures ---------------------------------------------------------------
+  function flow(s) {
+    return h(
+      "ol.flowFigure",
+      s.items.map((x) => math("li", x)),
+    );
+  }
+  function bars(rows, unit = "", max) {
+    const top = max ?? Math.max(...rows.map((r) => r.value));
+    return h(
+      "div.barsFigure",
+      rows.map((r) =>
+        h(
+          "div",
+          h(
+            "span",
+            math("span", r.label),
+            h("b", format(r.value, r.digits) + (unit ? " " + unit : "")),
+          ),
+          h("i", {
+            style:
+              "width:" +
+              Math.max(0, Math.min(100, (r.value / (top || 1)) * 100)) +
+              "%",
+          }),
+        ),
+      ),
+    );
+  }
+  function table(s) {
+    return h(
+      "div.tableFigure",
+      h(
+        "table",
+        h(
+          "thead",
+          h(
+            "tr",
+            s.head.map((x) => math("th", x)),
+          ),
+        ),
+        h(
+          "tbody",
+          s.rows.map((r) =>
+            h(
+              "tr",
+              r.map((x) => math("td", x)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+  // One dot per case. Filled means the first property, a ring the second.
+  function caseGrid(s) {
+    const total = s.both + s.onlyA + s.onlyB + s.neither,
+      grid = h("div.caseGrid" + (total > 120 ? ".large" : ""), {
+        role: "img",
+        "aria-label": `${total} cases. ${s.both} with ${s.a} and ${s.b}, ${s.onlyA} with only ${s.a}, ${s.onlyB} with only ${s.b}, ${s.neither} with neither.`,
+      });
+    for (const [n, a, b] of [
+      [s.both, 1, 1],
+      [s.onlyA, 1, 0],
+      [s.onlyB, 0, 1],
+      [s.neither, 0, 0],
+    ])
+      for (let i = 0; i < n; i++)
+        grid.append(h("i" + (a ? ".a" : "") + (b ? ".b" : "")));
+    return grid;
+  }
+  const legend = (s) =>
+    h("div.legend", h("span", h("i.a"), s.a), h("span", h("i.b"), s.b));
+  function scene(s) {
+    const canvas = h("canvas", {
+      width: 440,
+      height: 300,
+      style: "display:block;margin:auto;width:220px;max-width:100%",
+      role: "img",
+      "aria-label": s.scene.cue,
+    });
+    const g = canvas.getContext("2d");
+    g.scale(4.4, 3);
+    Scenes.paint?.(g, s.scene);
+    return canvas;
+  }
+  function figure(s) {
+    const inner = {
+      flow: () => flow(s),
+      bars: () => bars(s.bars, s.unit),
+      table: () => table(s),
+      cases: () => h("div.casesFigure", caseGrid(s), legend(s)),
+      code: () => h("pre.codeFigure", h("code", s.code)),
+      scene: () => scene(s),
+    }[s.kind]();
+    return h(
+      "figure.figure",
+      s.title && math("div.figTitle", s.title),
+      inner,
+      s.caption && math("figcaption", s.caption),
+    );
+  }
+
+  // --- experiments -----------------------------------------------------------
+  // A slider with notches at the values worth stopping at. The pointer settles
+  // into a notch when it comes close. The keyboard always moves exactly one step.
+  function slider(v, change) {
+    const digits = Math.max(0, (String(v.step).split(".")[1] || "").length),
+      out = h("output", format(v.value, digits) + (v.unit ? " " + v.unit : "")),
+      id = "s" + Math.random().toString(36).slice(2),
+      input = h("input", {
+        type: "range",
+        id,
+        min: v.min,
+        max: v.max,
+        step: v.step,
+        value: v.value,
+      }),
+      rail = h("div.rail");
+    let pointer = false;
+    input.onpointerdown = () => (pointer = true);
+    input.onkeydown = () => (pointer = false);
+    input.oninput = () => {
+      let value = Number(input.value);
+      if (pointer)
+        for (const stop of v.stops || [])
+          if (Math.abs(stop - value) < (v.max - v.min) * 0.025) value = stop;
+      input.value = value;
+      out.textContent = format(value, digits) + (v.unit ? " " + v.unit : "");
+      input.setAttribute("aria-valuetext", out.textContent);
+      change(value);
+    };
+    for (const stop of v.stops || []) {
+      // The thumb is 30 px wide, so its centre travels 15 px less on each side.
+      const at = (stop - v.min) / (v.max - v.min);
+      rail.append(
+        h("span.notch", { style: `left:calc(15px + (100% - 30px) * ${at})` }),
+      );
+    }
+    rail.append(input);
+    return h(
+      "div.slider",
+      h("label", { htmlFor: id }, math("span", v.label), out),
+      rail,
+    );
+  }
+  function ticks(low, high, count = 5) {
+    const raw = (high - low) / count,
+      power = Math.pow(10, Math.floor(Math.log10(raw))),
+      step = [1, 2, 2.5, 5, 10]
+        .map((k) => k * power)
+        .find((k) => k >= raw * 0.999),
+      list = [];
+    for (
+      let t = Math.ceil(low / step - 1e-9) * step;
+      t <= high + step * 1e-6;
+      t += step
+    )
+      list.push(Math.abs(t) < step * 1e-6 ? 0 : t);
+    return list;
+  }
+  const strokes = [
+    "var(--violet)",
+    "var(--amber)",
+    "var(--sky)",
+    "var(--moss)",
+  ];
+  function axes(s, W, H, m) {
+    const X = (x) => m.l + ((x - s.x[0]) / (s.x[1] - s.x[0])) * (W - m.l - m.r),
+      Y = (y) => H - m.b - ((y - s.y[0]) / (s.y[1] - s.y[0])) * (H - m.t - m.b),
+      g = svg("g");
+    for (const t of ticks(...s.y, 4)) {
+      g.append(
+        svg("path", {
+          d: `M${m.l} ${Y(t)}H${W - m.r}`,
+          stroke: "var(--line)",
+          "stroke-width": t === 0 ? 2 : 1,
+        }),
+      );
+      const label = svg("text", {
+        x: m.l - 8,
+        y: Y(t) + 4,
+        "text-anchor": "end",
+      });
+      label.textContent = format(t);
+      g.append(label);
+    }
+    for (const t of ticks(...s.x, 6)) {
+      const label = svg("text", {
+        x: X(t),
+        y: H - m.b + 18,
+        "text-anchor": "middle",
+      });
+      label.textContent = format(t);
+      g.append(label);
+    }
+    if (s.x[0] < 0 && s.x[1] > 0)
+      g.append(
+        svg("path", {
+          d: `M${X(0)} ${m.t}V${H - m.b}`,
+          stroke: "var(--line)",
+          "stroke-width": 2,
+        }),
+      );
+    if (s.xLabel) {
+      const label = svg("text", { x: W - m.r, y: H - 4, "text-anchor": "end" });
+      label.textContent = s.xLabel;
+      g.append(label);
+    }
+    if (s.yLabel) {
+      const label = svg("text", { x: m.l, y: 12 });
+      label.textContent = s.yLabel;
+      g.append(label);
+    }
+    return { g, X, Y };
+  }
+  function plot(s) {
+    const W = 640,
+      H = 300,
+      m = { l: 50, r: 14, t: s.yLabel ? 24 : 12, b: s.xLabel ? 44 : 28 },
+      names = s.sliders.map((v) => v.id),
+      values = Object.fromEntries(s.sliders.map((v) => [v.id, v.value])),
+      curves = s.curves.map((c) => ({
+        ...c,
+        f: Formula.compile(c.y, [...names, "x"]),
+      })),
+      outs = (s.readouts || []).map((r) => ({
+        ...r,
+        f: Formula.compile(r.value, names),
+      }));
+    const { g, X, Y } = axes(s, W, H, m),
+      clip = "c" + Math.random().toString(36).slice(2),
+      lines = svg("g", { "clip-path": `url(#${clip})` }),
+      picture = svg(
+        "svg",
+        { viewBox: `0 0 ${W} ${H}`, role: "img" },
+        svg(
+          "clipPath",
+          { id: clip },
+          svg("rect", {
+            x: m.l,
+            y: m.t,
+            width: W - m.l - m.r,
+            height: H - m.t - m.b,
+          }),
+        ),
+        g,
+        lines,
+      ),
+      readouts = h("div.readouts");
+    const key = s.curves.filter((c) => c.label).length
+      ? h(
+          "div.legend",
+          s.curves.map(
+            (c, i) =>
+              c.label &&
+              h(
+                "span",
+                h("i", {
+                  style: `border:0;height:4px;width:18px;border-radius:4px;vertical-align:4px;background:${strokes[i % 4]}`,
+                }),
+                math("span", c.label),
+              ),
+          ),
+        )
+      : null;
+    function draw() {
+      lines.replaceChildren();
+      const parts = [];
+      curves.forEach((c, i) => {
+        let d = "",
+          pen = false;
+        for (let k = 0; k <= 200; k++) {
+          const x = s.x[0] + ((s.x[1] - s.x[0]) * k) / 200,
+            y = c.f({ ...values, x });
+          if (!Number.isFinite(y)) {
+            pen = false;
+            continue;
+          }
+          const limit = (s.y[1] - s.y[0]) * 3,
+            yy = Math.max(s.y[0] - limit, Math.min(s.y[1] + limit, y));
+          d += (pen ? "L" : "M") + X(x).toFixed(1) + " " + Y(yy).toFixed(1);
+          pen = true;
+        }
+        if (c.fill && d)
+          lines.append(
+            svg("path", {
+              d:
+                d +
+                `L${X(s.x[1])} ${Y(Math.max(0, s.y[0]))}L${X(s.x[0])} ${Y(Math.max(0, s.y[0]))}Z`,
+              fill: strokes[i % 4],
+              opacity: 0.18,
+            }),
+          );
+        lines.append(
+          svg("path", {
+            d,
+            fill: "none",
+            stroke: strokes[i % 4],
+            "stroke-width": 3.5,
+            "stroke-linejoin": "round",
+          }),
+        );
+      });
+      for (const [x, y] of s.points || [])
+        lines.append(
+          svg("circle", {
+            cx: X(x),
+            cy: Y(y),
+            r: 5.5,
+            fill: "var(--text)",
+            stroke: "var(--panel)",
+            "stroke-width": 2,
+          }),
+        );
+      readouts.replaceChildren(
+        ...outs.map((r) => {
+          const text =
+            format(r.f(values), r.digits) + (r.unit ? " " + r.unit : "");
+          parts.push(r.label + " " + text);
+          return h("div", h("b", text), math("span", r.label));
+        }),
+      );
+      picture.setAttribute(
+        "aria-label",
+        (s.title || "Graph") +
+          ". " +
+          names.map((n) => n + " = " + format(values[n])).join(", ") +
+          ". " +
+          parts.join(", "),
+      );
+    }
+    draw();
+    return h(
+      "div.plotFigure",
+      picture,
+      key,
+      s.sliders.map((v) =>
+        slider(v, (value) => {
+          values[v.id] = value;
+          draw();
+        }),
+      ),
+      outs.length > 0 && readouts,
+    );
+  }
+  function tryBars(s) {
+    const names = s.sliders.map((v) => v.id),
+      values = Object.fromEntries(s.sliders.map((v) => [v.id, v.value])),
+      rows = s.bars.map((b) => ({ ...b, f: Formula.compile(b.value, names) })),
+      host = h("div");
+    const compute = () =>
+      rows.map((r) => ({
+        label: r.label,
+        digits: r.digits,
+        value: r.f(values),
+      }));
+    // Keep one scale while the slider moves, or the bars would lie.
+    let max = s.max;
+    if (!max) {
+      max = 0;
+      for (const v of s.sliders)
+        for (const end of [v.min, v.max, v.value])
+          for (const r of rows) {
+            const y = r.f({ ...values, [v.id]: end });
+            if (Number.isFinite(y)) max = Math.max(max, y);
+          }
+    }
+    const draw = () => host.replaceChildren(bars(compute(), s.unit, max));
+    draw();
+    return h(
+      "div",
+      host,
+      s.sliders.map((v) =>
+        slider(v, (value) => {
+          values[v.id] = value;
+          draw();
+        }),
+      ),
+    );
+  }
+  function tryCases(s) {
+    const n = { ...s },
+      grid = h("div"),
+      readouts = h("div.readouts"),
+      labels = {
+        both: s.a + " and " + s.b,
+        onlyA: "only " + s.a,
+        onlyB: "only " + s.b,
+        neither: "neither",
+      };
+    const share = (part, whole) =>
+      whole
+        ? `${part} of ${whole} = ${format((part / whole) * 100, 0)} %`
+        : "no such case";
+    const steppers = h("div.steppers");
+    function draw() {
+      grid.replaceChildren(caseGrid(n));
+      readouts.replaceChildren(
+        h(
+          "div",
+          h("b", share(n.both, n.both + n.onlyB)),
+          h("span", `${s.a}, among all with ${s.b}`),
+        ),
+        h(
+          "div",
+          h("b", share(n.both, n.both + n.onlyA)),
+          h("span", `${s.b}, among all with ${s.a}`),
+        ),
+      );
+    }
+    for (const [key, label] of Object.entries(labels)) {
+      const count = h("b", String(n[key]));
+      const move = (d) => () => {
+        const total = n.both + n.onlyA + n.onlyB + n.neither;
+        n[key] = Math.max(0, total + d > 200 ? n[key] : n[key] + d);
+        count.textContent = n[key];
+        draw();
+      };
+      steppers.append(
+        h(
+          "div.stepper",
+          h("span", label),
+          h(
+            "button",
+            { onclick: move(-1), "aria-label": "Fewer · " + label },
+            icon("minus"),
+          ),
+          count,
+          h(
+            "button",
+            { onclick: move(1), "aria-label": "More · " + label },
+            icon("plus"),
+          ),
+        ),
+      );
+    }
+    draw();
+    return h("div.casesFigure", grid, legend(s), steppers, readouts);
+  }
+  // Flowers by petal size. Drag the star, change k, change the units.
+  const flowers = [
+    [1.4, 0.2, 0],
+    [1.7, 0.4, 0],
+    [1.3, 0.3, 0],
+    [1.5, 0.1, 0],
+    [1.9, 0.5, 0],
+    [4.7, 1.4, 1],
+    [4.4, 1.2, 1],
+    [5.0, 1.7, 1],
+    [3.9, 1.1, 1],
+    [4.1, 1.5, 1],
+    [6.0, 2.5, 2],
+    [5.6, 1.8, 2],
+    [5.1, 1.9, 2],
+    [6.3, 2.1, 2],
+    [5.8, 2.2, 2],
+  ];
+  const species = ["setosa", "versicolor", "virginica"],
+    tones = ["var(--moss)", "var(--sky)", "var(--amber)"];
+  function neighbors(s) {
+    const W = 640,
+      H = 340,
+      m = { l: 50, r: 14, t: 24, b: 44 },
+      box = {
+        x: [0.6, 7],
+        y: [0, 2.8],
+        xLabel: "petal length in cm",
+        yLabel: "petal width in cm",
+      },
+      { g, X, Y } = axes(box, W, H, m),
+      top = svg("g"),
+      picture = svg(
+        "svg",
+        {
+          viewBox: `0 0 ${W} ${H}`,
+          role: "img",
+          style: "touch-action:none;cursor:pointer",
+        },
+        g,
+        top,
+      ),
+      verdict = h("div.readouts");
+    let star = [...(s.star || [4.9, 1.75])],
+      k = s.k || 1,
+      wide = 1;
+    function draw() {
+      const near = flowers
+        .map((f, i) => ({
+          f,
+          i,
+          d: Math.hypot(f[0] - star[0], (f[1] - star[1]) * wide),
+        }))
+        .sort((a, b) => a.d - b.d);
+      const chosen = near.slice(0, k),
+        votes = [0, 1, 2].map((c) => chosen.filter((n) => n.f[2] === c).length),
+        best = Math.max(...votes),
+        tie = votes.filter((v) => v === best).length > 1,
+        winner = tie
+          ? chosen.find((n) => votes[n.f[2]] === best).f[2]
+          : votes.indexOf(best);
+      top.replaceChildren();
+      for (const { f } of chosen)
+        top.append(
+          svg("path", {
+            d: `M${X(star[0])} ${Y(star[1])}L${X(f[0])} ${Y(f[1])}`,
+            stroke: "var(--violet)",
+            "stroke-width": 2.5,
+            "stroke-dasharray": "2 6",
+            "stroke-linecap": "round",
+          }),
+        );
+      flowers.forEach((f, i) => {
+        const x = X(f[0]),
+          y = Y(f[1]),
+          r = 8;
+        if (chosen.some((n) => n.i === i))
+          top.append(
+            svg("circle", {
+              cx: x,
+              cy: y,
+              r: 14,
+              fill: "none",
+              stroke: "var(--violet)",
+              "stroke-width": 2.5,
+            }),
+          );
+        top.append(
+          f[2] === 0
+            ? svg("circle", { cx: x, cy: y, r: r - 1, fill: tones[0] })
+            : f[2] === 1
+              ? svg("rect", {
+                  x: x - r + 1.5,
+                  y: y - r + 1.5,
+                  width: 2 * r - 3,
+                  height: 2 * r - 3,
+                  rx: 2,
+                  fill: tones[1],
+                })
+              : svg("path", {
+                  d: `M${x} ${y - r}L${x + r} ${y + r - 2}H${x - r}Z`,
+                  fill: tones[2],
+                }),
+        );
+      });
+      const [sx, sy] = [X(star[0]), Y(star[1])];
+      let d = "";
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? 6 : 14,
+          a = (i * Math.PI) / 5 - Math.PI / 2;
+        d +=
+          (i ? "L" : "M") +
+          (sx + r * Math.cos(a)) +
+          " " +
+          (sy + r * Math.sin(a));
+      }
+      top.append(
+        svg("path", {
+          d: d + "Z",
+          fill: "var(--violet)",
+          stroke: "var(--ground)",
+          "stroke-width": 2,
+          "stroke-linejoin": "round",
+        }),
+      );
+      const text = votes
+        .map((v, c) => (v ? v + " " + species[c] : ""))
+        .filter(Boolean)
+        .join(", ");
+      verdict.replaceChildren(
+        h("div", h("b", species[winner]), h("span", "predicted species")),
+        h(
+          "div",
+          h("b", text),
+          h(
+            "span",
+            k === 1
+              ? "the nearest flower"
+              : "votes" + (tie ? ", a tie, so the closer one decides" : ""),
+          ),
+        ),
+      );
+      picture.setAttribute(
+        "aria-label",
+        `Flowers by petal size. The star is at ${format(star[0])} by ${format(star[1])} cm. Its ${k} nearest neighbors are ${text}. Prediction ${species[winner]}.`,
+      );
+    }
+    function drag(e) {
+      const r = picture.getBoundingClientRect(),
+        px = ((e.clientX - r.left) / r.width) * W,
+        py = ((e.clientY - r.top) / r.height) * H;
+      star = [
+        Math.min(
+          6.9,
+          Math.max(
+            0.7,
+            box.x[0] + ((px - m.l) / (W - m.l - m.r)) * (box.x[1] - box.x[0]),
+          ),
+        ),
+        Math.min(
+          2.7,
+          Math.max(
+            0.05,
+            box.y[0] +
+              ((H - m.b - py) / (H - m.t - m.b)) * (box.y[1] - box.y[0]),
+          ),
+        ),
+      ];
+      draw();
+    }
+    picture.onpointerdown = (e) => {
+      picture.setPointerCapture(e.pointerId);
+      drag(e);
+    };
+    picture.onpointermove = (e) =>
+      picture.hasPointerCapture(e.pointerId) && drag(e);
+    draw();
+    const units = s.units
+      ? h(
+          "div.actions",
+          { style: "margin-top:12px" },
+          h("span", "Measure the width in"),
+          h(
+            "div.segments",
+            ["cm", "mm"].map((u, i) =>
+              h(
+                "button",
+                {
+                  "aria-pressed": String(i === 0),
+                  onclick(e) {
+                    wide = i ? 10 : 1;
+                    for (const b of e.currentTarget.parentNode.children)
+                      b.setAttribute(
+                        "aria-pressed",
+                        String(b === e.currentTarget),
+                      );
+                    draw();
+                  },
+                },
+                u,
+              ),
+            ),
+          ),
+        )
+      : null;
+    return h(
+      "div.plotFigure",
+      picture,
+      h(
+        "div.legend",
+        species.map((n, i) =>
+          h(
+            "span",
+            h("i", {
+              style: `border:0;background:${tones[i]};border-radius:${i === 0 ? "50%" : "3px"}`,
+            }),
+            n,
+          ),
+        ),
+        h("span", "★ your flower, drag it"),
+      ),
+      slider(
+        {
+          label: "Neighbors that vote, k",
+          min: 1,
+          max: 5,
+          step: 2,
+          value: k,
+          stops: [1, 3, 5],
+        },
+        (v) => {
+          k = v;
+          draw();
+        },
+      ),
+      units,
+      verdict,
+    );
+  }
+  function experiment(s) {
+    const inner = { plot, bars: tryBars, cases: tryCases, neighbors }[s.kind](
+      s,
+    );
+    return h(
+      "figure.figure",
+      s.title && math("div.figTitle", s.title),
+      s.task && math("p.task", s.task),
+      inner,
+      s.caption && math("figcaption", s.caption),
+    );
+  }
+
+  // --- text and worked examples ---------------------------------------------
+  function paragraph(s) {
+    const box = prose(s.text);
+    if (s.title) box.prepend(math("h3", s.title));
+    if (s.remind)
+      box.append(
+        h(
+          "details.remind",
+          math("summary", "Reminder: " + s.remind.term),
+          math("p", s.remind.meaning),
+        ),
+      );
+    return box;
+  }
+  function example(s, open = Infinity) {
+    const list = h("ol"),
+      box = h(
+        "div.figure.example",
+        math("div.figTitle", s.title || "Worked example"),
+        list,
+      );
+    let shown = 0;
+    // Returns false when the last line is already visible.
+    box.more = () => {
+      const line = s.steps[shown];
+      if (!line) return false;
+      shown++;
+      const row = math("li", line.text);
+      if (line.ask) row.append(math("div.why", line.ask));
+      list.append(row);
+      return true;
+    };
+    box.left = () => s.steps.length - shown;
+    while (shown < open && box.more());
+    return box;
+  }
+  const render = (s) =>
+    s.type === "text"
+      ? paragraph(s)
+      : s.type === "figure"
+        ? figure(s)
+        : s.type === "try"
+          ? experiment(s)
+          : s.type === "example"
+            ? example(s)
+            : null;
+  return { render, example, slider, bars, format, prose, caseGrid };
+})();

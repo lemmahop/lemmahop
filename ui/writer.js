@@ -1,0 +1,937 @@
+// Plans courses and writes their lessons.
+//
+// A plan is part of the course: paths with lesson names and what each lesson
+// enables. Lessons are written one by one, a little ahead of the learner, so a
+// new course can start within a minute and later lessons can use what is known
+// about the learner by then.
+//
+// Nobody proofreads a generated lesson before it is learned. So every question
+// is solved a second time by a reader who does not see the answer. Where the two
+// disagree the question is repaired, and if they still disagree it is removed.
+window.Writer = (() => {
+  const AHEAD = 2;
+  const device = (() => {
+    try {
+      const saved =
+        localStorage.getItem("lemmahop-device") || crypto.randomUUID();
+      localStorage.setItem("lemmahop-device", saved);
+      return saved;
+    } catch {
+      return crypto.randomUUID();
+    }
+  })();
+
+  // --- planning --------------------------------------------------------------------
+  const words = (s, max) =>
+    String(s || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, max);
+  function checkPlan(plan, total) {
+    if (!Array.isArray(plan?.paths) || !plan.paths.length)
+      return ["Return at least one path with lessons."];
+    const found = [],
+      names = new Set();
+    for (const p of plan.paths) {
+      if (!words(p.name, 1)) found.push("Every path needs a name.");
+      if (!Array.isArray(p.lessons) || !p.lessons.length)
+        found.push("The path “" + p.name + "” has no lessons.");
+      for (const t of p.lessons || []) {
+        const key = Journey.key(String(t.name || ""));
+        if (!words(t.name, 1) || !words(t.can, 1))
+          found.push("Every lesson needs a name and “can”.");
+        else if (names.has(key))
+          found.push("The lesson “" + t.name + "” appears twice.");
+        names.add(key);
+        if (
+          total &&
+          !(t.from || []).some(
+            (n) => Number.isInteger(n) && n >= 1 && n <= total,
+          )
+        )
+          found.push(
+            "“" +
+              t.name +
+              "” needs the numbers of the passages it is built on, from 1 to " +
+              total +
+              ".",
+          );
+      }
+    }
+    return [...new Set(found)];
+  }
+  // Long material is summarised in parts first, so nothing in it is skipped.
+  const WHOLE = 220000,
+    PART = 130000;
+  async function digest(passages, { signal, report }) {
+    const parts = [[]];
+    let size = 0;
+    for (const p of passages) {
+      if (size + p.text.length > PART) {
+        parts.push([]);
+        size = 0;
+      }
+      parts.at(-1).push(p);
+      size += p.text.length;
+    }
+    let read = 0;
+    const rows = await Promise.all(
+      parts.map(async (part) => {
+        const known = new Set(part.map((p) => p.n));
+        const r = await Tutor.json(
+          {
+            ...Prompts.digest({
+              name: [...new Set(part.map((p) => p.source))].join(", "),
+              passages: part.map(({ n, label, text }) => ({ n, label, text })),
+            }),
+            kind: "background",
+            signal,
+            title: "Reading the material",
+          },
+          (v) =>
+            Array.isArray(v?.ideas) && v.ideas.length
+              ? []
+              : ["List the ideas this part teaches."],
+        );
+        report?.("Read " + ++read + " of " + parts.length + " parts");
+        return r.ideas
+          .map((x) => ({
+            ...x,
+            from: (x.from || []).filter((n) => known.has(n)),
+          }))
+          .filter((x) => x.from.length);
+      }),
+    );
+    return rows.flat();
+  }
+  // Returns { name, about, paths, gaps } with ids, ready to be edited and stored.
+  async function plan({
+    goal,
+    background,
+    minutes,
+    deadline,
+    course,
+    pages = [],
+    strict,
+    previous,
+    wish,
+    signal,
+    report,
+    onPlan,
+  }) {
+    let passages = [];
+    if (pages.length) {
+      report?.("Reading the material");
+      passages = await Material.passagesOf(pages);
+      if (!passages.length)
+        throw Error("There is no readable text in this material.");
+    }
+    const size = passages.reduce((n, p) => n + p.text.length, 0),
+      material = !size
+        ? []
+        : size <= WHOLE
+          ? passages.map(({ n, source, label, text }) => ({
+              n,
+              where: source + " · " + label,
+              text,
+            }))
+          : await digest(passages, { signal, report });
+    report?.("Planning the paths");
+    let raw = "";
+    const reply = await Tutor.json(
+      {
+        ...Prompts.outline({
+          goal,
+          background,
+          minutes,
+          deadline,
+          strict,
+          wish,
+          material,
+          previous: previous && strip(previous),
+          known: course
+            ? Courses.lessons(course)
+                .map((t) => t.name)
+                .slice(-120)
+            : [],
+        }),
+        kind: "write",
+        urgent: true,
+        signal,
+        title: "Planning a course",
+        onRepair: () => (raw = ""),
+        onJson(delta) {
+          raw += delta;
+          const early = Tutor.partial(raw);
+          if (early?.paths?.length) onPlan?.(shape(early, passages));
+        },
+      },
+      (v) => checkPlan(v, passages.length),
+    );
+    return shape(reply, passages);
+  }
+  const strip = (p) => ({
+    name: p.name,
+    about: p.about,
+    paths: p.paths.map(({ name, intro, lessons }) => ({
+      name,
+      intro,
+      lessons: lessons.map(({ name, can }) => ({ name, can })),
+    })),
+  });
+  const biomes = ["woodland", "alpine", "autumn", "marsh"];
+  function shape(reply, passages) {
+    const at = (n) =>
+      passages[n - 1] && [passages[n - 1].page, passages[n - 1].i];
+    return {
+      name: words(reply.name, 80),
+      about: words(reply.about, 240),
+      gaps: words(reply.gaps, 400),
+      paths: (reply.paths || [])
+        .filter((p) => p?.name && Array.isArray(p.lessons))
+        .slice(0, 8)
+        .map((p, i) => ({
+          id: crypto.randomUUID(),
+          name: words(p.name, 90),
+          intro: words(p.intro, 400),
+          biome: biomes.includes(p.biome) ? p.biome : biomes[i % 4],
+          lessons: p.lessons
+            .filter((t) => t?.name)
+            .slice(0, 10)
+            .map((t) => ({
+              id: crypto.randomUUID(),
+              name: words(t.name, 90),
+              can: words(t.can, 240),
+              needs: (Array.isArray(t.needs) ? t.needs : [])
+                .map((x) => words(x, 90))
+                .filter(Boolean)
+                .slice(0, 4),
+              ...(passages.length
+                ? {
+                    from: [...new Set((t.from || []).filter(Number.isInteger))]
+                      .map(at)
+                      .filter(Boolean)
+                      .slice(0, 14),
+                  }
+                : {}),
+            })),
+        }))
+        .filter((p) => p.lessons.length),
+    };
+  }
+  // Puts a plan into a course. New paths continue where the course ends, or
+  // branch off from the lesson somebody asked about.
+  function adopt(c, outline, { parent = "", strict = false } = {}) {
+    const old = c.plan;
+    return {
+      ...c,
+      plan: {
+        ...old,
+        device,
+        write: old?.write || "ahead",
+        about: old?.about || outline.about,
+        paths: [
+          ...(old?.paths || []),
+          ...outline.paths.map((p, i) => ({
+            ...p,
+            ...(strict ? { strict } : {}),
+            ...(i === 0 && parent ? { parent } : {}),
+          })),
+        ],
+      },
+    };
+  }
+
+  // --- one lesson ---------------------------------------------------------------------
+  const stepsOf = (value) =>
+    Array.isArray(value?.steps)
+      ? value.steps.filter((s) => s && typeof s === "object").map(tidy)
+      : [];
+  const cardsOf = (value) =>
+    Array.isArray(value?.cards)
+      ? value.cards
+          .filter((s) => s?.kind)
+          .map((s) => tidy({ ...s, type: "check" }))
+      : [];
+  // Small habits of models that would fail the format check for no good reason.
+  function tidy(s) {
+    const t = { ...s };
+    for (const k of Object.keys(t))
+      if (t[k] === null || t[k] === "") delete t[k];
+    if (t.type === "check") {
+      if (typeof t.answer === "string" && t.kind === "number") {
+        const n = Lesson.parseNumber(t.answer);
+        if (Number.isFinite(n)) t.answer = n;
+      }
+      if (t.kind === "sort" && Array.isArray(t.items))
+        t.items = t.items.map((x) => (typeof x === "string" ? { text: x } : x));
+      if (t.kind === "order" && Array.isArray(t.items))
+        t.items = t.items.map((x) => (typeof x === "string" ? x : x?.text));
+      if (t.traps && t.kind === "number")
+        t.traps = t.traps.filter(
+          (x) =>
+            Number.isFinite(x?.value) &&
+            Math.abs(x.value - t.answer) > (t.tolerance || 0) + 1e-9,
+        );
+    }
+    if (t.type === "figure" && Array.isArray(t.items))
+      t.items = t.items.map((x) => (typeof x === "string" ? x : x?.text));
+    if (t.type === "try") {
+      for (const row of [...(t.bars || []), ...(t.readouts || [])])
+        if (typeof row.value === "number") row.value = String(row.value);
+      for (const v of t.sliders || []) {
+        v.value = Math.min(v.max, Math.max(v.min, v.value));
+        if (v.stops) v.stops = v.stops.filter((x) => x >= v.min && x <= v.max);
+        if (v.stops && !v.stops.length) delete v.stops;
+      }
+    }
+    return t;
+  }
+  // Compares the reader's answer with the key. Returns "" when they agree.
+  function disagrees(s, said) {
+    if (s.guess || s.kind === "explain") return "";
+    const p = Lesson.plain,
+      parts = String(said)
+        .split(/\s*[|\n]\s*/)
+        .map((x) => p(x.replace(/^\d+[.)]\s*/, ""))),
+      off =
+        "A careful reader answered “" +
+        words(said, 160) +
+        "”, but the key says “" +
+        words(Lesson.solution(s).replace(/\n/g, " | "), 200) +
+        "”.";
+    if (s.kind === "choice") {
+      const chosen = s.options.findIndex((o) => p(o.text) === p(said));
+      const loose =
+        chosen >= 0
+          ? chosen
+          : s.options.findIndex(
+              (o) => p(o.text).includes(p(said)) || p(said).includes(p(o.text)),
+            );
+      return loose === s.correct ? "" : off;
+    }
+    if (s.kind === "number") {
+      const n = Lesson.parseNumber(
+        String(said)
+          .replace(/[^\d.,/%eE+-]+/g, " ")
+          .trim()
+          .split(" ")[0],
+      );
+      return Number.isFinite(n) &&
+        Math.abs(n - s.answer) <=
+          Math.max(s.tolerance || 0, Math.abs(s.answer) * 0.011, 1e-9)
+        ? ""
+        : off;
+    }
+    if (s.kind === "gap") return Lesson.grade(s, said).right ? "" : off;
+    if (s.kind === "order")
+      return parts.length === s.items.length &&
+        parts.every((x, i) => x === p(s.items[i]))
+        ? ""
+        : off;
+    if (s.kind === "sort")
+      return parts.length === s.items.length &&
+        parts.every((x, i) => x === p(s.bins[s.items[i].bin]))
+        ? ""
+        : off;
+    return "";
+  }
+  async function reader(name, all, { signal, later }) {
+    const report = await Tutor.json(
+      {
+        ...Prompts.solve({
+          name,
+          steps: Prompts.blind(all).map((s, i) =>
+            i >= later ? { ...s, later: true } : s,
+          ),
+        }),
+        kind: "background",
+        signal,
+        title: "Solving a new lesson",
+      },
+      (v) =>
+        Array.isArray(v?.checks) && Array.isArray(v?.errors)
+          ? []
+          : ["Return checks and errors."],
+    );
+    const found = new Map();
+    const add = (n, text) =>
+      all[n - 1] && found.set(n, [...(found.get(n) || []), text]);
+    const wrong = new Set();
+    for (const row of report.checks) {
+      const s = all[row.step - 1];
+      if (s?.type !== "check") continue;
+      const off = disagrees(s, row.answer);
+      if (off) {
+        wrong.add(row.step);
+        add(row.step, off);
+      }
+      if (
+        words(row.doubt, 1) &&
+        !/^(none|no doubt|empty|n\/?a|-|—)\.?$/i.test(row.doubt.trim())
+      )
+        add(row.step, row.doubt.trim());
+    }
+    for (const e of report.errors)
+      if (words(e.problem, 1)) add(e.step, e.problem.trim());
+    return { found, wrong };
+  }
+  // Write, check, repair. Always returns a lesson that passes Lesson.issues.
+  async function compose(input, { signal, report, onSteps }) {
+    report?.("Writing");
+    let raw = "",
+      count = 0;
+    const value = await Tutor.json(
+      {
+        ...Prompts.lesson(input),
+        kind: "write",
+        signal,
+        title: "Writing “" + input.name + "”",
+        onRepair: () => ((raw = ""), (count = 0)),
+        onJson(delta) {
+          raw += delta;
+          const n = Tutor.partial(raw)?.steps?.length || 0;
+          if (n > count) onSteps?.((count = n));
+        },
+      },
+      (v) =>
+        stepsOf(v).length >= 5 ? [] : ["Return the lesson as a list of steps."],
+    );
+    let steps = stepsOf(value),
+      cards = cardsOf(value).filter((s) => !Lesson.problem(s));
+    const material = input.material;
+    const shapeIssues = () => Lesson.issues(steps);
+    // The format check knows step numbers, the reader does as well.
+    report?.("Checking every question");
+    let all = [...steps, ...cards];
+    let { found, wrong } = await reader(input.name, all, {
+      signal,
+      later: steps.length,
+    });
+    const findings = [
+      ...shapeIssues(),
+      ...[...found].flatMap(([n, texts]) =>
+        texts.map((t) => "Step " + n + ": " + t),
+      ),
+    ];
+    const audit = { found: findings.length, repaired: 0, removed: 0 };
+    if (findings.length) {
+      report?.(
+        "Improving " +
+          (findings.length === 1 ? "one step" : findings.length + " steps"),
+      );
+      const { changes } = await Tutor.json(
+        {
+          ...Prompts.fix({
+            name: input.name,
+            can: input.can,
+            steps: all.map((s, i) =>
+              i >= steps.length ? { ...s, later: true } : s,
+            ),
+            findings: findings.slice(0, 16),
+            material,
+          }),
+          kind: "write",
+          signal,
+          title: "Improving “" + input.name + "”",
+        },
+        (v) =>
+          Array.isArray(v?.changes) ? [] : ["Return the list of changes."],
+      );
+      const drop = new Set(),
+        changed = new Set();
+      for (const c of changes) {
+        const i = c.at - 1;
+        if (!all[i]) continue;
+        if (c.remove) drop.add(i);
+        else if (c.step) {
+          const { at, later, ...rest } = c.step,
+            next = tidy({
+              ...rest,
+              ...(i >= steps.length ? { type: "check" } : {}),
+            });
+          if (!Lesson.problem(next)) {
+            all[i] = next;
+            changed.add(i);
+          }
+        }
+      }
+      audit.repaired = changed.size;
+      // A question where key and reader disagreed is solved once more.
+      if ([...wrong].some((n) => !drop.has(n - 1))) {
+        const again = await reader(input.name, all, {
+          signal,
+          later: steps.length,
+        });
+        for (const n of again.wrong)
+          if (wrong.has(n) || changed.has(n - 1)) drop.add(n - 1);
+      }
+      for (const [i, s] of all.entries()) if (Lesson.problem(s)) drop.add(i);
+      const keep = (s, i) => !drop.has(i);
+      cards = all.filter((s, i) => i >= steps.length && keep(s, i));
+      steps = all.filter((s, i) => i < steps.length && keep(s, i));
+      audit.removed = drop.size;
+    }
+    // Repairs cannot break the frame of a lesson.
+    if (steps.at(-1)?.kind !== "explain") {
+      const at = steps.findLastIndex((s) => s.kind === "explain" && !s.guess),
+        spare = cards.findIndex((s) => s.kind === "explain");
+      if (at >= 0) steps.push(...steps.splice(at, 1));
+      else if (spare >= 0) steps.push(...cards.splice(spare, 1));
+    }
+    const left = shapeIssues();
+    if (left.length)
+      throw Object.assign(Error("The lesson still has problems. " + left[0]), {
+        code: "format",
+      });
+    return {
+      steps,
+      cards,
+      audit,
+      concept: words(value.concept, 90) || input.name,
+      aliases: (Array.isArray(value.aliases) ? value.aliases : [])
+        .map((x) => words(x, 60))
+        .filter(Boolean)
+        .slice(0, 3),
+      refresher:
+        words(value.refresher?.term, 1) && words(value.refresher?.meaning, 1)
+          ? {
+              term: words(value.refresher.term, 80),
+              meaning: words(value.refresher.meaning, 300),
+            }
+          : undefined,
+      cue: words(value.cue, 60),
+    };
+  }
+
+  // What the writer should know about this learner in this course.
+  function learner(c) {
+    const mistakes = Object.values(c.evidence || {})
+      .flat()
+      .filter((e) => e.confusion && !e.result)
+      .sort((a, b) => b.time - a.time)
+      .slice(0, 5)
+      .map((e) => e.confusion);
+    const t = c.target || {};
+    return {
+      goal: t.goal || c.plan?.about || undefined,
+      already_knows: t.background || undefined,
+      recent_mistakes: mistakes.length ? mistakes : undefined,
+    };
+  }
+  const idea = (t) =>
+    Lesson.steps(t).findLast((s) => s.kind === "explain")?.answer;
+  async function brief(c, path, row) {
+    const order = c.plan.paths.flatMap((p) => p.lessons),
+      at = order.findIndex((t) => t.id === row.id),
+      written = new Map(Courses.lessons(c).map((t) => [t.id, t]));
+    const older = Courses.lessons(c).filter(
+      (t) => !order.some((o) => o.id === t.id),
+    );
+    const before = [
+      ...older.map((t) => ({ name: t.name })),
+      ...order
+        .slice(0, at)
+        .map((t) => ({
+          name: t.name,
+          can: t.can,
+          taught:
+            (row.needs || []).some(
+              (n) => Journey.key(n) === Journey.key(t.name),
+            ) && written.has(t.id)
+              ? idea(written.get(t.id))
+              : undefined,
+        })),
+    ].slice(-24);
+    let material = [],
+      reference = "";
+    if (row.from?.length) {
+      const texts = new Map();
+      for (const [page] of row.from)
+        if (!texts.has(page)) {
+          const p = c.pages.find((x) => x.id === page);
+          texts.set(
+            page,
+            p
+              ? {
+                  name: p.name,
+                  rows: Material.passages(await Material.read(p)),
+                }
+              : null,
+          );
+        }
+      material = row.from
+        .map(
+          ([page, i]) =>
+            texts.get(page) &&
+            texts.get(page).rows[i] && {
+              where:
+                texts.get(page).name + " · " + texts.get(page).rows[i].label,
+              text: texts.get(page).rows[i].text,
+            },
+        )
+        .filter(Boolean);
+      const first = texts.get(row.from[0][0]);
+      reference = first?.rows[row.from[0][1]]
+        ? first.rows[row.from[0][1]].label
+        : "";
+    }
+    return {
+      course: c.name,
+      path: { name: path.name, intro: path.intro },
+      name: row.name,
+      can: row.can,
+      before,
+      after: order.slice(at + 1, at + 6).map((t) => t.name),
+      learner: learner(c),
+      material,
+      strict: path.strict,
+      reference,
+    };
+  }
+  function build(row, reply, reference) {
+    return {
+      id: row.id,
+      name: row.name,
+      can: row.can,
+      ...Lesson.classic(reply.steps),
+      steps: reply.steps,
+      cards: reply.cards,
+      concept: reply.concept,
+      aliases: reply.aliases,
+      requires: row.needs || [],
+      ...(reply.refresher ? { refresher: reply.refresher } : {}),
+      ...(row.from?.length
+        ? { from: row.from, pageId: row.from[0][0], reference }
+        : {}),
+      ...(reply.audit.found ? { audit: reply.audit } : {}),
+    };
+  }
+  // Store a lesson at its place in the plan, whatever was written before it.
+  function place(c, path, lesson) {
+    const order = path.lessons.map((t) => t.id),
+      areas = c.areas || [],
+      old = areas.find((a) => a.source === path.id);
+    const lessons = [
+      ...(old?.lessons || []).filter((t) => t.id !== lesson.id),
+      lesson,
+    ].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+    if (old)
+      return {
+        ...c,
+        areas: areas.map((a) => (a === old ? { ...a, lessons } : a)),
+      };
+    const all = c.plan.paths,
+      at = all.findIndex((p) => p.id === path.id),
+      before = all
+        .slice(0, at)
+        .findLast((p) => areas.some((a) => a.source === p.id));
+    const parent =
+      path.parent ||
+      areas.find((a) => a.source === before?.id)?.lessons.at(-1)?.id ||
+      (at === 0 ? areas.at(-1)?.lessons.at(-1)?.id : "") ||
+      "";
+    const area = {
+      source: path.id,
+      planId: c.plan.device,
+      pageId: lesson.pageId,
+      goal: c.target?.goal || path.name,
+      name: path.name,
+      intro: path.intro,
+      biome: path.biome,
+      parent,
+      lessons,
+    };
+    const rank = new Map(all.map((p, i) => [p.id, i]));
+    const mine = [...areas.filter((a) => rank.has(a.source)), area].sort(
+      (a, b) => rank.get(a.source) - rank.get(b.source),
+    );
+    return {
+      ...c,
+      areas: [...areas.filter((a) => !rank.has(a.source)), ...mine],
+    };
+  }
+
+  // --- the queue ------------------------------------------------------------------------
+  // Nothing about the queue is stored. What is missing follows from the plan, so
+  // writing continues after a restart without any bookkeeping.
+  const jobs = new Map(),
+    trouble = new Map();
+  let pausedUntil = 0,
+    pauseReason = "",
+    timer;
+  const key = (c, t) => c + "/" + t;
+  const tell = () => window.dispatchEvent(new Event("writing"));
+  function missing(c) {
+    const have = new Set(Courses.lessons(c).map((t) => t.id));
+    return (c.plan?.paths || []).flatMap((path) =>
+      path.lessons.filter((t) => !have.has(t.id)).map((row) => ({ path, row })),
+    );
+  }
+  function wanted(c) {
+    const open = missing(c);
+    if (!open.length || c.plan.device !== device) return [];
+    if (c.plan.write === "all") return open;
+    if (c.plan.write === "paused") return [];
+    const ready = Courses.lessons(c).filter(
+      (t) => !Courses.done(c, t.id),
+    ).length;
+    return open.slice(0, Math.max(0, AHEAD - ready));
+  }
+  function pump() {
+    clearTimeout(timer);
+    if (!window.irisProgress || !state) return;
+    if (Date.now() < pausedUntil) {
+      timer = setTimeout(pump, pausedUntil - Date.now() + 500);
+      return;
+    }
+    if (!Tutor.ready() || (!navigator.onLine && !courseTutor.offlineCapable()))
+      return;
+    for (const c of Courses.all())
+      for (const { path, row } of wanted(c)) {
+        if (jobs.size >= Travel.limit()) return;
+        const k = key(c.id, row.id),
+          bad = trouble.get(k);
+        if (jobs.has(k) || (bad && (bad.count >= 3 || Date.now() < bad.until)))
+          continue;
+        write(c.id, row.id).catch(() => {});
+      }
+  }
+  function write(courseId, lessonId) {
+    const k = key(courseId, lessonId);
+    if (jobs.has(k)) return jobs.get(k).promise;
+    const job = {
+      course: courseId,
+      lesson: lessonId,
+      steps: 0,
+      note: "Writing",
+      control: new AbortController(),
+    };
+    const scope = irisProgress.scope();
+    jobs.set(k, job);
+    job.promise = (async () => {
+      const c = Courses.get(courseId),
+        path = c.plan.paths.find((p) =>
+          p.lessons.some((t) => t.id === lessonId),
+        ),
+        row = path.lessons.find((t) => t.id === lessonId),
+        ready = early.get(lessonId);
+      const { reference, ...input } = await brief(c, path, row);
+      const reply = await (
+        ready ? ready.promise.catch(() => null) : Promise.resolve(null)
+      ).then(
+        (r) =>
+          r ||
+          compose(input, {
+            signal: job.control.signal,
+            report: (note) => ((job.note = note), tell()),
+            onSteps: (n) => ((job.steps = n), tell()),
+          }),
+      );
+      early.delete(lessonId);
+      if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
+      Courses.update(courseId, (now) =>
+        Courses.find(now, lessonId) ||
+        !now.plan?.paths.some((p) => p.id === path.id)
+          ? now
+          : place(
+              now,
+              now.plan.paths.find((p) => p.id === path.id),
+              build(row, reply, reference),
+            ),
+      );
+      trouble.delete(k);
+      illustrate(courseId, lessonId, reply.cue);
+    })()
+      .catch((error) => {
+        if (error.code === "cancelled") throw error;
+        const wait = { limit: 15, offline: 0.5, login: 60, missing: 60 }[
+          error.code
+        ];
+        if (wait) {
+          pausedUntil = Date.now() + wait * 60000;
+          pauseReason = Tutor.explainError(error);
+        } else {
+          const bad = trouble.get(k) || { count: 0 };
+          trouble.set(k, {
+            count: bad.count + 1,
+            until: Date.now() + 20000 * 2 ** bad.count,
+            text: Tutor.explainError(error),
+          });
+        }
+        throw error;
+      })
+      .finally(() => {
+        jobs.delete(k);
+        tell();
+        timer = setTimeout(pump, 300);
+      });
+    tell();
+    return job.promise;
+  }
+  // The first lesson can be written while the learner still looks at the plan.
+  const early = new Map();
+  function headStart(course, outline) {
+    const path = outline.paths[0],
+      row = path?.lessons[0];
+    if (!row || early.has(row.id)) return () => {};
+    const control = new AbortController();
+    const c = {
+      pages: [],
+      done: [],
+      ...course,
+      plan: { paths: [...(course.plan?.paths || []), ...outline.paths] },
+    };
+    const entry = {
+      control,
+      promise: brief(c, path, row).then(({ reference, ...input }) =>
+        compose(input, { signal: control.signal }),
+      ),
+    };
+    entry.promise.catch(() => {});
+    early.set(row.id, entry);
+    return () => {
+      control.abort();
+      early.delete(row.id);
+    };
+  }
+  function retry(courseId, lessonId) {
+    pausedUntil = 0;
+    pauseReason = "";
+    trouble.delete(key(courseId, lessonId));
+    return write(courseId, lessonId);
+  }
+  // Drawings are decoration. They come last and may fail without a word.
+  async function illustrate(courseId, lessonId, cue) {
+    const found =
+      Courses.get(courseId) && Courses.find(Courses.get(courseId), lessonId);
+    if (!found || Scenes.valid(found.lesson.scene)) return;
+    try {
+      const { pictures } = await Tutor.json(
+        {
+          ...Prompts.draw([
+            {
+              name: found.lesson.name,
+              idea: found.lesson.body[0].slice(0, 400),
+              object: cue || undefined,
+            },
+          ]),
+          kind: "background",
+          title: "Drawing for the map",
+          repairs: 0,
+        },
+        (v) => (Scenes.valid(v?.pictures?.[0]) ? [] : ["Invalid picture"]),
+      );
+      const scene = pictures[0];
+      Courses.update(courseId, (c) => ({
+        ...c,
+        areas: (c.areas || []).map((a) => ({
+          ...a,
+          lessons: a.lessons.map((t) =>
+            t.id === lessonId ? { ...t, scene } : t,
+          ),
+        })),
+      }));
+    } catch {}
+  }
+
+  // --- changing a finished lesson ---------------------------------------------------------
+  async function rewrite(courseId, lessonId, wish, { signal, report }) {
+    const c = Courses.get(courseId),
+      { area, index, lesson } = Courses.find(c, lessonId);
+    let material = [];
+    if (lesson.from?.length)
+      material = (
+        await brief(
+          { ...c, plan: { paths: [{ ...area, lessons: [lesson] }] } },
+          area,
+          lesson,
+        ).catch(() => ({ material: [] }))
+      ).material;
+    const reply = await compose(
+      {
+        course: c.name,
+        path: { name: area.name },
+        name: lesson.name,
+        can: lesson.can || "explain and use the idea of this lesson",
+        before: area.lessons.slice(0, index).map((t) => ({ name: t.name })),
+        after: area.lessons.slice(index + 1, index + 5).map((t) => t.name),
+        learner: learner(c),
+        material,
+        previous: { steps: Lesson.steps(lesson) },
+        wish,
+      },
+      { signal, report, onSteps: (n) => report("Writing · step " + n) },
+    );
+    const next = {
+      ...lesson,
+      ...Lesson.classic(reply.steps),
+      steps: reply.steps,
+      cards: reply.cards,
+      ...(reply.audit.found ? { audit: reply.audit } : {}),
+    };
+    Courses.update(courseId, (now) =>
+      (now.areas || []).some((a) => a.lessons.some((t) => t.id === lessonId))
+        ? {
+            ...now,
+            areas: now.areas.map((a) => ({
+              ...a,
+              lessons: a.lessons.map((t) => (t.id === lessonId ? next : t)),
+            })),
+          }
+        : { ...now, rewrites: { ...now.rewrites, [lessonId]: next } },
+    );
+  }
+  function mode(courseId, write) {
+    pausedUntil = 0;
+    Courses.update(courseId, (c) => ({
+      ...c,
+      plan: { ...c.plan, write, device },
+    }));
+    if (write === "paused")
+      for (const job of jobs.values())
+        if (job.course === courseId) job.control.abort();
+    pump();
+  }
+  // { state: "writing" | "failed" | "waiting" | "planned", note, steps }
+  function status(courseId, lessonId) {
+    const k = key(courseId, lessonId),
+      job = jobs.get(k);
+    if (job) return { state: "writing", note: job.note, steps: job.steps };
+    const bad = trouble.get(k);
+    if (bad?.count >= 3) return { state: "failed", note: bad.text };
+    if (Date.now() < pausedUntil)
+      return { state: "waiting", note: pauseReason };
+    return { state: "planned" };
+  }
+  window.addEventListener("online", () => {
+    pausedUntil = 0;
+    pump();
+  });
+  window.addEventListener("tutorChanged", () => {
+    pausedUntil = 0;
+    pump();
+  });
+  Courses.onChange(() => {
+    clearTimeout(timer);
+    timer = setTimeout(pump, 400);
+  });
+  return {
+    plan,
+    adopt,
+    write,
+    retry,
+    rewrite,
+    headStart,
+    mode,
+    status,
+    missing,
+    pump,
+    compose,
+    disagrees,
+    checkPlan,
+    busy: (id) => [...jobs.values()].some((j) => j.course === id),
+    paused: () => (Date.now() < pausedUntil ? pauseReason : ""),
+    mine: (c) => c.plan?.device === device,
+  };
+})();

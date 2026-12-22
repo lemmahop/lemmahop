@@ -149,11 +149,10 @@ function openConcept({ topic, course, reminder }, link) {
   details.ontoggle = () => {
     dialog.querySelector("p").hidden = details.open && !reminder;
     if (!details.open || details.childElementCount > 1) return;
-    for (const [i, text] of topic.body.entries()) {
+    for (const text of topic.body) {
       const p = document.createElement("p");
       showMath(p, text);
       details.append(p);
-      if (i === 1) lessonExtras(topic, details);
     }
   };
   dialog.onclose = () => {

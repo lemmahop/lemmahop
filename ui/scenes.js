@@ -135,7 +135,8 @@
   }
   function resolve(c, t) {
     const choice = c.scenery?.[t.id];
-    if (ForestPlan.assets.includes(choice)) return null;
+    // Earlier versions let learners choose a ready-made decoration by name.
+    if (typeof choice === "string") return null;
     if (valid(choice)) return choice;
     return valid(t.scene) ? t.scene : illustration(t);
   }

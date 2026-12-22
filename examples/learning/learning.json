@@ -1,0 +1,1348 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Learning that stays",
+  "intro": "Why some hours of studying last for years and others for a day.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "learning-recall",
+      "name": "Remembering beats rereading",
+      "concept": "Retrieval practice",
+      "can": "study a page so that you still know it next week",
+      "aliases": [
+        "retrieval practice",
+        "testing effect"
+      ],
+      "requires": [],
+      "refresher": {
+        "term": "retrieval practice",
+        "meaning": "Pulling something out of your memory, for example by answering a question with the book closed."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Mia and Jo read the same two pages for an exam in a week. Then both have ten minutes left. Mia reads the pages again. Jo closes the book and writes down everything he can remember, then looks up what he missed."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Who will probably know more in a week?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Mia, she saw everything twice"
+            },
+            {
+              "text": "Jo, he had to remember it"
+            },
+            {
+              "text": "Both the same, the time was equal"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "text",
+          "text": "Probably Jo. Trying to remember is not only a test of what you know. It changes what you will know later. Psychologists call it **retrieval practice**: pulling something out of your memory instead of putting it in again.",
+          "title": "Remembering is practice"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "How much better the later test went, in standard deviations",
+          "bars": [
+            {
+              "label": "Quizzes without the answers",
+              "value": 0.37
+            },
+            {
+              "label": "Quizzes with the answers afterwards",
+              "value": 0.54
+            }
+          ],
+          "caption": "Averages over 222 studies in real classes, compared with all other ways of studying. Yang and others, 2021."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "What does the chart add to the story of Jo?",
+          "options": [
+            {
+              "text": "Looking up what you missed makes the practice better"
+            },
+            {
+              "text": "Quizzes only help when nobody shows the answers",
+              "why": "It is the other way round. The bar with answers is the longer one."
+            },
+            {
+              "text": "Quizzes work only for people who already know a lot",
+              "why": "The chart compares two kinds of quizzes. It says nothing about who took them."
+            }
+          ],
+          "correct": 0,
+          "why": "Both bars show a gain. It is larger when the right answer follows, because an error does not stay uncorrected.",
+          "hint": "Compare the two labels."
+        },
+        {
+          "type": "text",
+          "text": "Why does rereading feel so good, then? The second time, every sentence looks familiar. Familiar is easy to confuse with known. But an exam does not ask whether you recognise a sentence. It asks you to produce it."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Which of these is retrieval practice?",
+          "bins": [
+            "Retrieval practice",
+            "Putting it in again"
+          ],
+          "items": [
+            {
+              "text": "Explaining a proof to a friend without notes",
+              "bin": 0
+            },
+            {
+              "text": "Marking the key sentences in yellow",
+              "bin": 1,
+              "why": "The sentence is in front of you. Your memory has nothing to do."
+            },
+            {
+              "text": "Sketching a diagram from memory",
+              "bin": 0
+            },
+            {
+              "text": "Watching the lecture a second time",
+              "bin": 1,
+              "why": "It feels productive, but nothing has to come out of your memory."
+            },
+            {
+              "text": "Solving an old exam with the book closed",
+              "bin": 0
+            }
+          ],
+          "why": "The question is always the same: is the answer in front of you, or does it have to come from you?",
+          "hint": "Where does the answer come from in each case?"
+        },
+        {
+          "type": "example",
+          "title": "Turning a page into practice",
+          "steps": [
+            {
+              "text": "Read one page about how vaccines work."
+            },
+            {
+              "text": "Close it. Write down the three things you would tell a friend.",
+              "ask": "Why close it first?"
+            },
+            {
+              "text": "Open it again and compare. Mark only what was missing or wrong."
+            },
+            {
+              "text": "Turn each gap into a question for tomorrow."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Bring one round of good studying into order.",
+          "items": [
+            "Read a short part",
+            "Close it and write down what you remember",
+            "Compare with the text",
+            "Note the gaps as questions"
+          ],
+          "why": "Reading comes first, because there must be something to remember. The comparison only helps after your own attempt.",
+          "hint": "What has to exist before you can compare?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You studied vocabulary with cards and got 6 of 10 right. What was the most useful part?",
+          "options": [
+            {
+              "text": "The 6 right ones, because success motivates",
+              "why": "Success feels good, but the others were not wasted. You tried to remember them and then saw the answer."
+            },
+            {
+              "text": "All 10 attempts, as long as you saw the right answers"
+            },
+            {
+              "text": "Turning the 4 wrong cards over quickly",
+              "why": "Quickly turning them over skips the attempt. The attempt is what trains the memory."
+            }
+          ],
+          "correct": 1,
+          "why": "The attempt is the practice. With the answer afterwards, a failed attempt helps as well.",
+          "hint": "Think of what Jo did after writing everything down."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "A friend reads every chapter three times before an exam. What would you suggest instead, and why?",
+          "answer": "Read once, then close the book, write down what you remember and compare. Getting it out of memory makes it stay, while rereading mostly makes it look familiar.",
+          "points": [
+            "Recall it from memory instead of reading again",
+            "Compare with the text afterwards",
+            "Rereading creates familiarity, not knowledge that can be produced"
+          ],
+          "hint": "What did Jo do with his ten minutes?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Why does a text feel easier the second time you read it, and why can that fool you?",
+          "answer": "It looks familiar. Recognising a sentence is easier than producing the idea without it, so you overestimate what you know.",
+          "points": [
+            "It becomes familiar",
+            "Recognising is not the same as being able to produce it"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "You have five minutes left at the end of a lecture. What helps you most for next week?",
+          "options": [
+            {
+              "text": "Reading through your notes once more",
+              "why": "The notes would do the work. Your memory stays idle."
+            },
+            {
+              "text": "Writing down the main points without looking"
+            },
+            {
+              "text": "Copying your notes in cleaner handwriting",
+              "why": "Copying keeps the answer in front of you."
+            }
+          ],
+          "correct": 1,
+          "why": "Writing the points from memory is retrieval practice. Afterwards you can compare with your notes."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Pulling knowledge out of your memory instead of reading it again is called ___ practice.",
+          "accept": [
+            "retrieval",
+            "recall",
+            "testing"
+          ],
+          "why": "Retrieval means getting something back out. The attempt itself strengthens the memory."
+        },
+        {
+          "kind": "sort",
+          "prompt": "Where does your memory have to work?",
+          "bins": [
+            "Memory works",
+            "Memory rests"
+          ],
+          "items": [
+            {
+              "text": "Answering a question before looking at the options",
+              "bin": 0
+            },
+            {
+              "text": "Rereading a summary",
+              "bin": 1
+            },
+            {
+              "text": "Naming the bones on an unlabelled drawing",
+              "bin": 0
+            },
+            {
+              "text": "Listening to a recording while cooking",
+              "bin": 1
+            }
+          ],
+          "why": "As long as the answer is in front of you, nothing has to be remembered."
+        }
+      ],
+      "scene": {
+        "cue": "A closed book. The idea has to come out of your head.",
+        "layers": [
+          [
+            "book",
+            "sky",
+            36,
+            66,
+            58
+          ],
+          [
+            "star",
+            "sun",
+            74,
+            28,
+            34
+          ],
+          [
+            "line",
+            "cream",
+            46,
+            48,
+            58,
+            38
+          ],
+          [
+            "line",
+            "cream",
+            52,
+            56,
+            66,
+            46
+          ]
+        ]
+      }
+    },
+    {
+      "id": "learning-spacing",
+      "name": "The right moment to come back",
+      "concept": "Spacing",
+      "can": "decide when to look at something again",
+      "aliases": [
+        "spaced repetition",
+        "spacing effect"
+      ],
+      "requires": [
+        "Remembering beats rereading"
+      ],
+      "refresher": {
+        "term": "spacing",
+        "meaning": "Spreading practice over several days instead of doing it all at once."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "You have one hour for twenty Spanish words. You can use it all on Sunday evening. Or you take fifteen minutes on four different days. The total is the same."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "What is better if the test is in a month?",
+          "guess": true,
+          "options": [
+            {
+              "text": "One hour in one go"
+            },
+            {
+              "text": "Four times fifteen minutes"
+            },
+            {
+              "text": "No difference, an hour is an hour"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "text",
+          "text": "On average, spreading wins. After a pause you have forgotten a little. Getting the word back is harder then, and that effort makes the memory last longer. This is called **spacing**.",
+          "title": "A little forgetting helps"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "How a memory fades",
+          "task": "Move the slider. It says after how many days you still have a 90 % chance to remember. Watch what a stronger memory does to the curve.",
+          "x": [
+            0,
+            60
+          ],
+          "y": [
+            0,
+            100
+          ],
+          "xLabel": "days without practice",
+          "yLabel": "chance to remember in %",
+          "sliders": [
+            {
+              "id": "s",
+              "label": "Days until the chance is 90 %",
+              "min": 1,
+              "max": 40,
+              "step": 1,
+              "value": 2,
+              "stops": [
+                2,
+                8,
+                30
+              ],
+              "unit": "days"
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/s)",
+              "label": "This memory"
+            },
+            {
+              "y": "90",
+              "label": "90 %"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "after a week in %",
+              "value": "100*0.9^(7/s)",
+              "digits": 0
+            },
+            {
+              "label": "after a month in %",
+              "value": "100*0.9^(30/s)",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "The curve is a simple model, but the pattern is real. Every successful recall makes the next curve flatter. So the pauses may grow: first days, then weeks, then months."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "In the experiment above, set the slider to 30 days. What is the chance to remember after 30 days, in percent?",
+          "answer": 90,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 100,
+              "why": "The slider does not say that nothing is lost for 30 days. It says when 90 % is reached."
+            },
+            {
+              "value": 10,
+              "why": "10 % is the part that is lost. The question asks for what is left."
+            }
+          ],
+          "why": "That is exactly what the slider means: after this many days the chance is still 90 %.",
+          "hint": "Read the label of the slider once more."
+        },
+        {
+          "type": "text",
+          "text": "How long should a pause be? In one experiment 1,354 people learned odd facts, reviewed them once, and were tested later. The best pause depended on when the test was."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "The best of the tested pauses before one review",
+          "head": [
+            "Test after the review",
+            "Best pause"
+          ],
+          "rows": [
+            [
+              "7 days",
+              "1 day"
+            ],
+            [
+              "35 days",
+              "11 days"
+            ],
+            [
+              "70 days",
+              "21 days"
+            ],
+            [
+              "350 days",
+              "21 days"
+            ]
+          ],
+          "caption": "Cepeda and others, 2008. Only a few pauses were tried, so read it as a rough guide."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "What does the table say about pauses?",
+          "options": [
+            {
+              "text": "The longer you want to remember, the longer the pause may be"
+            },
+            {
+              "text": "The best pause is the same for every goal",
+              "why": "One day was best for a week, three weeks for much longer goals."
+            },
+            {
+              "text": "The shortest pause is always the safest",
+              "why": "For a test after 70 days, a pause of 21 days was the best one."
+            }
+          ],
+          "correct": 0,
+          "why": "For a test next week, one day was best. For tests after months, it was about three weeks.",
+          "hint": "Compare the first and the third row."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "You learn a word today and want to keep it. Sort these pauses into a sensible sequence.",
+          "items": [
+            "2 days",
+            "a week",
+            "a month",
+            "three months"
+          ],
+          "why": "Each successful recall makes the memory more stable, so the next pause can be longer.",
+          "hint": "When is the memory at its weakest?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You wait and recall a fact, but it is gone. What should happen to the next pause?",
+          "options": [
+            {
+              "text": "It gets shorter, because this memory is still weak"
+            },
+            {
+              "text": "It stays the same, a plan is a plan",
+              "why": "Then the fact would probably be gone again next time."
+            },
+            {
+              "text": "It gets longer, so that the effort grows",
+              "why": "Effort helps only if you can still get the fact back."
+            }
+          ],
+          "correct": 0,
+          "why": "A missed recall shows that the pause was too long for this memory. Look at the answer and come back sooner.",
+          "hint": "What does the miss tell you about the curve?"
+        },
+        {
+          "type": "text",
+          "text": "You do not have to plan this yourself. Lemmahop estimates a curve like this for every idea you learn and brings it back when the chance drops to about 90 %."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Why is it useful to wait until you have almost forgotten something?",
+          "answer": "Because getting it back then takes effort, and a successful effortful recall makes the memory last longer. Right after learning, recalling is so easy that it adds little.",
+          "points": [
+            "Recalling after a pause takes more effort",
+            "A successful recall then makes the memory last longer"
+          ],
+          "hint": "What happens to the curve after each successful recall?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "An exam is in ten weeks. You have learned the basics today. When is a good first review?",
+          "options": [
+            {
+              "text": "In an hour, while it is fresh",
+              "why": "It is still easy then, so the recall adds little."
+            },
+            {
+              "text": "In a few days, when a bit has faded"
+            },
+            {
+              "text": "The evening before the exam",
+              "why": "By then most of it may be gone, and there is no time left for a second round."
+            }
+          ],
+          "correct": 1,
+          "why": "A few days bring some forgetting, but most can still be recalled. Later pauses can be longer."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Two people learn the names of thirty birds. Each practises for one hour in total. One does it in one evening, the other in four short sessions. Who remembers more after a month, and why?",
+          "answer": "Probably the one with four sessions. Between them a little is forgotten, and getting it back strengthens the memory.",
+          "points": [
+            "The spread sessions work better",
+            "Recalling after some forgetting strengthens the memory"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "A memory is at 90 % after 8 days. In the simple model each further 8 days multiply the chance by 0.9 again. What is the chance after 16 days, in percent?",
+          "answer": 81,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 80,
+              "why": "You subtracted 10 twice. The second loss is 10 % of what is left, so 10 % of 90."
+            }
+          ],
+          "why": "$0.9\\cdot 0.9=0.81$. The curve gets flatter because each loss is a share of what is left."
+        }
+      ],
+      "scene": {
+        "cue": "Stepping stones with growing gaps between the reviews.",
+        "layers": [
+          [
+            "oval",
+            "cream",
+            10,
+            70,
+            14,
+            10
+          ],
+          [
+            "oval",
+            "cream",
+            28,
+            66,
+            14,
+            10
+          ],
+          [
+            "oval",
+            "cream",
+            53,
+            58,
+            15,
+            11
+          ],
+          [
+            "oval",
+            "sun",
+            87,
+            44,
+            18,
+            13
+          ]
+        ]
+      }
+    },
+    {
+      "id": "learning-guess",
+      "name": "Guess first, then find out",
+      "concept": "Pretesting",
+      "can": "use wrong answers to learn more",
+      "aliases": [
+        "pretesting",
+        "prequestion effect"
+      ],
+      "requires": [
+        "Remembering beats rereading"
+      ],
+      "refresher": {
+        "term": "pretesting",
+        "meaning": "Answering a question before you have learned the answer."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Before you read on, here is a question you probably cannot answer. That is the point."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "An octopus has more than one heart. How many?",
+          "guess": true,
+          "answer": 3,
+          "tolerance": 0
+        },
+        {
+          "type": "text",
+          "text": "It has three. Two pump blood through the gills and one through the rest of the body. You will probably remember this better now than if you had just read it, even if your guess was wrong.",
+          "title": "A guess opens a gap"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Better memory later, in standard deviations",
+          "bars": [
+            {
+              "label": "What was asked before",
+              "value": 0.54
+            },
+            {
+              "label": "Everything else in the text",
+              "value": 0.04
+            }
+          ],
+          "caption": "Guessing before learning compared with just learning. St. Hilaire and others, 2024."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Before a chapter you guess the answers to three questions. For what does that help, going by the chart?",
+          "options": [
+            {
+              "text": "For the whole chapter about equally",
+              "why": "The second bar is close to zero. What was not asked hardly gains anything."
+            },
+            {
+              "text": "Mainly for the three things you were asked"
+            },
+            {
+              "text": "Only for the guesses that were right",
+              "why": "The chart counts right and wrong guesses together. Wrong ones help too, if the answer follows."
+            }
+          ],
+          "correct": 1,
+          "why": "The gain is large for what was asked and close to zero for the rest. So the questions should aim at what matters most.",
+          "hint": "Look at the second bar."
+        },
+        {
+          "type": "text",
+          "text": "There is one condition: you must find out the right answer. A wrong guess without a correction can stick. And knowing why an answer is wrong helps more than only hearing that it is wrong."
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "What kind of feedback helps learning, in standard deviations",
+          "bars": [
+            {
+              "label": "Only right or wrong",
+              "value": 0.05
+            },
+            {
+              "label": "The correct answer",
+              "value": 0.32
+            },
+            {
+              "label": "An explanation",
+              "value": 0.49
+            }
+          ],
+          "caption": "Feedback in computer-based learning. Van der Kleij and others, 2015."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Sort the kinds of feedback from least to most helpful, on average.",
+          "items": [
+            "“That is wrong.”",
+            "“The right answer is three.”",
+            "“It is three: two hearts for the gills and one for the body.”"
+          ],
+          "why": "Right or wrong alone changes little. The answer repairs the error, and the explanation shows where it came from.",
+          "hint": "Match each sentence to a bar."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You get a practice exam back with 12 of 20 points and no comments. What is the best next step?",
+          "options": [
+            {
+              "text": "File it, now you know where you stand",
+              "why": "You know the score, but not a single error has been repaired."
+            },
+            {
+              "text": "Find out for each lost point why it was wrong"
+            },
+            {
+              "text": "Do another exam at once to collect more points",
+              "why": "The same errors would probably come back, because nothing corrected them."
+            }
+          ],
+          "correct": 1,
+          "why": "The score alone is the shortest bar in the chart. The reasons are the longest.",
+          "hint": "Which bar do you have now, and which one could you get?"
+        },
+        {
+          "type": "check",
+          "kind": "gap",
+          "prompt": "A guess before learning is useful, as long as the right ___ follows.",
+          "accept": [
+            "answer",
+            "solution",
+            "answers"
+          ],
+          "why": "Without it a wrong guess can stay in your memory.",
+          "hint": "What came after your guess about the octopus?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Why does a wrong guess not have to be a problem?",
+          "answer": "Because you see the correct answer right afterwards. The guess shows you what you do not know, and the correction then sticks better than if you had only read it.",
+          "points": [
+            "The correct answer or an explanation follows",
+            "What was asked is remembered better afterwards"
+          ],
+          "hint": "Think of the octopus."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "You want to use guessing before a lecture. Which questions should you pick?",
+          "options": [
+            {
+              "text": "Any questions, the topic warms up anyway",
+              "why": "On average nothing is gained for parts that were not asked about."
+            },
+            {
+              "text": "Questions about the ideas you most want to keep"
+            },
+            {
+              "text": "Only questions you can already answer",
+              "why": "Then there is no gap to fill. The gain comes from not knowing yet."
+            }
+          ],
+          "correct": 1,
+          "why": "The gain is mostly limited to what was asked."
+        },
+        {
+          "kind": "explain",
+          "prompt": "A teacher returns homework with ticks and crosses only. What is missing, and why does it matter?",
+          "answer": "The correct answers and the reasons. Knowing only that something is wrong changes little, while an explanation shows how to repair the error.",
+          "points": [
+            "The right answer or an explanation is missing",
+            "Right or wrong alone hardly improves learning"
+          ]
+        },
+        {
+          "kind": "sort",
+          "prompt": "Which feedback repairs an error?",
+          "bins": [
+            "Repairs it",
+            "Only marks it"
+          ],
+          "items": [
+            {
+              "text": "“You added the denominators. Find a common one first.”",
+              "bin": 0
+            },
+            {
+              "text": "“3 of 5 correct”",
+              "bin": 1
+            },
+            {
+              "text": "“No: spiders have eight legs, insects six.”",
+              "bin": 0
+            },
+            {
+              "text": "A red cross next to line 4",
+              "bin": 1
+            }
+          ],
+          "why": "Feedback repairs an error when it shows what is right, and even better why."
+        }
+      ],
+      "scene": {
+        "cue": "A lens over a question that is still open.",
+        "layers": [
+          [
+            "lens",
+            "sky",
+            48,
+            50,
+            84
+          ],
+          [
+            "star",
+            "sun",
+            38,
+            41,
+            26
+          ]
+        ]
+      }
+    },
+    {
+      "id": "learning-mixing",
+      "name": "Mix the problems",
+      "concept": "Interleaving",
+      "can": "order practice problems so that you can solve new ones",
+      "aliases": [
+        "interleaving",
+        "interleaved practice"
+      ],
+      "requires": [
+        "The right moment to come back"
+      ],
+      "refresher": {
+        "term": "interleaving",
+        "meaning": "Mixing different kinds of problems instead of doing all of one kind first."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "A worksheet has nine problems: three on circles, three on graphs and three on inequalities. You can solve them block by block, or shuffled."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "head": [
+            "Blocked",
+            "Mixed"
+          ],
+          "rows": [
+            [
+              "circle, circle, circle",
+              "circle, graph, inequality"
+            ],
+            [
+              "graph, graph, graph",
+              "inequality, circle, graph"
+            ],
+            [
+              "inequality, inequality, inequality",
+              "graph, inequality, circle"
+            ]
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Which order feels easier while you practise?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Blocked"
+            },
+            {
+              "text": "Mixed"
+            }
+          ],
+          "correct": 0
+        },
+        {
+          "type": "text",
+          "text": "Blocked feels easier. After the first circle you know what to do with the second. But that is the catch: the headline has already told you which method to use. In an exam nobody does that.",
+          "title": "The hidden step"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Correct answers in a surprise test one month later",
+          "unit": "%",
+          "bars": [
+            {
+              "label": "Practised in blocks",
+              "value": 38
+            },
+            {
+              "label": "Practised mixed",
+              "value": 61
+            }
+          ],
+          "caption": "54 maths classes in grade 7 with 787 students. Rohrer and others, 2020."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "How many percentage points better were the mixed classes?",
+          "answer": 23,
+          "tolerance": 0,
+          "unit": "points",
+          "traps": [
+            {
+              "value": 61,
+              "why": "That is the result of the mixed classes. The question asks for the difference."
+            }
+          ],
+          "why": "$61-38=23$. Both groups practised the same kinds of problems. What changed was mainly the order.",
+          "hint": "Subtract one bar from the other."
+        },
+        {
+          "type": "text",
+          "text": "Mixing also spreads each kind over more days, so spacing does part of the work. How much each of the two adds is hard to separate."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "In which practice do you have to choose the method yourself?",
+          "bins": [
+            "You choose it",
+            "It is given"
+          ],
+          "items": [
+            {
+              "text": "An old exam with all topics",
+              "bin": 0
+            },
+            {
+              "text": "Ten tasks under the title “The quotient rule”",
+              "bin": 1,
+              "why": "The title already names the method."
+            },
+            {
+              "text": "Shuffled cards from three chapters",
+              "bin": 0
+            },
+            {
+              "text": "The exercises directly after an example",
+              "bin": 1,
+              "why": "The example shows which method to use."
+            }
+          ],
+          "why": "Choosing the method is part of solving a problem. You only practise it when nothing gives it away.",
+          "hint": "Look for a title or a neighbour that names the method."
+        },
+        {
+          "type": "text",
+          "text": "Does mixing help everywhere? The evidence is best for problems you have to solve, above all in maths. Switching between unrelated subjects made no reliable difference in one set of experiments. And if a method is completely new, first try it on one or two problems of the same kind."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You learned a new method for integrals today. What is a good practice plan?",
+          "options": [
+            {
+              "text": "Twenty problems with the new method today, then done",
+              "why": "It would go smoothly, but you would never have to notice when the method fits."
+            },
+            {
+              "text": "Two with the new method, then mixed with older ones"
+            },
+            {
+              "text": "Only older problems, the new one can wait",
+              "why": "A new method needs a first try. Otherwise there is nothing to mix."
+            }
+          ],
+          "correct": 1,
+          "why": "Two problems show how the method works. The mixture trains you to see when it fits.",
+          "hint": "You need both: how it works and when it fits."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Why can mixed practice feel worse and still be better?",
+          "answer": "Because you have to find out which method fits each problem, which makes it slower and leads to more errors. But a real test asks for exactly that, so you practise the hidden step.",
+          "points": [
+            "You must choose the method each time, which is harder",
+            "Tests ask for that choice too"
+          ],
+          "hint": "What does the title of a block tell you?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "A friend solves 15 tasks on percentages in a row and gets all of them right. What does that show?",
+          "options": [
+            {
+              "text": "They can carry out the method when they know it is needed"
+            },
+            {
+              "text": "They will recognise percentage problems in an exam",
+              "why": "That was never practised. Every task announced itself."
+            },
+            {
+              "text": "They need no more practice with percentages",
+              "why": "In a mixed test the choice of the method is still missing."
+            }
+          ],
+          "correct": 0,
+          "why": "A block shows that somebody can carry out a method. It does not show that they notice when it fits."
+        },
+        {
+          "kind": "explain",
+          "prompt": "You have problems from three chapters. How would you order them for practice, and what does that train?",
+          "answer": "Mixed, so that each problem comes from a different chapter than the one before. It trains choosing the method, not only carrying it out.",
+          "points": [
+            "Shuffle them",
+            "It trains choosing the right method"
+          ]
+        },
+        {
+          "kind": "order",
+          "prompt": "A new kind of problem should become part of your practice. Bring the steps into order.",
+          "items": [
+            "Study a worked example",
+            "Solve one or two of the same kind",
+            "Mix it with older kinds",
+            "Try an old exam"
+          ],
+          "why": "First you need to know how the method works, then when it fits. An old exam gives you no hints at all."
+        }
+      ],
+      "scene": {
+        "cue": "Three kinds of problems, shuffled.",
+        "layers": [
+          [
+            "oval",
+            "rose",
+            20,
+            30,
+            20,
+            20
+          ],
+          [
+            "box",
+            "sky",
+            50,
+            30,
+            20,
+            20
+          ],
+          [
+            "poly",
+            "sun",
+            80,
+            20,
+            90,
+            40,
+            70,
+            40
+          ],
+          [
+            "box",
+            "sky",
+            20,
+            68,
+            20,
+            20
+          ],
+          [
+            "poly",
+            "sun",
+            50,
+            58,
+            60,
+            78,
+            40,
+            78
+          ],
+          [
+            "oval",
+            "rose",
+            80,
+            68,
+            20,
+            20
+          ]
+        ]
+      }
+    },
+    {
+      "id": "learning-ai",
+      "name": "Let the AI make you think",
+      "concept": "Learning with AI",
+      "can": "use an AI tutor without fooling yourself",
+      "aliases": [],
+      "requires": [
+        "Remembering beats rereading"
+      ],
+      "steps": [
+        {
+          "type": "text",
+          "text": "In a Turkish high school, nearly 1,000 pupils practised maths for an exam. Some had an ordinary AI chat that answered every question. Others had only their books. In the exam nobody had the AI."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "What happened to the group with the chat, compared with the books?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Better in practice and in the exam"
+            },
+            {
+              "text": "Better in practice, worse in the exam"
+            },
+            {
+              "text": "Worse in both"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Score with the chat, if the group with books is 100",
+          "bars": [
+            {
+              "label": "While practising with it",
+              "value": 148
+            },
+            {
+              "label": "In the exam without it",
+              "value": 83
+            }
+          ],
+          "caption": "Bastani and others, 2025. One school. In other trials learners lost nothing or even gained."
+        },
+        {
+          "type": "text",
+          "text": "The chat did the thinking, so the practice went well and little stayed. The pupils did not notice. They did not believe that they had learned less.",
+          "title": "Borrowed knowledge"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "What does the chart say about good results while the AI helps?",
+          "options": [
+            {
+              "text": "They show how much you will know without it",
+              "why": "The two bars point in opposite directions."
+            },
+            {
+              "text": "They say little about what you can do alone"
+            },
+            {
+              "text": "They prove that AI always harms learning",
+              "why": "This was one school and one kind of chat. Other trials found no loss or a gain."
+            }
+          ],
+          "correct": 1,
+          "why": "Practice with help went up and the exam without help went down. Only what you do alone shows what you can do.",
+          "hint": "Compare the directions of the two bars."
+        },
+        {
+          "type": "text",
+          "text": "Your own feeling is an unreliable judge as well. In a physics course, students who had to solve problems in class scored higher than those who listened to a good lecture. But they felt they had learned less."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Which request makes you think, and which one thinks for you?",
+          "bins": [
+            "Makes me think",
+            "Thinks for me"
+          ],
+          "items": [
+            {
+              "text": "“Ask me three questions about this chapter.”",
+              "bin": 0
+            },
+            {
+              "text": "“Solve problem 4.”",
+              "bin": 1
+            },
+            {
+              "text": "“Here is my solution. Which line is wrong?”",
+              "bin": 0
+            },
+            {
+              "text": "“Write a summary I can read.”",
+              "bin": 1,
+              "why": "Handy, but the work of finding what matters is done for you."
+            },
+            {
+              "text": "“Give me a hint, not the answer.”",
+              "bin": 0
+            }
+          ],
+          "why": "Ask who has to produce the idea. If it is you, the AI is a tutor. If it is the AI, you are reading.",
+          "hint": "Who has to come up with the answer?"
+        },
+        {
+          "type": "example",
+          "title": "Stuck on a problem, used well",
+          "steps": [
+            {
+              "text": "Try it alone for a few minutes and write down where it stops."
+            },
+            {
+              "text": "Show the AI your attempt and ask what the first error is.",
+              "ask": "Why show your own attempt first?"
+            },
+            {
+              "text": "Correct it yourself."
+            },
+            {
+              "text": "Solve a similar problem without any help."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "The AI has explained a proof and it seems clear. How do you find out whether you understood it?",
+          "options": [
+            {
+              "text": "Ask the AI whether you understood it",
+              "why": "It only sees what you typed. It cannot look into your head."
+            },
+            {
+              "text": "Close the chat and write the proof down yourself"
+            },
+            {
+              "text": "Read the explanation again until it is easy",
+              "why": "Easy to read is not the same as being able to do it."
+            }
+          ],
+          "correct": 1,
+          "why": "Only an attempt without help shows what is yours.",
+          "hint": "What did the exam in the study do?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "How would you use an AI while studying so that you can do it without the AI later?",
+          "answer": "Try it yourself first, ask for hints or for errors in your attempt instead of solutions, and test yourself afterwards without help.",
+          "points": [
+            "Think or try it yourself first",
+            "Ask for hints, questions or feedback, not for finished answers",
+            "Check yourself without the AI"
+          ],
+          "hint": "Remember the two bars and the example."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "After an evening with an AI you solved every exercise. What do you know now about the exam?",
+          "options": [
+            {
+              "text": "You are well prepared, every exercise was right",
+              "why": "The results came with help. The exam comes without it."
+            },
+            {
+              "text": "Not much yet, try some exercises alone"
+            },
+            {
+              "text": "You will do worse than without the AI",
+              "why": "It can go both ways. It depends on who did the thinking."
+            }
+          ],
+          "correct": 1,
+          "why": "Results with help are an unreliable guide to what you can do alone."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Turn “Explain photosynthesis to me” into a request that makes you think. Why is yours better?",
+          "answer": "For example: “I will explain photosynthesis, tell me what is missing or wrong.” Then I have to produce the idea myself and get it corrected.",
+          "points": [
+            "A request where the learner produces something first",
+            "Producing it yourself is what makes it stay"
+          ]
+        },
+        {
+          "kind": "sort",
+          "prompt": "Who does the thinking?",
+          "bins": [
+            "You",
+            "The AI"
+          ],
+          "items": [
+            {
+              "text": "You explain and it looks for gaps",
+              "bin": 0
+            },
+            {
+              "text": "It rewrites your essay",
+              "bin": 1
+            },
+            {
+              "text": "It quizzes you before an exam",
+              "bin": 0
+            },
+            {
+              "text": "It fills in the solution sheet",
+              "bin": 1
+            }
+          ],
+          "why": "Learning happens where the idea has to be produced."
+        }
+      ],
+      "scene": {
+        "cue": "The owl points the way. The key is in your hand.",
+        "layers": [
+          [
+            "owl",
+            "plum",
+            32,
+            44,
+            56
+          ],
+          [
+            "arrow",
+            "sun",
+            62,
+            74,
+            24
+          ],
+          [
+            "key",
+            "leaf",
+            82,
+            74,
+            30
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -76,7 +76,7 @@ window.Journey = (() => {
     }
     return topics;
   };
-  function record(c, id, result, type, choice, confusion) {
+  function record(c, id, result, type, choice, confusion, extra) {
     const time = Date.now(),
       evidence = c.evidence || {},
       history = evidence[id] || [];
@@ -88,6 +88,7 @@ window.Journey = (() => {
       result,
       type,
       ...(choice !== undefined ? { choice } : {}),
+      ...extra,
     };
     const date = day(),
       activity = { ...c.activity },
@@ -102,67 +103,6 @@ window.Journey = (() => {
       ...c,
       activity,
       evidence: { ...evidence, [id]: [...history.slice(-19), event] },
-    };
-  }
-  function interval(c, id, known) {
-    if (!known) return 1;
-    if (!c.owls?.cards?.[id]) return 2;
-    const history = c.evidence?.[id] || [],
-      prior = c.owls?.cards?.[id]?.interval || 1;
-    const misses = history.slice(-4).filter((x) => !x.result).length;
-    return Math.min(
-      90,
-      Math.max(
-        1,
-        Math.round(prior * (misses ? 1.35 : history.length >= 4 ? 2.5 : 2)),
-      ),
-    );
-  }
-  function stats(c, lessons, now = new Date()) {
-    const daily = c.activity || {},
-      date = day(now),
-      count = daily[date]?.items.length || 0;
-    let streak = 0,
-      cursor = new Date(now);
-    if (!count) cursor.setDate(cursor.getDate() - 1);
-    while (daily[day(cursor)]?.items.length) {
-      streak++;
-      cursor.setDate(cursor.getDate() - 1);
-    }
-    const xp = Object.values(daily).reduce((sum, d) => sum + d.xp, 0);
-    const remaining = lessons.filter((t) => !c.done.includes(t.id));
-    const due = lessons.filter(
-      (t) =>
-        c.done.includes(t.id) &&
-        t.recall &&
-        (c.owls?.cards?.[t.id]?.due || 0) <= +now,
-    );
-    const days = c.target?.deadline
-      ? Math.ceil((Date.parse(c.target.deadline) - now) / 86400000)
-      : null;
-    const budget = Math.max(1, Math.floor((c.target?.minutes || 20) / 5));
-    const pace = days > 0 ? Math.ceil(remaining.length / days) : 0;
-    const quota = Math.min(
-      remaining.length + due.length + count,
-      Math.max(budget, pace),
-    );
-    const ready = lessons.filter(
-      (t) =>
-        c.done.includes(t.id) &&
-        c.evidence?.[t.id]?.at(-1)?.result &&
-        c.owls?.cards?.[t.id]?.due > +now,
-    ).length;
-    return {
-      xp,
-      count,
-      streak,
-      remaining,
-      due,
-      days,
-      pace,
-      budget,
-      quota,
-      ready,
     };
   }
   function context(c, graph) {
@@ -189,5 +129,5 @@ window.Journey = (() => {
       needsReview: weak.slice(-15),
     };
   }
-  return { day, key, index, record, stats, context, interval };
+  return { day, key, index, record, context };
 })();

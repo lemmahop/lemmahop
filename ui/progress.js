@@ -39,8 +39,6 @@ window.irisProgress = (() => {
     state = { ...data };
     $("#notes textarea").value = state.note;
     $("#notes textarea").maxLength = Math.max(15000, state.note.length);
-    plot();
-    render();
     previews();
     window.courseMap?.refresh();
   }
@@ -128,9 +126,10 @@ window.irisProgress = (() => {
       );
     } catch (e) {
       const unreachable = String(e).includes("Cannot reach Any on port");
-      const reason = unreachable && session.managed
-        ? "Built-in Any didn’t respond. Lemmahop will retry automatically."
-        : String(e);
+      const reason =
+        unreachable && session.managed
+          ? "Built-in Any didn’t respond. Lemmahop will retry automatically."
+          : String(e);
       message(session, "Local copy · " + reason);
     } finally {
       session.busy = false;
@@ -164,7 +163,6 @@ window.irisProgress = (() => {
       record,
     };
     resolve.hidden = true;
-    $("#notes").open = false;
     $("#sharing").textContent = target
       ? "Notes and images are visible to space members. Progress stays private."
       : "Saved on this device only.";
@@ -369,7 +367,11 @@ window.irisProgress = (() => {
     $("#imageError").textContent = "";
   }
   return {
-    change, connect, addPicture, deliver, scope: () => current.key,
+    change,
+    connect,
+    addPicture,
+    deliver,
+    scope: () => current.key,
     retry: () => sync(current),
   };
 })();

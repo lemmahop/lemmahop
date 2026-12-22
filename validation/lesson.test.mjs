@@ -1,0 +1,152 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+globalThis.window = globalThis;
+await import("../ui/formula.js");
+await import("../ui/lesson.js");
+const f = (text, values = {}) =>
+  Formula.compile(text, Object.keys(values))(values);
+
+test("formulas follow the usual order of operations", () => {
+  assert.equal(f("-2^2"), -4);
+  assert.equal(f("2^3^2"), 512);
+  assert.equal(f("8/2/2"), 2);
+  assert.equal(f("2x + 3(x - 1)", { x: 2 }), 7);
+  assert.equal(f("choose(5, 2)"), 10);
+  assert.equal(f("if(x > 1, 5, 7)", { x: 0 }), 7);
+  assert.ok(
+    Math.abs(f("exp(-x^2/(2*s^2))/(s*sqrt(2*pi))", { x: 0, s: 1 }) - 0.39894) <
+      1e-4,
+  );
+});
+test("formulas cannot reach anything but arithmetic", () => {
+  for (const bad of [
+    "alert(1)",
+    "x.y",
+    "constructor",
+    "constructor(1)",
+    "toString()",
+    "2+",
+    "(2",
+    "a",
+    "1;2",
+    "[1]",
+    "`x`",
+    "",
+  ])
+    assert.throws(() => Formula.compile(bad), bad);
+  assert.throws(() => Formula.compile("1+".repeat(200) + "1"));
+});
+test("numbers can be typed the way learners write them", () => {
+  const same = [
+    ["3/8", 0.375],
+    ["37.5%", 0.375],
+    ["0,375", 0.375],
+    [".375", 0.375],
+    ["1,200", 1200],
+    ["1.200,5", 1200.5],
+    ["−4", -4],
+    ["1 000", 1000],
+  ];
+  for (const [text, value] of same)
+    assert.equal(Lesson.parseNumber(text), value, text);
+  assert.ok(Number.isNaN(Lesson.parseNumber("two")));
+  const q = {
+    kind: "number",
+    answer: 37.5,
+    unit: "%",
+    tolerance: 0.1,
+    why: "yes",
+    traps: [{ value: 62.5, why: "That is the other part." }],
+  };
+  for (const text of ["37.5", "3/8", "0.375", "37,5 %"])
+    assert.equal(Lesson.grade(q, text).right, true, text);
+  assert.equal(Lesson.grade(q, "62.5").why, "That is the other part.");
+  assert.equal(Lesson.grade(q, "abc").invalid, true);
+  const euro = { kind: "number", answer: 1.2, why: "" };
+  assert.equal(Lesson.grade(euro, "1,200").right, true);
+  assert.equal(
+    Lesson.grade({ kind: "number", answer: 1200, why: "" }, "1,200").right,
+    true,
+  );
+});
+test("each kind of check is graded", () => {
+  const order = { kind: "order", items: ["a", "b", "c"], why: "w" };
+  assert.equal(Lesson.grade(order, [0, 1, 2]).right, true);
+  assert.deepEqual(Lesson.grade(order, [1, 0, 2]).wrong, [0, 1]);
+  const sort = {
+    kind: "sort",
+    bins: ["x", "y"],
+    items: [
+      { text: "1", bin: 0 },
+      { text: "2", bin: 1, why: "because" },
+      { text: "3", bin: 0 },
+    ],
+    why: "w",
+  };
+  assert.equal(Lesson.grade(sort, [0, 1, 0]).right, true);
+  assert.deepEqual(Lesson.grade(sort, [0, 0, 0]), {
+    right: false,
+    wrong: [1],
+    why: "because",
+  });
+  const gap = {
+    kind: "gap",
+    prompt: "A ___ is a proven step.",
+    accept: ["lemma", "helping theorem"],
+    why: "w",
+  };
+  assert.equal(Lesson.grade(gap, " Lemma ").right, true);
+  assert.equal(Lesson.grade(gap, "helping theoren").right, true);
+  assert.equal(Lesson.grade(gap, "lemmas are").right, false);
+  assert.equal(
+    Lesson.grade({ kind: "explain", answer: "model" }, "text").right,
+    null,
+  );
+});
+test("every bundled lesson plays and starts with teaching", () => {
+  for (const file of ["introduction", "bayes"])
+    for (const l of JSON.parse(
+      fs.readFileSync(
+        new URL(`../examples/sample/${file}.json`, import.meta.url),
+      ),
+    ).lessons) {
+      const t = { ...l, body: [l.intro, l.explanation, l.example] },
+        steps = Lesson.steps(t);
+      assert.deepEqual(Lesson.issues(steps), [], l.name);
+      assert.equal(steps[0].type, "text");
+      assert.ok(Lesson.cards(t).length >= 2);
+    }
+});
+test("sentences are never cut inside a formula", () => {
+  assert.deepEqual(
+    Lesson.sentences("The chance was $P(A). B$ today! Is it 3.5 cm? Yes."),
+    ["The chance was $P(A). B$ today!", "Is it 3.5 cm?", "Yes."],
+  );
+});
+test("problems are reported in words a tutor can repair", () => {
+  const found = Lesson.issues([
+    {
+      type: "check",
+      kind: "choice",
+      prompt: "Q",
+      options: [{ text: "a" }, { text: "b" }],
+      correct: 0,
+      why: "w",
+    },
+    {
+      type: "try",
+      kind: "plot",
+      x: [0, 1],
+      y: [0, 1],
+      sliders: [{ id: "a", label: "A", min: 0, max: 1, step: 0.1, value: 0.5 }],
+      curves: [{ y: "q*x" }],
+    },
+    { type: "check", kind: "gap", prompt: "no gap", accept: ["x"], why: "w" },
+  ]);
+  assert.ok(found.some((x) => x.includes("Never open with a question")));
+  assert.ok(found.some((x) => x.includes("explanation for each wrong option")));
+  assert.ok(found.some((x) => x.includes("Unknown name")));
+  assert.ok(found.some((x) => x.includes("exactly one ___")));
+  assert.ok(found.some((x) => x.includes("End with an explain check")));
+});
