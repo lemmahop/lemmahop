@@ -244,10 +244,14 @@ pub fn any(request: Value) -> Reply {
             snapshot["reviews"] = reviews.clone();
         }
         if let Some(courses) = data.get("courses") {
-            if !courses.is_array() || courses.to_string().len() > 8_000_000 {
+            if !courses.is_array() || courses.to_string().len() > 8_010_000 {
                 return Err("Course index exceeds 8 MB".into());
             }
             snapshot["courses"] = courses.clone();
+        }
+        // Which saves of which device this one contains.
+        if let Some(saves) = data["saves"].as_object().filter(|s| s.len() <= 200) {
+            snapshot["saves"] = json!(saves);
         }
         let value = storage::encode(&snapshot)?;
         let content = request["note"]
@@ -409,6 +413,7 @@ fn progress_versions() {
             "started":["demo"], "done":["sample-01-1"], "scenery":{"demo":"library"},
             "owls":{"cards":{"sample-01-1":{"interval":2,"due":1000}}}
         }],
+        "saves":{"a1b2c3d4":7},
         "reviews":[{"question":"Why?","level":1,"due":1000,"topic":"Iris"}]
     });
     r["progress"]["courses"][0]["semester"] = json!("Evidence and likelihood ".repeat(60000));

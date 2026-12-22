@@ -15,6 +15,21 @@ window.irisProgress = (() => {
       reviews || [],
       courses || null,
     ]);
+  // Any keeps a single value when two devices saved apart. So every save counts
+  // which saves of which device it contains. The first course carries the counts
+  // as well, because earlier versions only pass on the fields they know.
+  function stamp({ note, ...progress }, saves) {
+    const courses = progress.courses?.map((c, i) => (i ? c : { ...c, saves }));
+    return { note, progress: { ...progress, courses, saves } };
+  }
+  function join(...counts) {
+    const all = {};
+    for (const [id, n] of counts.flatMap((c) => Object.entries(c || {})))
+      if (Number.isSafeInteger(n)) all[id] = Math.max(all[id] || 0, n);
+    return all;
+  }
+  const contains = (saves, part) =>
+    Object.entries(part).every(([id, n]) => saves[id] >= n);
   function decode({ progress, note }) {
     const { step, score, k, missed } = progress;
     if (
@@ -31,7 +46,7 @@ window.irisProgress = (() => {
       k,
       missed: !!missed,
       note,
-      courses: progress.courses,
+      courses: progress.courses?.map(({ saves, ...c }) => c),
       reviews: Array.isArray(progress.reviews) ? progress.reviews : [],
     };
   }
@@ -47,13 +62,57 @@ window.irisProgress = (() => {
   function remember(session) {
     const { key, record, base } = session,
       save = (value) => localStorage.setItem(key, draftCodec.encode(value));
-    if (!record.dirty || !base) return save(record);
+    const full =
+      record.dirty && base
+        ? { ...record, base: { version: record.version, data: base } }
+        : record;
     try {
-      save({ ...record, base: { version: record.version, data: base } });
+      return save(full);
     } catch {
-      // Too little storage for both. The changes matter more.
+      // Too little storage. The changes matter more than older states.
+      localStorage.removeItem(key + ":past");
+    }
+    try {
+      save(full);
+    } catch {
       save(record);
     }
+  }
+  // Any has confirmed this state. A few earlier ones are kept too, further
+  // apart the older they are, to find what an overwritten save has changed.
+  function confirm(session, data, saves) {
+    const { past } = session;
+    session.base = structuredClone(data);
+    if (past.length && contains(past.at(-1).saves, saves)) past.pop();
+    const last = (past.at(-1)?.n || 0) + 1;
+    past.push({ n: last, saves, text: draftCodec.encode(data) });
+    session.past = past.filter(({ n }) => {
+      let span = 1;
+      while (n % (span * 4) === 0) span *= 4;
+      return last - n < span;
+    });
+  }
+  // After the changes themselves, and never so much that others run out.
+  function rememberPast({ key, past }) {
+    for (let i = 0; i <= past.length; i++) {
+      const text = JSON.stringify(past.slice(i));
+      if (text.length > 1500000) continue;
+      try {
+        return localStorage.setItem(key + ":past", text);
+      } catch {
+        // Too little storage. The oldest states matter least.
+      }
+    }
+  }
+  // The latest state that both this device and the other version started from.
+  // Without one nothing counts as deleted, and different values need a choice.
+  // Notes are a page of their own, where Any combines the changes itself.
+  function common(session, saves) {
+    const entry = session.past.findLast((p) => contains(saves, p.saves));
+    return {
+      ...(entry && draftCodec.decode(entry.text)),
+      note: session.base?.note,
+    };
   }
   function message(session, text) {
     if (session !== current) return;
@@ -88,12 +147,16 @@ window.irisProgress = (() => {
       if (version !== record.version) {
         if (!remote) throw Error("Missing Any page. Check your workspace.");
         const other = decode(remote);
+        const saves = join(
+          remote.progress.saves,
+          ...(remote.progress.courses || []).map((c) => c.saves),
+        );
         const merged =
-          record.dirty && encode(record.data) !== encode(other)
-            ? mergeProgress(session.base, record.data, other)
+          encode(record.data) !== encode(other)
+            ? mergeProgress(common(session, saves), record.data, other)
             : other;
         if (!merged) {
-          session.conflict = { other, version };
+          session.conflict = { other, version, saves };
           resolve.hidden = false;
           message(
             session,
@@ -102,27 +165,34 @@ window.irisProgress = (() => {
           return;
         }
         record.version = version;
-        session.base = structuredClone(other);
+        confirm(session, other, saves);
+        record.saves = join(record.saves, saves);
         record.data = merged;
         record.dirty = encode(merged) !== encode(other);
-        remember(session);
+        // First, because the next change starts from what is shown.
         display(merged);
+        remember(session);
+        rememberPast(session);
       }
       while (record.dirty && session === current) {
         const content = encode(record.data);
         const snapshot = structuredClone(record.data);
-        const { note, ...progress } = snapshot;
+        const saves = {
+          ...record.saves,
+          [record.device]: (record.saves[record.device] || 0) + 1,
+        };
         const saved = await session.call("checkpoint", {
-          note,
-          progress,
+          ...stamp(snapshot, saves),
           version: record.version,
         });
         if (!saved.version) throw Error("Missing save confirmation");
         if (session !== current) return;
-        session.base = snapshot;
+        confirm(session, snapshot, saves);
+        record.saves = saves;
         record.version = saved.version;
         record.dirty = content !== encode(record.data);
         remember(session);
+        rememberPast(session);
       }
       if (session === current && session.afterSync) {
         session.afterSync();
@@ -164,18 +234,23 @@ window.irisProgress = (() => {
     const start =
       record.base?.version === record.version ? record.base?.data : null;
     delete record.base;
+    record.device ||= crypto.randomUUID().slice(0, 8);
     window.tutorHistory?.workspace(id);
     current = {
       key: id,
       managed: !!target?.managed,
       mode: target ? (target.managed ? "Built-in Any" : "Any Desktop") : "",
       afterSync,
-      base: record.dirty ? start || null : structuredClone(record.data),
+      base: null,
+      past: (target && JSON.parse(localStorage.getItem(id + ":past"))) || [],
       call: target ? call : null,
       name: target?.name,
       space: target?.space,
       record,
     };
+    const confirmed = record.dirty ? start : record.data;
+    record.saves ||= {};
+    if (confirmed) confirm(current, confirmed, record.saves);
     resolve.hidden = true;
     $("#sharing").textContent = target
       ? "Notes and images are visible to space members. Progress stays private."
@@ -203,17 +278,19 @@ window.irisProgress = (() => {
   }
   resolve.onclick = (e) => {
     if (!e.target.matches("button") || !current.conflict) return;
-    const { other, version } = current.conflict;
-    current.base = structuredClone(other);
+    const { other, version, saves } = current.conflict;
+    confirm(current, other, saves);
+    current.record.saves = join(current.record.saves, saves);
     current.record.version = version;
+    current.record.dirty = e.target.id !== "useRemote";
     if (e.target.id === "useRemote") {
       current.record.data = other;
-      current.record.dirty = false;
       display(other);
     }
     current.conflict = null;
     resolve.hidden = true;
     remember(current);
+    rememberPast(current);
     sync(current);
   };
   const refresh = () => {
