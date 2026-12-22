@@ -5,6 +5,7 @@ pub mod notebook;
 mod outline;
 mod storage;
 pub mod studio;
+pub mod tutor;
 mod vault;
 use serde_json::{json, Value};
 use std::time::Duration;

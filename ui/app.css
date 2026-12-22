@@ -846,7 +846,7 @@ main > #course {
 .atlasLabels .stop[data-state="ahead"] {
   color: var(--dim);
 }
-.atlasLabels .stop[data-state="planned"] {
+.atlasLabels .stop[data-sketch] {
   background: none;
   box-shadow: none;
 }
@@ -1022,7 +1022,7 @@ main > #lesson {
   max-width: 700px;
   margin: 0 auto;
 }
-body.docked main > #lesson {
+body:is(.docked, .noted) main > #lesson {
   padding-right: 424px;
 }
 .lessonHead {
@@ -1633,7 +1633,7 @@ body.docked main > #lesson {
   background: linear-gradient(transparent, var(--ground) 26%);
   pointer-events: none;
 }
-body.docked #deck {
+body:is(.docked, .noted) #deck {
   right: 400px;
 }
 #deck .column {
@@ -2066,6 +2066,15 @@ ul.slips {
   background: var(--panel);
   animation: slide 0.25s var(--ease);
 }
+input[type="file"]::file-selector-button {
+  margin-right: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--text);
+  font: 600 15px var(--sans);
+}
 #notesPanel textarea {
   min-height: 240px;
 }
@@ -2129,10 +2138,10 @@ dd {
 }
 
 @media (max-width: 900px) {
-  body.docked main > #lesson {
+  body:is(.docked, .noted) main > #lesson {
     padding-right: 24px;
   }
-  body.docked #deck {
+  body:is(.docked, .noted) #deck {
     right: 0;
   }
   #dock,
@@ -2164,7 +2173,7 @@ dd {
   main > #lesson {
     padding: 10px 16px 170px;
   }
-  body.docked main > #lesson {
+  body:is(.docked, .noted) main > #lesson {
     padding-right: 16px;
   }
   #bar {

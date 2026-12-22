@@ -748,12 +748,12 @@ window.Atlas = (() => {
       const box = covered?.() || { w: 0, h: 0 },
         hidden = (c) =>
           size.w / 2 + (q.x - c.x) * c.z < box.w + 90 &&
-          size.h / 2 + (q.y - c.y) * c.z > size.h - box.h - 80,
+          size.h / 2 + (q.y - c.y) * c.z > size.h - box.h - 112,
         clear = (c) => {
           if (!hidden(c)) return c;
           const lift =
               c.y +
-              (size.h / 2 + (q.y - c.y) * c.z - (size.h - box.h - 80)) / c.z,
+              (size.h / 2 + (q.y - c.y) * c.z - (size.h - box.h - 112)) / c.z,
             aside = c.x - (box.w + 90 - size.w / 2 - (q.x - c.x) * c.z) / c.z;
           return (lift - c.y) * c.z < 260
             ? { ...c, y: lift }
@@ -823,6 +823,7 @@ window.Atlas = (() => {
                 : island.sketch || s.planned
                   ? "planned"
                   : "ahead";
+          if (island.sketch) b.dataset.sketch = "";
           b.setAttribute("aria-pressed", String(s.id === chosen));
           const text = document.createElement("span");
           window.showMath

@@ -233,6 +233,7 @@ window.App = (() => {
   }
   function notes(open = $("#notesPanel").hidden) {
     $("#notesPanel").hidden = !open;
+    document.body.classList.toggle("noted", open);
     $("#notesButton").setAttribute("aria-expanded", String(open));
     if (open) $("#notes textarea").focus();
   }

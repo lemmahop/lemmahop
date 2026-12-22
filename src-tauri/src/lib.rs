@@ -45,6 +45,28 @@ async fn studio(app: tauri::AppHandle, request: Value) -> Result<String, String>
         .await
         .map_err(|e| e.to_string())?
 }
+#[tauri::command]
+async fn tutor(request: Value, on_event: tauri::ipc::Channel<Value>) -> Result<Value, Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::tutor::run(request, |event| {
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .unwrap_or_else(|_| {
+        Err(serde_json::json!({"code":"failed","message":"The tutor could not answer. Try again."}))
+    })
+}
+#[tauri::command]
+fn tutor_cancel(id: String) {
+    lemmahop_core::tutor::cancel(&id)
+}
+#[tauri::command]
+async fn tutor_tools() -> Result<Value, String> {
+    tauri::async_runtime::spawn_blocking(lemmahop_core::tutor::tools)
+        .await
+        .map_err(|e| e.to_string())
+}
 // Desktop webviews do not consistently support blob downloads. Only create
 // new notebooks in Downloads. The caller cannot supply a directory or extension.
 #[tauri::command]
@@ -73,7 +95,10 @@ pub fn run() {
             protect_any,
             extract,
             feedback,
-            studio
+            studio,
+            tutor,
+            tutor_cancel,
+            tutor_tools
         ])
         .build(tauri::generate_context!())
         .expect("launch failed")
@@ -81,6 +106,7 @@ pub fn run() {
             if matches!(event, tauri::RunEvent::Exit) {
                 #[cfg(target_os = "linux")]
                 let _ = lemmahop_core::mic::stop(true);
+                lemmahop_core::tutor::stop();
                 lemmahop_core::identity::stop()
             }
         });

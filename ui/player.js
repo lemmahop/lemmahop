@@ -872,6 +872,9 @@ window.Player = (() => {
       ),
       row,
     );
+    // Long feedback must not push the four buttons below the edge.
+    const hidden = row.getBoundingClientRect().bottom + 110 - innerHeight;
+    if (hidden > 0) window.scrollBy({ top: hidden });
     run.key = (n) => buttons[n - 1]?.click();
     run.hint = null;
     function pick(g) {

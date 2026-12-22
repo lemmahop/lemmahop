@@ -9,7 +9,7 @@ use std::{
     time::Duration,
 };
 
-fn field<'a>(v: &'a Value, k: &str) -> &'a str {
+pub(crate) fn field<'a>(v: &'a Value, k: &str) -> &'a str {
     v[k].as_str().unwrap_or("").trim()
 }
 fn endpoint(s: &str) -> Result<String, String> {
@@ -121,7 +121,7 @@ fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
     std::fs::read_to_string(dir.path().join("voice.wav.txt")).map_err(|e| e.to_string())
 }
 
-fn cli_model(cmd: &mut Command, model: &str) -> Result<(), String> {
+pub(crate) fn cli_model(cmd: &mut Command, model: &str) -> Result<(), String> {
     if !model.is_empty() {
         if model.len() > 160
             || model.starts_with('-')
@@ -265,7 +265,7 @@ fn cli_info(provider: &str) -> Result<String, String> {
 }
 
 // Keep the tutor's answer separate from provider telemetry. Never parse model text for usage.
-fn metered(text: &str, usage: &Value, claude_cost: Option<f64>) -> String {
+pub(crate) fn metered(text: &str, usage: &Value, claude_cost: Option<f64>) -> String {
     json!({"answer":text,"usage":{
         "input": usage["input_tokens"].as_u64().or_else(||usage["prompt_tokens"].as_u64()),
         "output":usage["output_tokens"].as_u64().or_else(||usage["completion_tokens"].as_u64()),
@@ -307,7 +307,7 @@ fn claude_reply(events: &str) -> Result<String, String> {
 }
 
 // Classify transport failures without exposing CLI diagnostics or prompt data.
-fn agent_network_error(log: &str) -> bool {
+pub(crate) fn agent_network_error(log: &str) -> bool {
     let log = log.to_ascii_lowercase();
     ![
         "unauthorized",
@@ -362,16 +362,16 @@ fn agent(
             "-c",
             "features.shell_tool=false",
             "--skip-git-repo-check",
-            "--sandbox",
-            "read-only",
         ]);
-        cli_model(&mut cmd, model)?;
-        if track {
-            cmd.args(["--json", "--output-last-message", "final.txt"]);
-        }
+        // "-i" takes every value up to the next option, also a lone "-".
         if let Some(data) = image {
             std::fs::write(dir.path().join("work.png"), data).map_err(|e| e.to_string())?;
             cmd.args(["-i", "work.png"]);
+        }
+        cmd.args(["--sandbox", "read-only"]);
+        cli_model(&mut cmd, model)?;
+        if track {
+            cmd.args(["--json", "--output-last-message", "final.txt"]);
         }
         cmd.arg("-");
     } else {
@@ -445,7 +445,7 @@ fn agent(
     Ok(metered(&text, &codex_usage(&answer), None))
 }
 
-fn service_url(op: &str, provider: &str, url: &str) -> Result<String, String> {
+pub(crate) fn service_url(op: &str, provider: &str, url: &str) -> Result<String, String> {
     if provider == "router" {
         return Ok(if op == "voice" {
             "https://openrouter.ai/api/v1/audio/transcriptions"
@@ -457,12 +457,12 @@ fn service_url(op: &str, provider: &str, url: &str) -> Result<String, String> {
     endpoint(url)
 }
 
-fn key_name(op: &str, url: &str) -> String {
+pub(crate) fn key_name(op: &str, url: &str) -> String {
     use sha2::Sha256;
     format!("api-{op}-{:x}", Sha256::digest(url.as_bytes()))
 }
 
-fn validate_key(key: &str) -> Result<(), String> {
+pub(crate) fn validate_key(key: &str) -> Result<(), String> {
     if key.len() > 8192 || key.contains(['\n', '\r']) {
         return Err("Invalid API key".into());
     }

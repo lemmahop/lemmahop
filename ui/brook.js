@@ -73,7 +73,7 @@ window.Brook = (() => {
       );
       if (day)
         for (const [x, y, s] of [
-          [0.47, 0.13, 0.75],
+          [0.64, 0.1, 0.75],
           [0.93, 0.33, 0.85],
         ])
           for (const [a, b, q] of [
