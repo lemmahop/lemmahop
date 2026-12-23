@@ -46,9 +46,19 @@ A course is complete when all of its lessons are learned, or skipped because you
 - **Save as PDF** gives one A4 page, **Save as image** a PNG. The desktop app writes to Downloads. Name and choices are saved with the course.
 - If the course grows, the certificate keeps its skills until you have learned the new ones.
 
+## Coding tasks
+
+A lesson can hold a check of the kind `code` with starter code, a solution, 1 to 8 tests and the packages it needs. A test is a Python expression and the value it should have. Numbers may differ by rounding, and a list equals a tuple with the same values.
+
+- The code runs in the same sandboxed offline Python as the notebooks below, without network and files. A run ends after 12 seconds.
+- Before a generated task appears, the app runs its solution against the tests. The starter code has to be readable and must not pass already. A task that fails is sent back once for repair and left out if it still fails.
+- Trying again costs nothing, and typing errors are no attempt. In a later recall there are three attempts. Code that works in the end counts as recalled with effort.
+- Your code is kept on this device until the task is done. It reaches the tutor only when you ask Pip while the task is open.
+- Tasks that need NumPy and similar packages are only written if the app was built with `pnpm python:science`.
+
 ## Python practice notebooks
 
-Open a lesson, then **⋯ → Try it in a Python notebook**. Run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.
+Open a lesson, then **⋯ → Try it in a Python notebook**. It starts with the code and the tasks of the lesson. In the lesson on nearest neighbors, run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.
 
 - Python cells have syntax colors, line numbers, indentation, bracket matching and suggestions for Python names. The line where Python stopped is marked until the next edit. Undo works per cell.
 - **Run**, **Shift + Enter** or **Ctrl/Cmd + Enter** executes one cell. The first run starts bundled [Pyodide](https://pyodide.org/) in a dedicated worker inside a sandboxed frame. No Python installation or Jupyter server is needed. **Reset Python** stops the worker. A cell times out after 30 seconds, or 90 seconds in scientific mode.

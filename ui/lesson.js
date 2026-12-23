@@ -251,6 +251,31 @@ window.Lesson = (() => {
         ) || "gives the missing word away in the sentence"
       );
     },
+    code(s) {
+      if (!text(s.starter, 2000)) return "needs starter code";
+      if (!text(s.solution, 4000)) return "needs a solution";
+      if (
+        !list(
+          s.tests,
+          1,
+          8,
+          (t) =>
+            text(t?.call, 300) &&
+            text(t.want, 300) &&
+            (!t.why || text(t.why, 320)),
+        )
+      )
+        return "needs 1–8 tests, each with a call and the wanted value";
+      // A test that calls the function on both sides proves nothing.
+      for (const [, name] of s.solution.matchAll(/^\s*def (\w+)/gm))
+        if (s.tests.some((t) => new RegExp("\\b" + name + "\\(").test(t.want)))
+          return "has a test that calls " + name + " in the wanted value";
+      return (
+        !s.uses ||
+        list(s.uses, 0, 5, (u) => /^[a-z][\w.]{0,40}$/i.test(u)) ||
+        "has an invalid package name"
+      );
+    },
     explain: (s) =>
       (text(s.answer, 900) && list(s.points, 1, 5, (x) => text(x, 220))) ||
       "needs a model answer and 1–5 key points",
@@ -554,7 +579,7 @@ window.Lesson = (() => {
       if (s.type === "try") seconds += 45;
       if (s.type === "check") {
         words += s.prompt.split(/\s+/).length;
-        seconds += s.kind === "explain" ? 50 : 25;
+        seconds += { explain: 50, code: 150 }[s.kind] || 25;
       }
     }
     return Math.max(2, Math.round(((words / 170) * 60 + seconds) / 60));
@@ -704,7 +729,9 @@ window.Lesson = (() => {
                 .join("\n")
             : s.kind === "gap"
               ? s.accept[0]
-              : s.answer;
+              : s.kind === "code"
+                ? "```python\n" + s.solution + "\n```"
+                : s.answer;
   // The older fields for the version that has no steps.
   function classic(steps) {
     const texts = steps.filter((s) => s.type === "text").map((s) => s.text),

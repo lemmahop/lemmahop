@@ -144,6 +144,7 @@ window.Writer = (() => {
     const reply = await Tutor.json(
       {
         ...Prompts.outline({
+          runs: CodeTask.runs(),
           goal,
           background,
           minutes,
@@ -270,6 +271,20 @@ window.Writer = (() => {
         t.items = t.items.map((x) => (typeof x === "string" ? { text: x } : x));
       if (t.kind === "order" && Array.isArray(t.items))
         t.items = t.items.map((x) => (typeof x === "string" ? x : x?.text));
+      if (t.type === "check" && t.kind === "code") {
+        for (const k of ["starter", "solution"])
+          if (typeof t[k] === "string")
+            t[k] = t[k]
+              .replace(/^\s*```\w*\n|\n?```\s*$/g, "")
+              .replace(/[ \t]+$/gm, "")
+              .trimEnd();
+        if (Array.isArray(t.tests))
+          t.tests = t.tests.map((x) => ({
+            ...x,
+            want:
+              typeof x?.want === "string" ? x.want : JSON.stringify(x?.want),
+          }));
+      }
       if (t.traps && t.kind === "number")
         t.traps = t.traps.filter(
           (x) =>
@@ -292,7 +307,8 @@ window.Writer = (() => {
   }
   // Compares the reader's answer with the key. Returns "" when they agree.
   function disagrees(s, said) {
-    if (s.guess || s.kind === "explain") return "";
+    // Code is proved by running it.
+    if (s.guess || ["explain", "code"].includes(s.kind)) return "";
     const p = Lesson.plain,
       parts = String(said)
         .split(/\s*[|\n]\s*/)
@@ -341,6 +357,11 @@ window.Writer = (() => {
     return "";
   }
   async function reader(name, all, { signal, later = Infinity, alone }) {
+    const tasks = Promise.all(
+      all.map((s) =>
+        CodeTask.is(s) && !Lesson.problem(s) ? CodeTask.verify(s) : [],
+      ),
+    );
     const report = await Tutor.json(
       {
         ...Prompts.solve({
@@ -365,6 +386,11 @@ window.Writer = (() => {
     const add = (n, text) =>
       all[n - 1] && found.set(n, [...(found.get(n) || []), text]);
     const wrong = new Set();
+    for (const [i, problems] of (await tasks).entries())
+      for (const text of problems.slice(0, 3)) {
+        wrong.add(i + 1);
+        add(i + 1, text + ".");
+      }
     for (const row of report.checks) {
       const s = all[row.step - 1];
       // A malformed check is repaired for that reason already.
@@ -466,6 +492,9 @@ window.Writer = (() => {
         }
       }
       audit.repaired = changed.size;
+      for (const i of changed)
+        if (CodeTask.is(all[i]) && (await CodeTask.verify(all[i])).length)
+          drop.add(i);
       // A question where key and reader disagreed is solved once more.
       if ([...wrong].some((n) => !drop.has(n - 1))) {
         const again = await reader(input.name, all, {
@@ -602,9 +631,11 @@ window.Writer = (() => {
         ? first.rows[row.from[0][1]].label
         : "";
     }
+    await CodeTask.looked;
     return {
       course: c.name,
       goal: c.target?.goal,
+      packages: CodeTask.packages(),
       path: { name: path.name, intro: path.intro },
       name: row.name,
       can: row.can,
@@ -1097,6 +1128,7 @@ window.Writer = (() => {
     const reply = await compose(
       {
         course: c.name,
+        packages: CodeTask.packages(),
         goal: c.target?.goal,
         path: { name: area.name },
         name: lesson.name,

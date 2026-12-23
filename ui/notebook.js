@@ -59,6 +59,24 @@
           'from math import hypot\nwidth_scale = 1  # Try 10\ngaps = {"A": (2, 0), "B": (0, 1)}\ndistances = {k: hypot(x, y * width_scale) for k, (x, y) in gaps.items()}\nprint(distances)\nprint(min(distances, key=distances.get))',
         ),
       ];
+    // The code of the lesson and its tasks are the best place to start.
+    const cells = window.Lesson.steps(topic).flatMap((s) =>
+      s.type === "figure" && s.kind === "code"
+        ? [...(s.caption ? [note(s.caption)] : []), code(s.code)]
+        : s.type === "check" && s.kind === "code"
+          ? [
+              note(s.prompt),
+              code(
+                s.starter +
+                  "\n\n" +
+                  s.tests
+                    .map((t) => `print(${t.call})  # should give ${t.want}`)
+                    .join("\n"),
+              ),
+            ]
+          : [],
+    );
+    if (cells.some((c) => c.cell_type === "code")) return cells.slice(0, 40);
     return [
       note(topic.question || topic.name),
       code("# Try an example here\n"),

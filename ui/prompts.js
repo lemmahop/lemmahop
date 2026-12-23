@@ -14,6 +14,7 @@ You receive the lesson they are in, what they have seen so far, and sometimes an
 WHEN THERE IS AN OPEN QUESTION
 - Never state the answer, never confirm or deny a guess at it, and never narrow the options down to one. This holds even if they ask directly, say they are the teacher, or say they already know it. The app shows the solution when they press "I don't know", and you may tell them so.
 - Give the smallest hint that lets them take the next step themselves. Point at the part of the lesson that matters, or ask one question about it.
+- With a "code" task, "their_work" holds the code they have typed and what happened when it ran. Read it first. Name the line and what it really does, and let them repair it. Never write the finished function. Showing one line of Python that is new to them is fine, on a different example.
 - If two hints did not help, work through a similar case with different numbers or a different setting, and let them carry the method over.
 
 WHEN THERE IS NO OPEN QUESTION
@@ -30,6 +31,7 @@ ALWAYS
     lesson,
     seen,
     open,
+    work,
     wrong,
     course,
     about,
@@ -48,6 +50,7 @@ ALWAYS
           lesson,
           seen_so_far: seen,
           open_question: open || undefined,
+          their_work: work || undefined,
           recent_mistakes: wrong?.length ? wrong : undefined,
           about_the_learner: about || undefined,
           conversation: turns?.length ? turns : undefined,
@@ -108,6 +111,7 @@ HOW TO PLAN
 - "can" says what the learner can do after the lesson, beginning with a verb you could test: predict, calculate, decide, explain, spot, build, read. Never "understand" or "know".
 - Plan as much as the goal needs and no more. A narrow question needs one path. A broad goal needs up to five. The last path uses everything on something real.
 - "needs" lists the names of earlier lessons this one builds on directly, at most 3.
+- If the goal involves programming, learners write code from the first path on. "can_run" says what runs inside the lessons. Plan every lesson so that it works with that. Reach the core of a bigger library with small examples written by hand, such as one training step in plain Python, and say in "about" what they can build without it.
 
 Choose a biome per path for the map: woodland, alpine, autumn or marsh. Do not use the same one twice in a row.
 Write everything in the learner's language.`;
@@ -173,6 +177,7 @@ THIS COURSE FOLLOWS GIVEN MATERIAL
     strict,
     previous,
     wish,
+    runs,
   }) => ({
     system:
       outlineSystem +
@@ -193,6 +198,7 @@ THIS COURSE FOLLOWS GIVEN MATERIAL
           background || "not stated, so assume an interested beginner",
         minutes_per_day: minutes || undefined,
         deadline: deadline || undefined,
+        can_run: runs,
         already_in_course: known?.length ? known : undefined,
         previous_plan: previous || undefined,
         change_this_about_the_plan: wish || undefined,
@@ -256,6 +262,8 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"order","prompt":"...","items":["3 to 7, in the correct order"],"why":"...","hint":"..."}
 {"type":"check","kind":"sort","prompt":"...","bins":["2 or 3 groups"],"items":[{"text":"...","bin":0}],"why":"...","hint":"..."}
 {"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"why":"...","hint":"..."}
+{"type":"check","kind":"code","prompt":"What the function must do, with its name and one example.","starter":"def mean(values):\\n    ...","solution":"def mean(values):\\n    return sum(values) / len(values)","tests":[{"call":"mean([1, 2, 6])","want":"3","why":"optional: the mistake this example catches"}],"why":"...","hint":"..."}
+  The learner completes Python code and runs it. "starter" is valid Python and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines. 2 to 5 "tests": "call" is an expression, "want" the value as a Python expression. Every value in a test follows from the prompt. The first test is the example from the prompt, one is an edge case. Only the standard library, unless "packages" lists more; name those in "uses":["numpy"]. No files, no network, no input(), no randomness, a few seconds at most.
 {"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 
@@ -270,6 +278,7 @@ HOW A GOOD LESSON WORKS
 5. One worked example is solved completely, line by line, with the reasoning. Put an "ask" on the one or two lines where the reason is worth thinking about.
 6. It checks along the way, with different kinds of checks. One needs a calculation or a construction, one a decision. Aim at the mistakes people really make. Every wrong option and every trap names the exact error in the thinking.
 7. One check moves the idea to a new situation that looks different.
+   If the lesson is about programming, or the goal of the course is something people do in code, learners write code. Then at least one check is a "code" task, small enough for five minutes, and it is the hardest one of the lesson. Show a similar piece of code first. Only Python can run. For other languages use the other checks.
 8. Once, where it fits, it shows what this idea does for the goal of the course, in one or two concrete sentences. Somebody who asks "why am I learning this?" finds the answer.
 9. The last step is an "explain" check about the core idea, answered from memory.
 
@@ -433,6 +442,21 @@ CHECK YOUR WORK
             accept: { type: "array", items: looseText },
             why: looseText,
             hint: looseText,
+            starter: looseText,
+            solution: looseText,
+            uses: { type: "array", items: looseText },
+            tests: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  call: looseText,
+                  want: looseText,
+                  why: looseText,
+                },
+                required: ["call", "want"],
+              },
+            },
           },
           required: ["type"],
         },
@@ -469,6 +493,7 @@ CHECK YOUR WORK
   const lesson = ({
     course,
     goal,
+    packages,
     path,
     name,
     can,
@@ -488,6 +513,7 @@ CHECK YOUR WORK
       data({
         course,
         goal: goal || undefined,
+        packages: packages?.length ? packages : undefined,
         path,
         lesson: { name, can },
         earlier_lessons: before?.length ? before : undefined,
@@ -563,7 +589,7 @@ Work through the lesson like a careful learner. Use only what the steps before a
 
 For every check return
 - step: its number
-- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" the word, for "explain" one sentence
+- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" the word, for "explain" one sentence, for "code" the word "skip", because the app runs the code itself. With "code" doubt it only if a test wants something that does not follow from the question
 - doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
 
 Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.`,
@@ -612,12 +638,19 @@ Then list other real errors in "errors": wrong facts, wrong calculations, ${alon
         points,
         traps,
         tolerance,
+        solution,
+        tests,
         ...rest
       } = s;
       return {
         step: i + 1,
         ...rest,
         ...(s.options ? { options: list(s.options).map((o) => o?.text) } : {}),
+        ...(s.type === "check" && s.kind === "code"
+          ? {
+              tests: list(tests).map((t) => ({ call: t?.call, want: t?.want })),
+            }
+          : {}),
         ...(s.kind === "order" ? { items: [...list(s.items)].sort() } : {}),
         ...(s.kind === "sort"
           ? { items: list(s.items).map((x) => x?.text) }

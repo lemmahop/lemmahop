@@ -45,6 +45,9 @@ for (const name of [
 ]) {
   fs.copyFileSync(path.join(runtime, name), path.join(target, name));
 }
+// The list of optional packages always exists. It is empty until python:science ran.
+const science = path.join(target, "science.json");
+if (!fs.existsSync(science)) fs.writeFileSync(science, "[]");
 const version = JSON.parse(
   fs.readFileSync(path.join(runtime, "package.json")),
 ).version;

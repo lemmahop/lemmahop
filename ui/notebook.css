@@ -62,7 +62,7 @@
   min-height: 72px;
   margin: 8px 0;
 }
-#notebook .cm-editor {
+:is(#notebook, .codeTask) .cm-editor {
   margin: 8px 0;
   background: var(--ground);
   color: var(--text);
@@ -70,59 +70,61 @@
   border-radius: 10px;
   overflow: hidden;
 }
-#notebook .cm-editor.cm-focused {
+:is(#notebook, .codeTask) .cm-editor.cm-focused {
   outline: 2px solid var(--violet);
   outline-offset: 1px;
 }
-#notebook .cm-scroller {
+:is(#notebook, .codeTask) .cm-scroller {
   font: 15px/1.6 var(--mono);
 }
-#notebook .cm-content {
+:is(#notebook, .codeTask) .cm-content {
   padding-block: 10px;
   caret-color: var(--text);
 }
-#notebook .cm-cursor {
+:is(#notebook, .codeTask) .cm-cursor {
   border-left: 2px solid var(--text);
 }
-#notebook .cm-gutters {
+:is(#notebook, .codeTask) .cm-gutters {
   background: transparent;
   color: var(--faint);
   border: 0;
 }
-#notebook .cm-activeLine,
-#notebook .cm-activeLineGutter {
+:is(#notebook, .codeTask) .cm-activeLine,
+:is(#notebook, .codeTask) .cm-activeLineGutter {
   background: transparent;
 }
-#notebook .cm-focused :is(.cm-activeLine, .cm-activeLineGutter) {
+:is(#notebook, .codeTask)
+  .cm-focused
+  :is(.cm-activeLine, .cm-activeLineGutter) {
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
-#notebook .cm-editor .cm-line.cm-trouble {
+:is(#notebook, .codeTask) .cm-editor .cm-line.cm-trouble {
   background: color-mix(in srgb, var(--berry) 20%, transparent);
   box-shadow: inset 3px 0 var(--berry);
 }
-#notebook .cm-editor .cm-selectionBackground {
+:is(#notebook, .codeTask) .cm-editor .cm-selectionBackground {
   background: color-mix(in srgb, var(--sky) 32%, transparent) !important;
 }
-#notebook .cm-editor .cm-matchingBracket {
+:is(#notebook, .codeTask) .cm-editor .cm-matchingBracket {
   background: color-mix(in srgb, var(--moss) 28%, transparent);
 }
-#notebook .cm-editor .cm-nonmatchingBracket {
+:is(#notebook, .codeTask) .cm-editor .cm-nonmatchingBracket {
   background: color-mix(in srgb, var(--berry) 28%, transparent);
 }
-#notebook .cm-tooltip {
+:is(#notebook, .codeTask) .cm-tooltip {
   background: var(--raised);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
 }
-#notebook .cm-tooltip-autocomplete > ul {
+:is(#notebook, .codeTask) .cm-tooltip-autocomplete > ul {
   font: 14px/1.5 var(--mono);
 }
-#notebook .cm-tooltip-autocomplete > ul > li {
+:is(#notebook, .codeTask) .cm-tooltip-autocomplete > ul > li {
   padding: 4px 10px;
 }
-#notebook .cm-tooltip-autocomplete > ul > li[aria-selected] {
+:is(#notebook, .codeTask) .cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: var(--hover);
   color: var(--text);
 }
@@ -208,5 +210,85 @@
   #notebook button {
     font-size: 14px;
     padding: 8px;
+  }
+}
+
+/* Coding tasks in a lesson. */
+.codeTask small {
+  display: block;
+  margin-top: 6px;
+  color: var(--dim);
+}
+.codeTask .cm-content {
+  min-height: 7em;
+}
+.codeKeys {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 5px;
+}
+.codeKeys button {
+  padding: 0;
+  min-width: 0;
+  min-height: 44px;
+  font: 18px var(--mono);
+}
+.tests {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  font-size: 16.5px;
+}
+.tests li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+}
+.tests code,
+code.trouble {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+.tests small {
+  display: block;
+  margin-top: 4px;
+  color: var(--dim);
+}
+.tests .mark {
+  font-weight: 800;
+  color: var(--moss);
+}
+.tests li[data-hit="no"] .mark {
+  color: var(--berry);
+}
+code.trouble {
+  display: block;
+  margin-top: 8px;
+  color: var(--dim);
+}
+.printed {
+  margin-top: 14px;
+}
+.printed pre {
+  max-height: 30vh;
+  margin: 4px 0 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 15px/1.5 var(--mono);
+}
+details.solution {
+  margin-top: 16px;
+}
+details.solution pre {
+  margin-top: 10px;
+}
+@media (pointer: coarse) {
+  :is(#notebook, .codeTask) .cm-scroller {
+    font-size: 16px;
   }
 }

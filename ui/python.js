@@ -122,6 +122,8 @@ _lemmahop_plot()
   const wait = () =>
     new Promise((resolve, reject) => (pending = { resolve, reject }));
   const ready = wait();
+  // Python may be closed before anybody waits for it.
+  ready.catch(() => {});
   frame.onload = async () => {
     try {
       const names = [
@@ -140,9 +142,10 @@ _lemmahop_plot()
         const files = await manifest.json();
         if (
           !Array.isArray(files) ||
+          !files.length ||
           files.some((f) => !/^[-a-zA-Z0-9._+]+\.(whl|zip)$/.test(f))
         )
-          throw Error("Invalid science package list");
+          throw Error("Install packages with pnpm python:science and rebuild.");
         names.push(...files);
       }
       const [js, asm, ...rest] = await Promise.all(

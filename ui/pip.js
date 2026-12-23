@@ -126,24 +126,30 @@ window.Pip = (() => {
       ? []
       : quote
         ? ["Explain this", "Give me an example", "Why is that true?"]
-        : ctx.open
+        : ctx.open?.kind === "code"
           ? [
+              "What is wrong with my code?",
               "Give me a hint",
-              "What is the question asking?",
-              "Remind me of the idea",
+              "Show me a similar example",
             ]
-          : ctx.last && ctx.last.result !== "right"
+          : ctx.open
             ? [
-                "Why was my answer wrong?",
-                "Explain it another way",
-                "Give me an example",
+                "Give me a hint",
+                "What is the question asking?",
+                "Remind me of the idea",
               ]
-            : [
-                "Explain it another way",
-                "Give me an example",
-                "Where would I use this?",
-                "Quiz me on this",
-              ];
+            : ctx.last && ctx.last.result !== "right"
+              ? [
+                  "Why was my answer wrong?",
+                  "Explain it another way",
+                  "Give me an example",
+                ]
+              : [
+                  "Explain it another way",
+                  "Give me an example",
+                  "Where would I use this?",
+                  "Quiz me on this",
+                ];
     starters.replaceChildren(
       ...list.map((text) => h("button", { onclick: () => submit(text) }, text)),
     );
@@ -218,6 +224,7 @@ window.Pip = (() => {
         lesson: ctx?.lesson?.name,
         seen: ctx ? compact(ctx.seen) : undefined,
         open: ctx?.open,
+        work: ctx?.work,
         wrong: ctx?.wrong,
         about: c?.target?.background,
         turns: mine.turns

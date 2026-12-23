@@ -1,6 +1,12 @@
 // The Python editor of the practice lab, and the same colours for code that is
 // only shown. Colours are classes, so every colour scheme styles them in CSS.
-import { EditorState, StateEffect, StateField, Prec } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  StateEffect,
+  StateField,
+  Prec,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -14,6 +20,7 @@ import {
   defaultKeymap,
   history,
   historyKeymap,
+  indentMore,
   indentWithTab,
 } from "@codemirror/commands";
 import {
@@ -57,6 +64,7 @@ window.codeEditor = ({ value, label, onChange, onRun }) => {
     onRun();
     return true;
   };
+  const lock = new Compartment();
   const view = new EditorView({
     state: EditorState.create({
       doc: value,
@@ -90,6 +98,7 @@ window.codeEditor = ({ value, label, onChange, onRun }) => {
         EditorView.lineWrapping,
         EditorView.contentAttributes.of({ "aria-label": label }),
         trouble,
+        lock.of([]),
         EditorView.updateListener.of((u) => {
           if (u.docChanged) onChange(u.state.doc.toString());
         }),
@@ -98,7 +107,31 @@ window.codeEditor = ({ value, label, onChange, onRun }) => {
   });
   return {
     dom: view.dom,
-    focus: () => view.focus(),
+    // With a text, that text is selected, so typing replaces it.
+    focus(text) {
+      const from = text ? view.state.doc.toString().indexOf(text) : -1;
+      if (from >= 0)
+        view.dispatch({
+          selection: { anchor: from, head: from + text.length },
+        });
+      view.contentDOM.focus({ preventScroll: true });
+    },
+    type(text) {
+      view.focus();
+      if (text === "\t") return indentMore(view);
+      view.dispatch(view.state.replaceSelection(text), {
+        userEvent: "input.type",
+        scrollIntoView: true,
+      });
+    },
+    text: () => view.state.doc.toString(),
+    lock: () =>
+      view.dispatch({
+        effects: lock.reconfigure([
+          EditorState.readOnly.of(true),
+          EditorView.editable.of(false),
+        ]),
+      }),
     mark: (line) => view.dispatch({ effects: setTrouble.of(line) }),
     destroy: () => view.destroy(),
   };

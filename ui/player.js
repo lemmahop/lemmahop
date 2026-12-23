@@ -31,6 +31,7 @@ window.Player = (() => {
     sort: "Sort these",
     gap: "Fill the gap",
     explain: "In your own words",
+    code: "Write it yourself",
   };
   // Enter checks the answer. This must not return false: the browser would then
   // throw away every other key, and nobody could type.
@@ -428,14 +429,14 @@ window.Player = (() => {
 
   // --- the bar at the bottom ---------------------------------------------------
   let primary = null;
-  function controls({ label, act, hint, unsure, extra, busy }) {
+  function controls({ label, act, hint, unsure, extra, busy, key = "↵" }) {
     primary = act && !busy ? act : null;
     const main = h(
       "button.primary",
       { onclick: () => primary?.(), disabled: !act || busy },
       label,
       " ",
-      h("kbd", "↵"),
+      h("kbd", key),
     );
     bar.replaceChildren(
       ...[
@@ -710,6 +711,47 @@ window.Player = (() => {
         },
       };
     },
+    code(s, submit, changed, old) {
+      const editor = window.codeEditor({
+        value: old ?? s.starter + "\n",
+        label: "Your code",
+        onChange: changed,
+        onRun: () => submit(editor.text()),
+      });
+      return {
+        el: h(
+          "div.codeTask",
+          editor.dom,
+          // Characters a phone keyboard hides on its second and third page.
+          matchMedia("(pointer: coarse)").matches
+            ? h(
+                "div.codeKeys",
+                ["\t", ":", "=", "(", ")", "[", "]", '"', "_"].map((c) =>
+                  h(
+                    "button",
+                    {
+                      "aria-label": c === "\t" ? "Indent" : c,
+                      onpointerdown: (e) => e.preventDefault(),
+                      onclick: () => editor.type(c),
+                    },
+                    c === "\t" ? "⇥" : c,
+                  ),
+                ),
+              )
+            : h("small", "Shift + Enter runs your code."),
+        ),
+        answer: editor.text,
+        ready: () => true,
+        // On a phone the keyboard would hide the task before it is read.
+        focus: () =>
+          matchMedia("(pointer: fine)").matches && editor.focus("..."),
+        show: editor.mark,
+        lock() {
+          editor.lock();
+          this.el.lastElementChild.hidden = true;
+        },
+      };
+    },
     explain(s, submit, changed) {
       const area = h("textarea", {
         rows: 4,
@@ -737,6 +779,98 @@ window.Player = (() => {
       };
     },
   };
+  // What was typed into a coding task survives closing the app.
+  const draftKey = () =>
+    "lemmahop-code:" + irisProgress.scope() + ":" + run.course;
+  function draft(s, code) {
+    if (s.kind !== "code" || run?.mode !== "learn") return null;
+    try {
+      const old = JSON.parse(localStorage.getItem(draftKey()) || "null");
+      if (code === undefined)
+        return old?.prompt === s.prompt && typeof old.code === "string"
+          ? old.code
+          : null;
+      if (code === null) localStorage.removeItem(draftKey());
+      else
+        localStorage.setItem(
+          draftKey(),
+          JSON.stringify({ prompt: s.prompt, code: code.slice(0, 20000) }),
+        );
+    } catch {}
+    return null;
+  }
+  // Which examples work, which do not, and where Python stopped.
+  function outcome(s, r) {
+    const parts = [];
+    if (r.error)
+      parts.push(
+        h(
+          "div.feedback.wrong",
+          { role: "status" },
+          h("span.mark", { "aria-hidden": "true" }, "✕"),
+          h(
+            "div",
+            h(
+              "strong",
+              r.error.line
+                ? "Python stopped in line " + r.error.line
+                : "Python stopped",
+            ),
+            h("p", CodeTask.explain(r.error)),
+            r.error.text &&
+              h("code.trouble", r.error.kind + ": " + r.error.text),
+          ),
+        ),
+      );
+    else {
+      const first = r.results.findIndex((x) => !x.right);
+      parts.push(
+        h(
+          "ul.tests",
+          { "aria-label": "Examples" },
+          r.results.map((x, i) => {
+            const { call, why } = s.tests[i],
+              note = x.right
+                ? ""
+                : x.error
+                  ? "stops. " +
+                    CodeTask.explain(x.error) +
+                    " (" +
+                    x.error.kind +
+                    (x.error.line ? ", line " + x.error.line : "") +
+                    ")"
+                  : x.none
+                    ? `gives nothing back, but should give ${x.want}. Is there a return?`
+                    : `gives ${x.got}, but should give ${x.want}`;
+            return h(
+              "li",
+              { data: { hit: x.right ? "yes" : "no" } },
+              h(
+                "span.mark",
+                { "aria-label": x.right ? "works" : "does not work" },
+                x.right ? "✓" : "✕",
+              ),
+              h(
+                "span",
+                h("code", call),
+                note && " " + note,
+                i === first && why && h("small", Blocks.prose(why)),
+              ),
+            );
+          }),
+        ),
+      );
+    }
+    if (r.printed?.trim())
+      parts.push(
+        h(
+          "div.printed",
+          h("small", "Your program printed"),
+          h("pre", r.printed.trimEnd()),
+        ),
+      );
+    return parts;
+  }
   function feedback(kind, title, text) {
     const mark = { right: "✓", wrong: "✕", plain: "→" }[kind];
     return h(
@@ -751,7 +885,7 @@ window.Player = (() => {
   function check(s, { recall, again, last, kind, test, finish }) {
     const box = h("div.check"),
       notes = h("div"),
-      item = inputs[s.kind](s, submit, update);
+      item = inputs[s.kind](s, submit, update, draft(s));
     let tries = 0,
       hinted = false,
       over = false,
@@ -790,6 +924,15 @@ window.Player = (() => {
         return done("unsure");
       }
       item.lock(true);
+      if (s.kind === "code") {
+        if (run.tested) missed(run.tested);
+        draft(s, null);
+        notes.replaceChildren(
+          feedback("plain", "Here is how it works", s.why),
+          solved(),
+        );
+        return done("unsure");
+      }
       notes.replaceChildren(
         feedback(
           "plain",
@@ -827,6 +970,7 @@ window.Player = (() => {
         return done("guess");
       }
       if (s.kind === "explain") return judge(answer);
+      if (s.kind === "code") return execute(answer);
       const result = Lesson.grade(s, answer);
       if (result.invalid) {
         notes.replaceChildren(feedback("plain", "", result.why));
@@ -874,6 +1018,89 @@ window.Player = (() => {
         feedback("wrong", result.close ? "Close" : "Not quite", result.why),
       );
       update();
+    }
+    // Code runs against the examples. Trying is part of programming, so there is
+    // no limit in a lesson, and a slip of the pen is never a wrong answer.
+    async function execute(code) {
+      busy = true;
+      item.show(0);
+      update();
+      notes.replaceChildren(feedback("plain", "", "Python runs your code."));
+      const r = await CodeTask.run(s, code);
+      if (over || !box.isConnected) return;
+      busy = false;
+      if (r.unavailable) return unavailable();
+      run.tested = r;
+      if (!CodeTask.own(r.error)) tries++;
+      const parts = outcome(s, r);
+      if (r.passed) {
+        item.lock();
+        draft(s, null);
+        const good = feedback(
+          "right",
+          tries === 1 ? praise() : "Now it works",
+          s.why,
+        );
+        notes.replaceChildren(good, ...parts, solved("One way to write it"));
+        box.classList.add("won");
+        cheer(good.querySelector(".mark"), tries === 1);
+        return done(tries === 1 || test ? "right" : "fixed", { answer: code });
+      }
+      item.show(
+        r.error?.line || r.results.find((x) => x.error)?.error.line || 0,
+      );
+      if ((recall || test) && tries >= 3) {
+        item.lock();
+        if (test)
+          parts.push(
+            feedback(
+              "plain",
+              "",
+              "This task comes again at the end of the lesson.",
+            ),
+          );
+        else {
+          missed(r);
+          parts.push(feedback("plain", "", s.why), solved());
+        }
+        notes.replaceChildren(...parts);
+        return done("wrong", { answer: code });
+      }
+      notes.replaceChildren(...parts);
+      update();
+    }
+    // Without the packages of a task there is still something to read.
+    function unavailable() {
+      item.lock();
+      const uses = (s.uses || []).join(", ");
+      notes.replaceChildren(
+        feedback(
+          "plain",
+          "Python cannot run this here",
+          (uses ? "This task needs " + uses + ". " : "") +
+            "Compare your code with the solution.",
+        ),
+        solved(),
+      );
+      done("seen");
+    }
+    const solved = (title = "A solution") =>
+      h(
+        "details.solution",
+        { open: title === "A solution" },
+        h("summary", title),
+        h("pre.codeFigure", window.paintCode(h("code"), s.solution)),
+      );
+    function missed(r) {
+      const i = r.results.findIndex((x) => !x.right),
+        bad = r.results[i];
+      run.wrong.push({
+        prompt: s.prompt,
+        thought: r.error
+          ? r.error.kind
+          : s.tests[i].call + " gave " + (bad.got || bad.error.kind),
+        why: s.tests[i]?.why || s.why,
+      });
     }
     // Free text. The tutor compares it with the key points. Without a tutor the
     // learner does that, which is good practice as well.
@@ -961,6 +1188,7 @@ window.Player = (() => {
     function update() {
       if (over) return;
       const open = s.kind === "explain";
+      if (s.kind === "code") draft(s, item.answer());
       controls({
         label:
           s.kind === "choice"
@@ -969,7 +1197,9 @@ window.Player = (() => {
               ? "Lock it in"
               : open
                 ? "Compare"
-                : "Check",
+                : s.kind === "code"
+                  ? "Run"
+                  : "Check",
         act:
           s.kind === "choice"
             ? null
@@ -979,11 +1209,15 @@ window.Player = (() => {
         hint: !s.guess && s.hint && !hinted && !test ? hint : null,
         unsure: s.guess ? null : unsure,
         busy,
+        ...(s.kind === "code" ? { key: "⇧ ↵" } : {}),
       });
     }
     run.key = (n) => !over && item.key?.(n);
     run.hint = () => !over && !test && hint();
+    run.tested = null;
+    run.work = s.kind === "code" ? () => item.answer() : null;
     box.start = () => {
+      if (!CodeTask.possible(s)) return unavailable();
       update();
       item.focus?.();
     };
@@ -1138,9 +1372,12 @@ window.Player = (() => {
   function answered(beat, s, r, box, el) {
     beat.result = ["right", "guess"].includes(r.result)
       ? "right"
-      : r.result === "said"
+      : ["said", "seen"].includes(r.result)
         ? null
-        : "missed";
+        : // Code that works in the end was worked out, not missed.
+          s.kind === "code" && r.result === "fixed"
+          ? "right"
+          : "missed";
     beat.answer = r;
     for (const x of list.children) x.hidden = false;
     const origin = el.querySelector(":scope > .kind");
@@ -1161,7 +1398,12 @@ window.Player = (() => {
         act: step,
       });
     }
-    if (!s.guess && r.result !== "said" && !beat.again && !beat.extra) {
+    if (
+      !s.guess &&
+      !["said", "seen"].includes(r.result) &&
+      !beat.again &&
+      !beat.extra
+    ) {
       run.asked++;
       if (r.result === "right") run.right++;
     }
@@ -1174,11 +1416,11 @@ window.Player = (() => {
     if (r.rate) return rate(beat, s, r, box, label);
     if (run.mode === "recall") {
       const grade =
-        r.result === "right"
-          ? r.hinted
+        r.result === "right" && !r.hinted
+          ? Memory.GOOD
+          : beat.result === "right" || r.result === "seen"
             ? Memory.HARD
-            : Memory.GOOD
-          : Memory.AGAIN;
+            : Memory.AGAIN;
       if (!beat.again) remember(beat, grade, r);
       if (grade === Memory.AGAIN && !beat.again && !beat.back)
         run.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
@@ -1195,10 +1437,7 @@ window.Player = (() => {
             ],
       );
       box.append(when);
-    } else if (
-      !["right", "guess"].includes(r.result) &&
-      (beat.again || 0) < 2
-    ) {
+    } else if (beat.result === "missed" && (beat.again || 0) < 2) {
       later(s, (beat.again || 0) + 1);
     }
     advance(run.at);
@@ -1819,7 +2058,9 @@ window.Player = (() => {
           const answer =
             s.kind === "explain"
               ? s.answer
-              : Lesson.solution(s).replace(/\n/g, "\n\n") +
+              : (s.kind === "code"
+                  ? Lesson.solution(s)
+                  : Lesson.solution(s).replace(/\n/g, "\n\n")) +
                 "\n\n" +
                 (s.why || "");
           return h(
@@ -1969,17 +2210,21 @@ window.Player = (() => {
         .map((e) => e.q)
         .filter((q) => q !== undefined);
     // Prefer a question that has not come up yet, then the one asked longest ago.
-    let index = cards.findIndex((_, i) => !asked.includes(i));
+    const can = (i) => CodeTask.possible(cards[i]);
+    let index = cards.findIndex((_, i) => !asked.includes(i) && can(i));
     // A skipped idea is first asked with a question that has a clear answer.
     if (t.brief && !asked.length)
       index = Math.max(
         0,
-        cards.findIndex((s) => s.kind !== "explain"),
+        cards.findIndex((s, i) => s.kind !== "explain" && can(i)),
       );
     if (index < 0)
       index = cards
         .map((_, i) => i)
-        .sort((a, b) => asked.lastIndexOf(a) - asked.lastIndexOf(b))[0];
+        .sort(
+          (a, b) =>
+            can(b) - can(a) || asked.lastIndexOf(a) - asked.lastIndexOf(b),
+        )[0];
     return { step: cards[index], card: index };
   }
   const base = (mode) => ({
@@ -2041,6 +2286,7 @@ window.Player = (() => {
       if (!read) {
         run.steps = Lesson.steps(t);
         run.base = beats(run.steps);
+        CodeTask.warm(run.steps);
         run.more = [];
         let at = 0;
         try {
@@ -2149,6 +2395,8 @@ window.Player = (() => {
     hide() {
       line.hidden = true;
       deck.hidden = true;
+      // Python takes a lot of memory.
+      CodeTask.release();
       window.Pip?.close?.();
     },
   });
@@ -2171,6 +2419,10 @@ window.Player = (() => {
       lesson: run.lesson || beat?.from?.lesson,
       seen,
       open,
+      work:
+        open?.kind === "code" && run.work
+          ? { code: run.work(), result: run.tested || undefined }
+          : undefined,
       wrong: run.wrong.slice(-4),
       last:
         beat?.answer?.answer !== undefined
