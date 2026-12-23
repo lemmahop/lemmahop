@@ -31,7 +31,8 @@
     "ios:build": "cargo tauri ios build",
     "tauri": "cargo tauri",
     "build:ui": "esbuild board.js --metafile=node_modules/.board-meta.json --bundle --minify --outfile=ui/build/board.js --loader:.woff2=file --loader:.ttf=file --loader:.woff=file && node notices.cjs",
-    "check": "prettier --check README.md TODO.md docs/*.md board.js ui/*.js ui/plugins/*.js ui/words/*.js ui/*.css validation/*.mjs .github/*.mjs",
+    "check": "prettier --check README.md CONTRIBUTING.md SECURITY.md TODO.md docs/*.md board.js ui/*.js ui/plugins/*.js ui/words/*.js ui/*.css validation/*.mjs .github/*.mjs site/*.mjs site/*.js site/*.css notices.cjs",
+    "site": "node site/build.mjs",
     "test": "node --test validation/*.test.mjs && pnpm run build:ui && cargo test --manifest-path core/Cargo.toml && python3 browser_tests.py"
   },
   "packageManager": "pnpm@11.27.0"

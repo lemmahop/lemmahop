@@ -1,0 +1,86 @@
+"""The landing page: one lesson to play, the right download first, and the app itself in a folder below it."""
+import english
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+HERE = Path(__file__).parent
+WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36"
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
+with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
+    # GitHub Pages serves it from a folder with the name of the repository.
+    env = {**os.environ, "LEMMAHOP_REPO": "someone/fork", "LEMMAHOP_SITE": "https://someone.github.io/fork"}
+    subprocess.run(["node", HERE / "site/build.mjs", f"{folder}/fork"], check=True, env=env, stdout=subprocess.DEVNULL)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=folder))
+    Thread(target=server.serve_forever, daemon=True).start()
+    URL = f"http://127.0.0.1:{server.server_port}/fork/"
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+
+    def open_page(path="", **options):
+        p = browser.new_context(**{"reduced_motion": "reduce", "viewport": {"width": 1280, "height": 860}, **options}).new_page()
+        p.set_default_timeout(10000)
+        p.problems = []
+        p.on("pageerror", lambda e: p.problems.append(str(e)))
+        p.on("response", lambda r: r.status >= 400 and p.problems.append(f"{r.status} {r.url}"))
+        p.on("request", lambda r: r.url.startswith((URL, "data:", "blob:")) or p.problems.append("Somebody else is asked: " + r.url))
+        p.goto(URL + path)
+        return p
+
+    # The lesson: a wrong guess is explained, then use it, then from memory.
+    p = open_page(user_agent=WINDOWS)
+    assert p.inner_text("#get") == "Download for Windows"
+    assert p.get_attribute("#get", "href") == "https://github.com/someone/fork/releases/latest/download/Lemmahop-Windows.exe"
+    assert p.evaluate("getComputedStyle(document.querySelector('[data-system=windows]')).order") == "-1"
+    p.click("#play button:has-text('Tom')")
+    assert "56 %" in p.inner_text("#play") and p.locator("#play .right").inner_text().startswith("Nora")
+    p.keyboard.press("Enter")
+    p.click("#play button:has-text('In a few days')")
+    p.keyboard.press("Enter")
+    p.click("#play button:text-is('Show the answer')")
+    p.click("#play button:text-is('I knew it')")
+    assert "That was a lesson." in p.inner_text("#play")
+    # The curve comes from the memory model of the app.
+    assert "54%" in p.inner_text("#outcome")
+    p.fill("#recalls", "3")
+    assert "3 short recalls" in p.inner_text("#outcome") and p.locator("#curve circle").count() == 3
+    # Every picture and every place on the page is there.
+    p.evaluate("for (const x of document.images) x.loading = 'eager'")
+    p.wait_for_function("[...document.images].every((x) => x.complete && x.naturalWidth)")
+    assert p.evaluate("[...document.querySelectorAll('a[href^=\"#\"]')].filter((a) => !document.querySelector(a.hash)).length") == 0
+    assert p.locator("h1").count() == 1 and p.evaluate("[...document.images].every((x) => x.hasAttribute('alt'))")
+    card = p.get_attribute("meta[property='og:image']", "content")
+    assert card.startswith("https://someone.github.io/fork/") and Path(folder, card.split("github.io/")[1]).exists(), card
+    assert not p.problems, p.problems
+
+    # German has the same page. A phone gets the browser version first, because there is no app for it yet.
+    p.click("nav >> text=Deutsch")
+    assert p.get_attribute("html", "lang") == "de" and p.inner_text("#play .kind") == "Probier es. Erst eine Vermutung."
+    parts = "[...document.querySelectorAll('main > section, main h2, main li, main a, dt')].map((x) => x.tagName).join()"
+    german = p.evaluate(parts)
+    p.click("nav >> text=English")
+    assert p.evaluate(parts) == german
+    p = open_page("de/", user_agent=IPHONE, viewport={"width": 360, "height": 740})
+    assert p.locator(".actions a").first.inner_text() == "Im Browser ausprobieren"
+    assert p.evaluate("document.documentElement.scrollWidth") <= 360 and not p.problems, p.problems
+
+    # The app runs in its folder, with Python.
+    p = open_page(user_agent=WINDOWS)
+    p.click(".actions [data-app]")
+    p.wait_for_selector("#today button:text-is('Start your first lesson')")
+    assert p.evaluate("""CodeTask.run({ kind: 'code', prompt: '', tests: [{ call: 'twice(4)', want: '8' }] }, 'def twice(x):\\n    return 2 * x').then((r) => r.passed)""")
+    assert not p.problems, p.problems
+    browser.close()
+print("The landing page passed")

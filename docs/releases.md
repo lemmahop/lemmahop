@@ -42,3 +42,9 @@ The app learns at build time where it comes from (`LEMMAHOP_RELEASES`), so a for
 - **Linux:** the AppImage replaces itself, also on NixOS with `programs.appimage.binfmt`. The deb and rpm packages ask for your password.
 - **macOS:** the app is not signed with an Apple certificate. After an update macOS may ask again whether Lemmahop can use the keychain.
 - **Windows:** the installer runs by itself and starts the app again.
+
+## The landing page
+
+`site/page.mjs` holds its text in English and German. `pnpm build:ui && pnpm run site` builds it into `site/out`, with the app for the browser in `app/`. `python3 site/pictures.py` takes the pictures from the real app, so run it after a visible change and look at them.
+
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes it after each change on `main`. For that, choose **Settings → Pages → Source: GitHub Actions** once. It waits until the repository is public. The download buttons lead to the newest release, so make the first release before you tell people about the page.

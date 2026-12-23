@@ -1793,4 +1793,8 @@ Words.add("de", {
   "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Nothing is sent before you submit it there, and then everybody can read it.":
     "Öffnet einen Entwurf auf GitHub und legt das Bild in deine Downloads. Zieh es in den Entwurf. Nichts wird gesendet, bevor du es dort abschickst, und dann können es alle lesen.",
   "The picture is here: {}": "Das Bild liegt hier: {}",
+  "{} cannot compile this yet. Its message says where to look.":
+    "{} kann das noch nicht übersetzen. Die Meldung sagt, wo du schauen musst.",
+  "Lemmahop is built on the work of others":
+    "Lemmahop baut auf der Arbeit anderer auf",
 });

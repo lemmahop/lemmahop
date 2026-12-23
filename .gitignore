@@ -6,5 +6,6 @@ gen/
 .direnv/
 node_modules/
 ui/build/
+site/out/
 
 __pycache__/

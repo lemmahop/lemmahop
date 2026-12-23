@@ -201,9 +201,24 @@ window.Updates = (() => {
                 "This copy was built from the source code, so it does not update itself.",
               ),
             ]),
+        others,
       ].filter(Boolean),
     );
   }
+  // Licences ask to be shown. The list is long, so it is only read on request.
+  const others = h(
+    "details.others",
+    {
+      async ontoggle() {
+        const list = others.querySelector("pre");
+        if (!others.open || list.textContent) return;
+        const reply = await fetch("build/THIRD_PARTY.txt").catch(() => null);
+        if (reply?.ok) list.textContent = await reply.text();
+      },
+    },
+    h("summary", "Lemmahop is built on the work of others"),
+    h("pre", { tabIndex: 0 }),
+  );
   function open(callback) {
     if (!dialog) {
       dialog = h("dialog#updates", {

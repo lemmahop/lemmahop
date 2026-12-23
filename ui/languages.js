@@ -266,8 +266,7 @@ window.Languages = (() => {
       language.words?.[error.code] ||
       language.words?.[error.kind] ||
       (error.kind === "Compiler"
-        ? language.name +
-          " cannot compile this yet. Its message says where to look."
+        ? tr`${language.name} cannot compile this yet. Its message says where to look.`
         : "")
     );
   }

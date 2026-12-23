@@ -699,16 +699,15 @@ window.Atlas = (() => {
       request();
     }
     function bounds() {
-      const { x0, x1, y0, y1 } = plan.box;
-      return {
-        x: (x0 + x1) / 2,
-        y: (y0 + y1) / 2,
-        z: clamp(
-          Math.min(size.w / (x1 - x0 + 120), size.h / (y1 - y0 + 150)),
+      const { x0, x1, y0, y1 } = plan.box,
+        // The buttons above the map would cover the name of the first path.
+        bar = Math.min(64, size.h / 6),
+        z = clamp(
+          Math.min(size.w / (x1 - x0 + 120), (size.h - bar) / (y1 - y0 + 150)),
           0.16,
           1.05,
-        ),
-      };
+        );
+      return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - bar / 2 / z, z };
     }
     const fit = (time) => move(bounds(), time);
     function zoom(k, cx = size.w / 2, cy = size.h / 2, time = 0) {

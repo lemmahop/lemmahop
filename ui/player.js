@@ -891,12 +891,12 @@ window.Player = (() => {
                   ? "The hidden test passes"
                   : tr`All ${v.hidden} hidden tests pass`
                 : (v.hidden === 1
-                    ? "The hidden test does not pass"
+                    ? tr("The hidden test does not pass")
                     : tr`${v.right} of ${v.hidden} hidden tests pass`) +
                     // One case at a time. The rest stays something to find out.
                     (inside || !v.first
                       ? ""
-                      : ". This is the first that does not:"),
+                      : tr(". This is the first that does not:")),
             ),
           v.first && !inside && test(v.first),
         ),

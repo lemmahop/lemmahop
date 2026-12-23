@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { changes, release } from "../.github/manifest.mjs";
+import { LANGUAGES, page } from "../site/page.mjs";
 
 const built = (v) => [
     `builds/Lemmahop for Windows/nsis/Lemmahop_${v}_x64-setup.exe`,
@@ -29,8 +30,22 @@ test("every installed app finds its own file in a release", () => {
   const { copies, latest } = make("0.2.0", built("0.2.0"));
   assert.equal(copies.length, 9);
   assert.equal(new Set(copies.map((x) => x[1])).size, 9);
-  // The page for downloads links to these names, so they stay.
-  assert.ok(copies.some((x) => x[1] === "Lemmahop-Windows.exe"));
+  // The landing page links to these names, so they stay.
+  for (const language of LANGUAGES) {
+    const text = page({
+        language,
+        repo: "a/b",
+        site: "https://c/",
+        root: "./",
+      }),
+      links = [...text.matchAll(/releases\/latest\/download\/([^"]+)/g)];
+    assert.equal(new Set(links.map((x) => x[1])).size, 8);
+    for (const [, name] of links)
+      assert.ok(
+        copies.some((x) => x[1] === name),
+        name,
+      );
+  }
   // Names of the plugin: system, processor and how the app was installed.
   assert.deepEqual(Object.keys(latest.platforms).sort(), [
     "darwin-aarch64-app",

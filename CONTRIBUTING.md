@@ -1,0 +1,29 @@
+# Contributing
+
+Something is confusing, wrong or missing? **⚙ → Report an issue** in the app takes a picture, lets you draw on it and opens a draft on GitHub. That helps as much as code.
+
+## Change something
+
+Set the project up as in the [README](README.md#start-from-the-source-code). The page in `ui/` is plain JavaScript. After a change, reload the window.
+
+    pnpm run check    # formatting, `pnpm exec prettier --write <file>` repairs it
+    pnpm test         # everything: page, core and the browser tests
+
+The browser tests need Python with Playwright and a `chromium` on the path, which `nix develop` brings along. One of them alone: `python3 pip_smoke.py`. They never ask a real AI, the answers are written into the tests.
+
+Please talk about larger changes in an issue first. A good pull request does one thing, says why, and comes with a test that fails without it.
+
+## What helps most
+
+- **Another language:** one file with translations, see [languages](docs/languages.md).
+- **An add-on** for a subject that needs its own tools, see [add-ons](docs/addons.md).
+- **Better lessons:** the instructions for the tutor are all in `ui/prompts.js`. `node validation/tutor-trials.mjs` compares two versions with your own Claude login.
+- **Courses that need no AI:** the format is that of the files in `examples/`.
+
+## What Lemmahop wants to be
+
+- The learner does the thinking. Nothing makes a lesson easier by taking that away.
+- Claims about learning have a source in [research](docs/research.md), and it says where the source ends.
+- No points for their own sake, no streaks that break, no rankings.
+- Text is short, friendly and without technical terms. It never blames the learner.
+- Courses and answers stay on the computer of the learner. New requests to other servers need their consent.

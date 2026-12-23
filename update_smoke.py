@@ -98,6 +98,8 @@ with sync_playwright() as pw:
     p = start(browser, offers='{"preview":{"version":"0.2.1-preview.312","build":312,"changes":[[312,"Just made"]]}}')
     settings(p)
     p.wait_for_selector("#updates:has-text('You have the newest version.')")
+    p.click("#updates summary")
+    p.wait_for_selector("#updates pre:has-text('Pyodide')")
     p.select_option("#channel", "preview")
     p.wait_for_selector("#updates h3:text-is('Preview 312 is ready')")
     assert "Just made" in p.inner_text("#updates .news")

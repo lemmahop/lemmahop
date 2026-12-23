@@ -10,20 +10,11 @@ Lemmahop turns a question, a topic or the material of your course into short les
 
 **Prove it by teaching.** At the end of a path you explain it to Lemma, a rabbit who knows nothing about it. She asks about whatever you left out, at most twice about the same thing. If something is wrong, Pip explains it. After a few messages you see which topics are still open.
 
+## Get it
+
+**[Download for Windows, macOS or Linux](https://lukas-mertens.github.io/lemmahop/)**, or [try it in the browser](https://lukas-mertens.github.io/lemmahop/app/) first. The app updates itself when you say so, from finished releases or from every change on `main`. [Releases and updates](docs/releases.md) says how.
+
 Two courses work without any tutor: _How learning works_, and _Thinking in chances_, ten lessons on risks, clues and predictions. The [research page](docs/research.md) lists which findings shaped the app and where they end.
-
-## Start
-
-With Nix, review the flake and run
-
-    nix develop
-    pnpm install --frozen-lockfile
-    pnpm build:ui
-    pnpm dev
-
-To look around in a browser, serve the folder `ui` after the build and open http://127.0.0.1:8081. There is no Claude or Codex login in the browser, only API keys and local models.
-
-    python3 -m http.server 8081 --bind 127.0.0.1 --directory ui
 
 ### Connect an AI
 
@@ -79,6 +70,19 @@ A course can end with a project of your own. Pip suggests three that fit your go
 - The **⋯** menu of a lesson has a Python notebook, the whiteboard, a way to dig deeper into a side topic and a different explanation.
 - **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.
 
+## Start from the source code
+
+With Nix, review the flake and run
+
+    nix develop
+    pnpm install --frozen-lockfile
+    pnpm build:ui
+    pnpm dev
+
+To look around in a browser, serve the folder `ui` after the build and open http://127.0.0.1:8081. There is no Claude or Codex login in the browser, only API keys and local models.
+
+    python3 -m http.server 8081 --bind 127.0.0.1 --directory ui
+
 ## How it is built
 
 The window is Tauri, the core is Rust, and the page is plain JavaScript without a framework.
@@ -102,8 +106,9 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 | `ui/project.js`                                | The project at the end of a course                   |
 | `ui/atlas.js`, `ui/flora.js`, `ui/brook.js`    | The map and the drawings                             |
 | `ui/updates.js`, `src-tauri/src/update.rs`     | New versions from GitHub                             |
+| `site/`                                        | The landing page, with the app in a folder below it  |
 | `examples/`                                    | The bundled courses                                  |
 
 `pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 
-The [reference](docs/reference.md) covers assignments, notebooks, voice, sync with Any, the keyring and the desktop build. [Releases and updates](docs/releases.md) shows how a version gets to the people who use the app.
+The [reference](docs/reference.md) covers assignments, notebooks, voice, sync with Any, the keyring and the desktop build. [Contributing](CONTRIBUTING.md) says how to change something.

@@ -77,3 +77,55 @@ fs.appendFileSync(
   "ui/build/THIRD_PARTY.txt",
   "\nPDF.js\n" + fs.readFileSync(pdf + "/LICENSE", "utf8"),
 );
+
+// Cargo runs this before it builds the app. Then the Rust packages inside belong to the
+// list as well. Many share the same text, which is printed once with all their names.
+if (process.env.CARGO && process.env.TARGET) {
+  const { packages } = JSON.parse(
+    require("node:child_process").execFileSync(
+      process.env.CARGO,
+      [
+        ...["metadata", "--format-version", "1", "--locked"],
+        ...["--filter-platform", process.env.TARGET],
+        ...["--manifest-path", "src-tauri/Cargo.toml"],
+      ],
+      { encoding: "utf8", maxBuffer: 1e9, stdio: ["ignore", "pipe", "ignore"] },
+    ),
+  );
+  const texts = new Map();
+  for (const {
+    name,
+    version,
+    license,
+    repository,
+    source,
+    manifest_path,
+  } of packages) {
+    if (!source) continue;
+    const dir = path.dirname(manifest_path),
+      line = `${name} ${version} · ${license} · ${repository || "https://crates.io/crates/" + name}`,
+      files = fs
+        .readdirSync(dir)
+        .filter((file) => /^(un)?licen[cs]e|^copying|^notice/i.test(file))
+        .map((file) => path.join(dir, file))
+        .filter((file) => fs.statSync(file).isFile())
+        .map((file) => fs.readFileSync(file, "utf8").trim());
+    // Where somebody offers a choice, the shorter text says enough.
+    const own = files.sort((a, b) => a.length - b.length);
+    for (const text of / OR |\//.test(license)
+      ? own.slice(0, 1)
+      : own.length
+        ? own
+        : [""])
+      texts.set(text, [...(texts.get(text) || []), line]);
+    if (!own.length && !texts.get("")?.includes(line))
+      texts.set("", [...(texts.get("") || []), line]);
+  }
+  fs.appendFileSync(
+    "ui/build/THIRD_PARTY.txt",
+    "\n\nRust packages\n\n" +
+      [...texts]
+        .map(([text, lines]) => lines.join("\n") + "\n\n" + text)
+        .join("\n\n"),
+  );
+}
