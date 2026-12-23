@@ -163,11 +163,11 @@
           ? "Pip plans and writes with " +
               Tutor.name() +
               ". Your goal and the material are sent there. "
-          : "Pip needs an AI model for this. ",
+          : "Pip needs an AI for this. Your Claude or ChatGPT plan is enough. ",
         h(
           "button.link",
           { onclick: () => courseTutor.configure(draw) },
-          Tutor.ready() ? "Change" : "Choose a tutor",
+          Tutor.ready() ? "Change" : "Connect an AI",
         ),
       );
     draw();

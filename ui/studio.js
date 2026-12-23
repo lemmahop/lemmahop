@@ -7,6 +7,7 @@
 <div id="settings" hidden>
 <div class="fields">
 <div><strong>Tutor</strong>
+<button id="connectAI" hidden>Connect an AI step by step</button>
 <label>Ask with<select id="tutor"><option value="codex">ChatGPT · Codex CLI</option><option value="claude">Claude Code CLI</option><option value="router">OpenRouter</option><option value="api">OpenAI compatible</option></select></label>
 <div id="loginBox">
 <div role="status" id="cliAccount" style="overflow-wrap:anywhere"></div>
@@ -181,6 +182,12 @@
     }
   }
   click("checkLogin", refreshCLI);
+  el("connectAI").hidden = !native || ios;
+  click("connectAI", () => {
+    settings(false);
+    d.close();
+    Connect.open();
+  });
   function config(k) {
     const provider = el(k).value;
     return {
@@ -452,7 +459,8 @@
   }
   let onPass,
     initialQuestion,
-    configuring = false;
+    configuring = false,
+    chosen = false;
   window.courseTutor = {
     name() {
       const c = config("tutor");
@@ -468,14 +476,35 @@
     }),
     // Until somebody chooses a tutor, take one that is already installed.
     suggest(tools) {
-      if (prefs.tutor || !tools || el("tutor").value !== "codex") return;
-      if (tools.claude) {
-        el("tutor").value = "claude";
-        el("tutor").onchange();
-      } else if (!tools.codex) {
-        el("tutor").value = "router";
-        el("tutor").onchange();
-      }
+      if (prefs.tutor || chosen || !tools || el("tutor").value !== "codex")
+        return;
+      const here = (name) =>
+          tools[name] && tools.accounts?.[name]?.signed !== false,
+        best = here("claude")
+          ? "claude"
+          : here("codex")
+            ? "codex"
+            : tools.claude
+              ? "claude"
+              : tools.codex
+                ? "codex"
+                : "router";
+      if (best === "codex") return;
+      el("tutor").value = best;
+      el("tutor").onchange();
+    },
+    // From the simple page, so nobody has to fill in this form.
+    choose({ provider, url, model, key, useSaved }) {
+      chosen = true;
+      el("tutor").value = provider;
+      el("tutor").onchange();
+      if (url) el("tutorUrl").value = url;
+      if (model) el("tutorModel").value = model;
+      el("tutorSaved").checked = !!useSaved;
+      el("tutorSaved").onchange();
+      if (key) el("tutorKey").value = key;
+      remember();
+      window.dispatchEvent(new Event("tutorChanged"));
     },
     fallback,
     offlineCapable: () =>
@@ -502,6 +531,10 @@
         Travel.infer({ ...c, op: "chat", prompt }, meter, valid, trace);
     },
     configure(callback) {
+      if (native && !ios && window.Connect) Connect.open(callback);
+      else courseTutor.settings(callback);
+    },
+    settings(callback) {
       configuring = true;
       el("sourceTitle").textContent = "Course tutor";
       el("options").hidden = true;

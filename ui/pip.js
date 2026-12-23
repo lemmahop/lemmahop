@@ -104,7 +104,7 @@ window.Pip = (() => {
         h(
           "p",
           { style: "margin-bottom:10px" },
-          "Pip needs an AI model. Use your Claude or ChatGPT plan, a key, or a model on this computer. Lessons and recalls also work without one.",
+          "Pip needs an AI to think with. Your Claude or ChatGPT plan is enough. Lessons and recalls also work without one.",
         ),
         h(
           "button",
@@ -116,7 +116,7 @@ window.Pip = (() => {
                 input.focus();
               }),
           },
-          "Choose a tutor",
+          "Connect an AI",
         ),
       ),
     );

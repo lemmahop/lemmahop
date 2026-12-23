@@ -363,7 +363,7 @@ window.Player = (() => {
                 if (run === mine && place.isConnected) pace();
               }),
           },
-          "Choose a tutor",
+          "Connect an AI",
         ),
       );
     }

@@ -449,6 +449,80 @@ dialog p {
   }
 }
 
+/* Connect an AI ------------------------------------------------------------- */
+#connectAIs {
+  width: min(680px, calc(100vw - 32px));
+}
+.dialogHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.aiWays {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 14px;
+}
+.way {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--ground);
+}
+.way.done {
+  border-color: var(--moss);
+}
+.way h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+.way p {
+  margin-bottom: 4px;
+}
+.way .state {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-weight: 600;
+}
+.way .state.failed {
+  color: var(--berry);
+}
+.way .address {
+  display: block;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+.selectable {
+  user-select: all;
+}
+.way .thinking {
+  margin-right: 10px;
+}
+.way .actions button {
+  justify-content: center;
+  text-align: center;
+}
+#connectAIs:focus {
+  outline: none;
+}
+.way .actions {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+@media (max-width: 620px) {
+  .way {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* App bar ------------------------------------------------------------------ */
 #bar {
   position: sticky;

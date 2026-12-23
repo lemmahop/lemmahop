@@ -63,9 +63,23 @@ fn tutor_cancel(id: String) {
 }
 #[tauri::command]
 async fn tutor_tools() -> Result<Value, String> {
-    tauri::async_runtime::spawn_blocking(lemmahop_core::tutor::tools)
+    tauri::async_runtime::spawn_blocking(lemmahop_core::connect::tools)
         .await
         .map_err(|e| e.to_string())
+}
+// Sign in, install or pay per use without a terminal. Ends with tutor_cancel.
+#[tauri::command]
+async fn tutor_connect(
+    request: Value,
+    on_event: tauri::ipc::Channel<Value>,
+) -> Result<Value, Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::connect::run(request, |event| {
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .unwrap_or_else(|_| Err(serde_json::json!({"code":"failed","message":"That did not work."})))
 }
 // Desktop webviews do not consistently support blob downloads. Only create
 // new notebooks in Downloads. The caller cannot supply a directory or extension.
@@ -115,7 +129,8 @@ pub fn run() {
             studio,
             tutor,
             tutor_cancel,
-            tutor_tools
+            tutor_tools,
+            tutor_connect
         ])
         .build(tauri::generate_context!())
         .expect("launch failed")

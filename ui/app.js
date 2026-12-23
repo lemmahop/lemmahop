@@ -283,7 +283,7 @@ window.App = (() => {
   };
   $("#tutorSettings").onclick = () => {
     preferences(false);
-    courseTutor.configure(() => $("#gear").focus());
+    courseTutor.settings(() => $("#gear").focus());
   };
   for (const [value, label] of Object.entries(Theme.names))
     $("#theme").add(new Option(label, value));

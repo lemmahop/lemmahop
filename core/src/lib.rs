@@ -1,3 +1,4 @@
+pub mod connect;
 pub mod feedback;
 #[cfg(target_os = "linux")]
 pub mod mic;

@@ -208,12 +208,16 @@ fn cli_summary(provider: &str, account: &Value, models: &Value) -> Value {
 
 fn cli_info(provider: &str) -> Result<String, String> {
     use std::io::{BufRead, BufReader};
-    let mut cmd = match provider {
-        "codex" => Command::new("codex"),
-        "claude" => Command::new("claude"),
-        _ => return Err("Unknown CLI".into()),
-    };
     let codex = provider == "codex";
+    if !codex && provider != "claude" {
+        return Err("Unknown CLI".into());
+    }
+    // An app started from the desktop does not know the PATH of the terminal.
+    let setup = crate::tutor::Setup::system();
+    let program = setup
+        .find(provider)
+        .ok_or_else(|| format!("Cannot start {provider}"))?;
+    let mut cmd = setup.command(&program);
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
     if codex {
         cmd.arg("app-server");
@@ -549,7 +553,11 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
         return cli_info(provider);
     }
     if matches!(op, "login" | "status") {
-        let mut cmd = Command::new("codex");
+        let setup = crate::tutor::Setup::system();
+        let program = setup
+            .find("codex")
+            .ok_or("Install Codex CLI to connect ChatGPT")?;
+        let mut cmd = setup.command(&program);
         cmd.arg("login")
             .stdin(Stdio::null())
             .stdout(Stdio::null())

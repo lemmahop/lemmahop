@@ -25,9 +25,15 @@ To look around in a browser, serve the folder `ui` after the build and open http
 
     python3 -m http.server 8081 --bind 127.0.0.1 --directory ui
 
-### Choose a tutor
+### Connect an AI
 
-The desktop app looks for a logged-in Claude Code or Codex CLI and uses it. Change it under **⚙ → Tutor and voice**. OpenRouter and any server with an OpenAI-compatible chat endpoint work too, including one on your own computer. Finished lessons and recalls work without a tutor and offline.
+Pip needs an AI model to plan courses, write lessons and answer questions. The desktop app looks for one by itself. If nobody is signed in, **Connect an AI** opens as soon as you need it:
+
+- **Claude** or **ChatGPT**: uses the plan you already have. One button installs the free program of the provider if it is missing and opens the sign-in in your browser.
+- **Pay as you go**: sign in to OpenRouter in your browser and set a limit. The key goes straight into your system keyring. You never copy it.
+- **On this computer**: Ollama and LM Studio are found while they run.
+
+At the end the app asks the model to say hello, so you know that it works. API keys, other servers, model names and voice are under **⚙ → Tutor and voice**. Finished lessons and recalls work without an AI and offline.
 
 With **Automatic** Claude uses Opus to plan and write lessons, and Sonnet for conversation, grading and checking.
 

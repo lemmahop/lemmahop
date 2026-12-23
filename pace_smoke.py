@@ -98,7 +98,7 @@ with sync_playwright() as pw:
     hardest = p.evaluate(HARDEST + ".prompt")
     start(p)
     p.click("#tooHard")
-    assert "Choose a tutor" in p.inner_text(".pace")
+    assert "Connect an AI" in p.inner_text(".pace")
     # Not solved: nothing is given away, and the lesson goes on at the same step.
     p.reload()
     start(p)

@@ -243,9 +243,9 @@ def courses():
     with sync_playwright() as pw:
         p = open_page(pw, lambda p: p.route('https://openrouter.ai/**', service), viewport={'width': 1100, 'height': 900})
         p.get_by_role('button', name='New course').click()
-        assert 'needs an AI model' in p.inner_text('#create .who')
+        assert 'needs an AI for this' in p.inner_text('#create .who')
         # The key is typed once and stays in memory.
-        p.get_by_role('button', name='Choose a tutor').click()
+        p.get_by_role('button', name='Connect an AI').click()
         p.fill('#tutorKey', 'test-secret')
         p.click('#applySettings')
         p.wait_for_selector('#create .who:has-text("OpenRouter")')

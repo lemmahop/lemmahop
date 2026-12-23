@@ -13,6 +13,7 @@ zeroize="1"
 tempfile="3"
 whisper-rs={version="0.15",optional=true}
 url="2"
+getrandom="0.2"
 
 [features]
 bundled-any=[]

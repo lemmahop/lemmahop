@@ -5,13 +5,18 @@ window.Tutor = (() => {
   // Which command line tutors are installed. Unknown until the app has looked.
   let tools = null,
     looking = !!native();
-  const looked = (async () => {
+  async function look() {
     if (!native()) return;
     try {
       tools = await native().invoke("tutor_tools");
     } catch {
       tools = null;
     }
+  }
+  const signed = (provider) => tools?.accounts?.[provider]?.signed;
+  const looked = (async () => {
+    if (!native()) return;
+    await look();
     // The settings load after this file.
     if (document.readyState === "loading")
       await new Promise((done) =>
@@ -22,11 +27,14 @@ window.Tutor = (() => {
     window.dispatchEvent(new Event("tutorChanged"));
   })();
   const config = () => window.courseTutor?.config() || { provider: "" };
-  // Ready means: a request has a chance. It does not test the login.
+  // Ready means: a request has a chance.
   function ready() {
     const c = config();
     if (["claude", "codex"].includes(c.provider))
-      return !!native() && (tools ? !!tools[c.provider] : true);
+      return (
+        !!native() &&
+        (tools ? !!tools[c.provider] && signed(c.provider) !== false : true)
+      );
     if (!c.model && c.provider === "router") return false;
     if (c.provider === "api")
       return !!c.url && (Travel.local(c.url) || !!c.key || !!c.useSaved);
@@ -335,8 +343,20 @@ window.Tutor = (() => {
       );
       return request.reply;
     } catch (e) {
-      throw asProblem(e);
+      const problem = asProblem(e);
+      if (["login", "missing"].includes(problem.code)) lostAccess(problem);
+      throw problem;
     }
+  }
+  // Signed out in the meantime. One tap leads to the place that solves it.
+  let told = -Infinity;
+  function lostAccess(problem) {
+    if (window.Connect?.isOpen() || performance.now() - told < 60000) return;
+    told = performance.now();
+    App.toast(explainError(problem), {
+      label: "Connect again",
+      run: () => courseTutor.configure(),
+    });
   }
   // Ask for data. `check` returns a list of problems. They go back once, in words.
   async function json(request, check = () => []) {
@@ -406,6 +426,7 @@ window.Tutor = (() => {
     mend,
     explainError,
     looked,
+    look,
     settled: () => !looking,
     tools: () => tools,
     model: (kind) => model(config(), kind),

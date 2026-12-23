@@ -25,7 +25,7 @@ const PROMPT_LIMIT: usize = 600_000;
 const SCHEMA_LIMIT: usize = 100_000; // Linux refuses single arguments above 128 KiB.
 const REPLY_LIMIT: usize = 32_000_000;
 const LOG_LIMIT: usize = 64_000;
-const TICK: Duration = Duration::from_millis(20);
+pub(crate) const TICK: Duration = Duration::from_millis(20);
 const TERM_GRACE: Duration = Duration::from_millis(100);
 const EXIT_GRACE: Duration = Duration::from_secs(1);
 
@@ -33,12 +33,12 @@ type Emit<'a> = &'a mut dyn FnMut(Value);
 
 // Messages are fixed text, so nothing from a provider can leak through them.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Fail {
-    code: &'static str,
-    message: &'static str,
+pub(crate) struct Fail {
+    pub(crate) code: &'static str,
+    pub(crate) message: &'static str,
 }
 
-const fn fail(code: &'static str, message: &'static str) -> Fail {
+pub(crate) const fn fail(code: &'static str, message: &'static str) -> Fail {
     Fail { code, message }
 }
 const LOGIN: Fail = fail(
@@ -49,12 +49,12 @@ const LIMIT: Fail = fail(
     "limit",
     "Your tutor's usage limit is reached. Wait a while or choose another tutor in Settings.",
 );
-const OFFLINE: Fail = fail(
+pub(crate) const OFFLINE: Fail = fail(
     "offline",
     "The tutor could not be reached. Check your connection and try again.",
 );
-const TIMEOUT: Fail = fail("timeout", "The tutor took too long. Try again.");
-const CANCELLED: Fail = fail("cancelled", "Stopped.");
+pub(crate) const TIMEOUT: Fail = fail("timeout", "The tutor took too long. Try again.");
+pub(crate) const CANCELLED: Fail = fail("cancelled", "Stopped.");
 const MODEL: Fail = fail(
     "model",
     "This model is not available. Choose another model in Settings.",
@@ -70,7 +70,7 @@ const SCHEMA: Fail = fail(
     "input",
     "The tutor does not accept this answer format. Update Lemmahop and your tutor.",
 );
-const DISK: Fail = fail(
+pub(crate) const DISK: Fail = fail(
     "failed",
     "Lemmahop could not write a temporary file. Check your free disk space.",
 );
@@ -94,9 +94,9 @@ fn calls() -> MutexGuard<'static, Calls> {
     CALLS.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-struct Ticket(Arc<AtomicBool>);
+pub(crate) struct Ticket(pub(crate) Arc<AtomicBool>);
 impl Ticket {
-    fn new(id: &str) -> Self {
+    pub(crate) fn new(id: &str) -> Self {
         let mut calls = calls();
         calls.early.retain(|(_, at)| at.elapsed() < EARLY_LIFE);
         let before = calls.early.len();
@@ -150,7 +150,7 @@ pub fn stop() {
 // ---- Time limits ----
 
 #[derive(Clone, Copy)]
-struct Limits {
+pub(crate) struct Limits {
     idle: Duration,
     total: Duration,
     whole: Duration, // for answers that arrive in one piece
@@ -185,13 +185,13 @@ impl Clock {
 
 // ---- Finding the CLIs ----
 
-struct Setup {
-    path: OsString,
-    places: Vec<PathBuf>,
-    limits: Limits,
+pub(crate) struct Setup {
+    pub(crate) path: OsString,
+    pub(crate) places: Vec<PathBuf>,
+    pub(crate) limits: Limits,
 }
 impl Setup {
-    fn system() -> Self {
+    pub(crate) fn system() -> Self {
         let home = std::env::var_os("HOME")
             .or_else(|| std::env::var_os("USERPROFILE"))
             .map(PathBuf::from)
@@ -206,7 +206,7 @@ impl Setup {
             },
         }
     }
-    fn find(&self, name: &str) -> Option<PathBuf> {
+    pub(crate) fn find(&self, name: &str) -> Option<PathBuf> {
         std::env::split_paths(&self.path)
             .chain(self.places.iter().cloned())
             .filter(|dir| dir.is_absolute())
@@ -221,7 +221,7 @@ impl Setup {
             .find(|file| runnable(file))
     }
     // Many CLIs are Node scripts, so node must be reachable as well.
-    fn command(&self, program: &Path) -> Command {
+    pub(crate) fn command(&self, program: &Path) -> Command {
         let mut cmd = Command::new(program);
         let dirs = program
             .parent()
@@ -283,12 +283,6 @@ fn runnable(file: &Path) -> bool {
     }
     #[cfg(not(unix))]
     meta.is_file()
-}
-
-/// Which CLIs are installed. Only looks for files, never runs them.
-pub fn tools() -> Value {
-    let setup = Setup::system();
-    json!({"claude": setup.find("claude").is_some(), "codex": setup.find("codex").is_some()})
 }
 
 // ---- Child processes ----
@@ -1974,7 +1968,8 @@ mod tests {
             .unwrap();
         assert_eq!(lab.setup.find("claude"), Some(bin.join("claude")));
         assert!(lab.ask(request("claude", json!({}))).0.is_ok());
-        assert!(tools()["claude"].is_boolean() && tools()["codex"].is_boolean());
+        let tools = crate::connect::tools();
+        assert!(tools["claude"].is_boolean() && tools["codex"].is_boolean());
     }
 
     // ---- HTTP ----
