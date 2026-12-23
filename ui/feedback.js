@@ -4,10 +4,10 @@
   dialog.setAttribute("aria-label", "Issue preview");
   dialog.innerHTML = `
  <style>
- #feedback{width:min(660px,96vw);padding:20px;border:0;border-radius:20px;color:#202c31;max-height:92dvh}
+ #feedback{width:min(660px,96vw);padding:20px;border:0;border-radius:20px;color:var(--text);max-height:92dvh}
  #feedback::backdrop{background:#15163699}
- #feedback canvas{display:block;max-height:40vh;max-width:100%;margin:auto;cursor:crosshair;touch-action:none;outline:1px solid #ddd}
- #feedback input{padding:10px;font:inherit;border:1px solid #ddd;border-radius:10px}
+ #feedback canvas{display:block;max-height:40vh;max-width:100%;margin:auto;cursor:crosshair;touch-action:none;outline:1px solid var(--line)}
+ #feedback input{padding:10px;font:inherit;border:1px solid var(--line);margin-bottom:8px;border-radius:10px}
  #feedback p{font-size:14px;margin:10px 0}
  #feedback output{overflow-wrap:anywhere}
  #feedback .row button{width:auto;padding:5px 12px}
@@ -136,6 +136,36 @@
   dialog.oncancel = (e) => {
     if (busy) e.preventDefault();
   };
+  // html2canvas stops at color(srgb …), which is what color-mix() computes to.
+  function plainColors(doc) {
+    const names = [
+      "color",
+      "background-color",
+      "background-image",
+      "box-shadow",
+      "text-shadow",
+      "text-decoration-color",
+      "-webkit-text-stroke-color",
+      ...["top", "right", "bottom", "left"].map((s) => `border-${s}-color`),
+    ];
+    const part = (v) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+    for (const node of doc.querySelectorAll("*")) {
+      const style = doc.defaultView.getComputedStyle(node);
+      for (const name of names) {
+        const value = style.getPropertyValue(name);
+        if (!value.includes("color(srgb ")) continue;
+        node.style?.setProperty(
+          name,
+          value.replace(
+            /color\(srgb (\S+) (\S+) ([^\s)]+)(?: \/ ([^\s)]+))?\)/g,
+            (_, r, g, b, a = 1) =>
+              `rgba(${part(r)}, ${part(g)}, ${part(b)}, ${a})`,
+          ),
+          "important",
+        );
+      }
+    }
+  }
   async function capture() {
     if (
       busy ||
@@ -166,6 +196,7 @@
           doc.querySelectorAll(".cm-editor").forEach((field) => {
             field.textContent = "Hidden for feedback";
           });
+          plainColors(doc);
         },
       });
       canvas.width = image.width;
