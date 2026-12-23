@@ -640,6 +640,7 @@ window.Writer = (() => {
       path: { name: path.name, intro: path.intro },
       name: row.name,
       can: row.can,
+      why: row.why,
       before,
       after: order.slice(at + 1, at + 6).map((t) => t.name),
       learner: learner(c),

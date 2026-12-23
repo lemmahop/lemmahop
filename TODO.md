@@ -1,6 +1,5 @@
 # Open work
 
-- [ ] Adapt the plan along the way: after every few lessons add, merge or reorder what is still a sketch, and say why. Skipping at the start exists.
 - [ ] Compare the starting point of real learners with their recalls some days later, and tune the rules in `ui/placement.js`.
 - [ ] Measure learning with people. The research behind the design comes from other settings.
 - [ ] Run a complete university course through the new writer and audit the lessons.

@@ -65,6 +65,9 @@ window.mergeProgress = (base, left, right) => {
           : [l, r];
       return { ...a, name: a.name || z.name };
     }
+    // A suggestion for the plan is written on one device. The newer one counts.
+    if (k === "proposal" && parent === "plan" && object(l) && object(r))
+      return l.time >= r.time ? l : r;
     if (parent === "cards" && object(l) && object(r))
       return l.due >= r.due ? l : r;
     if (object(l) && object(r) && (!b || object(b))) {

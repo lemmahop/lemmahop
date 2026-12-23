@@ -268,7 +268,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"sort","prompt":"...","bins":["2 or 3 groups"],"items":[{"text":"...","bin":0}],"why":"...","hint":"..."}
 {"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"why":"...","hint":"..."}
 {"type":"check","kind":"code","prompt":"What the function must do, with its name and one example.","starter":"def mean(values):\\n    ...","solution":"def mean(values):\\n    return sum(values) / len(values)","tests":[{"call":"mean([1, 2, 6])","want":"3","why":"optional: the mistake this example catches"}],"why":"...","hint":"..."}
-  The learner completes Python code and runs it. "starter" is valid Python and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines. 2 to 5 "tests": "call" is an expression, "want" the value as a Python expression. Every value in a test follows from the prompt. The first test is the example from the prompt, one is an edge case. Only the standard library, unless "packages" lists more; name those in "uses":["numpy"]. No files, no network, no input(), no randomness, a few seconds at most. With torch use small tensors with given values or a fixed seed, on the CPU, without torch.compile or extra worker processes.
+  The learner completes Python code and runs it. "starter" is valid Python and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines. 2 to 5 "tests": "call" is an expression, "want" the value as a Python expression. Every value in a test follows from the prompt. The first test is the example from the prompt, one is an edge case. Only the standard library, unless "packages" lists more; name those in "uses":["numpy"]. No network, no input(), no randomness, no files except those the starter code writes itself, a few seconds at most. With torch use small tensors with given values or a fixed seed, on the CPU, without torch.compile or extra worker processes.
 {"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 
@@ -495,6 +495,56 @@ CHECK YOUR WORK
     },
     required: ["steps", "cards", "concept"],
   };
+  // --- looking at the plan again ---------------------------------------------------
+  const replanSystem = `You look after the plan of a course in a learning app. One person follows it alone, a few minutes a day. You see what they have learned and how it went, and the numbered lessons that are planned but not written yet.
+
+Decide whether the rest of the plan still serves this person and their goal. Often it does. Then return an empty list. A change has to follow from what you see in the results or from the goal, never from taste.
+
+REASONS TO CHANGE
+- They missed an idea that a planned lesson builds on: add one lesson that approaches it from a new side, right before it is needed.
+- Lessons were too easy or they knew much already: merge two lessons, leave one out, or let one aim higher.
+- Lessons were too hard: let one planned lesson ask for less and add one for the rest.
+- The goal needs something the plan does not have, or the plan has something the goal does not need.
+One missed question is normal and no reason. Nobody needs a new lesson for something they got right later.
+
+THE CHANGES, at most 4
+- {"do":"add","lesson":7,"name":"...","can":"...","needs":["name of an earlier lesson"],"why":"..."} puts a new lesson before number 7. Without "lesson" it comes at the end.
+- {"do":"drop","lesson":8,"why":"..."}
+- {"do":"change","lesson":9,"name":"...","can":"...","why":"..."} gives a lesson another aim.
+- {"do":"merge","lesson":9,"with":10,"name":"...","can":"...","why":"..."} makes one lesson of two.
+Numbers come from "planned". Do not touch other lessons. One lesson teaches one idea in about 5 minutes. "name" is concrete, at most 6 words, the way a curious person would say it. "can" begins with a verb you could test: predict, calculate, decide, explain, spot, build. With "only_given_material" add nothing.
+
+Both texts speak to the learner, in their language and in plain words:
+- "why": one sentence with the reason from their own results, such as "You mixed up the key and the value twice, and counting needs both."
+- "seen": one or two sentences about what their answers show and what follows from it. Name what they can do now before what is missing. No praise words, no blame, no grades.`;
+  const replan = (input) => ({
+    system: replanSystem,
+    prompt: guard + "\n" + data(input),
+    schema: {
+      type: "object",
+      properties: {
+        seen: { type: "string" },
+        changes: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              do: { type: "string", enum: ["add", "drop", "change", "merge"] },
+              lesson: { type: "integer" },
+              with: { type: "integer" },
+              name: looseText,
+              can: looseText,
+              needs: { type: "array", items: looseText },
+              why: looseText,
+            },
+            required: ["do", "why"],
+          },
+        },
+      },
+      required: ["seen", "changes"],
+    },
+  });
+
   const lesson = ({
     course,
     goal,
@@ -502,6 +552,7 @@ CHECK YOUR WORK
     path,
     name,
     can,
+    why,
     before,
     after,
     learner,
@@ -520,7 +571,7 @@ CHECK YOUR WORK
         goal: goal || undefined,
         packages: packages?.length ? packages : undefined,
         path,
-        lesson: { name, can },
+        lesson: { name, can, planned_because: why || undefined },
         earlier_lessons: before?.length ? before : undefined,
         later_lessons: after?.length ? after : undefined,
         learner: learner || undefined,
@@ -945,6 +996,7 @@ Return
     judge,
     outline,
     digest,
+    replan,
     lesson,
     solve,
     blind,

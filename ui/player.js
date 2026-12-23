@@ -1648,7 +1648,9 @@ window.Player = (() => {
         h(
           "small",
           run.right === run.asked
-            ? `All ${run.asked} questions right at the first try`
+            ? run.asked === 1
+              ? "Right at the first try"
+              : `All ${run.asked} questions right at the first try`
             : `${run.right} of ${run.asked} right at the first try`,
         ),
       run.fast &&
@@ -1711,6 +1713,13 @@ window.Player = (() => {
         ),
     });
     if (upcoming) end.append(h("small", "Next: ", math("span", upcoming.name)));
+    // The rest of the plan can learn from how this went.
+    if (
+      Replan.consider(course) ||
+      Replan.busy(course) ||
+      Replan.proposal(Courses.get(course))
+    )
+      end.append(Replan.card(course));
     run.key = run.hint = null;
     reach(end);
     window.dispatchEvent(

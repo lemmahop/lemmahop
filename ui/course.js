@@ -356,6 +356,7 @@ window.CourseMap = (() => {
         ),
         math("h2", t.name),
         math("p", t.can),
+        t.why && math("small", "In your plan because: " + t.why),
         s.state === "failed" || s.state === "waiting"
           ? h("small", s.note)
           : !busy &&
@@ -417,15 +418,35 @@ window.CourseMap = (() => {
           icon("plus"),
           " Add",
         ),
-      ],
+        (Replan.proposal(c) || Replan.busy(c.id) || tab === "plan") &&
+          h(
+            "button#planIdeas",
+            {
+              "aria-pressed": String(tab === "plan"),
+              onclick: () => show("plan"),
+            },
+            icon("leaf"),
+            " Your plan",
+          ),
+      ].filter(Boolean),
     );
     if (!tab) return;
-    const body = h("div.body", tab === "contents" ? contents(c) : sources(c)),
+    const body = h(
+        "div.body",
+        {
+          contents: () => contents(c),
+          sources: () => sources(c),
+          plan: () => planned(c),
+        }[tab](),
+      ),
       top = panel.querySelector(".body")?.scrollTop || 0;
     panel.replaceChildren(
       h(
         "header",
-        h("h2", tab === "contents" ? "Contents" : "Material"),
+        h(
+          "h2",
+          { contents: "Contents", sources: "Material", plan: "Your plan" }[tab],
+        ),
         h(
           "button.quiet.icon",
           { "aria-label": "Close", onclick: () => show(tab) },
@@ -435,6 +456,35 @@ window.CourseMap = (() => {
       body,
     );
     body.scrollTop = top;
+  }
+  function checkPlan(c) {
+    const ask = () => {
+      if (!Tutor.ready()) return;
+      Replan.check(c.id);
+      if (tab !== "plan") show("plan");
+    };
+    return h(
+      "button",
+      {
+        onclick: () => (Tutor.ready() ? ask() : courseTutor.configure(ask)),
+      },
+      "Does it still fit me?",
+    );
+  }
+  function planned(c) {
+    return h(
+      "div",
+      Replan.card(c.id),
+      h(
+        "p",
+        { style: "color:var(--dim)" },
+        "After each path Pip compares your answers with the rest of the plan. Nothing changes unless you say so.",
+      ),
+      !Replan.busy(c.id) &&
+        !Replan.proposal(c) &&
+        Writer.missing(c).length > 1 &&
+        checkPlan(c),
+    );
   }
   function contents(c) {
     const m = model(c),
@@ -590,6 +640,7 @@ window.CourseMap = (() => {
                   { onclick: () => Writer.mode(c.id, "paused") },
                   "Pause",
                 ),
+            left > 1 && checkPlan(c),
           ),
         ),
       );
@@ -877,6 +928,7 @@ window.CourseMap = (() => {
     return false;
   }
   App.register("course", { show: view, hide: () => clearTimeout(hop), keys });
+  window.addEventListener("replanning", () => redraw());
   const redraw = () => App.view() === "course" && current() && view();
   Theme.onChange(redraw);
   let timer;

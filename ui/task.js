@@ -44,7 +44,7 @@ window.CodeTask = (() => {
   const runs = () =>
     "small Python programs with the standard library" +
     (packages().length ? " and " + packages().join(", ") : "") +
-    ", a few seconds each, no files, no network, no other packages";
+    ", a few seconds each, no network, no other packages, files only if the program writes them itself first";
   const packages = () => [
     ...new Set([
       ...LocalPython.packages(),

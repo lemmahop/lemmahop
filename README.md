@@ -53,6 +53,10 @@ After planning, choose “Skip what I know”, or start it later from the first 
 
 A skipped idea comes back as a recall within the next days. If you miss it, its lesson returns.
 
+### The plan learns from you
+
+At the end of a path Pip compares your answers with the lessons that are still a plan. If an idea keeps going wrong, a lesson from a new side can come before the next one needs it. If things were too easy, two lessons can become one. You see each change with its reason and decide with a tap. Finished lessons never change, and **Undo** brings the old plan back. **Contents → Does it still fit me?** asks at any time.
+
 ## While learning
 
 - **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.
@@ -81,6 +85,7 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 | `ui/prompts.js`                                | Every instruction the app sends to a tutor           |
 | `ui/tutor.js`, `core/src/tutor.rs`             | Requests, streaming, cancelling, error messages      |
 | `ui/writer.js`                                 | From plan to checked lesson, resumable               |
+| `ui/replan.js`                                 | Suggests changes to the plan from the results        |
 | `ui/atlas.js`, `ui/flora.js`, `ui/brook.js`    | The map and the drawings                             |
 | `examples/`                                    | The bundled courses                                  |
 
