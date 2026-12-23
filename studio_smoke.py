@@ -1,4 +1,5 @@
 """Whiteboard, voice, tutor settings and a course from pasted text. All external service calls are intercepted."""
+import english
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler

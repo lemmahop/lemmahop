@@ -21,7 +21,7 @@ window.Calculator = (() => {
       plain = digits.replaceAll(".", "");
     else plain = digits.replace(",", ".");
     const n = Number(plain + (exponent ? "e" + exponent : ""));
-    if (Number.isNaN(n)) throw Error("Cannot read “" + raw + "”");
+    if (Number.isNaN(n)) throw Error(tr`Cannot read “${raw}”`);
     return n;
   }
 
@@ -104,7 +104,7 @@ window.Calculator = (() => {
           }
           inCall--;
           next();
-          if (!list.length) throw Error(t.word + " needs a value");
+          if (!list.length) throw Error(tr`${t.word} needs a value`);
           const keeps = /^(abs|floor|ceil|round|min|max)$/.test(t.word);
           return {
             v: Formula.functions[t.word](...list.map((x) => x.v)),
@@ -115,9 +115,9 @@ window.Calculator = (() => {
           next();
           return { v: Formula.constants[t.word] };
         }
-        throw Error("“" + t.word + "” has no value yet");
+        throw Error(tr`“${t.word}” has no value yet`);
       }
-      throw Error("Unexpected “" + t.op + "”");
+      throw Error(tr`Unexpected “${t.op}”`);
     }
     // 25 €, 20 % and 8 customers. A word after a value is only a label.
     function labelled() {
@@ -190,7 +190,7 @@ window.Calculator = (() => {
       throw Error(
         token.value !== undefined
           ? "Something is missing between two numbers"
-          : "Unexpected “" + (token.op || token.word || token.name) + "”",
+          : tr`Unexpected “${token.op || token.word || token.name}”`,
       );
     if (!Number.isFinite(result.v)) throw Error("This has no result");
     return result;
@@ -307,7 +307,7 @@ window.Calculator = (() => {
                 "button",
                 {
                   onclick: () => use(r),
-                  "aria-label": "Use " + r.shown + " from line " + (i + 1),
+                  "aria-label": tr`Use ${r.shown} from line ${i + 1}`,
                 },
                 r.shown,
               )
@@ -324,7 +324,7 @@ window.Calculator = (() => {
       }
       try {
         await navigator.clipboard.writeText(r.plain);
-        App.toast("Copied " + r.plain);
+        App.toast(tr`Copied ${r.plain}`);
       } catch {
         App.toast("Copying is not possible here.");
       }

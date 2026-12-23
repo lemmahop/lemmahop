@@ -37,6 +37,10 @@ At the end the app asks the model to say hello, so you know that it works. API k
 
 With **Automatic** Claude uses Opus to plan and write lessons, and Sonnet for conversation, grading and checking.
 
+### Language
+
+The app speaks English and German. It starts in the language of your computer, and you can change it on the first page or in the settings. Pip plans, writes and answers in that language too, or in the one you write in. [Another language](docs/languages.md) is one file with translations.
+
 ## Make a course
 
 Type what you want to understand on the start page. Add what you already know, a deadline or material if you have some: files (PDF, text, captions, notebooks), a whole course folder, a YouTube or web link, or pasted text.
@@ -90,6 +94,7 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 | `core/src/python.rs`                           | Python on this computer, behind a fence              |
 | `ui/session.js`                                | What is worth doing today                            |
 | `ui/lesson.js`, `ui/blocks.js`, `ui/player.js` | Lesson format, its checks and the page that plays it |
+| `ui/words.js`, `ui/words/`                     | The language of the app, one list for each           |
 | `ui/prompts.js`                                | Every instruction the app sends to a tutor           |
 | `ui/tutor.js`, `core/src/tutor.rs`             | Requests, streaming, cancelling, error messages      |
 | `ui/writer.js`                                 | From plan to checked lesson, resumable               |

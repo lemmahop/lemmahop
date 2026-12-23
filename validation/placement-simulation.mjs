@@ -7,6 +7,7 @@ globalThis.window = globalThis;
 globalThis.state = {};
 globalThis.App = { redraw() {} };
 for (const name of [
+  "words",
   "journey",
   "memory",
   "formula",

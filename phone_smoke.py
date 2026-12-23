@@ -4,6 +4,7 @@ ENGINE=webkit runs it in the engine of Safari and the desktop app. The browsers 
   nix build --inputs-from . nixpkgs#playwright-driver.browsers --out-link /tmp/browsers
   PLAYWRIGHT_BROWSERS_PATH=/tmp/browsers PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true ENGINE=webkit python3 phone_smoke.py
 """
+import english
 import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor

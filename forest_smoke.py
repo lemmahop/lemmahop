@@ -1,4 +1,5 @@
 """The course map and the twelve bundled Sample lessons: move on the map, ask about a passage, solve everything, sync two devices."""
+import english
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler

@@ -1,4 +1,5 @@
 """Assignment imports use local fixtures and never send a tutor request."""
+import english
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread

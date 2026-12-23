@@ -323,6 +323,7 @@ window.Tutor = (() => {
     return { answer, data: null, usage };
   }
   async function ask(request, trace = {}) {
+    request = { ...request, prompt: request.prompt + Words.wish };
     trace.stage = request.title || "Pip";
     const c = config(),
       full = (request.system ? request.system + "\n\n" : "") + request.prompt;

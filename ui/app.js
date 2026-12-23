@@ -20,15 +20,18 @@ window.h = (spec, props, ...children) => {
   for (const [key, value] of Object.entries(props || {})) {
     if (value === undefined || value === null || value === false) continue;
     if (key === "data") Object.assign(el.dataset, value);
+    else if (Words.names.includes(key)) el.setAttribute(key, tr(value));
     else if (key.startsWith("on") || key in el) el[key] = value;
     else el.setAttribute(key, value === true ? "" : value);
   }
+  // Code is content. A word like "and" in it must stay what it is.
+  const say = /^(code|pre)$/.test(tag) ? (x) => x : tr;
   for (const child of children.flat(3))
     if (child !== undefined && child !== null && child !== false)
-      el.append(child);
+      el.append(say(child));
   return el;
 };
-// Text with $math$. Always goes through KaTeX or textContent, never innerHTML.
+// Text with $math$, mostly from a lesson, so it is not translated here. Always goes through KaTeX or textContent, never innerHTML.
 window.math = (spec, text, props) => {
   const el = h(spec, props);
   if (window.showMath) showMath(el, String(text ?? ""));
@@ -81,6 +84,8 @@ window.icon = (() => {
   };
 })();
 
+document.documentElement.lang = Words.language;
+Words.page(document.body);
 window.App = (() => {
   const views = {},
     typing = (target) =>
@@ -99,6 +104,7 @@ window.App = (() => {
     for (const id of Object.keys(views)) $("#" + id).hidden = id !== name;
     parent = null;
     const place = views[name].show(data) || {};
+    place.title = tr(place.title);
     parent = place.back || null;
     $("#back").hidden = !parent;
     $("#brand").hidden = !!parent;
@@ -289,8 +295,9 @@ window.App = (() => {
     preferences(false);
     Plugins.open(() => $("#gear").focus());
   };
+  $("#languageLabel").append(Words.choice({ id: "language" }));
   for (const [value, label] of Object.entries(Theme.names))
-    $("#theme").add(new Option(label, value));
+    $("#theme").add(new Option(tr(label), value));
   $("#theme").value = Theme.get();
   $("#theme").onchange = () => Theme.set($("#theme").value);
   for (const [view, label, name] of [

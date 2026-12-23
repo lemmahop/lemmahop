@@ -76,6 +76,7 @@ window.Workspace = (() => {
 <p>Your progress stays private. Everyone in the space can read notes, images and study material.</p>
 </div>
 <output role="status"></output>`;
+  Words.page(dialog);
   document.body.append(dialog);
   const $ = (s) => dialog.querySelector(s),
     status = $("output");
@@ -92,7 +93,7 @@ window.Workspace = (() => {
   async function task(fn) {
     if (working) return;
     working = true;
-    status.textContent = "Working…";
+    status.textContent = tr("Working…");
     const controls = [...dialog.querySelectorAll("button,select,input")].filter(
       (b) => !b.disabled,
     );
@@ -101,7 +102,7 @@ window.Workspace = (() => {
       await fn();
       if (status.textContent === "Working…") status.textContent = "";
     } catch (e) {
-      status.textContent = String(e).replace(/^Error: /, "");
+      status.textContent = tr(String(e).replace(/^Error: /, ""));
     } finally {
       working = false;
       controls.forEach((b) => (b.disabled = false));
@@ -125,24 +126,28 @@ window.Workspace = (() => {
 <p>The last 100 events on this device since the app started, newest first.</p>
 <div class="actions"><button id="refreshAnyLog">Refresh</button><button id="copyAnyLog">Copy</button><button id="clearAnyLog">Clear</button></div>
 <pre tabindex="0"></pre>`;
+  Words.page(log);
   document.body.append(log);
   log.querySelector("#closeAnyLog").append(icon("close"));
   const output = log.querySelector("pre"),
     copy = log.querySelector("#copyAnyLog");
   async function readLog() {
-    copy.textContent = "Copy";
+    copy.textContent = tr("Copy");
     try {
       const events = await identity("diagnostics");
-      output.textContent =
+      output.textContent = tr(
         events
           .reverse()
           .map(
             ({ time, message }) =>
-              new Date(time * 1000).toLocaleString("en-GB") + "  " + message,
+              new Date(time * 1000).toLocaleString(Words.locale) +
+              "  " +
+              message,
           )
-          .join("\n") || "No events yet.";
+          .join("\n") || "No events yet.",
+      );
     } catch {
-      output.textContent = "Could not read the log.";
+      output.textContent = tr("Could not read the log.");
     }
   }
   window.showAnyLog = $("#anyLog").onclick = () => {
@@ -156,15 +161,15 @@ window.Workspace = (() => {
       await identity("clear-diagnostics");
       await readLog();
     } catch {
-      output.textContent = "Could not clear the log.";
+      output.textContent = tr("Could not clear the log.");
     }
   };
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(output.textContent);
-      copy.textContent = "Copied";
+      copy.textContent = tr("Copied");
     } catch {
-      copy.textContent = "Select the text to copy";
+      copy.textContent = tr("Select the text to copy");
     }
   };
 
@@ -174,21 +179,27 @@ window.Workspace = (() => {
     protection = custody === "none" ? null : { linked, custody };
     const migrate = custody === "legacy";
     show("restore");
-    $("#loginTitle").textContent = migrate
-      ? "Protect this account"
-      : protection
-        ? "Restore keyring access"
-        : "Sign in with Any";
-    $("#loginHelp").textContent = migrate
-      ? "Back up your recovery words first. Lemmahop restarts Any, checks that the account opens from the keyring and then deletes the old unencrypted wallet.key file. Your study space stays in place."
-      : protection
-        ? "Enter the recovery words of this account to restore its saved sign-in."
-        : "Enter the recovery words of your Any account. The first sync needs a connection to the Any network or to another synced device.";
-    $("#linkAccount").textContent = migrate
-      ? "Move to the keyring and remove the old wallet"
-      : protection
-        ? "Restore sign-in"
-        : "Sign in and sync";
+    $("#loginTitle").textContent = tr(
+      migrate
+        ? "Protect this account"
+        : protection
+          ? "Restore keyring access"
+          : "Sign in with Any",
+    );
+    $("#loginHelp").textContent = tr(
+      migrate
+        ? "Back up your recovery words first. Lemmahop restarts Any, checks that the account opens from the keyring and then deletes the old unencrypted wallet.key file. Your study space stays in place."
+        : protection
+          ? "Enter the recovery words of this account to restore its saved sign-in."
+          : "Enter the recovery words of your Any account. The first sync needs a connection to the Any network or to another synced device.",
+    );
+    $("#linkAccount").textContent = tr(
+      migrate
+        ? "Move to the keyring and remove the old wallet"
+        : protection
+          ? "Restore sign-in"
+          : "Sign in and sync",
+    );
   }
   async function setup() {
     show("setup");
@@ -197,16 +208,13 @@ window.Workspace = (() => {
     $("#port").value = active && !active.managed ? active.port : "";
     $("#spaceName").value = "Lemmahop";
     const bundled = await identity("bundled");
-    $("#accountHint").textContent = active
-      ? "Connected to “" +
-        active.name +
-        "” " +
-        (active.managed
-          ? "with the built-in Any."
-          : "through Any Desktop. Keep it open to sync.")
-      : bundled
-        ? "Use your courses and progress on several devices. Any syncs them end-to-end encrypted. Your account is kept in the system keyring."
-        : "Open Any Desktop to use an existing account.";
+    $("#accountHint").textContent = tr(
+      active
+        ? tr`Connected to “${active.name}” ${active.managed ? "with the built-in Any." : "through Any Desktop. Keep it open to sync."}`
+        : bundled
+          ? "Use your courses and progress on several devices. Any syncs them end-to-end encrypted. Your account is kept in the system keyring."
+          : "Open Any Desktop to use an existing account.",
+    );
     $("#anyLog").hidden = false;
     $("#signIn").hidden = !bundled;
     for (const linked of [true, false]) {
@@ -214,20 +222,23 @@ window.Workspace = (() => {
         button = $(linked ? "#protectLinked" : "#protectOwn"),
         label = linked ? "Any account" : "Lemmahop identity";
       button.hidden = !bundled || custody === "none";
-      button.textContent =
+      button.textContent = tr(
         custody === "legacy"
-          ? "Protect " + label + " with the keyring"
-          : "Restore " + label + " sign-in";
+          ? tr`Protect ${label} with the keyring`
+          : tr`Restore ${label} sign-in`,
+      );
       button.onclick = () => showWords(linked, custody);
       if (linked)
-        $("#signIn").textContent =
-          custody === "none" ? "Sign in with Any" : "Open my Any account";
+        $("#signIn").textContent = tr(
+          custody === "none" ? "Sign in with Any" : "Open my Any account",
+        );
       else {
         $("#own").hidden = !bundled && custody === "none";
-        $("#own").textContent =
+        $("#own").textContent = tr(
           custody === "none"
             ? "Create a new identity"
-            : "Open my Lemmahop identity";
+            : "Open my Lemmahop identity",
+        );
       }
     }
   }
@@ -239,7 +250,7 @@ window.Workspace = (() => {
     )
       throw Error("The account changed. Find it again.");
     candidate = { account, network, port, managed, linked };
-    $("#who").textContent = "Identity " + account + " · Network " + network;
+    $("#who").textContent = tr`Identity ${account} · Network ${network}`;
     $("#spaces").replaceChildren(
       ...spaces.map((s) => new Option(s.name + " · " + s.role, s.id)),
     );
@@ -247,8 +258,9 @@ window.Workspace = (() => {
     $("#refreshSpaces").hidden = !spaces.length && !linked;
     show("choose");
     if (linked && !spaces.length)
-      status.textContent =
-        "No spaces yet. Refresh when Any has finished syncing.";
+      status.textContent = tr(
+        "No spaces yet. Refresh when Any has finished syncing.",
+      );
   }
   bind("refreshSpaces", () =>
     connect(candidate.port, candidate.managed, candidate.linked, candidate),
@@ -267,7 +279,7 @@ window.Workspace = (() => {
           {
             onclick: () => task(() => connect(entry.port, false, false, entry)),
           },
-          "Open " + entry.account,
+          tr`Open ${entry.account}`,
         ),
       );
   });
@@ -282,9 +294,11 @@ window.Workspace = (() => {
     return connect(+match[1], false);
   });
   const launch = async (linked = false) => {
-    status.textContent = linked
-      ? "Opening your account and waiting for Any to sync…"
-      : "Opening your account…";
+    status.textContent = tr(
+      linked
+        ? "Opening your account and waiting for Any to sync…"
+        : "Opening your account…",
+    );
     return connect(await startAccount(linked), true, linked);
   };
   bind("signIn", async () => {
@@ -311,7 +325,7 @@ window.Workspace = (() => {
   bind("confirm", async () => {
     $("#phrase").textContent = "";
     show("setup");
-    $("#own").textContent = "Open my Lemmahop identity";
+    $("#own").textContent = tr("Open my Lemmahop identity");
     await launch();
     if (!$("#spaces").value) await createSpace();
   });
@@ -322,7 +336,7 @@ window.Workspace = (() => {
     refresh();
     dialog.close();
     App.go("today");
-    App.toast("Connected to “" + name + "”.");
+    App.toast(tr`Connected to “${name}”.`);
   }
   async function createSpace() {
     const s = await api("create", { name: $("#spaceName").value }, candidate);
@@ -356,7 +370,9 @@ window.Workspace = (() => {
   });
   document.querySelector("#sync").after(account);
   function refresh() {
-    account.textContent = active ? "Sync · " + active.name : "Sync with Any";
+    account.textContent = tr(
+      active ? tr`Sync · ${active.name}` : "Sync with Any",
+    );
     const target = active;
     window.irisProgress.connect(
       target,
@@ -404,15 +420,10 @@ window.Workspace = (() => {
         .map((x) => x.conceptPages?.[concept])
         .find(Boolean);
     if (saved)
-      return App.toast(
-        "This lesson is already a page in “" + active.name + "”.",
-      );
+      return App.toast(tr`This lesson is already a page in “${active.name}”.`);
     const yes = await App.confirm({
       title: "Share this lesson?",
-      text:
-        "Everyone in “" +
-        active.name +
-        "” can then read the lesson as a page. Your answers and your progress stay private.",
+      text: tr`Everyone in “${active.name}” can then read the lesson as a page. Your answers and your progress stay private.`,
       action: "Create the page",
     });
     if (!yes) return;
@@ -429,7 +440,7 @@ window.Workspace = (() => {
         ...x,
         conceptPages: { ...x.conceptPages, [concept]: id },
       }));
-      App.toast("Saved as a page in “" + active.name + "”.");
+      App.toast(tr`Saved as a page in “${active.name}”.`);
     } catch (e) {
       App.toast(String(e).replace(/^Error: /, ""));
     }
@@ -453,7 +464,6 @@ window.Workspace = (() => {
     shareable: () => !!active,
     organize,
     page,
-    destination: () =>
-      active ? "“" + active.name + "” in Any" : "this device",
+    destination: () => (active ? tr`“${active.name}” in Any` : "this device"),
   };
 })();

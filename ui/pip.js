@@ -175,7 +175,9 @@ window.Pip = (() => {
             ),
           ]
         : []),
-      ...list.map((text) => h("button", { onclick: () => submit(text) }, text)),
+      ...list
+        .map(tr)
+        .map((text) => h("button", { onclick: () => submit(text) }, text)),
     );
   }
   function bubble(turn) {
@@ -267,7 +269,7 @@ window.Pip = (() => {
         ...request,
         onText: grow(host),
         signal: running.signal,
-        title: "Pip · " + (ctx?.lesson?.name || "Question"),
+        title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
       });
       turn.answer = answer;
       mine.turns.push(turn);
@@ -399,7 +401,7 @@ window.Pip = (() => {
       );
       get.onclick = async () => {
         get.disabled = true;
-        get.textContent = "Downloading …";
+        get.textContent = tr("Downloading …");
         try {
           await voiceIO.send({ op: "download" });
           say("Ready. Press Speak and talk.");
@@ -411,7 +413,7 @@ window.Pip = (() => {
     };
     async function write(sound) {
       button.disabled = true;
-      label.textContent = "Writing it down";
+      label.textContent = tr("Writing it down");
       try {
         const text = await voiceIO.send(
           { ...courseTutor.speech().config, op: "voice" },
@@ -426,7 +428,7 @@ window.Pip = (() => {
       } catch (e) {
         // What was said is not lost. It can be sent again.
         say(
-          String(e.message || e) + " Your recording is still here.",
+          tr`${String(e.message || e)} Your recording is still here.`,
           h(
             "button.primary",
             { type: "button", onclick: () => write(sound) },
@@ -435,7 +437,7 @@ window.Pip = (() => {
           settings(),
         );
       } finally {
-        label.textContent = "Speak";
+        label.textContent = tr("Speak");
         button.disabled = false;
       }
     }
@@ -453,7 +455,7 @@ window.Pip = (() => {
             );
           stop = await voiceIO.start(courseTutor.speech().pulse);
           button.setAttribute("aria-pressed", "true");
-          label.textContent = "Listening. Press to finish";
+          label.textContent = tr("Listening. Press to finish");
           return;
         }
         const end = stop;
@@ -463,7 +465,7 @@ window.Pip = (() => {
       } catch (e) {
         stop = null;
         button.setAttribute("aria-pressed", "false");
-        label.textContent = "Speak";
+        label.textContent = tr("Speak");
         App.toast(String(e.message || e));
       } finally {
         button.disabled = false;
@@ -474,7 +476,8 @@ window.Pip = (() => {
 
   // --- a different version of a lesson ----------------------------------------------
   function rewrite(courseId, lessonId) {
-    const c = Courses.get(courseId),
+    const WRONG = "Something in it is wrong",
+      c = Courses.get(courseId),
       { lesson } = Courses.find(c, lessonId),
       wishes = [
         "Simpler, with everyday words",
@@ -482,7 +485,7 @@ window.Pip = (() => {
         "More depth and the maths behind it",
         "Shorter",
         "Show it in code",
-        "Something in it is wrong",
+        WRONG,
       ],
       field = h("textarea", {
         rows: 3,
@@ -499,17 +502,17 @@ window.Pip = (() => {
       h("h2", "Explain it differently"),
       math(
         "p",
-        "Pip writes “" + lesson.name + "” again. What you have learned stays.",
+        tr`Pip writes “${lesson.name}” again. What you have learned stays.`,
       ),
       h(
         "div.starters",
         { style: "padding:0 0 12px" },
-        wishes.map((w) =>
+        wishes.map(tr).map((w) =>
           h(
             "button",
             {
               onclick: () => {
-                field.value = w + (w.endsWith("wrong") ? ": " : "");
+                field.value = w + (w === tr(WRONG) ? ": " : "");
                 field.focus();
               },
             },
@@ -539,13 +542,14 @@ window.Pip = (() => {
       try {
         await Writer.rewrite(courseId, lessonId, field.value.trim(), {
           signal: work.signal,
-          report: (t) => (note.textContent = t),
+          report: (t) => (note.textContent = tr(t)),
         });
         work = null;
         dialog.close();
         App.go("lesson", { course: courseId, lesson: lessonId, fresh: true });
       } catch (e) {
-        if (e.code !== "cancelled") note.textContent = Tutor.explainError(e);
+        if (e.code !== "cancelled")
+          note.textContent = tr(Tutor.explainError(e));
         go.disabled = field.disabled = false;
       }
     };

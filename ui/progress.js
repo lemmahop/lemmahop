@@ -116,11 +116,11 @@ window.irisProgress = (() => {
   }
   function message(session, text) {
     if (session !== current) return;
-    status.textContent = text;
+    status.textContent = tr(text);
     window.Travel?.sync(text, session.mode);
     const gear = $("#gear");
-    gear.title = "Settings · " + text;
-    gear.setAttribute("aria-label", "Settings · " + text);
+    gear.title = tr`Settings · ${text}`;
+    gear.setAttribute("aria-label", tr`Settings · ${text}`);
     gear.dataset.sync =
       text.startsWith("Local copy") || session.conflict
         ? "warning"
@@ -201,8 +201,8 @@ window.irisProgress = (() => {
       message(
         session,
         record.version
-          ? "Saved in Any · " + session.name
-          : "Ready to save in Any · " + session.name,
+          ? tr`Saved in Any · ${session.name}`
+          : tr`Ready to save in Any · ${session.name}`,
       );
     } catch (e) {
       const unreachable = String(e).includes("Cannot reach Any on port");
@@ -210,7 +210,7 @@ window.irisProgress = (() => {
         unreachable && session.managed
           ? "Built-in Any didn’t respond. Lemmahop will retry automatically."
           : String(e);
-      message(session, "Local copy · " + reason);
+      message(session, tr`Local copy · ${reason}`);
     } finally {
       session.busy = false;
     }
@@ -252,9 +252,11 @@ window.irisProgress = (() => {
     record.saves ||= {};
     if (confirmed) confirm(current, confirmed, record.saves);
     resolve.hidden = true;
-    $("#sharing").textContent = target
-      ? "Notes and images are visible to space members. Progress stays private."
-      : "Saved on this device only.";
+    $("#sharing").textContent = tr(
+      target
+        ? "Notes and images are visible to space members. Progress stays private."
+        : "Saved on this device only.",
+    );
     $("#imageError").textContent = "";
     display(record.data);
     message(current, target ? "Checking Any…" : "Saved on this device");
@@ -347,7 +349,7 @@ window.irisProgress = (() => {
     container.replaceChildren();
     for (const m of links) {
       const img = new Image();
-      img.alt = "Field note image";
+      img.alt = tr("Field note image");
       container.append(img);
       const read = session.call
         ? session.call("image", { file: m[3] })
@@ -355,10 +357,10 @@ window.irisProgress = (() => {
       read
         .then((src) => {
           if (src?.startsWith("data:image/png;base64,")) img.src = src;
-          else img.alt = "Preview unavailable";
+          else img.alt = tr("Preview unavailable");
         })
         .catch(() => {
-          img.alt = "Preview unavailable";
+          img.alt = tr("Preview unavailable");
           session.images = null;
         });
     }
@@ -371,7 +373,7 @@ window.irisProgress = (() => {
     session.upload = true;
     const url = URL.createObjectURL(file);
     try {
-      warning.textContent = "Preparing image…";
+      warning.textContent = tr("Preparing image…");
       const img = new Image();
       img.src = url;
       await img.decode();
@@ -392,9 +394,11 @@ window.irisProgress = (() => {
       if (session.call) {
         const sent = await Travel.image(png.split(",")[1]);
         if (session === current)
-          warning.textContent = sent
-            ? ""
-            : "Image queued. It will appear at the end of your field notes.";
+          warning.textContent = tr(
+            sent
+              ? ""
+              : "Image queued. It will appear at the end of your field notes.",
+          );
         return;
       }
       const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join(
@@ -412,7 +416,7 @@ window.irisProgress = (() => {
       area.dispatchEvent(new Event("input"));
       warning.textContent = "";
     } catch (e) {
-      if (current === session) warning.textContent = String(e);
+      if (current === session) warning.textContent = tr(String(e));
     } finally {
       session.upload = false;
       URL.revokeObjectURL(url);

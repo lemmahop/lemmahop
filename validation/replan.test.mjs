@@ -18,6 +18,7 @@ globalThis.Writer = {
     ),
 };
 for (const name of [
+  "words",
   "merge",
   "journey",
   "memory",

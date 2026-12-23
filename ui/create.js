@@ -18,8 +18,8 @@ window.Create = (() => {
   };
   const kb = (n) =>
     n > 950
-      ? (n / 1000).toFixed(1) + " MB"
-      : Math.max(1, Math.round(n)) + " kB";
+      ? tr`${(n / 1000).toFixed(1)} MB`
+      : tr`${Math.max(1, Math.round(n))} kB`;
   const on = (mine) => runs.has(mine.id),
     alive = (mine) => run === mine && App.view() === "create";
 
@@ -164,10 +164,10 @@ window.Create = (() => {
     const draw = () =>
       line.replaceChildren(
         Tutor.ready()
-          ? "Pip plans and writes with " +
-              Tutor.name() +
-              ". Your goal and the material are sent there. "
-          : "Pip needs an AI for this. Your Claude or ChatGPT plan is enough. ",
+          ? tr`Pip plans and writes with ${Tutor.name()}. Your goal and the material are sent there. `
+          : tr(
+              "Pip needs an AI for this. Your Claude or ChatGPT plan is enough. ",
+            ),
         h(
           "button.link",
           { onclick: () => courseTutor.configure(draw) },
@@ -189,7 +189,7 @@ window.Create = (() => {
           h(
             "select",
             {
-              "aria-label": "What is " + item.name + "?",
+              "aria-label": tr`What is ${item.name}?`,
               style: "width:auto;min-height:34px;padding:4px 8px",
               onchange() {
                 item.role = role.value;
@@ -198,7 +198,8 @@ window.Create = (() => {
               },
             },
             item.roles.map(
-              (r) => new Option(roles[r], r, r === item.role, r === item.role),
+              (r) =>
+                new Option(tr(roles[r]), r, r === item.role, r === item.role),
             ),
           );
         return h(
@@ -218,7 +219,7 @@ window.Create = (() => {
           h(
             "button.quiet.icon",
             {
-              "aria-label": "Remove " + item.name,
+              "aria-label": tr`Remove ${item.name}`,
               onclick() {
                 mine.items = items.filter((x) => x !== item);
                 draw(mine);
@@ -239,7 +240,7 @@ window.Create = (() => {
               draw(mine);
             },
           },
-          "and " + (items.length - shown.length) + " more",
+          tr`and ${items.length - shown.length} more`,
         ),
       );
     options.strict.hidden = !items.some((x) => !x.error);
@@ -267,7 +268,7 @@ window.Create = (() => {
         items.map((x) => x.file),
         {
           valid: () => on(mine),
-          report: (t) => (mine.note.textContent = t),
+          report: (t) => (mine.note.textContent = tr(t)),
           role: (f) => items.find((x) => x.file === f)?.role,
         },
       ).catch((e) =>
@@ -327,10 +328,7 @@ window.Create = (() => {
       name = files[0].webkitRelativePath?.split("/")[0] || "Folder",
       rows = CourseFolder.inventory(files);
     if (!mine.goal.value.trim())
-      mine.goal.placeholder =
-        "What should the course “" +
-        name +
-        "” enable you to do? You can leave this empty.";
+      mine.goal.placeholder = tr`What should the course “${name}” enable you to do? You can leave this empty.`;
     mine.folder = name;
     if (rows.some((r) => !/\.(md|rst|txt|html?)$/i.test(r.path))) {
       const items = rows.map((r) => ({
@@ -348,9 +346,7 @@ window.Create = (() => {
       }));
       mine.items.push(...items);
       draw();
-      mine.note.textContent =
-        items.length +
-        " files found. Exercise sheets become assignments, everything else becomes lessons.";
+      mine.note.textContent = tr`${items.length} files found. Exercise sheets become assignments, everything else becomes lessons.`;
       // Code next to the documents. Scripts of a saved web page don't count.
       const code = files.filter((f) =>
         /\.(rs|py|go|java|kt|c|cc|cpp|h|hpp|cs|rb|swift|scala|jl|r|hs|sql|sh)$/i.test(
@@ -361,25 +357,20 @@ window.Create = (() => {
         ? await FolderStudy.scan(code, () => on(mine))
         : [];
       if (!on(mine) || !parts.length) return;
-      mine.items.push(excerpts(name + " · code", parts));
-      mine.note.textContent +=
-        " Excerpts from " +
-        Math.min(40, parts.length) +
-        " code files are included.";
+      mine.items.push(excerpts(tr`${name} · code`, parts));
+      mine.note.textContent += tr` Excerpts from ${Math.min(40, parts.length)} code files are included.`;
       draw(mine);
       return;
     }
-    mine.note.textContent =
-      "Looking through " + files.length + " files on this device…";
+    mine.note.textContent = tr`Looking through ${files.length} files on this device…`;
     const found = await FolderStudy.scan(files, () => on(mine));
     if (!on(mine)) return;
     if (!found.length)
-      return void (mine.note.textContent = "No readable files in this folder.");
+      return void (mine.note.textContent = tr(
+        "No readable files in this folder.",
+      ));
     mine.items.push(excerpts(name, found));
-    mine.note.textContent =
-      "Took excerpts from " +
-      Math.min(40, found.length) +
-      " files. Files with passwords or keys are left out.";
+    mine.note.textContent = tr`Took excerpts from ${Math.min(40, found.length)} files. Files with passwords or keys are left out.`;
     draw(mine);
   }
   function paste(kind) {
@@ -419,7 +410,7 @@ window.Create = (() => {
       if (!value) return field.focus();
       add.disabled = true;
       try {
-        if (link) say.textContent = "Fetching. Videos can take a minute.";
+        if (link) say.textContent = tr("Fetching. Videos can take a minute.");
         const item = link
           ? await Material.link(value)
           : {
@@ -439,7 +430,7 @@ window.Create = (() => {
         mine.paste.replaceChildren();
         draw(mine);
       } catch (error) {
-        say.textContent = String(error.message || error);
+        say.textContent = tr(String(error.message || error));
         add.disabled = false;
       }
     };
@@ -448,8 +439,9 @@ window.Create = (() => {
   }
   async function recording() {
     const mine = run;
-    mine.note.textContent =
-      "Choose recordings. Writing them down can take a while.";
+    mine.note.textContent = tr(
+      "Choose recordings. Writing them down can take a while.",
+    );
     try {
       const rows = await Material.recording();
       if (!on(mine)) return;
@@ -457,7 +449,7 @@ window.Create = (() => {
       mine.note.textContent = "";
       draw(mine);
     } catch (e) {
-      mine.note.textContent = String(e.message || e);
+      mine.note.textContent = tr(String(e.message || e));
     }
   }
   // Waits for everything that is still being read and returns the sources.
@@ -484,8 +476,9 @@ window.Create = (() => {
     if (mine.control) return;
     const goal = mine.goal.value.trim();
     if (!goal && !mine.items.some((x) => !x.error)) {
-      mine.note.textContent =
-        "Write down what you want to understand, or add material.";
+      mine.note.textContent = tr(
+        "Write down what you want to understand, or add material.",
+      );
       return mine.goal.focus();
     }
     if (!Tutor.ready())
@@ -525,7 +518,7 @@ window.Create = (() => {
     if (!wish) mine.box.hidden = true;
     if (run === mine) out.scrollIntoView({ block: "nearest" });
     const report = (t, share) => {
-      say.textContent = mine.line = t;
+      say.textContent = tr((mine.line = t));
       bar.hidden = share === undefined;
       if (share !== undefined) bar.value = share;
       mine.share = share;
@@ -561,14 +554,14 @@ window.Create = (() => {
       out.prepend(grow);
       const outline = await Writer.plan({
         goal: [
-          topic ? "Go deeper than the lesson “" + topic.name + "”." : "",
+          topic ? tr`Go deeper than the lesson “${topic.name}”.` : "",
           goal,
         ]
           .filter(Boolean)
           .join(" "),
         background: [
           mine.background.value.trim(),
-          topic ? "Has just learned: " + topic.name : "",
+          topic ? tr`Has just learned: ${topic.name}` : "",
         ]
           .filter(Boolean)
           .join(". "),
@@ -604,13 +597,13 @@ window.Create = (() => {
       if (wish && previous) {
         mine.outline = previous;
         review(mine);
-        mine.change.textContent = why;
+        mine.change.textContent = tr(why);
         become(mine, "ready");
         return;
       }
       out.remove();
       mine.box.hidden = false;
-      mine.note.textContent = mine.problem = why;
+      mine.note.textContent = tr((mine.problem = why));
       if (stopped) become(mine, "form");
       else if (run !== mine && PAUSE[e.code]) later(mine, e.code);
       else become(mine, "failed");
@@ -736,10 +729,10 @@ window.Create = (() => {
         "",
     );
     return mine.state === "ready"
-      ? "The plan for “" + name + "” is ready"
+      ? tr`The plan for “${name}” is ready`
       : mine.state === "failed"
-        ? "The plan for “" + name + "” is not finished"
-        : "Pip plans “" + name + "”";
+        ? tr`The plan for “${name}” is not finished`
+        : tr`Pip plans “${name}”`;
   }
   // The plans in the making, for the start page. The list keeps itself up to date.
   function list() {
@@ -760,7 +753,7 @@ window.Create = (() => {
   }
   function line(mine) {
     const { state, share } = mine,
-      count = (n, one) => n + " " + one + (n === 1 ? "" : "s"),
+      count = (n, one) => n + " " + tr(n === 1 ? one : one + "s"),
       paths = mine.outline?.paths || [];
     return h(
       "div.draft",
@@ -773,12 +766,10 @@ window.Create = (() => {
           "small",
           { role: "status" },
           state === "ready"
-            ? count(paths.length, "path") +
-                " with " +
-                count(
-                  paths.reduce((n, p) => n + p.lessons.length, 0),
-                  "lesson",
-                )
+            ? tr`${count(paths.length, "path")} with ${count(
+                paths.reduce((n, p) => n + p.lessons.length, 0),
+                "lesson",
+              )}`
             : state === "planning"
               ? mine.line
               : state === "waiting"
@@ -914,7 +905,7 @@ window.Create = (() => {
             h(
               "button.quiet",
               {
-                "aria-label": "Leave out " + t.name,
+                "aria-label": tr`Leave out ${t.name}`,
                 title: "Leave out",
                 onclick() {
                   p.lessons = p.lessons.filter((x) => x !== t);
@@ -978,13 +969,11 @@ window.Create = (() => {
         h("p", { style: "color:var(--dim)" }, o.about),
         h(
           "small",
-          all +
-            (all === 1 ? " lesson" : " lessons") +
-            " of about 5 minutes. You can rename them or leave some out.",
+          tr`${all}${all === 1 ? " lesson" : " lessons"} of about 5 minutes. You can rename them or leave some out.`,
         ),
         ...offers,
         ...paths,
-        o.gaps && h("div.notice", "Missing in the material: " + o.gaps),
+        o.gaps && h("div.notice", tr`Missing in the material: ${o.gaps}`),
         change,
         mine.change,
         h(
@@ -1016,12 +1005,12 @@ window.Create = (() => {
       const { pages, moved } = await store(
         mine,
         { id, name },
-        (t) => (mine.change.textContent = t),
+        (t) => (mine.change.textContent = tr(t)),
       );
       const extra = await exercises(
         mine,
         id,
-        (t) => (mine.change.textContent = t),
+        (t) => (mine.change.textContent = tr(t)),
       );
       if (!on(mine) || scope !== irisProgress.scope()) return;
       const first = mine.outline.paths[0].lessons[0];
@@ -1070,7 +1059,7 @@ window.Create = (() => {
       else App.go("course", { id, at: first.id });
     } catch (e) {
       button.disabled = false;
-      mine.change.textContent = String(e.message || e);
+      mine.change.textContent = tr(String(e.message || e));
     }
   }
   async function store(mine, course, report) {
@@ -1082,10 +1071,7 @@ window.Create = (() => {
         continue;
       }
       report(
-        "Saving the material" +
-          (mine.pages.length > 1
-            ? " · " + (i + 1) + " of " + mine.pages.length
-            : ""),
+        tr`Saving the material${mine.pages.length > 1 ? tr` · ${i + 1} of ${mine.pages.length}` : ""}`,
       );
       const saved = await Material.save(p, course);
       moved.set(p.id, saved.id);
@@ -1124,7 +1110,7 @@ window.Create = (() => {
       const { pages } = await store(
         mine,
         mine.course,
-        (t) => (mine.note.textContent = t),
+        (t) => (mine.note.textContent = tr(t)),
       );
       Courses.update(mine.course.id, (c) => ({
         ...c,
@@ -1134,7 +1120,7 @@ window.Create = (() => {
       forget(mine);
       App.go("course", { id: mine.course.id });
     } catch (e) {
-      mine.note.textContent = String(e.message || e);
+      mine.note.textContent = tr(String(e.message || e));
       mine.keep.disabled = false;
     }
   }
@@ -1164,9 +1150,9 @@ window.Create = (() => {
       h(
         "h1",
         topic
-          ? math("span", "Deeper into “" + topic.name + "”")
+          ? math("span", tr`Deeper into “${topic.name}”`)
           : course
-            ? "Add to “" + course.name + "”"
+            ? tr`Add to “${course.name}”`
             : "New course",
       ),
       ask(mine),

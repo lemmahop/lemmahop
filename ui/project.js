@@ -154,7 +154,7 @@ window.Project = (() => {
             }),
             kind: "write",
             signal,
-            title: "Project ideas for “" + c.name + "”",
+            title: tr`Project ideas for “${c.name}”`,
           },
           (v) =>
             Array.isArray(v?.ideas) && v.ideas.length
@@ -216,7 +216,7 @@ window.Project = (() => {
           }),
           kind: "write",
           signal,
-          title: "Looking at the project “" + p.title + "”",
+          title: tr`Looking at the project “${p.title}”`,
         },
         (v) =>
           Array.isArray(v?.steps) &&
@@ -293,7 +293,7 @@ window.Project = (() => {
       learned < all &&
         h(
           "small",
-          `You have learned ${learned} of ${all} lessons. You can start now and use the next ones as they come.`,
+          tr`You have learned ${learned} of ${all} lessons. You can start now and use the next ones as they come.`,
         ),
       busy(),
       trouble(),
@@ -581,10 +581,10 @@ window.Project = (() => {
           name: p.title,
           note: p.finished
             ? "done"
-            : p.steps.filter((s) => s.done).length + " of " + p.steps.length,
+            : tr`${p.steps.filter((s) => s.done).length} of ${p.steps.length}`,
           state: p.finished ? "known" : "next",
         }
-      : { name: "A project of your own", note: "", state: "planned" };
+      : { name: tr("A project of your own"), note: "", state: "planned" };
   }
   return { of, line, problem, read, begin, settle, judge, first, cells };
 })();

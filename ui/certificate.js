@@ -73,7 +73,7 @@ window.Certificate = (() => {
     };
   }
   const day = (time) =>
-    new Date(time).toLocaleDateString("en-GB", {
+    new Date(time).toLocaleDateString(Words.locale, {
       day: "numeric",
       month: "long",
       year: "numeric",
@@ -86,7 +86,7 @@ window.Certificate = (() => {
       f.replaceWith(f.querySelector(".katex-html")?.textContent || "");
     return box.textContent.replace(/\s+/g, " ").trim();
   }
-  const count = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+  const count = (n, word) => n + " " + tr(n === 1 ? word : word + "s");
   function facts(c, now = Date.now()) {
     const { ideas, time, seal } = c.certificate,
       known = (id) => !!c.skipped?.[id],
@@ -141,13 +141,13 @@ window.Certificate = (() => {
             id: "first",
             label: "Right at the first try",
             value: Math.round((right / asked) * 100) + "%",
-            text: `of ${asked} questions right at once`,
+            text: tr`of ${asked} questions right at once`,
           },
         {
           id: "now",
           label: "Remembered today",
           value: Math.round(share * 100) + "%",
-          text: "remembered on " + day(now),
+          text: tr`remembered on ${day(now)}`,
         },
       ].filter(Boolean),
     };
@@ -344,8 +344,8 @@ window.Certificate = (() => {
     };
     Flora.lemma(g, W / 2, 124, 0.86, { happy: true });
     line("Lemmahop", 154, 21, serif, violet);
-    line("Certificate of Completion", 212, 50, serif, ink);
-    line("awarded to", 246, 18, sans, dim);
+    line(tr("Certificate of Completion"), 212, 50, serif, ink);
+    line(tr("awarded to"), 246, 18, sans, dim);
     if (name) line(name, 294, 42, serif, violet);
     g.strokeStyle = "#c9d2c4";
     g.lineWidth = 1.5;
@@ -353,11 +353,11 @@ window.Certificate = (() => {
     g.moveTo(W / 2 - 260, 310);
     g.lineTo(W / 2 + 260, 310);
     g.stroke();
-    line("for completing the course", 338, 18, sans, dim);
+    line(tr("for completing the course"), 338, 18, sans, dim);
     line(f.course, 379, 33, serif, ink);
     const project = show.includes("project") && f.project;
     if (project)
-      line("with the project “" + project + "”", 434, 19, serif, violet);
+      line(tr`with the project “${project}”`, 434, 19, serif, violet);
     const top = project ? 462 : 446,
       room = project ? 240 : 256,
       fit = columns(g, f.paths, W - 200, room),
@@ -369,14 +369,12 @@ window.Certificate = (() => {
     const before = f.skills.length - f.learned;
     line(
       [
-        f.learned && count(f.learned, "skill") + " learned",
+        f.learned && tr`${count(f.learned, "skill")} learned`,
         before &&
-          (f.learned ? before : count(before, "skill")) +
-            " known from the start" +
-            (f.learned && !fit.short ? " (○)" : ""),
+          tr`${f.learned ? before : count(before, "skill")} known from the start${f.learned && !fit.short ? " (○)" : ""}`,
       ]
         .filter(Boolean)
-        .join(", ") + (f.seal ? ", still remembered a month later" : ""),
+        .join(", ") + (f.seal ? tr(", still remembered a month later") : ""),
       408,
       17,
       sans,
@@ -415,7 +413,7 @@ window.Certificate = (() => {
       g.fillText(b.value, x, 748);
       g.fillStyle = dim;
       g.font = `400 15px ${sans}`;
-      g.fillText(b.text, x, 771);
+      g.fillText(tr(b.text), x, 771);
     });
     if (f.seal) seal(g, W - 172, 172, 96);
   }
@@ -485,14 +483,7 @@ window.Certificate = (() => {
         reader.onerror = () => fail(reader.error);
         reader.readAsDataURL(blob);
       });
-      return (
-        "Saved to " +
-        (await window.__TAURI__.core.invoke("export_certificate", {
-          name,
-          kind,
-          data: url.slice(url.indexOf(",") + 1),
-        }))
-      );
+      return tr`Saved to ${await window.__TAURI__.core.invoke("export_certificate", { name, kind, data: url.slice(url.indexOf(",") + 1) })}`;
     }
     const link = h("a", { href: URL.createObjectURL(blob) });
     link.download = name.replace(/[^\p{L}\p{N} _-]/gu, "") + "." + kind;
@@ -527,13 +518,7 @@ window.Certificate = (() => {
       draw(canvas, f, look, 1.4);
       canvas.setAttribute(
         "aria-label",
-        `Certificate of Completion for ${f.course}` +
-          (look.name ? ", awarded to " + look.name : "") +
-          `, ${day(f.time)}. ${count(f.skills.length, "skill")}: ` +
-          f.skills.map((s) => s.name).join(", ") +
-          (f.project && look.show.includes("project")
-            ? ". With the project " + f.project
-            : ""),
+        tr`Certificate of Completion for ${f.course}${look.name ? tr`, awarded to ${look.name}` : ""}, ${day(f.time)}. ${count(f.skills.length, "skill")}: ${f.skills.map((s) => s.name).join(", ")}${f.project && look.show.includes("project") ? tr`. With the project ${f.project}` : ""}`,
       );
     }
     // Saved with every choice, so nothing is lost when the app is closed.
@@ -589,10 +574,10 @@ window.Certificate = (() => {
     );
     async function write(kind) {
       for (const b of buttons) b.disabled = true;
-      note.textContent = "Saving …";
+      note.textContent = tr("Saving …");
       try {
         const big = h("canvas"),
-          title = "Certificate " + f.course;
+          title = tr`Certificate ${f.course}`;
         draw(big, f, look, 2.5);
         const image = await picture(
           big,
@@ -607,9 +592,9 @@ window.Certificate = (() => {
                 title,
               )
             : image;
-        note.textContent = await save(file, title, kind);
+        note.textContent = tr(await save(file, title, kind));
       } catch (e) {
-        note.textContent = "Could not save it. " + String(e.message || e);
+        note.textContent = tr`Could not save it. ${String(e.message || e)}`;
       } finally {
         for (const b of buttons) b.disabled = false;
       }
@@ -622,10 +607,7 @@ window.Certificate = (() => {
           "p",
           f.seal
             ? "A month after learning it, you still knew it."
-            : `Recall ${p.need === f.skills.length ? "every skill" : p.need + " of the " + f.skills.length + " skills"} from memory a month after learning it. ` +
-                (p.ripe.length || p.kept
-                  ? `${p.kept} of ${p.need} so far.`
-                  : `The first one counts from ${day(p.from)}.`),
+            : tr`Recall ${p.need === f.skills.length ? "every skill" : tr`${p.need} of the ${f.skills.length} skills`} from memory a month after learning it. ${p.ripe.length || p.kept ? tr`${p.kept} of ${p.need} so far.` : tr`The first one counts from ${day(p.from)}.`}`,
         ),
         !f.seal &&
           p.ripe.length > 0 &&
@@ -643,12 +625,12 @@ window.Certificate = (() => {
                 });
               },
             },
-            "Recall " + count(Math.min(12, p.ripe.length), "skill") + " now",
+            tr`Recall ${count(Math.min(12, p.ripe.length), "skill")} now`,
           ),
       );
     const dialog = h(
       "dialog#certificate",
-      { "aria-label": "Certificate for " + f.course },
+      { "aria-label": tr`Certificate for ${f.course}` },
       h(
         "header",
         h("h2", "Your certificate"),

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.window = globalThis;
+await import("../ui/words.js");
 await import("../ui/memory.js");
 const DAY = Memory.DAY,
   noon = +new Date(2026, 8, 14, 12);

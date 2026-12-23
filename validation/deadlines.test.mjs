@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 globalThis.window = globalThis;
+await import("../ui/words.js");
 await import("../ui/journey.js");
 await import("../ui/deadlines.js");
 const scan = (text) => Deadlines.candidates([{ text, location: "PDF" }]);

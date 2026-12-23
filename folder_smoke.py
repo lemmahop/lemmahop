@@ -1,4 +1,5 @@
 """Whole folders go through the create page. A project becomes one source, a course folder becomes sources and assignments."""
+import english
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler

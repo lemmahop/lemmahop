@@ -99,7 +99,7 @@ window.LocalPython = (() => {
     document.body.append(dialog);
   }
   const size = (mb) =>
-    mb >= 950 ? (mb / 1000).toFixed(1) + " GB" : Math.round(mb) + " MB";
+    mb >= 950 ? tr`${(mb / 1000).toFixed(1)} GB` : tr`${Math.round(mb)} MB`;
   function progress() {
     const names = Object.keys(STEPS),
       at = names.indexOf(job.step);
@@ -139,7 +139,7 @@ window.LocalPython = (() => {
         h(
           "p",
           ready
-            ? `PyTorch ${state.torch} works. ${DEVICES[state.device] || ""}`
+            ? tr`PyTorch ${state.torch} works. ${DEVICES[state.device] || ""}`
             : "Researchers and companies build neural networks with PyTorch. With it you train real ones in your lessons.",
         ),
         !ready &&
@@ -151,8 +151,7 @@ window.LocalPython = (() => {
           "p.fence",
           state.fenced === false
             ? "This computer cannot shield your files from code in this Python. Lessons therefore do not use it. In a practice notebook it runs when you press Run."
-            : "Code in lessons runs behind a fence. It cannot use the internet or read your files." +
-                (ready ? "" : " The setup tests that."),
+            : tr`Code in lessons runs behind a fence. It cannot use the internet or read your files.${ready ? "" : " The setup tests that."}`,
         ),
         job
           ? progress()
@@ -181,7 +180,7 @@ window.LocalPython = (() => {
                   h(
                     "button.quiet",
                     { onclick: remove },
-                    `Remove it (${size(state.mb || 1500)})`,
+                    tr`Remove it (${size(state.mb || 1500)})`,
                   ),
                 ]
               : h(
@@ -221,7 +220,9 @@ window.LocalPython = (() => {
     for (const fn of listeners) fn();
   }
   async function remove() {
-    if (!confirm("Remove Python and PyTorch? You can set it up again later."))
+    if (
+      !confirm(tr("Remove Python and PyTorch? You can set it up again later."))
+    )
       return;
     CodeTask.stop();
     try {
@@ -255,8 +256,7 @@ window.LocalPython = (() => {
     looked,
     state: () => (state.ready ? "on" : state.supported ? "off" : "none"),
     status: () =>
-      `PyTorch ${state.torch} on this computer` +
-      (state.fenced === false ? ", only in notebooks" : ""),
+      tr`PyTorch ${state.torch} on this computer${state.fenced === false ? ", only in notebooks" : ""}`,
     busy: () => !!job,
     open,
     onChange: (fn) => listeners.add(fn),

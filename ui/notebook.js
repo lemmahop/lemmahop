@@ -22,12 +22,13 @@
     <details><summary>Running Python</summary>
       <p>Review code before running it. Shift + Enter runs one cell. Tab indents and Enter accepts a suggestion. To leave the editor with the keyboard, press Ctrl + M and then Tab (Shift + Option + M on a Mac). The last plot in a cell appears below its output. Closing or switching notebooks clears variables and outputs. Edits save with this course.</p>
     </details>`;
+  Words.page(panel);
   document.body.append(panel);
   const el = (id) => panel.querySelector("#" + id);
-  const status = (text) => (el("labStatus").textContent = text);
+  const status = (text) => (el("labStatus").textContent = tr(text));
   const cell = (cell_type, source) => ({ cell_type, source });
   const code = (text) => cell("code", text),
-    note = (text) => cell("markdown", text);
+    note = (text) => cell("markdown", tr(text));
   function example(topic) {
     if (topic.cells) return structuredClone(topic.cells);
     if (topic.id === "neighbors" || topic.id === "sample-01-3")
@@ -140,7 +141,7 @@
     for (const editor of editors.values()) editor.mark(0);
     for (const b of panel.querySelectorAll(".run")) {
       b.disabled = false;
-      b.textContent = "▶︎ Run";
+      b.textContent = tr("▶︎ Run");
     }
   }
   // Small in the page, with packages in the page, or from an add-on on this computer.
@@ -152,7 +153,7 @@
       ["plain", "Built in"],
       ...(CodeTask.science() ? [["science", "With NumPy and pandas"]] : []),
       ...(extra()
-        ? [["local", "With " + extra().name + ", on this computer"]]
+        ? [["local", tr`With ${extra().name}, on this computer`]]
         : []),
     ];
     const now = kinds.some(([k]) => k === python.value)
@@ -194,7 +195,7 @@
       return true;
     } catch (error) {
       unsaved = true;
-      status("Unsaved · " + error.message);
+      status(tr`Unsaved · ${error.message}`);
       return false;
     }
   }
@@ -240,7 +241,7 @@
         : pythonKernel(python.value === "science", assignment?.datasets);
     el("stopLab").disabled = false;
     for (const b of panel.querySelectorAll(".run")) b.disabled = true;
-    button.textContent = "Running…";
+    button.textContent = tr("Running…");
     out.textContent = "";
     delete out.dataset.error;
     editors.get(row)?.mark(0);
@@ -250,24 +251,24 @@
       if (active === job) {
         reset();
         status(
-          "Python reset after " +
-            (seconds > 90 ? seconds / 60 + " minutes." : seconds + " seconds."),
+          tr`Python reset after ${seconds > 90 ? tr`${seconds / 60} minutes.` : tr`${seconds} seconds.`}`,
         );
       }
     }, seconds * 1000);
     try {
       const { text, png } = await kernel.execute(input);
       if (active !== job) return;
-      out.textContent =
-        row.source === input ? text : "Cell changed. Run again.";
+      out.textContent = tr(
+        row.source === input ? text : "Cell changed. Run again.",
+      );
       if (png && row.source === input) {
         const img = new Image();
-        img.alt = "Python plot for cell " + count;
+        img.alt = tr`Python plot for cell ${count}`;
         img.style.maxWidth = "100%";
         img.src = "data:image/png;base64," + png;
         out.append(img);
       }
-      status("Cell " + count + " finished");
+      status(tr`Cell ${count} finished`);
     } catch (e) {
       if (active !== job) return;
       out.dataset.error = "";
@@ -279,7 +280,7 @@
       clearTimeout(limit);
       if (active === job) {
         active = null;
-        button.textContent = "▶︎ Run [" + count + "]";
+        button.textContent = tr`▶︎ Run [${count}]`;
         for (const b of panel.querySelectorAll(".run")) b.disabled = false;
       }
     }
@@ -300,11 +301,11 @@
         preview = document.createElement("div");
       bar.className = "tools";
       const python = row.cell_type === "code";
-      label.textContent = i + 1 + " · " + (python ? "Python" : "Markdown");
+      label.textContent = tr(i + 1 + " · " + (python ? "Python" : "Markdown"));
       bar.append(label);
       const button = (name, action) => {
         const b = document.createElement("button");
-        b.textContent = name;
+        b.textContent = tr(name);
         b.onclick = action;
         bar.append(b);
         return b;
@@ -342,14 +343,14 @@
         const b = button("Edit", () => {
           input.hidden = !input.hidden;
           preview.hidden = !input.hidden;
-          b.textContent = input.hidden ? "Edit" : "Done";
+          b.textContent = tr(input.hidden ? "Edit" : "Done");
           if (input.hidden) showMath(preview, row.source);
           else input.focus();
         });
       }
       if (current().cells.length > 1 && !assignment)
         button("Remove", () => {
-          if (row.source && !confirm("Remove this cell?")) return;
+          if (row.source && !confirm(tr("Remove this cell?"))) return;
           reset();
           current().cells.splice(i, 1);
           save();
@@ -375,10 +376,10 @@
     status("Python reset.");
   };
   el("newLab").onclick = () =>
-    add("Practice " + (books.length + 1), [code("")]);
+    add(tr`Practice ${books.length + 1}`, [code("")]);
   el("labList").onchange = (e) => switchBook(Number(e.target.value));
   el("deleteLab").onclick = () => {
-    if (!confirm("Delete this notebook and its edits?")) return;
+    if (!confirm(tr("Delete this notebook and its edits?"))) return;
     books.splice(index, 1);
     if (!books.length) books.push({ name: topic.name, cells: example(topic) });
     save();
@@ -433,9 +434,9 @@
           name: current().name,
           data,
         });
-        if (session === token) status("Saved to " + path);
+        if (session === token) status(tr`Saved to ${path}`);
       } catch (e) {
-        if (session === token) status("Export failed · " + String(e));
+        if (session === token) status(tr`Export failed · ${String(e)}`);
       }
       return;
     }
@@ -466,9 +467,7 @@
   };
   const target = () =>
     (el("labTarget").textContent =
-      "Send this lesson to " +
-      courseTutor.name() +
-      ". Your notebook and outputs stay private.");
+      tr`Send this lesson to ${courseTutor.name()}. Your notebook and outputs stay private.`);
   el("labSettings").onclick = () => courseTutor.configure(target);
   el("generateLab").onclick = async () => {
     const token = session;
@@ -498,7 +497,7 @@
           .replace(/^```(?:json)?\s*/i, "")
           .replace(/\s*```$/, ""),
       );
-      add("Tutor practice " + books.length, parse(data));
+      add(tr`Tutor practice ${books.length}`, parse(data));
     } catch (e) {
       if (token === session)
         status(
@@ -518,7 +517,7 @@
   };
   const mayClose = () =>
     !unsaved ||
-    confirm("Some edits could not be saved. Close and discard them?");
+    confirm(tr("Some edits could not be saved. Close and discard them?"));
   panel.oncancel = (e) => {
     if (!mayClose()) e.preventDefault();
   };
@@ -556,9 +555,7 @@
     switchBook(books.length - 1);
     if (work)
       status(
-        "Working copy · " +
-          work.datasets.length +
-          " CSV files · Review code before running.",
+        tr`Working copy · ${work.datasets.length} CSV files · Review code before running.`,
       );
     panel.showModal();
     panel.scrollTop = 0;

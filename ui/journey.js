@@ -33,9 +33,7 @@ window.Journey = (() => {
             confusion:
               e.confusion ||
               (!e.result && t.choices?.[e.choice]
-                ? "Check the reasoning behind “" +
-                  t.choices[e.choice].slice(0, 100) +
-                  "”"
+                ? tr`Check the reasoning behind “${t.choices[e.choice].slice(0, 100)}”`
                 : undefined),
           })),
         );

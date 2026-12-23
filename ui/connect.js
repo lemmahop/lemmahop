@@ -158,21 +158,18 @@ window.Connect = (() => {
         name: p.name,
         text: p.text,
         note: !a.installed
-          ? `Needs ${p.program}, a free program from ${p.from} (300 to 500 MB). Lemmahop installs it in your home folder.`
+          ? tr`Needs ${p.program}, a free program from ${p.from} (300 to 500 MB). Lemmahop installs it in your home folder.`
           : a.signed
-            ? "Signed in" +
-              (plan ? ` with your ${plan} plan` : "") +
-              (a.email ? ` as ${a.email}` : "") +
-              "."
+            ? tr`Signed in${plan ? tr` with your ${plan} plan` : ""}${a.email ? tr` as ${a.email}` : ""}.`
             : a.signed === false
-              ? `${p.program} is installed. You only need to sign in.`
-              : `${p.program} is installed.`,
+              ? tr`${p.program} is installed. You only need to sign in.`
+              : tr`${p.program} is installed.`,
         actions: !a.installed
           ? button("Install and sign in", () => install(id), best === id)
           : a.signed === false
             ? button("Sign in", () => login(id), best === id)
             : button(
-                using === id ? "Try it" : `Use ${p.name}`,
+                using === id ? "Try it" : tr`Use ${p.name}`,
                 () => use(id, { provider: id }),
                 best === id,
               ),
@@ -203,7 +200,7 @@ window.Connect = (() => {
         way({
           id: "local",
           name: "On this computer",
-          text: `${m.name} is running here. It is private and free. Small models write weaker lessons and make more mistakes.`,
+          text: tr`${m.name} is running here. It is private and free. Small models write weaker lessons and make more mistakes.`,
           actions: [
             choice,
             button("Use it", () =>
@@ -250,7 +247,7 @@ window.Connect = (() => {
         e?.code === "cancelled"
           ? e.message
           : op === "login"
-            ? `The sign-in did not work. Try again, or type “${provider}” into a terminal, sign in there and come back.`
+            ? tr`The sign-in did not work. Try again, or type “${provider}” into a terminal, sign in there and come back.`
             : e?.message || "That did not work. Try again.",
         {
           failed: true,
@@ -266,7 +263,10 @@ window.Connect = (() => {
     }
   }
   async function install(id) {
-    show(id, `Installing ${programs[id].program}. This takes a minute or two.`);
+    show(
+      id,
+      tr`Installing ${programs[id].program}. This takes a minute or two.`,
+    );
     const who = await step(id, "install", id);
     if (!who) return;
     await Tutor.look();
@@ -307,7 +307,7 @@ window.Connect = (() => {
         signal: asking.signal,
       });
       if (state !== mine) return;
-      show(row, "It works. Pip is ready." + note, { done: true });
+      show(row, tr`It works. Pip is ready.${note}`, { done: true });
       list.querySelector(".way.done .primary")?.focus();
     } catch (error) {
       // What worked before stays in use.
@@ -318,7 +318,7 @@ window.Connect = (() => {
       show(
         row,
         error.code === "login"
-          ? `${who} did not accept the sign-in. Sign in again.`
+          ? tr`${who} did not accept the sign-in. Sign in again.`
           : Tutor.explainError(error),
         { failed: true },
       );

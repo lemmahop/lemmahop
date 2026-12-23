@@ -56,9 +56,7 @@ window.Visuals = (() => {
       "div.actions",
       h(
         "small",
-        "From " +
-          source.name +
-          (label && !/^Part/.test(label) ? " · " + label : ""),
+        tr`From ${source.name}${label && !/^Part/.test(label) ? " · " + label : ""}`,
       ),
     );
     box.append(row);
@@ -75,7 +73,7 @@ window.Visuals = (() => {
         if (!bytes || !row.isConnected) return;
         const show = h(
           "button",
-          "Show the original " + (label.startsWith("Slide") ? "slide" : "page"),
+          tr`Show the original ${label.startsWith("Slide") ? "slide" : "page"}`,
         );
         show.onclick = async () => {
           show.disabled = true;
@@ -91,7 +89,7 @@ window.Visuals = (() => {
             );
             show.remove();
           } catch {
-            show.textContent = "The original could not be opened";
+            show.textContent = tr("The original could not be opened");
           }
         };
         row.append(show);
@@ -102,7 +100,7 @@ window.Visuals = (() => {
       : 0;
     const open = h(
       "button",
-      "Watch this part" + (start ? " · " + label.replace(/^00?:/, "") : ""),
+      tr`Watch this part${start ? " · " + label.replace(/^00?:/, "") : ""}`,
     );
     // The video loads only after a click. Until then nothing reaches YouTube.
     open.onclick = () => {

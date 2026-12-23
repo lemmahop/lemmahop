@@ -975,6 +975,35 @@ main > section {
   background: var(--panel);
   isolation: isolate;
 }
+.speaks {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 400;
+}
+.speaks[hidden] {
+  display: none;
+}
+.askBox small .link {
+  display: inline;
+  text-align: left;
+}
+@media (max-width: 760px) {
+  .speaks {
+    top: auto;
+    bottom: 12px;
+    right: 12px;
+    font-size: 0;
+  }
+  .speaks select {
+    font-size: 14px;
+  }
+}
 .hero canvas {
   position: absolute;
   inset: 0;

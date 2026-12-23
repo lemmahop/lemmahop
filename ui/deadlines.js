@@ -246,7 +246,7 @@ window.Deadlines = (() => {
       for (const [i, cell] of data.cells.entries()) {
         if (["markdown", "raw"].includes(cell.cell_type))
           parts.push({
-            location: file.name + " · cell " + (i + 1),
+            location: tr`${file.name} · cell ${i + 1}`,
             text: [cell.source].flat().join(""),
           });
       }

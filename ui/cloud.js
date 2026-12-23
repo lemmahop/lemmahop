@@ -81,21 +81,21 @@ window.CloudRun = (() => {
       if (signal?.aborted) throw e;
       throw sorry(
         e.name === "TimeoutError"
-          ? SERVICE.name + " takes too long at the moment."
-          : SERVICE.name + " cannot be reached. Are you online?",
+          ? tr`${SERVICE.name} takes too long at the moment.`
+          : tr`${SERVICE.name} cannot be reached. Are you online?`,
       );
     }
     if (res.status === 429)
-      throw sorry(SERVICE.name + " has a lot to do. Wait a minute.");
+      throw sorry(tr`${SERVICE.name} has a lot to do. Wait a minute.`);
     if (!res.ok)
       throw sorry(
-        SERVICE.name + " does not work at the moment (" + res.status + ").",
+        tr`${SERVICE.name} does not work at the moment (${res.status}).`,
       );
     try {
       return SERVICE.read(await res.json());
     } catch (e) {
       if (signal?.aborted) throw e;
-      throw sorry(SERVICE.name + " gave an answer the app cannot read.");
+      throw sorry(tr`${SERVICE.name} gave an answer the app cannot read.`);
     }
   }
 
@@ -104,11 +104,11 @@ window.CloudRun = (() => {
   const words = (name) => [
     h(
       "p",
-      `Lemmahop has no ${name} compiler of its own. ${SERVICE.name}, a free public service, can compile and run your code.`,
+      tr`Lemmahop has no ${name} compiler of its own. ${SERVICE.name}, a free public service, can compile and run your code.`,
     ),
     h(
       "p",
-      `It gets the code of the task, which is what you write and the tests. It does not get your name or your course. ${SERVICE.place} sees your internet address, as every website does. `,
+      tr`It gets the code of the task, which is what you write and the tests. It does not get your name or your course. ${SERVICE.place} sees your internet address, as every website does. `,
       h(
         "a",
         { href: SERVICE.policy, target: "_blank", rel: "noreferrer" },
@@ -119,7 +119,7 @@ window.CloudRun = (() => {
   function ask(name, { yes, no, later = "Not now" }) {
     return h(
       "section.cloudAsk",
-      h("strong", `Run ${name} in the cloud?`),
+      h("strong", tr`Run ${name} in the cloud?`),
       words(name),
       h(
         "div.actions",
@@ -163,7 +163,7 @@ window.CloudRun = (() => {
     dialog.append(
       h(
         "div.dialogHead",
-        h("h2", { id: "cloudTitle" }, name + " in the cloud"),
+        h("h2", { id: "cloudTitle" }, tr`${name} in the cloud`),
         h(
           "button.quiet.icon",
           { "aria-label": "Close", onclick: close },
@@ -197,7 +197,7 @@ window.CloudRun = (() => {
   const consent = (name) => ({
     state: () => (allowed() ? "on" : "off"),
     declined: () => answer === "no",
-    status: () => "Runs on " + SERVICE.name + ".",
+    status: () => tr`Runs on ${SERVICE.name}.`,
     ask: (answers) => ask(name, answers),
     open: (after) => open(name, after),
     onChange: (fn) => listeners.add(fn),

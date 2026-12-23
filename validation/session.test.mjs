@@ -7,6 +7,7 @@ globalThis.persist = () => {};
 globalThis.App = { redraw() {}, go() {} };
 window.bundledCourses = [];
 for (const name of [
+  "words",
   "formula",
   "lesson",
   "journey",

@@ -96,7 +96,7 @@ window.Writer = (() => {
     let read = 0;
     const tell = () =>
       report?.(
-        "Reading the material · " + read + " of " + parts.length + " parts",
+        tr`Reading the material · ${read} of ${parts.length} parts`,
         read / parts.length,
       );
     tell();
@@ -492,8 +492,7 @@ window.Writer = (() => {
     const audit = { found: findings.length, repaired: 0, removed: 0 };
     if (findings.length) {
       report?.(
-        "Improving " +
-          (findings.length === 1 ? "one step" : findings.length + " steps"),
+        tr`Improving ${findings.length === 1 ? "one step" : tr`${findings.length} steps`}`,
       );
       const { changes } = await Tutor.json(
         {
@@ -559,9 +558,12 @@ window.Writer = (() => {
     }
     const left = shapeIssues();
     if (left.length)
-      throw Object.assign(Error("The lesson still has problems. " + left[0]), {
-        code: "format",
-      });
+      throw Object.assign(
+        Error(tr`The lesson still has problems. ${left[0]}`),
+        {
+          code: "format",
+        },
+      );
     return {
       steps,
       cards,
@@ -1212,7 +1214,7 @@ window.Writer = (() => {
         previous: { steps: Lesson.steps(lesson) },
         wish,
       },
-      { signal, report, onSteps: (n) => report("Writing · step " + n) },
+      { signal, report, onSteps: (n) => report(tr`Writing · step ${n}`) },
     );
     const next = {
       ...lesson,

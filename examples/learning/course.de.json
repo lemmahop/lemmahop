@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "id": "learning",
+  "name": "Wie Lernen funktioniert",
+  "about": "Fünf kurze Lektionen darüber, wie man so lernt, dass es bleibt. Sie zeigen auch, wie diese App unterrichtet.",
+  "embed": true,
+  "paths": [
+    {
+      "id": "learning-1",
+      "title": "Wie Lernen funktioniert",
+      "file": "learning.json"
+    }
+  ]
+}

@@ -21,10 +21,12 @@
   // --- the plan of the day ------------------------------------------------------------
   const canvas = h("canvas", { role: "img" }),
     text = h("div.heroText"),
-    hero = h("div.hero", canvas, text);
+    speaks = h("label.speaks", "Language", Words.choice()),
+    hero = h("div.hero", canvas, text, speaks);
   let brook = null,
     seen = null;
-  const count = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
+  const count = (n, one, many) =>
+    n + " " + tr(n === 1 ? one : many || one + "s");
   function start(plan) {
     if (plan.recalls.length)
       App.go("lesson", {
@@ -52,14 +54,10 @@
             plan.done.lessons ? count(plan.done.lessons, "new lesson") : "",
           ]
             .filter(Boolean)
-            .join(" and ") +
+            .join(tr(" and ")) +
             "." +
             (up
-              ? " The next " +
-                (up.count === 1 ? "recall is" : up.count + " recalls are") +
-                " due " +
-                Memory.distance(up.days) +
-                "."
+              ? tr` The next ${up.count === 1 ? "recall is" : tr`${up.count} recalls are`} due ${Memory.distance(up.days)}.`
               : ""),
         ),
         h(
@@ -81,13 +79,13 @@
                     ),
                   }),
               },
-              "More recalls · " + plan.waiting,
+              tr`More recalls · ${plan.waiting}`,
             ),
         ),
       );
     } else if (n && plan.lesson) {
       box.push(
-        h("h1", count(n, "recall") + ", then a new lesson"),
+        h("h1", tr`${count(n, "recall")}, then a new lesson`),
         h(
           "p",
           n === 1
@@ -99,22 +97,20 @@
         h(
           "div.actions",
           h("button.primary", { onclick: () => start(plan) }, "Start"),
-          h("small", "About " + plan.minutes + " minutes"),
+          h("small", tr`About ${plan.minutes} minutes`),
         ),
       );
     } else if (n) {
       box.push(
         h(
           "h1",
-          count(n, "recall") +
-            " before " +
-            (n === 1 ? "it fades" : "they fade"),
+          tr`${count(n, "recall")} before ${n === 1 ? "it fades" : "they fade"}`,
         ),
         h("p", "Answer from memory. That is what makes it stay."),
         h(
           "div.actions",
           h("button.primary", { onclick: () => start(plan) }, "Start"),
-          h("small", "About " + count(plan.minutes, "minute")),
+          h("small", tr`About ${count(plan.minutes, "minute")}`),
         ),
       );
     } else if (t) {
@@ -124,10 +120,8 @@
         h(
           "p",
           first
-            ? "Your first lesson takes about " +
-                plan.minutes +
-                " minutes. You learn by answering, and what you learned comes back before you forget it."
-            : "The next lesson in " + c.name + ".",
+            ? tr`Your first lesson takes about ${plan.minutes} minutes. You learn by answering, and what you learned comes back before you forget it.`
+            : tr`The next lesson in ${c.name}.`,
         ),
         h(
           "div.actions",
@@ -140,13 +134,13 @@
                 ? "Start your first lesson"
                 : "Start the lesson",
           ),
-          !first && h("small", "About " + plan.minutes + " minutes"),
+          !first && h("small", tr`About ${plan.minutes} minutes`),
         ),
       );
     } else if (writing) {
       box.push(
         h("h1", "Pip is writing your next lesson"),
-        h("p", writing.name + ". You can look at the map in the meantime."),
+        h("p", tr`${writing.name}. You can look at the map in the meantime.`),
         h(
           "div.actions",
           h("button.primary", { onclick: open(writing.id) }, "Open the map"),
@@ -175,6 +169,8 @@
           ),
         ),
       );
+    // Whoever cannot read this page finds the languages without a menu.
+    speaks.hidden = courses.some((c) => c.done.length);
     text.replaceChildren(...box);
   }
 
@@ -266,7 +262,7 @@
       canvas = h("canvas", { "aria-hidden": "true" }),
       more = h(
         "button.quiet.icon.more",
-        { "aria-label": "Options for " + c.name },
+        { "aria-label": tr`Options for ${c.name}` },
         icon("more"),
       );
     more.onclick = () =>
@@ -282,14 +278,14 @@
       line = !total
         ? "No lessons yet"
         : Certificate.complete(c)
-          ? "Completed · " + count(total, "lesson")
+          ? tr`Completed · ${count(total, "lesson")}`
           : c.done.length
-            ? Math.min(c.done.length, total) + " of " + total + " lessons"
+            ? tr`${Math.min(c.done.length, total)} of ${total} lessons`
             : count(total, "lesson");
     const el = h(
       "article.courseCard",
       canvas,
-      due > 0 && h("span.chip.due", due + " due"),
+      due > 0 && h("span.chip.due", tr`${due} due`),
       Writer.busy(c.id) && !due && h("span.chip.next", "Writing…"),
       h(
         "button.open",
@@ -389,9 +385,7 @@
     function effect() {
       const wanted = Number(f.recalls.value),
         due = Courses.due({ ...c, retention: wanted }).length;
-      result.textContent =
-        `An idea you never forget comes back ${Memory.firstYear(wanted)} times in its first year.` +
-        (c.done.length ? ` Due in this course now: ${due}.` : "");
+      result.textContent = tr`An idea you never forget comes back ${Memory.firstYear(wanted)} times in its first year.${c.done.length ? tr` Due in this course now: ${due}.` : ""}`;
     }
     effect();
     const field = (label, ...el) => h("label.field", label, ...el);
@@ -446,8 +440,8 @@
     const known = c.done.length ? " and what you learned in it" : "";
     if (
       await App.confirm({
-        title: "Delete “" + c.name + "”?",
-        text: "This removes the course" + known + ". It cannot be undone.",
+        title: tr`Delete “${c.name}”?`,
+        text: tr`This removes the course${known}. It cannot be undone.`,
         action: "Delete",
         danger: true,
       })
@@ -473,7 +467,7 @@
           },
         },
         [2, 3, 4, 5, 6, 7].map(
-          (n) => new Option(n + " days a week", n, n === goal, n === goal),
+          (n) => new Option(tr`${n} days a week`, n, n === goal, n === goal),
         ),
       ),
       time = h(
@@ -489,7 +483,7 @@
         [5, 10, 15, 20, 30].map(
           (n) =>
             new Option(
-              "about " + n + " minutes",
+              tr`about ${n} minutes`,
               n,
               n === setting(minutesKey, 10),
               n === setting(minutesKey, 10),
@@ -500,14 +494,12 @@
       "div.rhythm",
       h(
         "div",
-        h("h2", r.weeks > 1 ? r.weeks + " weeks in a row" : "This week"),
+        h("h2", r.weeks > 1 ? tr`${r.weeks} weeks in a row` : "This week"),
         h(
           "p",
           { style: "color:var(--dim)" },
           left > 0
-            ? (r.days ? "Learned on " + count(r.days, "day") + ". " : "") +
-                count(left, "more day") +
-                " to your goal."
+            ? tr`${(r.days ? tr`Learned on ${count(r.days, "day")}. ` : "") + count(left, "more day")} to your goal.`
             : "You reached your goal for this week.",
         ),
       ),
@@ -519,12 +511,12 @@
             "li" + (d.on ? ".on" : "") + (d.now ? ".now" : ""),
             {
               "aria-label":
-                d.date.toLocaleDateString("en-GB", { weekday: "long" }) +
-                (d.on ? ", learned" : ""),
+                d.date.toLocaleDateString(Words.locale, { weekday: "long" }) +
+                (d.on ? tr(", learned") : ""),
             },
             h("i"),
             d.date
-              .toLocaleDateString("en-GB", { weekday: "short" })
+              .toLocaleDateString(Words.locale, { weekday: "short" })
               .slice(0, 2),
           ),
         ),
@@ -607,9 +599,11 @@
       seen = done;
       canvas.setAttribute(
         "aria-label",
-        items.length
-          ? `A brook with ${plan.items.length} stepping stones, one for each task today. ${done} crossed.`
-          : "A brook at dusk",
+        tr(
+          items.length
+            ? tr`A brook with ${plan.items.length} stepping stones, one for each task today. ${done} crossed.`
+            : "A brook at dusk",
+        ),
       );
       for (const c of cards) c.paint();
     });

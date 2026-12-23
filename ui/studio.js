@@ -1,7 +1,7 @@
 (() => {
   const d = document.createElement("dialog");
   d.id = "studio";
-  d.setAttribute("aria-label", "Study studio");
+  d.setAttribute("aria-label", tr("Study studio"));
   d.innerHTML = `
 <div class="strip top"><strong id="sourceTitle"></strong><span class="space"></span><button id="options">Settings</button><button id="done">Close</button></div>
 <div id="settings" hidden>
@@ -78,9 +78,10 @@
 <div class="strip"><button id="organize">Organize draft with tutor</button><button id="saveAnswer">Save draft to notes</button><button id="keepReply">Save reply</button><button id="polish">Polish sketch</button><button id="lab">Experiment</button><button id="readAloud">Read aloud</button></div>
 <small id="sharingHint"></small>
 </div></div></div>`;
+  Words.page(d);
   document.body.append(d);
   const el = (id) => d.querySelector("#" + id);
-  const status = (text) => (el("statusLine").textContent = text);
+  const status = (text) => (el("statusLine").textContent = tr(text));
   const guard =
     (fn) =>
     async (...args) => {
@@ -142,9 +143,9 @@
   const cliChoice = el("cliChoice"),
     tutorModel = el("tutorModel");
   function modelChoices(models) {
-    cliChoice.replaceChildren(new Option("CLI default", ""));
+    cliChoice.replaceChildren(new Option(tr("CLI default"), ""));
     for (const name of models) cliChoice.add(new Option(name, name));
-    cliChoice.add(new Option("Custom model…", "*"));
+    cliChoice.add(new Option(tr("Custom model…"), "*"));
     cliChoice.value =
       tutorModel.value && !models.includes(tutorModel.value)
         ? "*"
@@ -166,19 +167,19 @@
     el("codexLogin").hidden = provider !== "codex";
     el("accountQuota").textContent = "";
     const account = el("cliAccount");
-    account.textContent = native
-      ? "Checking account…"
-      : "Requires the desktop app.";
+    account.textContent = tr(
+      native ? "Checking account…" : "Requires the desktop app.",
+    );
     modelChoices([]);
     if (!native || ios || !settingsVisible) return;
     try {
       const data = JSON.parse(await voiceIO.send({ op: "cliInfo", provider }));
       if (request !== lookup) return;
       account.textContent = data.label;
-      el("accountQuota").textContent = tutorUsage.limits(data.limits);
+      el("accountQuota").textContent = tr(tutorUsage.limits(data.limits));
       modelChoices(data.models);
     } catch (e) {
-      if (request === lookup) account.textContent = String(e);
+      if (request === lookup) account.textContent = tr(String(e));
     }
   }
   click("checkLogin", refreshCLI);
@@ -204,7 +205,7 @@
       return c.url || el(k).selectedOptions[0].textContent;
     };
     el("target").textContent =
-      "Audio → " + describe("speech") + " · Tutor → " + describe("tutor");
+      tr`Audio → ${describe("speech")} · Tutor → ${describe("tutor")}`;
   }
   for (let n = 1; n <= 8; n++) el("tutorLimit").add(new Option(String(n), n));
   el("promptHistory").onclick = tutorHistory.open;
@@ -324,7 +325,7 @@
     } else lookup++;
     el("settings").hidden = !show;
     el("session").hidden = show;
-    el("options").textContent = show ? "Study" : "Settings";
+    el("options").textContent = tr(show ? "Study" : "Settings");
     status("");
   }
   click("options", () => settings(!settingsVisible));
@@ -430,13 +431,12 @@
       (r) => r?.topic === topic.slice(0, 100),
     );
     const due = reviews.filter((r) => r?.due <= Date.now());
-    el("review").textContent = "Review · " + due.length;
+    el("review").textContent = tr`Review · ${due.length}`;
     el("review").disabled = !reviews.length;
     el("mastery").value = reviews.filter((r) => r?.level > 0).length;
-    el("round").textContent = "ORAL PRACTICE · " + history.length + " turns";
+    el("round").textContent = tr`ORAL PRACTICE · ${history.length} turns`;
     el("sharingHint").textContent =
-      (source ? "Includes up to 10,000 characters from this page. " : "") +
-      "Tutor receives the current conversation and attached photo. Hold V outside text fields to speak.";
+      tr`${source ? "Includes up to 10,000 characters from this page. " : ""}Tutor receives the current conversation and attached photo. Hold V outside text fields to speak.`;
   }
   function reset() {
     question =
@@ -536,16 +536,16 @@
     },
     settings(callback) {
       configuring = true;
-      el("sourceTitle").textContent = "Course tutor";
+      el("sourceTitle").textContent = tr("Course tutor");
       el("options").hidden = true;
-      el("applySettings").textContent = "Save settings";
+      el("applySettings").textContent = tr("Save settings");
       settings(true);
       d.addEventListener(
         "close",
         () => {
           configuring = false;
           el("options").hidden = false;
-          el("applySettings").textContent = "Back to study";
+          el("applySettings").textContent = tr("Back to study");
           window.dispatchEvent(new Event("tutorChanged"));
           callback?.();
         },
@@ -761,7 +761,7 @@
     pendingStop = null;
     trace = [];
     status("Requesting microphone…");
-    el("record").textContent = "Stop";
+    el("record").textContent = tr("Stop");
     el("record").setAttribute("aria-pressed", "true");
     el("cancelVoice").hidden = false;
     try {
@@ -789,7 +789,7 @@
     clearTimeout(timeout);
     const stop = stopCapture;
     stopCapture = null;
-    el("record").textContent = "● Record";
+    el("record").textContent = tr("● Record");
     el("record").setAttribute("aria-pressed", "false");
     el("cancelVoice").hidden = true;
     try {
@@ -973,14 +973,15 @@
         spec.kind === "gaussian"
           ? 0.3 + slider.value * 0.022
           : slider.value / 25 - 2;
-      el("plotLabel").textContent =
+      el("plotLabel").textContent = tr(
         {
           gaussian: "Standard deviation",
           line: "Slope",
           quadratic: "Quadratic coefficient",
         }[spec.kind] +
-        " · " +
-        a.toFixed(2);
+          " · " +
+          a.toFixed(2),
+      );
       const ctx = el("labGraph").getContext("2d"),
         css = getComputedStyle(d);
       ctx.clearRect(0, 0, 520, 220);

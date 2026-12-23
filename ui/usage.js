@@ -64,16 +64,12 @@ window.tutorUsage = (() => {
     const parts = [t.calls + " " + (t.calls === 1 ? "reply" : "replies")];
     if (t.measured)
       parts.push(
-        t.tokens.toLocaleString("en-US") +
-          " tokens" +
-          (t.measured < t.calls ? " (partial)" : ""),
+        tr`${t.tokens.toLocaleString(Words.locale)} tokens${t.measured < t.calls ? " (partial)" : ""}`,
       );
     else if (t.calls) parts.push("Tokens unavailable");
     if (t.priced)
       parts.push(
-        (t.cost > 0 && t.cost < 0.0001 ? "<$0.0001" : "$" + t.cost.toFixed(4)) +
-          " est." +
-          (t.priced < t.calls ? " (partial)" : ""),
+        tr`${t.cost > 0 && t.cost < 0.0001 ? "<$0.0001" : "$" + t.cost.toFixed(4)} est.${t.priced < t.calls ? " (partial)" : ""}`,
       );
     const breakdown = [
       ["input", "Input"],
@@ -85,7 +81,7 @@ window.tutorUsage = (() => {
         label +
         " " +
         (t[k + "Calls"]
-          ? t[k].toLocaleString("en-US") +
+          ? t[k].toLocaleString(Words.locale) +
             (t[k + "Calls"] < t.calls ? " (partial)" : "")
           : "—"),
     );
@@ -99,10 +95,10 @@ window.tutorUsage = (() => {
       const t = totals[provider];
       if (!t?.calls) continue;
       const row = document.createElement("div");
-      row.textContent = name + " · " + describe(t);
+      row.textContent = tr(name + " · " + describe(t));
       list.append(row);
     }
-    if (!list.childElementCount) list.textContent = "No tutor replies yet.";
+    if (!list.childElementCount) list.textContent = tr("No tutor replies yet.");
   }
   function limits(windows) {
     return (windows || [])
@@ -116,15 +112,13 @@ window.tutorUsage = (() => {
                 ? minutes + "m"
                 : "Limit";
         const when = reset
-          ? new Date(reset * 1000).toLocaleString("en-GB", {
+          ? new Date(reset * 1000).toLocaleString(Words.locale, {
               weekday: "short",
               hour: "numeric",
               minute: "2-digit",
             })
           : "";
-        return (
-          span + " · " + used + "% used" + (when ? " · resets " + when : "")
-        );
+        return tr`${span} · ${used}% used${when ? tr` · resets ${when}` : ""}`;
       })
       .join("\n");
   }
@@ -135,7 +129,7 @@ window.tutorUsage = (() => {
     const last = empty();
     add(last, usage || {});
     const line = document.getElementById("lastUsage");
-    if (line) line.textContent = names[provider] + " · " + describe(last);
+    if (line) line.textContent = tr(names[provider] + " · " + describe(last));
     try {
       localStorage.setItem(key, JSON.stringify(totals));
     } catch {}

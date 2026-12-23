@@ -334,7 +334,7 @@ window.Replan = (() => {
         );
       if (failed.has(id))
         return box.replaceChildren(
-          h("p", "Pip could not check the plan. " + failed.get(id) + " "),
+          h("p", tr`Pip could not check the plan. ${failed.get(id)} `),
           h("button.link", { onclick: () => check(id) }, "Try again"),
         );
       // Until something else happens to the plan it can go back.

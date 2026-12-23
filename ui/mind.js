@@ -66,7 +66,7 @@
   function garden(rows) {
     const canvas = h("canvas.garden", {
       role: "img",
-      "aria-label": rows.length + " plants, one for each idea",
+      "aria-label": tr`${rows.length} plants, one for each idea`,
     });
     requestAnimationFrame(() => {
       const w = canvas.clientWidth,
@@ -169,11 +169,13 @@
           )
           .sort((a, b) => a.recall - b.recall);
       note.hidden = !!list.length;
-      note.textContent = q
-        ? "Nothing found for “" + query + "”."
-        : only === "due"
-          ? "Nothing is due right now."
-          : "Nothing here.";
+      note.textContent = tr(
+        q
+          ? tr`Nothing found for “${query}”.`
+          : only === "due"
+            ? "Nothing is due right now."
+            : "Nothing here.",
+      );
       body.replaceChildren(
         ...list.slice(0, 200).map((x) => {
           const days = Math.round(
@@ -307,19 +309,11 @@
             "section.panel",
             h(
               "h2",
-              "You would recall about " +
-                Math.round(sum) +
-                " of " +
-                rows.length +
-                " ideas today",
+              tr`You would recall about ${Math.round(sum)} of ${rows.length} ideas today`,
             ),
             h(
               "p",
-              (strong
-                ? strong +
-                  (strong === 1 ? " of them has" : " of them have") +
-                  " lasted for a month or more. "
-                : "") + "This is an estimate from your answers so far.",
+              tr`${strong ? tr`${strong}${strong === 1 ? " of them has" : " of them have"} lasted for a month or more. ` : ""}This is an estimate from your answers so far.`,
             ),
             garden(rows),
             plan.length > 0 &&
@@ -334,10 +328,7 @@
                       })),
                     }),
                 },
-                "Recall " +
-                  plan.length +
-                  (due.length > plan.length ? " of " + due.length : "") +
-                  " now",
+                tr`Recall ${plan.length}${due.length > plan.length ? tr` of ${due.length}` : ""} now`,
               ),
           ),
           (exams.length > 0 || wrong.length > 0) &&
@@ -347,7 +338,7 @@
                 h(
                   "section.panel",
                   h("h2", c.name),
-                  h("p", o.days + (o.days === 1 ? " day" : " days") + " left"),
+                  h("p", tr`${o.days}${o.days === 1 ? " day" : " days"} left`),
                   h(
                     "div.barsFigure",
                     { style: "margin-top:14px" },
@@ -367,16 +358,7 @@
                   h(
                     "small",
                     { style: "display:block;margin-top:12px" },
-                    "Share of the whole course you would recall on that day." +
-                      (o.open
-                        ? " " +
-                          o.open +
-                          (o.open === 1 ? " lesson is" : " lessons are") +
-                          " left, about " +
-                          (o.pace >= 1
-                            ? Math.ceil(o.pace) + " a day."
-                            : "one every " + Math.round(1 / o.pace) + " days.")
-                        : ""),
+                    tr`Share of the whole course you would recall on that day.${o.open ? tr` ${o.open}${o.open === 1 ? " lesson is" : " lessons are"} left, about ${o.pace >= 1 ? tr`${Math.ceil(o.pace)} a day.` : tr`one every ${Math.round(1 / o.pace)} days.`}` : ""}`,
                   ),
                 ),
               ),

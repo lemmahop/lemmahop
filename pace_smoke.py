@@ -1,4 +1,5 @@
 """Too easy and too hard: prove it with the hardest question, or get a smaller step from Pip first."""
+import english
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer

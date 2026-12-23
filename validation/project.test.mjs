@@ -44,6 +44,7 @@ function fake(science) {
 }
 globalThis.pythonKernel = fake;
 for (const name of [
+  "words",
   "merge",
   "journey",
   "memory",

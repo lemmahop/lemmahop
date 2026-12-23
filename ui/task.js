@@ -350,7 +350,7 @@ def _lemmahop_check(data):
     return (
       (language.run && Languages.explain(error, language)) ||
       (error.kind === "Timeout" || !language.run ? words[error.kind] : "") ||
-      language.name + " stopped here."
+      tr`${language.name} stopped here.`
     );
   }
   const own = (error) =>

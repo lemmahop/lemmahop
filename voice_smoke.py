@@ -1,4 +1,5 @@
 """Speaking is checked before the recording starts, a recording survives a failure, right answers are celebrated."""
+import english
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

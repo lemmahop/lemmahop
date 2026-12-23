@@ -1,4 +1,5 @@
 """Awkward moments: slow tutors, full storage, stray keys and two devices."""
+import english
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial

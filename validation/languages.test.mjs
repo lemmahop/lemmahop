@@ -8,6 +8,7 @@ globalThis.fetch = async () => ({ ok: false });
 // The learner's answer about the cloud, as the app stores it.
 globalThis.localStorage = { getItem: () => "", setItem() {} };
 for (const name of [
+  "words",
   "formula",
   "journey",
   "cloud",

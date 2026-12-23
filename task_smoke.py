@@ -1,4 +1,5 @@
 """Coding tasks: write it in the lesson, run it, see what fails, and prove generated tasks by running them."""
+import english
 import json
 import re
 import shutil

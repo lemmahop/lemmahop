@@ -1,4 +1,5 @@
 """Connecting an AI: use, sign in, install, pay as you go, a local model, stopping and failures."""
+import english
 import os
 import shutil
 from functools import partial

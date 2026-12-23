@@ -98,13 +98,21 @@ window.showMath = (el, text) => {
 // Bundled courses are data. The same rules check them and what the tutor writes.
 import learning from "./examples/learning/course.json";
 import learningPath from "./examples/learning/learning.json";
+import learningDe from "./examples/learning/course.de.json";
+import learningPathDe from "./examples/learning/learning.de.json";
 import sample from "./examples/sample/course.json";
 import intro from "./examples/sample/introduction.json";
 import bayes from "./examples/sample/bayes.json";
 import iris from "./examples/iris/course.json";
 import lab from "./examples/iris/lab.json";
 window.bundledCourses = [
-  { manifest: learning, files: { "learning.json": learningPath } },
+  // The same lessons with the same ids, so progress stays when the language changes.
+  {
+    ...(window.Words?.language === "de"
+      ? { manifest: learningDe, files: { "learning.json": learningPathDe } }
+      : { manifest: learning, files: { "learning.json": learningPath } }),
+    names: [learning.name, learningDe.name],
+  },
   {
     manifest: sample,
     files: { "introduction.json": intro, "bayes.json": bayes },

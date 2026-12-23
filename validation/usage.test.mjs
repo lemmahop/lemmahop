@@ -10,6 +10,7 @@ globalThis.localStorage = {
 globalThis.document = {
   getElementById: (id) => (id === "lastUsage" ? line : null),
 };
+await import("../ui/words.js");
 await import("../ui/usage.js");
 const totals = () => JSON.parse(store.get("lemmahop-usage-1"));
 test("Claude cache tokens are additional, Codex cached tokens are part of the input", () => {

@@ -52,7 +52,7 @@ window.Plugins = (() => {
       fill = () => {
         if (on(p)) return yes?.();
         box.replaceChildren(
-          h("strong", "Add " + p.name + "?"),
+          h("strong", tr`Add ${p.name}?`),
           h("p", p.about),
           h(
             "div.actions",
@@ -92,8 +92,7 @@ window.Plugins = (() => {
             yes: () => say(p.with),
             no: () =>
               say(
-                p.without +
-                  " You can add it later in the settings, under Add-ons.",
+                tr`${p.without} You can add it later in the settings, under Add-ons.`,
                 h(
                   "button",
                   {
@@ -103,7 +102,7 @@ window.Plugins = (() => {
                           " is not there and will not be added. Plan the course without it.",
                       ),
                   },
-                  "Plan again without " + p.name,
+                  tr`Plan again without ${p.name}`,
                 ),
               ),
           }),
@@ -127,7 +126,7 @@ window.Plugins = (() => {
         h("strong", p.name),
         h("p", p.about),
         names.length > 0 &&
-          h("small", "For “" + names.slice(0, 3).join("”, “") + "”"),
+          h("small", tr`For “${names.slice(0, 3).join("”, “")}”`),
       ),
       h("small.addonState", on(p) ? p.status?.() || "It is there." : ""),
       p.open &&
@@ -135,7 +134,7 @@ window.Plugins = (() => {
           "button" + (names.length && off(p) ? ".primary" : ""),
           {
             onclick: () => p.open(() => App.keepFocus(dialog, draw)),
-            "aria-label": (on(p) ? "Change " : "Set up ") + p.name,
+            "aria-label": on(p) ? tr`Change ${p.name}` : tr`Set up ${p.name}`,
           },
           on(p) ? "Change" : p.busy?.() ? "Show the setup" : "Set up",
         ),

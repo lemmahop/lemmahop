@@ -210,12 +210,12 @@ window.Memory = (() => {
       : days === 1
         ? "tomorrow"
         : days < 14
-          ? "in " + days + " days"
+          ? tr`in ${days} days`
           : days < 60
-            ? "in " + Math.round(days / 7) + " weeks"
+            ? tr`in ${Math.round(days / 7)} weeks`
             : days < 700
-              ? "in " + Math.round(days / 30.4) + " months"
-              : "in " + Math.round(days / 365) + " years";
+              ? tr`in ${Math.round(days / 30.4)} months`
+              : tr`in ${Math.round(days / 365)} years`;
   return {
     AGAIN,
     HARD,

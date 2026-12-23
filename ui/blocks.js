@@ -81,7 +81,7 @@ window.Blocks = (() => {
     const total = s.both + s.onlyA + s.onlyB + s.neither,
       grid = h("div.caseGrid" + (total > 120 ? ".large" : ""), {
         role: "img",
-        "aria-label": `${total} cases. ${s.both} with ${s.a} and ${s.b}, ${s.onlyA} with only ${s.a}, ${s.onlyB} with only ${s.b}, ${s.neither} with neither.`,
+        "aria-label": tr`${total} cases. ${s.both} with ${s.a} and ${s.b}, ${s.onlyA} with only ${s.a}, ${s.onlyB} with only ${s.b}, ${s.neither} with neither.`,
       });
     for (const [n, a, b] of [
       [s.both, 1, 1],
@@ -151,7 +151,9 @@ window.Blocks = (() => {
         for (const stop of v.stops || [])
           if (Math.abs(stop - value) < (v.max - v.min) * 0.025) value = stop;
       input.value = value;
-      out.textContent = format(value, digits) + (v.unit ? " " + v.unit : "");
+      out.textContent = tr(
+        format(value, digits) + (v.unit ? " " + v.unit : ""),
+      );
       input.setAttribute("aria-valuetext", out.textContent);
       change(value);
     };
@@ -229,12 +231,12 @@ window.Blocks = (() => {
       );
     if (s.xLabel) {
       const label = svg("text", { x: W - m.r, y: H - 4, "text-anchor": "end" });
-      label.textContent = s.xLabel;
+      label.textContent = tr(s.xLabel);
       g.append(label);
     }
     if (s.yLabel) {
       const label = svg("text", { x: m.l, y: 12 });
-      label.textContent = s.yLabel;
+      label.textContent = tr(s.yLabel);
       g.append(label);
     }
     return { g, X, Y };
@@ -348,11 +350,13 @@ window.Blocks = (() => {
       );
       picture.setAttribute(
         "aria-label",
-        (s.title || "Graph") +
-          ". " +
-          names.map((n) => n + " = " + format(values[n])).join(", ") +
-          ". " +
-          parts.join(", "),
+        tr(
+          (s.title || "Graph") +
+            ". " +
+            names.map((n) => n + " = " + format(values[n])).join(", ") +
+            ". " +
+            parts.join(", "),
+        ),
       );
     }
     draw();
@@ -409,14 +413,14 @@ window.Blocks = (() => {
       grid = h("div"),
       readouts = h("div.readouts"),
       labels = {
-        both: s.a + " and " + s.b,
-        onlyA: "only " + s.a,
-        onlyB: "only " + s.b,
+        both: tr`${s.a} and ${s.b}`,
+        onlyA: tr`only ${s.a}`,
+        onlyB: tr`only ${s.b}`,
         neither: "neither",
       };
     const share = (part, whole) =>
       whole
-        ? `${part} of ${whole} = ${format((part / whole) * 100, 0)} %`
+        ? tr`${part} of ${whole} = ${format((part / whole) * 100, 0)} %`
         : "no such case";
     const steppers = h("div.steppers");
     function draw() {
@@ -425,12 +429,12 @@ window.Blocks = (() => {
         h(
           "div",
           h("b", share(n.both, n.both + n.onlyB)),
-          h("span", `${s.a}, among all with ${s.b}`),
+          h("span", tr`${s.a}, among all with ${s.b}`),
         ),
         h(
           "div",
           h("b", share(n.both, n.both + n.onlyA)),
-          h("span", `${s.b}, among all with ${s.a}`),
+          h("span", tr`${s.b}, among all with ${s.a}`),
         ),
       );
     }
@@ -448,13 +452,13 @@ window.Blocks = (() => {
           h("span", label),
           h(
             "button",
-            { onclick: move(-1), "aria-label": "Fewer · " + label },
+            { onclick: move(-1), "aria-label": tr`Fewer · ${label}` },
             icon("minus"),
           ),
           count,
           h(
             "button",
-            { onclick: move(1), "aria-label": "More · " + label },
+            { onclick: move(1), "aria-label": tr`More · ${label}` },
             icon("plus"),
           ),
         ),
@@ -601,13 +605,13 @@ window.Blocks = (() => {
             "span",
             k === 1
               ? "the nearest flower"
-              : "votes" + (tie ? ", a tie, so the closer one decides" : ""),
+              : tr`votes${tie ? ", a tie, so the closer one decides" : ""}`,
           ),
         ),
       );
       picture.setAttribute(
         "aria-label",
-        `Flowers by petal size. The star is at ${format(star[0])} by ${format(star[1])} cm. Its ${k} nearest neighbors are ${text}. Prediction ${species[winner]}.`,
+        tr`Flowers by petal size. The star is at ${format(star[0])} by ${format(star[1])} cm. Its ${k} nearest neighbors are ${text}. Prediction ${species[winner]}.`,
       );
     }
     function drag(e) {
@@ -686,7 +690,7 @@ window.Blocks = (() => {
       ),
       slider(
         {
-          label: "Neighbors that vote, k",
+          label: tr("Neighbors that vote, k"),
           min: 1,
           max: 5,
           step: 2,
@@ -723,7 +727,7 @@ window.Blocks = (() => {
       box.append(
         h(
           "details.remind",
-          math("summary", "Reminder: " + s.remind.term),
+          math("summary", tr`Reminder: ${s.remind.term}`),
           math("p", s.remind.meaning),
         ),
       );

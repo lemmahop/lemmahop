@@ -1,4 +1,5 @@
 """Explaining a path to Lemma: she moves on, Pip explains mistakes, open topics are named, talks are kept."""
+import english
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path

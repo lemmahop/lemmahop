@@ -42,9 +42,11 @@ window.Material = (() => {
     }
   };
   async function save({ name, text, original, video, slides }, course) {
-    if (!text.trim()) throw Error(name + " has no readable text.");
+    if (!text.trim()) throw Error(tr`${name} has no readable text.`);
     if (bytes(text) > MAX)
-      throw Error(name + " is larger than 1 MB of text. Split it into parts.");
+      throw Error(
+        tr`${name} is larger than 1 MB of text. Split it into parts.`,
+      );
     // Any limits a page title to 512 bytes.
     while (bytes(name) >= 500) name = name.slice(0, -10);
     const id = window.Workspace?.active()
@@ -87,9 +89,7 @@ window.Material = (() => {
         : "");
     if (!text)
       throw Error(
-        "“" +
-          page.name +
-          "” is stored on another device. Connect the same Any space, or import the file again.",
+        tr`“${page.name}” is stored on another device. Connect the same Any space, or import the file again.`,
       );
     return text;
   }
@@ -219,7 +219,7 @@ window.Material = (() => {
       i,
       text,
       label: !label
-        ? "Part " + (i + 1)
+        ? tr`Part ${i + 1}`
         : to && /^\D+\d+$/.test(to)
           ? label + "–" + to.match(/\d+$/)[0]
           : label,
@@ -239,7 +239,7 @@ window.Material = (() => {
       for (let i = 1; i <= doc.numPages; i++) {
         if (!valid()) throw Error("Stopped");
         if (i % 20 === 0)
-          report?.(file.name + " · page " + i + " of " + doc.numPages);
+          report?.(tr`${file.name} · page ${i} of ${doc.numPages}`);
         const page = await doc.getPage(i),
           text = (await page.getTextContent()).items
             .map((x) => x.str + (x.hasEOL ? "\n" : ""))
@@ -270,7 +270,7 @@ window.Material = (() => {
       plain = [];
     for (const file of all) {
       if (!valid()) throw Error("Stopped");
-      report("Reading " + file.name);
+      report(tr`Reading ${file.name}`);
       const item = {
         id: crypto.randomUUID(),
         name: file.name.replace(/\.[^.]+$/, ""),

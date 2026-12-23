@@ -49,8 +49,8 @@ window.CourseMap = (() => {
         : n === stops.length
           ? "learned"
           : n
-            ? n + " of " + stops.length
-            : stops.length + (stops.length === 1 ? " lesson" : " lessons");
+            ? tr`${n} of ${stops.length}`
+            : tr`${stops.length}${stops.length === 1 ? " lesson" : " lessons"}`;
     };
     const paths = areas.map((a) => {
       const row = plan.find((p) => p.id === a.source),
@@ -209,19 +209,15 @@ window.CourseMap = (() => {
           h(
             "small",
             learned
-              ? Math.round(Memory.recall(m) * 100) + " % likely to be recalled"
-              : "About " + Lesson.minutes(t) + " minutes",
+              ? tr`${Math.round(Memory.recall(m) * 100)} % likely to be recalled`
+              : tr`About ${Lesson.minutes(t)} minutes`,
           ),
         ),
         math("h2", t.name),
         math(
           "p",
           t.can
-            ? "Afterwards you can " +
-                t.can
-                  .replace(/^\p{Lu}(?=\p{Ll})/u, (x) => x.toLowerCase())
-                  .replace(/\.$/, "") +
-                "."
+            ? tr`Afterwards you can ${t.can.replace(/^\p{Lu}(?=\p{Ll})/u, (x) => x.toLowerCase()).replace(/\.$/, "")}.`
             : sentence(
                 Lesson.steps(t).find((s) => s.type === "text")?.text || "",
               ),
@@ -350,13 +346,13 @@ window.CourseMap = (() => {
           "div.row",
           h(
             "span.chip" + (busy ? ".next" : ""),
-            busy ? s.note + (s.steps ? " · step " + s.steps : "") : "Planned",
+            busy ? s.note + (s.steps ? tr` · step ${s.steps}` : "") : "Planned",
           ),
           h("small", path.name),
         ),
         math("h2", t.name),
         math("p", t.can),
-        t.why && math("small", "In your plan because: " + t.why),
+        t.why && math("small", tr`In your plan because: ${t.why}`),
         s.state === "failed" || s.state === "waiting"
           ? h("small", s.note)
           : !busy &&
@@ -549,11 +545,10 @@ window.CourseMap = (() => {
               "small",
               { class: due ? "due" : "" },
               due
-                ? due + " to recall"
+                ? tr`${due} to recall`
                 : learned
-                  ? learned + " of " + p.stops.length
-                  : p.stops.length +
-                    (p.stops.length === 1 ? " lesson" : " lessons"),
+                  ? tr`${learned} of ${p.stops.length}`
+                  : tr`${p.stops.length}${p.stops.length === 1 ? " lesson" : " lessons"}`,
             ),
           ),
           area?.intro && math("p", area.intro),
@@ -561,7 +556,7 @@ window.CourseMap = (() => {
             h(
               "button.lessonRow",
               {
-                "aria-label": s.name + ", " + s.status,
+                "aria-label": tr`${s.name}, ${s.status}`,
                 onclick() {
                   if (innerWidth < 900) show(tab);
                   atlas.choose(s.id);
@@ -624,15 +619,7 @@ window.CourseMap = (() => {
           h(
             "p",
             { style: "margin-bottom:10px" },
-            left +
-              (left === 1 ? " lesson is" : " lessons are") +
-              " still a plan. " +
-              (paused ||
-                (mode === "all"
-                  ? "Pip is writing all of them."
-                  : mode === "paused"
-                    ? "Writing is paused."
-                    : "Pip writes them shortly before you reach them, so they fit what you know by then.")),
+            tr`${left}${left === 1 ? " lesson is" : " lessons are"} still a plan. ${paused || (mode === "all" ? "Pip is writing all of them." : mode === "paused" ? "Writing is paused." : "Pip writes them shortly before you reach them, so they fit what you know by then.")}`,
           ),
           h(
             "div.actions",
@@ -691,17 +678,13 @@ window.CourseMap = (() => {
           h(
             "button.quiet.icon",
             {
-              "aria-label": "Remove " + page.name,
+              "aria-label": tr`Remove ${page.name}`,
               title: "Remove",
               async onclick() {
                 if (
                   !(await App.confirm({
-                    title: "Remove “" + page.name + "”?",
-                    text:
-                      "The lessons stay. " +
-                      (used
-                        ? "Lessons that are still planned will be written without it."
-                        : "The original file is not touched."),
+                    title: tr`Remove “${page.name}”?`,
+                    text: tr`The lessons stay. ${used ? "Lessons that are still planned will be written without it." : "The original file is not touched."}`,
                     action: "Remove",
                   }))
                 )
@@ -733,9 +716,7 @@ window.CourseMap = (() => {
           { style: "margin-top:14px" },
           h(
             "summary",
-            skipped.length +
-              (skipped.length === 1 ? " file was" : " files were") +
-              " skipped",
+            tr`${skipped.length}${skipped.length === 1 ? " file was" : " files were"} skipped`,
           ),
           h("small", skipped.join(" · ")),
         ),
@@ -774,10 +755,7 @@ window.CourseMap = (() => {
                 pages: unused.map((p) => p.id),
               }),
           },
-          "Plan lessons from " +
-            (unused.length === 1
-              ? "“" + unused[0].name + "”"
-              : unused.length + " unused sources"),
+          tr`Plan lessons from ${unused.length === 1 ? "“" + unused[0].name + "”" : tr`${unused.length} unused sources`}`,
         ),
       );
     if (Workspace.active() && c.pages.some((p) => !p.text)) {
@@ -788,9 +766,11 @@ window.CourseMap = (() => {
           async onclick() {
             tidy.disabled = true;
             const n = await Workspace.organize(c).catch(() => 0);
-            tidy.textContent = n
-              ? "Moved " + n + " pages to Lemmahop in Any"
-              : "All pages are already in place";
+            tidy.textContent = tr(
+              n
+                ? tr`Moved ${n} pages to Lemmahop in Any`
+                : "All pages are already in place",
+            );
           },
         },
         "Move older pages into the Lemmahop folder in Any",
@@ -844,7 +824,7 @@ window.CourseMap = (() => {
         ),
       );
     } catch (e) {
-      text.textContent = String(e.message || e);
+      text.textContent = tr(String(e.message || e));
     }
   }
 
@@ -922,7 +902,7 @@ window.CourseMap = (() => {
     }
     return {
       title: c.name,
-      over: total ? learned + " of " + total + " lessons" : "",
+      over: total ? tr`${learned} of ${total} lessons` : "",
       back: () => App.go("today"),
     };
   }

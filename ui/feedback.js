@@ -1,7 +1,7 @@
 (() => {
   const dialog = document.createElement("dialog");
   dialog.id = "feedback";
-  dialog.setAttribute("aria-label", "Issue preview");
+  dialog.setAttribute("aria-label", tr("Issue preview"));
   dialog.innerHTML = `
  <style>
  #feedback{width:min(660px,96vw);padding:20px;border:0;border-radius:20px;color:var(--text);max-height:92dvh}
@@ -22,6 +22,7 @@
  <output></output>
  <button type="submit" class="primary"></button>
  </form>`;
+  Words.page(dialog);
   document.body.append(dialog);
   const el = (s) => dialog.querySelector(s);
   const canvas = el("canvas"),
@@ -30,9 +31,11 @@
     status = el("output");
   const desktop = !!window.__TAURI__?.core;
   const repo = "https://github.com/lukas-mertens/lemmahop";
-  el("#notice").textContent = desktop
-    ? "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending."
-    : "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.";
+  el("#notice").textContent = tr(
+    desktop
+      ? "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending."
+      : "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.",
+  );
   let image,
     arrows = [],
     start,
@@ -191,10 +194,10 @@
           doc.querySelectorAll("textarea").forEach((field) => {
             field.value = "";
             field.textContent = "";
-            field.placeholder = "Hidden for feedback";
+            field.placeholder = tr("Hidden for feedback");
           });
           doc.querySelectorAll(".cm-editor").forEach((field) => {
-            field.textContent = "Hidden for feedback";
+            field.textContent = tr("Hidden for feedback");
           });
           plainColors(doc);
         },
@@ -206,13 +209,13 @@
       paint();
       canvas.toDataURL();
       status.textContent = "";
-      send.textContent = desktop
-        ? "Create GitHub issue"
-        : "Download PNG & open GitHub draft";
+      send.textContent = tr(
+        desktop ? "Create GitHub issue" : "Download PNG & open GitHub draft",
+      );
       dialog.showModal();
       el("input").focus();
     } catch (err) {
-      alert("Could not capture the lesson. " + err);
+      alert(tr`Could not capture the lesson. ${err}`);
     } finally {
       busy = false;
     }
@@ -253,7 +256,7 @@
       return;
     }
     busy = true;
-    status.textContent = "Sending…";
+    status.textContent = tr("Sending…");
     const controls = dialog.querySelectorAll("button,input,textarea");
     controls.forEach((c) => (c.disabled = true));
     try {
@@ -264,10 +267,9 @@
       });
       el("form").reset();
       dialog.close();
-      document.querySelector("#report").textContent =
-        "Sent #" + number + " · ⇧B";
+      document.querySelector("#report").textContent = tr`Sent #${number} · ⇧B`;
     } catch (err) {
-      status.textContent = String(err);
+      status.textContent = tr(String(err));
     } finally {
       busy = false;
       controls.forEach((c) => (c.disabled = false));

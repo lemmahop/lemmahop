@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const source = ["merge.js", "progress.js"].map((name) =>
+const source = ["words.js", "merge.js", "progress.js"].map((name) =>
   readFileSync(new URL("../ui/" + name, import.meta.url), "utf8"),
 );
 const copy = (x) => JSON.parse(JSON.stringify(x));

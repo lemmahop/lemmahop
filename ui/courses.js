@@ -3,8 +3,8 @@
 // wrote is still read, and everything new is an addition it can ignore.
 window.Courses = (() => {
   const bundled = new Map();
-  for (const { manifest, files } of window.bundledCourses || [])
-    bundled.set(manifest.id, unpack(manifest, files));
+  for (const { manifest, files, names = [] } of window.bundledCourses || [])
+    bundled.set(manifest.id, { ...unpack(manifest, files), names });
   // Lesson ids come from the path and the position. They must never change,
   // because progress is stored under them.
   function unpack(manifest, files) {
@@ -52,7 +52,16 @@ window.Courses = (() => {
     state.step
       ? [{ ...start(lab), done: state.step === 2 ? ["neighbors"] : [] }]
       : [first, "sample-v1"].filter((id) => bundled.has(id)).map(start);
-  const all = () => state?.courses ?? fresh();
+  // A course that comes with the app has its name in the language of the app, also
+  // if it was started in another one. A name the learner gave stays.
+  const named = new WeakMap();
+  function name(c) {
+    const b = bundled.get(c.id);
+    if (!b || c.name === b.name || !b.names.includes(c.name)) return c;
+    if (!named.has(c)) named.set(c, { ...c, name: b.name });
+    return named.get(c);
+  }
+  const all = () => (state?.courses ?? fresh()).map(name);
   const get = (id) => all().find((c) => c.id === id);
   // Bundled lessons stay as they are. A rewritten one is kept beside them.
   const rewritten = (c, list) => {

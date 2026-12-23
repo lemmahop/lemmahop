@@ -1,4 +1,5 @@
 """At the end of a course the learner makes something of their own. Pip suggests, runs the notebook and looks at it."""
+import english
 import json
 import shutil
 from functools import partial

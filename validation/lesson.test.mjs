@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 globalThis.window = globalThis;
+await import("../ui/words.js");
 await import("../ui/formula.js");
 await import("../ui/lesson.js");
 const f = (text, values = {}) =>
@@ -117,6 +118,38 @@ test("every bundled lesson plays and starts with teaching", () => {
       assert.equal(steps[0].type, "text");
       assert.ok(Lesson.cards(t).length >= 2);
     }
+});
+test("the learning course is the same in every language", () => {
+  const load = (name) =>
+    JSON.parse(
+      fs.readFileSync(
+        new URL(`../examples/learning/${name}.json`, import.meta.url),
+      ),
+    ).lessons;
+  const english = load("learning"),
+    // What decides about progress and answers, without the words.
+    shape = (l) => ({
+      id: l.id,
+      needs: l.requires.length,
+      steps: [...l.steps, ...l.cards].map((s) => [
+        s.type,
+        s.kind,
+        typeof s.answer === "number" ? s.answer : undefined,
+        s.correct,
+        s.tolerance,
+        s.items?.map((i) => i.bin),
+        s.curves?.map((c) => c.y),
+      ]),
+    });
+  for (const other of ["learning.de"]) {
+    const lessons = load(other),
+      names = new Set(lessons.map((l) => l.name));
+    assert.deepEqual(lessons.map(shape), english.map(shape));
+    for (const l of lessons) {
+      assert.deepEqual(Lesson.issues(l.steps), [], l.name);
+      for (const need of l.requires) assert.ok(names.has(need), need);
+    }
+  }
 });
 test("sentences are never cut inside a formula", () => {
   assert.deepEqual(

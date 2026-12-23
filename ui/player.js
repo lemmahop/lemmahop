@@ -121,7 +121,7 @@ window.Player = (() => {
     })(start);
     line.setAttribute(
       "aria-label",
-      `Step ${run.at + 1} of ${run.beats.length}`,
+      tr`Step ${run.at + 1} of ${run.beats.length}`,
     );
   }
   // A right answer is worth a moment: leaves fly from where it was given and
@@ -184,7 +184,7 @@ window.Player = (() => {
       row = asked.length - asked.findLastIndex((b) => b.result !== "right");
     return (
       words[asked.length % words.length] +
-      (row >= 3 ? ` · ${row} in a row` : "")
+      (row >= 3 ? tr` · ${row} in a row` : "")
     );
   }
   new ResizeObserver(stones).observe(line);
@@ -290,7 +290,7 @@ window.Player = (() => {
     row = h(
       "div.pace" + (easy || missed ? ".offer" : ""),
       { role: "group", "aria-label": "Pace" },
-      easy && h("span", `${streak("right")} right in a row. `),
+      easy && h("span", tr`${streak("right")} right in a row. `),
       !easy &&
         h(
           "button.quiet",
@@ -715,7 +715,7 @@ window.Player = (() => {
       const editor = window.codeEditor({
         value: old ?? s.starter + "\n",
         lang: Languages.id(s.lang),
-        label: "Your code",
+        label: tr("Your code"),
         onChange: changed,
         onRun: () => submit(editor.text()),
       });
@@ -735,7 +735,7 @@ window.Player = (() => {
                 "small",
                 hidden === 1
                   ? "One more test is hidden."
-                  : hidden + " more tests are hidden.",
+                  : tr`${hidden} more tests are hidden.`,
               ),
           ),
           editor.dom,
@@ -831,8 +831,8 @@ window.Player = (() => {
               "strong",
               (r.error.kind === "Compiler"
                 ? "The compiler stopped"
-                : Languages.of(s).name + " stopped") +
-                (r.error.line ? " in line " + r.error.line : ""),
+                : tr`${Languages.of(s).name} stopped`) +
+                (r.error.line ? tr` in line ${r.error.line}` : ""),
             ),
             h("p", CodeTask.explain(r.error, s)),
             // Rust explains its errors well, and reading them is part of learning it.
@@ -868,19 +868,10 @@ window.Player = (() => {
             : x.none
               ? x.error
                 ? "is not written yet."
-                : `gives nothing back, but should give ${x.want}. Is there a return?`
+                : tr`gives nothing back, but should give ${x.want}. Is there a return?`
               : x.error
-                ? "stops. " +
-                  CodeTask.explain(x.error, s) +
-                  " (" +
-                  [
-                    x.error.kind === "panic" ? x.error.text : x.error.kind,
-                    x.error.line && "line " + x.error.line,
-                  ]
-                    .filter(Boolean)
-                    .join(", ") +
-                  ")"
-                : `gives ${x.got}, but should give ${x.want}`;
+                ? tr`stops. ${CodeTask.explain(x.error, s)} (${[x.error.kind === "panic" ? x.error.text : x.error.kind, x.error.line && tr`line ${x.error.line}`].filter(Boolean).join(", ")})`
+                : tr`gives ${x.got}, but should give ${x.want}`;
           return row(x.right, [
             h("code", t.test.call),
             note && " " + note,
@@ -898,10 +889,10 @@ window.Player = (() => {
               v.right === v.hidden
                 ? v.hidden === 1
                   ? "The hidden test passes"
-                  : `All ${v.hidden} hidden tests pass`
+                  : tr`All ${v.hidden} hidden tests pass`
                 : (v.hidden === 1
                     ? "The hidden test does not pass"
-                    : `${v.right} of ${v.hidden} hidden tests pass`) +
+                    : tr`${v.right} of ${v.hidden} hidden tests pass`) +
                     // One case at a time. The rest stays something to find out.
                     (inside || !v.first
                       ? ""
@@ -927,7 +918,7 @@ window.Player = (() => {
       "div.feedback." + kind,
       { role: "status" },
       h("span.mark", { "aria-hidden": "true" }, mark),
-      h("div", title && h("strong", title), text && Blocks.prose(text)),
+      h("div", title && h("strong", title), text && Blocks.prose(tr(text))),
     );
   }
 
@@ -989,7 +980,7 @@ window.Player = (() => {
           "Here is how it works",
           [
             s.kind === "number" || s.kind === "gap"
-              ? "The answer is **" + Lesson.solution(s) + "**."
+              ? tr`The answer is **${Lesson.solution(s)}**.`
               : "",
             s.why,
           ]
@@ -1056,7 +1047,7 @@ window.Player = (() => {
       if (recall || tries >= (s.kind === "choice" ? s.options.length - 1 : 3)) {
         item.lock(true);
         const solution = ["number", "gap"].includes(s.kind)
-          ? "The answer is **" + Lesson.solution(s) + "**. "
+          ? tr`The answer is **${Lesson.solution(s)}**. `
           : "";
         notes.replaceChildren(
           feedback("wrong", "Not this time", result.why),
@@ -1079,9 +1070,7 @@ window.Player = (() => {
         feedback(
           "plain",
           "",
-          (CodeTask.where(s) === "cloud"
-            ? CloudRun.name
-            : Languages.of(s).name) + " runs your code.",
+          tr`${CodeTask.where(s) === "cloud" ? CloudRun.name : Languages.of(s).name} runs your code.`,
         ),
       );
       const r = await CodeTask.run(s, code);
@@ -1142,9 +1131,8 @@ window.Player = (() => {
         ...[
           feedback(
             "plain",
-            name + " cannot run this here",
-            (uses ? "This task needs " + uses + ". " : "") +
-              "Compare your code with the solution.",
+            tr`${name} cannot run this here`,
+            tr`${uses ? tr`This task needs ${uses}. ` : ""}Compare your code with the solution.`,
           ),
           // The task was written on another computer, or before it was removed.
           plugin &&
@@ -1174,7 +1162,7 @@ window.Player = (() => {
         thought: r.error
           ? r.error.kind
           : first
-            ? first.test.call + " gave " + (bad.got || bad.error?.kind)
+            ? tr`${first.test.call} gave ${bad.got || bad.error?.kind}`
             : "The program ended too early",
         why: first?.test.why || s.why,
       });
@@ -1240,7 +1228,10 @@ window.Player = (() => {
               verdict.feedback,
             ),
           verdict?.failed &&
-            h("div.notice", verdict.failed + " Compare it yourself this time."),
+            h(
+              "div.notice",
+              tr`${verdict.failed} Compare it yourself this time.`,
+            ),
           h(
             "div.feedback.plain",
             h("span.mark", "→"),
@@ -1428,7 +1419,7 @@ window.Player = (() => {
           { style: "margin-top:12px" },
           h(
             "small",
-            `Get it right and you skip ${run.skips} ${run.skips === 1 ? "step" : "steps"}.`,
+            tr`Get it right and you skip ${run.skips} ${run.skips === 1 ? "step" : "steps"}.`,
           ),
         ),
       );
@@ -1524,7 +1515,7 @@ window.Player = (() => {
           : [
               beat.again
                 ? ""
-                : "Next recall " + Memory.distance(days(beat)) + ". ",
+                : tr`Next recall ${Memory.distance(days(beat))}. `,
               readLink(beat),
             ],
       );
@@ -1691,7 +1682,7 @@ window.Player = (() => {
         width: 520,
         height: 440,
         role: "img",
-        "aria-label": "A new plant for " + lesson.name,
+        "aria-label": tr`A new plant for ${lesson.name}`,
       }),
       grow = () => paintPlant(canvas, lesson.id, before);
     const again = run.wrong.length
@@ -1699,8 +1690,7 @@ window.Player = (() => {
           "details.recap",
           h(
             "summary",
-            "Worth remembering · " +
-              new Set(run.wrong.map((w) => w.prompt)).size,
+            tr`Worth remembering · ${new Set(run.wrong.map((w) => w.prompt)).size}`,
           ),
           [...new Map(run.wrong.map((w) => [w.prompt, w])).values()].map((w) =>
             h(
@@ -1723,8 +1713,8 @@ window.Player = (() => {
       h(
         "p",
         before
-          ? "Refreshed. The next recall is " + Memory.distance(when) + "."
-          : `Planted. It needs a short recall ${Memory.distance(when)}, or it fades.`,
+          ? tr`Refreshed. The next recall is ${Memory.distance(when)}.`
+          : tr`Planted. It needs a short recall ${Memory.distance(when)}, or it fades.`,
       ),
       run.asked > 0 &&
         h(
@@ -1732,8 +1722,8 @@ window.Player = (() => {
           run.right === run.asked
             ? run.asked === 1
               ? "Right at the first try"
-              : `All ${run.asked} questions right at the first try`
-            : `${run.right} of ${run.asked} right at the first try`,
+              : tr`All ${run.asked} questions right at the first try`
+            : tr`${run.right} of ${run.asked} right at the first try`,
         ),
       run.fast &&
         !run.slow &&
@@ -1760,7 +1750,7 @@ window.Player = (() => {
           h(
             "button",
             { onclick: () => Pip.teach(course, place.area.source) },
-            "Explain “" + place.area.name + "” to Lemma",
+            tr`Explain “${place.area.name}” to Lemma`,
           ),
           !upcoming &&
             !Project.of(c) &&
@@ -1892,7 +1882,7 @@ window.Player = (() => {
         kept === run.results.length
           ? "All of it is still there"
           : kept
-            ? `${kept} of ${run.results.length} still there`
+            ? tr`${kept} of ${run.results.length} still there`
             : "Good that you checked",
       ),
       h(
@@ -1920,7 +1910,7 @@ window.Player = (() => {
         end.append(
           h(
             "div.sealBox",
-            math("strong", "“" + Courses.get(id).name + "” earned its seal"),
+            math("strong", tr`“${Courses.get(id).name}” earned its seal`),
             h("p", "A month later you still know it."),
             h(
               "button",
@@ -1956,11 +1946,11 @@ window.Player = (() => {
         h("h1", "Let’s find your starting point"),
         h(
           "p",
-          `Up to ${Placement.MOST} questions, and they begin hard on purpose. Nobody is meant to solve all of them.`,
+          tr`Up to ${Placement.MOST} questions, and they begin hard on purpose. Nobody is meant to solve all of them.`,
         ),
         h(
           "p",
-          `What you can already do is skipped, so you don’t have to sit through all ${left} lessons. If you don’t know something, say so. That helps more than a guess.`,
+          tr`What you can already do is skipped, so you don’t have to sit through all ${left} lessons. If you don’t know something, say so. That helps more than a guess.`,
         ),
       ),
     );
@@ -1996,8 +1986,7 @@ window.Player = (() => {
     list.append(
       h(
         "div.notice",
-        (test.error || "No question turned out well enough.") +
-          " You can try again or simply start with the first lesson.",
+        tr`${test.error || "No question turned out well enough."} You can try again or simply start with the first lesson.`,
       ),
     );
     controls({
@@ -2036,7 +2025,7 @@ window.Player = (() => {
       const el = h("div.step.enter"),
         box = check(q.step, {
           recall: true,
-          kind: "Question " + (test.state.asked.length + 1),
+          kind: tr`Question ${test.state.asked.length + 1}`,
           finish: (r) => sorted(q, beat, r, box),
         });
       el.append(box);
@@ -2063,7 +2052,7 @@ window.Player = (() => {
         { style: "display:block;margin-top:14px" },
         right
           ? more > 0
-            ? `That points to ${more === 1 ? "one lesson" : more + " lessons"} you can skip.`
+            ? tr`That points to ${more === 1 ? "one lesson" : tr`${more} lessons`} you can skip.`
             : ""
           : ["Then this stays in your course: ", math("span", lesson.name)],
       ),
@@ -2093,12 +2082,14 @@ window.Player = (() => {
     function draw() {
       const first = open.find((t) => !skip.has(t.id));
       title.replaceChildren(
-        first ? "You start with " : "You know all of this already",
+        tr(first ? "You start with " : "You know all of this already"),
         first ? math("span", "“" + first.name + "”") : "",
       );
-      about.textContent = !offered.length
-        ? "Good to know. The course begins with the basics, and the lessons address what you just missed."
-        : `You skip ${skip.size} of ${open.length} lessons, because you solved ${asked.filter((a) => a.right).length === 1 ? "a question that needs" : "questions that need"} them.`;
+      about.textContent = tr(
+        !offered.length
+          ? "Good to know. The course begins with the basics, and the lessons address what you just missed."
+          : tr`You skip ${skip.size} of ${open.length} lessons, because you solved ${asked.filter((a) => a.right).length === 1 ? "a question that needs" : "questions that need"} them.`,
+      );
     }
     const rows = offered.map((t) => {
       const button = h("button.quiet"),
@@ -2106,10 +2097,10 @@ window.Player = (() => {
         paint = () => {
           const on = skip.has(t.id);
           dot.dataset.state = on ? "known" : "ahead";
-          button.textContent = on ? "Keep it" : "Skip it";
+          button.textContent = tr(on ? "Keep it" : "Skip it");
           button.setAttribute(
             "aria-label",
-            (on ? "Keep the lesson " : "Skip the lesson ") + t.name,
+            tr((on ? "Keep the lesson " : "Skip the lesson ") + t.name),
           );
         };
       button.onclick = () => {
@@ -2207,7 +2198,7 @@ window.Player = (() => {
           { style: "margin-top:8px" },
           h(
             "small",
-            `You would remember this with about ${Math.round(Memory.recall(m) * 100)} % probability. Next recall ${Memory.distance(Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY))}.`,
+            tr`You would remember this with about ${Math.round(Memory.recall(m) * 100)} % probability. Next recall ${Memory.distance(Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY))}.`,
           ),
         ),
       );
@@ -2217,7 +2208,7 @@ window.Player = (() => {
     window.Visuals?.media?.(box, t, c);
     if (t.reference)
       box.append(
-        h("small", { style: "display:block" }, "Source · " + t.reference),
+        h("small", { style: "display:block" }, tr`Source · ${t.reference}`),
       );
     if (box.childElementCount) list.append(box);
   }
@@ -2270,9 +2261,8 @@ window.Player = (() => {
           math("h1", run.lesson.name),
           h(
             "small",
-            `About ${Lesson.minutes(run.lesson)} minutes` +
-              // Studying in order to teach is what makes teaching useful later.
-              (run.mode === "learn" ? " · You will explain this to Lemma" : ""),
+            // Studying in order to teach is what makes teaching useful later.
+            tr`About ${Lesson.minutes(run.lesson)} minutes${run.mode === "learn" ? " · You will explain this to Lemma" : ""}`,
           ),
         ),
         more,

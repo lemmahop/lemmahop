@@ -1,4 +1,5 @@
 """Finishing a course gives a certificate. A month later recalls earn its seal. Files, long courses and a phone."""
+import english
 import os
 import re
 import shutil

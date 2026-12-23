@@ -7,6 +7,7 @@ globalThis.state = {};
 globalThis.persist = () => {};
 globalThis.App = { redraw() {} };
 for (const name of [
+  "words",
   "merge",
   "journey",
   "memory",

@@ -1,4 +1,5 @@
 """The calculator in a lesson, on a wide window and a phone, and the issue form: it opens everywhere and is readable."""
+import english
 import os
 import shutil
 from functools import partial

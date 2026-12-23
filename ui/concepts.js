@@ -134,6 +134,7 @@ function openConcept({ topic, course, reminder }, link) {
   dialog.setAttribute("aria-labelledby", "conceptName");
   dialog.innerHTML =
     '<div class="row"><small></small><button autofocus>← Back</button></div><h2 id="conceptName"></h2><p></p><details><summary></summary></details>';
+  Words.page(dialog);
   dialog.querySelector("small").textContent = course;
   dialog.querySelector("button").onclick = () => dialog.close();
   const note = topic.refresher;
@@ -143,9 +144,9 @@ function openConcept({ topic, course, reminder }, link) {
     reminder ? note.meaning : topic.body[1] || topic.body[0],
   );
   const details = dialog.querySelector("details");
-  details.querySelector("summary").textContent = reminder
-    ? "Read lesson · " + topic.name
-    : "Read full lesson";
+  details.querySelector("summary").textContent = tr(
+    reminder ? tr`Read lesson · ${topic.name}` : "Read full lesson",
+  );
   details.ontoggle = () => {
     dialog.querySelector("p").hidden = details.open && !reminder;
     if (!details.open || details.childElementCount > 1) return;

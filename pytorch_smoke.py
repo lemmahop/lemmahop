@@ -1,5 +1,6 @@
 """PyTorch on this computer: the setup with its steps, lessons and notebooks that use it, and removing it.
 The page talks to the real core/src/kernel.py, only the installer and the package itself are stand-ins."""
+import english
 import json
 import shutil
 import socket

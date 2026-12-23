@@ -64,18 +64,18 @@ window.Travel = (() => {
   indicator.hidden = true;
   indicator.setAttribute("aria-haspopup", "dialog");
   panel.id = "delivery";
-  panel.setAttribute("aria-label", "Connection and saved work");
+  panel.setAttribute("aria-label", tr("Connection and saved work"));
   document.querySelector(".headerTools").prepend(indicator);
   document.body.append(panel);
   const element = (tag, text, fn) => {
     const e = document.createElement(tag);
-    e.textContent = text;
+    e.textContent = tr(text);
     if (fn) e.onclick = fn;
     return e;
   };
   const reader = document.createElement("dialog");
   reader.id = "answerReader";
-  reader.setAttribute("aria-label", "Tutor answer");
+  reader.setAttribute("aria-label", tr("Tutor answer"));
   document.body.append(reader);
   reader.onclose = () => reader.replaceChildren();
   function readAnswer(j) {
@@ -118,7 +118,7 @@ window.Travel = (() => {
       );
       host.replaceChildren(
         ...replies.map((j) =>
-          element("button", "Read answer · " + j.passage.question, () =>
+          element("button", tr`Read answer · ${j.passage.question}`, () =>
             readAnswer(j),
           ),
         ),
@@ -140,18 +140,18 @@ window.Travel = (() => {
       done = items.length - waiting;
     const label = [
       !navigator.onLine ? "Offline" : "",
-      waiting ? waiting + " pending" : "",
-      done ? done + " ready" : "",
+      waiting ? tr`${waiting} pending` : "",
+      done ? tr`${done} ready` : "",
       sync.startsWith("Local copy") ? "Local copy" : "",
     ]
       .filter(Boolean)
       .join(" · ");
     indicator.hidden = !label;
-    indicator.textContent = label || "Connection";
-    indicator.title = "Saved work · " + sync;
+    indicator.textContent = tr(label || "Connection");
+    indicator.title = tr`Saved work · ${sync}`;
     indicator.setAttribute(
       "aria-label",
-      "Saved work · " + indicator.textContent,
+      tr`Saved work · ${indicator.textContent}`,
     );
     if (!panel.open) return;
     panel.replaceChildren(
@@ -162,14 +162,14 @@ window.Travel = (() => {
       panel.append(
         element("p", "Offline · Online requests will retry when connected."),
       );
-    if (mode) panel.append(element("p", "Workspace · " + mode));
+    if (mode) panel.append(element("p", tr`Workspace · ${mode}`));
     panel.append(element("small", sync));
     if (mode && sync.startsWith("Local copy"))
       panel.append(
         element("button", "Retry sync", async (event) => {
           const button = event.currentTarget;
           button.disabled = true;
-          button.textContent = "Connecting…";
+          button.textContent = tr("Connecting…");
           try {
             await irisProgress.retry();
           } finally {
@@ -488,7 +488,7 @@ window.Travel = (() => {
       .then(() => pump(true))
       .catch(() => {
         indicator.hidden = false;
-        indicator.textContent = "Queue unavailable";
+        indicator.textContent = tr("Queue unavailable");
       });
   window.addEventListener("DOMContentLoaded", connect);
   window.addEventListener("online", () => {

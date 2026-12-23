@@ -57,7 +57,7 @@
     );
     canvas.setAttribute(
       "aria-label",
-      `Lemma has crossed ${done} of ${run.points.length} stones`,
+      tr`Lemma has crossed ${done} of ${run.points.length} stones`,
     );
   }
   // The topics Lemma has heard about and those she still waits for. A tap asks
@@ -66,7 +66,9 @@
     run.hints = on;
     topics.hidden = !on;
     hint.hidden = on || !Tutor.ready();
-    end.textContent = on || !Tutor.ready() ? "Finish" : "That is all I know";
+    end.textContent = tr(
+      on || !Tutor.ready() ? "Finish" : "That is all I know",
+    );
     if (!on) return;
     const open = run.points.filter((p) => !p.hit).length;
     topics.replaceChildren(
@@ -124,9 +126,9 @@
             .map((t) => names[speaker(t)] + ": " + t[speaker(t)])
             .join("\n\n"),
         );
-        copy.textContent = "Copied";
+        copy.textContent = tr("Copied");
       } catch {
-        copy.textContent = "Select the text to copy";
+        copy.textContent = tr("Select the text to copy");
       }
     };
     return h(
@@ -227,7 +229,7 @@
     if (last?.turns?.length) said.append(transcript(last.turns));
     hints(false);
     const first = Tutor.ready()
-      ? `Hi! I heard you know something about “${path.name}”. I have no idea what that is. Can you explain it to me from the start?`
+      ? tr`Hi! I heard you know something about “${path.name}”. I have no idea what that is. Can you explain it to me from the start?`
       : run.points[0]?.ask;
     run.turns.push({ lemma: first });
     say("lemma", first);
@@ -440,7 +442,7 @@
         n === all
           ? "Lemma is across"
           : n
-            ? `Lemma made it over ${n} of ${all} stones`
+            ? tr`Lemma made it over ${n} of ${all} stones`
             : "Lemma is still on the bank",
       ),
       half > 0 &&
@@ -448,7 +450,7 @@
           "p",
           half === 1
             ? "One more was halfway there."
-            : half + " more were halfway there.",
+            : tr`${half} more were halfway there.`,
         ),
       result?.next && h("p", result.next),
       h(

@@ -3,7 +3,7 @@
 window.assignments = (() => {
   const dialog = document.createElement("dialog");
   dialog.id = "assignments";
-  dialog.setAttribute("aria-label", "Assignments");
+  dialog.setAttribute("aria-label", tr("Assignments"));
   dialog.innerHTML = `
 <div class="taskRow"><small id="taskCourse"></small><button id="leaveTasks">Close</button></div>
 <div class="taskRow"><h2>Assignments</h2><button id="pickFiles">Add files</button><button class="primary" id="pickFolder">Import folder</button></div>
@@ -11,11 +11,12 @@ window.assignments = (() => {
 <input type="file" id="taskFolder" multiple webkitdirectory hidden>
 <input type="file" id="taskFiles" multiple accept=".pdf,.ipynb,.csv" hidden>
 <p id="taskMessage" role="status"></p><div id="taskBody"></div>`;
+  Words.page(dialog);
   document.body.append(dialog);
   const $ = (id) => dialog.querySelector("#" + id);
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
-    if (text != null) n.textContent = text;
+    if (text != null) n.textContent = tr(text);
     if (cls) n.className = cls;
     return n;
   };
@@ -24,7 +25,7 @@ window.assignments = (() => {
     r.append(...nodes);
     return r;
   };
-  const msg = (text) => ($("taskMessage").textContent = text);
+  const msg = (text) => ($("taskMessage").textContent = tr(text));
   const body = $("taskBody");
   const button = (label, fn, cls) => {
     const b = el("button", label, cls);
@@ -46,7 +47,7 @@ window.assignments = (() => {
     a.name.localeCompare(b.name, undefined, { numeric: true });
   const dateText = (a) =>
     a.due
-      ? Deadlines.from(a.due).toLocaleString("en-GB", {
+      ? Deadlines.from(a.due).toLocaleString(Words.locale, {
           dateStyle: "medium",
           timeStyle: a.due.length === 10 ? undefined : "short",
         })
@@ -110,9 +111,7 @@ window.assignments = (() => {
     $("taskCourse").textContent = c.name;
     $("autoDeadline").checked = false;
     $("deadlineDisclosure").textContent =
-      "Optional. Sends PDF and notebook text to " +
-      courseTutor.name() +
-      " once per exercise.";
+      tr`Optional. Sends PDF and notebook text to ${courseTutor.name()} once per exercise.`;
     month = new Date();
     month.setDate(1);
     dialog.showModal();
@@ -147,9 +146,7 @@ window.assignments = (() => {
     const bytes = await original(file.id);
     if (!bytes)
       throw Error(
-        "Import the same folder on this device to reconnect " +
-          file.name +
-          ". Your answers will stay in place.",
+        tr`Import the same folder on this device to reconnect ${file.name}. Your answers will stay in place.`,
       );
     return bytes;
   }
@@ -162,10 +159,7 @@ window.assignments = (() => {
     const prefix = match[1].replace(/[-_ ]+$/, "");
     return {
       key: prefix.toLowerCase() + "-exercise-" + Number(match[2]),
-      name:
-        (prefix ? prefix.toUpperCase() + " · " : "") +
-        "Exercise " +
-        Number(match[2]),
+      name: tr`${prefix ? prefix.toUpperCase() + " · " : ""}Exercise ${Number(match[2])}`,
     };
   }
   function dateInput(a, onchange) {
@@ -173,8 +167,8 @@ window.assignments = (() => {
       time = el("input");
     date.type = "date";
     time.type = "time";
-    date.setAttribute("aria-label", "Due date for " + a.name);
-    time.setAttribute("aria-label", "Due time for " + a.name);
+    date.setAttribute("aria-label", tr`Due date for ${a.name}`);
+    time.setAttribute("aria-label", tr`Due time for ${a.name}`);
     function update(value) {
       date.value = value ? Journey.day(Deadlines.from(value)) : "";
       time.value =
@@ -234,7 +228,7 @@ window.assignments = (() => {
       if (hit.issue) box.append(el("small", hit.issue));
       else if (conflict || a.due !== hit.due)
         box.append(
-          button("Use " + dateText(hit), () => {
+          button(tr`Use ${dateText(hit)}`, () => {
             a.due = hit.due;
             a.edited = true;
             a.evidence = hit.location;
@@ -263,7 +257,7 @@ window.assignments = (() => {
     ];
     for (const file of selected) {
       if (!valid()) throw Error("Import stopped.");
-      report("Reading " + file.name);
+      report(tr`Reading ${file.name}`);
       const bytes = await file.arrayBuffer();
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       const hash = Array.from(new Uint8Array(digest), (n) =>
@@ -273,9 +267,7 @@ window.assignments = (() => {
       const prior = known.find((p) => p.name === item.name);
       if (names.has(file.name) || (prior && prior.id !== item.id))
         throw Error(
-          "Two versions of " +
-            file.name +
-            ". Rename the new file or select a smaller set. No files replaced.",
+          tr`Two versions of ${file.name}. Rename the new file or select a smaller set. No files replaced.`,
         );
       names.add(file.name);
       assets.push({ item, bytes });
@@ -321,7 +313,7 @@ window.assignments = (() => {
       const { parts } = finds.get(key);
       let hits = Deadlines.candidates(parts).filter((x) => x.automatic);
       if (send && parts.length) {
-        report("Checking " + group.name);
+        report(tr`Checking ${group.name}`);
         const { pages } = Deadlines.excerpts(parts);
         if (pages.length) hits = await Deadlines.classify(pages, send);
       }
@@ -373,7 +365,7 @@ window.assignments = (() => {
         const send = courseTutor.sender();
         for (const check of checks) {
           if (token !== revision) return;
-          msg("Checking " + check.a.name + "…");
+          msg(tr`Checking ${check.a.name}…`);
           try {
             const selected = await Deadlines.classify(check.pages, send);
             if (token !== revision) return;
@@ -427,7 +419,7 @@ window.assignments = (() => {
       card.append(box);
       if (skipped.length)
         card.append(
-          el("p", "Could not scan " + skipped.join(", ") + ". Check manually."),
+          el("p", tr`Could not scan ${skipped.join(", ")}. Check manually.`),
         );
       if (pages.length)
         checks.push({
@@ -466,16 +458,12 @@ window.assignments = (() => {
         tutor,
         el(
           "p",
-          "Sends PDF and notebook text to " +
-            courseTutor.name() +
-            " · " +
-            checks.length +
-            " requests. Existing dates are kept.",
+          tr`Sends PDF and notebook text to ${courseTutor.name()} · ${checks.length} requests. Existing dates are kept.`,
         ),
       );
     if (datasets.length)
       body.append(
-        el("p", "Shared CSVs · " + datasets.map((f) => f.name).join(" · ")),
+        el("p", tr`Shared CSVs · ${datasets.map((f) => f.name).join(" · ")}`),
       );
     const reconnect =
       assets.length -
@@ -485,9 +473,7 @@ window.assignments = (() => {
       body.append(
         el(
           "p",
-          "Reconnect " +
-            reconnect +
-            " existing files without changing your work.",
+          tr`Reconnect ${reconnect} existing files without changing your work.`,
         ),
       );
     body.append(
@@ -575,13 +561,13 @@ window.assignments = (() => {
     }
     const prev = button("←", () => shift(-1)),
       next = button("→", () => shift(1));
-    prev.setAttribute("aria-label", "Previous month");
-    next.setAttribute("aria-label", "Next month");
+    prev.setAttribute("aria-label", tr("Previous month"));
+    next.setAttribute("aria-label", tr("Next month"));
     calendar.append(
       row(
         el(
           "strong",
-          month.toLocaleDateString("en-GB", {
+          month.toLocaleDateString(Words.locale, {
             month: "long",
             year: "numeric",
           }),
@@ -642,7 +628,7 @@ window.assignments = (() => {
             : "sent";
         day.setAttribute(
           "aria-label",
-          date + " · " + items.map((a) => a.name).join(", "),
+          tr(date + " · " + items.map((a) => a.name).join(", ")),
         );
       }
       if (date === Journey.day()) day.classList.add("today");
@@ -652,7 +638,7 @@ window.assignments = (() => {
     body.append(calendar, list);
     if (c.datasets?.length) {
       const links = el("details");
-      links.append(el("summary", "Shared datasets · " + c.datasets.length));
+      links.append(el("summary", tr`Shared datasets · ${c.datasets.length}`));
       for (const f of c.datasets)
         links.append(button(f.name, () => viewer(f, overview)));
       body.append(links);
@@ -664,22 +650,22 @@ window.assignments = (() => {
     const a = course().assignments.find((a) => a.id === id);
     if (!a) return overview();
     const state = el("select");
-    state.setAttribute("aria-label", "Submission status");
+    state.setAttribute("aria-label", tr("Submission status"));
     for (const value of ["To do", "In progress", "Ready", "Submitted"])
-      state.add(new Option(value, value));
+      state.add(new Option(tr(value), value));
     state.value = a.status;
     state.onchange = () => change(id, { status: state.value });
     const notes = el("textarea");
     notes.rows = 6;
-    notes.placeholder = "Your answers or working notes";
+    notes.placeholder = tr("Your answers or working notes");
     notes.value = a.notes || "";
-    notes.setAttribute("aria-label", "Your answers");
+    notes.setAttribute("aria-label", tr("Your answers"));
     notes.oninput = () => {
       try {
         change(id, { notes: notes.value });
         msg("Saved with course");
       } catch (e) {
-        msg("Unsaved · " + e);
+        msg(tr`Unsaved · ${e}`);
       }
     };
     body.append(
@@ -692,7 +678,7 @@ window.assignments = (() => {
       ),
       el("p", "Track submission here. Submit through your university portal."),
     );
-    if (a.evidence) body.append(el("small", "Deadline from " + a.evidence));
+    if (a.evidence) body.append(el("small", tr`Deadline from ${a.evidence}`));
     for (const f of a.files) {
       const b = button("", () => viewer(f, () => detail(id)), "taskItem");
       b.append(el("strong", f.name), el("span", "View original →"));
@@ -743,7 +729,7 @@ window.assignments = (() => {
         page.width = Math.ceil(viewport.width);
         page.height = Math.ceil(viewport.height);
         page.style.width = width + "px";
-        page.setAttribute("aria-label", file.name + " · page " + number);
+        page.setAttribute("aria-label", tr`${file.name} · page ${number}`);
         label.textContent = number + " / " + doc.numPages;
         await source.render({ canvasContext: page.getContext("2d"), viewport })
           .promise;
@@ -816,7 +802,7 @@ window.assignments = (() => {
     if (datasets.length) {
       const label = el(
         "label",
-        "Include " + datasets.length + " course CSVs in offline Python",
+        tr`Include ${datasets.length} course CSVs in offline Python`,
       );
       label.prepend(include);
       tools.append(label);

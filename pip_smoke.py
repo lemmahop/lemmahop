@@ -1,4 +1,5 @@
 """Pip answers beside the lesson and stops when the learner has got it."""
+import english
 import json
 import shutil
 from functools import partial

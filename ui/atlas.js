@@ -484,6 +484,7 @@ window.Atlas = (() => {
     host.classList.add("atlas");
     host.innerHTML =
       '<canvas aria-hidden="true"></canvas><div class="atlasLabels" role="group" aria-label="Lessons"></div>';
+    Words.page(host);
     const canvas = host.querySelector("canvas"),
       labels = host.querySelector(".atlasLabels"),
       g = canvas.getContext("2d");
@@ -811,7 +812,7 @@ window.Atlas = (() => {
         if (island.note)
           n.append(
             Object.assign(document.createElement("small"), {
-              textContent: island.note,
+              textContent: tr(island.note),
             }),
           );
         n.island = island;
@@ -838,7 +839,7 @@ window.Atlas = (() => {
             ? showMath(text, s.name)
             : (text.textContent = s.name);
           b.append(text);
-          b.setAttribute("aria-label", s.name + " · " + s.status);
+          b.setAttribute("aria-label", s.name + " · " + tr(s.status));
           b.point = q;
           b.onclick = () =>
             chosen === s.id && !island.sketch && "armed" in b.dataset

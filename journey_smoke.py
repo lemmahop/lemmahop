@@ -1,4 +1,5 @@
 """Learning over weeks: misses, recalls when they are due, what you know, a deadline. Then a course from a goal with a simulated tutor."""
+import english
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from functools import partial

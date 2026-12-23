@@ -2,7 +2,7 @@
 window.tutorHistory = (() => {
   const panel = document.createElement("dialog");
   panel.id = "tutorLog";
-  panel.setAttribute("aria-label", "Prompt history");
+  panel.setAttribute("aria-label", tr("Prompt history"));
   panel.innerHTML = `
     <div><strong>Prompt history</strong><button id="clearLog">Clear</button><button id="closeLog">Close</button></div>
     <label><input type="checkbox" id="recordLog"> Record tutor requests in this workspace</label>
@@ -11,6 +11,7 @@ window.tutorHistory = (() => {
     <label><input type="checkbox" id="issuesOnly"> Issues only</label></div>
     <small role="status"></small>
     <div class="historyGrid"><div id="requestsList"></div><article></article></div>`;
+  Words.page(panel);
   document.body.append(panel);
   const el = (selector) => panel.querySelector(selector);
   const record = el("#recordLog"),
@@ -42,7 +43,7 @@ window.tutorHistory = (() => {
   }
   function add(parent, tag, text) {
     const node = document.createElement(tag);
-    node.textContent = text;
+    node.textContent = tr(text);
     parent.append(node);
     return node;
   }
@@ -58,13 +59,13 @@ window.tutorHistory = (() => {
       ["Raw reply", entry.reply],
     ]) {
       if (!text) continue;
-      const button = add(detail, "button", "Copy " + label.toLowerCase());
+      const button = add(detail, "button", tr`Copy ${label.toLowerCase()}`);
       button.onclick = async () => {
         try {
           await navigator.clipboard.writeText(text);
-          button.textContent = "Copied";
+          button.textContent = tr("Copied");
         } catch {
-          button.textContent = "Select the text to copy";
+          button.textContent = tr("Select the text to copy");
         }
       };
       add(detail, "pre", text);
@@ -82,11 +83,13 @@ window.tutorHistory = (() => {
             t.toLowerCase().includes(q),
           )),
     );
-    el("[role=status]").textContent = entries.length
-      ? matches.length + " of " + entries.length + " requests"
-      : record.checked
-        ? "Waiting for a tutor request…"
-        : "Enable recording before retrying.";
+    el("[role=status]").textContent = tr(
+      entries.length
+        ? tr`${matches.length} of ${entries.length} requests`
+        : record.checked
+          ? "Waiting for a tutor request…"
+          : "Enable recording before retrying.",
+    );
     if (!matches.includes(selected)) show(matches[0]);
     const focus = list.querySelector(":focus")?.dataset.id;
     list.replaceChildren();
