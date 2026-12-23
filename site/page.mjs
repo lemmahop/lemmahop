@@ -177,7 +177,7 @@ export function page({ language, repo, site, root, operator }) {
 <section class="get" id="download">
   <div class="band">
     <h2>${t("Start with five minutes", "Fang mit fünf Minuten an")}</h2>
-    <p>${t("Free and open source. The app updates itself when you say so.", "Kostenlos und quelloffen. Die App aktualisiert sich, wenn du es sagst.")}</p>
+    <p>${t("Free and open source (AGPL 3.0). The app updates itself when you say so.", "Kostenlos und quelloffen (AGPL 3.0). Die App aktualisiert sich, wenn du es sagst.")}</p>
     <ul class="systems">
       <li data-system="windows"><h3>Windows</h3><a class="primary" href="${file("Windows.exe")}">${t("Download for Windows", "Für Windows laden")}</a>
         <p>${t("Windows does not know the app yet: choose “More info”, then “Run anyway”.", "Windows kennt die App noch nicht: Wähl „Weitere Informationen“ und dann „Trotzdem ausführen“.")}</p></li>
@@ -195,6 +195,7 @@ export function page({ language, repo, site, root, operator }) {
     <a href="${source}">${t("Source code", "Quellcode")}</a>
     <a href="${source}/releases">${t("All versions", "Alle Versionen")}</a>
     <a href="${source}/issues">${t("Report a problem", "Problem melden")}</a>
+    <a href="${source}/blob/main/LICENSE">${t("Licence", "Lizenz")}</a>
     <a href="${app}build/THIRD_PARTY.txt">${t("Licences of others", "Lizenzen anderer")}</a>
     ${
       operator

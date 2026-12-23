@@ -1796,6 +1796,8 @@ Words.add("de", {
   "The picture is here: {}": "Das Bild liegt hier: {}",
   "{} cannot compile this yet. Its message says where to look.":
     "{} kann das noch nicht übersetzen. Die Meldung sagt, wo du schauen musst.",
+  "Lemmahop itself is free software under the GNU AGPL, version 3 or later. These are the licences of the other parts.":
+    "Lemmahop selbst ist freie Software unter der GNU AGPL, Version 3 oder neuer. Das hier sind die Lizenzen der anderen Teile.",
   "Lemmahop is built on the work of others":
     "Lemmahop baut auf der Arbeit anderer auf",
 });

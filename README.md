@@ -112,3 +112,9 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 `pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 
 The [reference](docs/reference.md) covers assignments, notebooks, voice, sync with Any, the keyring and the desktop build. [Contributing](CONTRIBUTING.md) says how to change something.
+
+## Licence
+
+Copyright © 2026 Lukas Mertens. Lemmahop is free software under the [GNU Affero General Public License](LICENSE), version 3 or any later version. You may use, change and share it. Whoever shares a changed version, or lets others use one over a network, has to share its source code under the same licence. There is no warranty.
+
+The courses you make are yours. The licences of the parts that others wrote are in the app under **Settings → Updates**.

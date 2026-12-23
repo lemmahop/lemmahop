@@ -13,6 +13,10 @@ The browser tests need Python with Playwright and a `chromium` on the path, whic
 
 Please talk about larger changes in an issue first. A good pull request does one thing, says why, and comes with a test that fails without it.
 
+## Your work and the licence
+
+Lemmahop is published under the [AGPL, version 3 or later](LICENSE), and so is what you add. With a pull request you say that you may give this work away, and you allow Lukas Mertens, permanently and worldwide, to publish it under other licences as well, for example in an app store that does not accept the AGPL. You keep the copyright on your work and can use it elsewhere as you like.
+
 ## What helps most
 
 - **Another language:** one file with translations, see [languages](docs/languages.md).

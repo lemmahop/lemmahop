@@ -217,6 +217,10 @@ window.Updates = (() => {
       },
     },
     h("summary", "Lemmahop is built on the work of others"),
+    h(
+      "p",
+      "Lemmahop itself is free software under the GNU AGPL, version 3 or later. These are the licences of the other parts.",
+    ),
     h("pre", { tabIndex: 0 }),
   );
   function open(callback) {
