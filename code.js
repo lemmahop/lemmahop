@@ -1,5 +1,5 @@
-// The Python editor of the practice lab, and the same colours for code that is
-// only shown. Colours are classes, so every colour scheme styles them in CSS.
+// The editor of the practice lab and of coding tasks, and the same colours for code
+// that is only shown. Colours are classes, so every colour scheme styles them in CSS.
 import {
   Compartment,
   EditorState,
@@ -36,9 +36,20 @@ import {
   completionKeymap,
 } from "@codemirror/autocomplete";
 import { python, pythonLanguage } from "@codemirror/lang-python";
+import { javascript, javascriptLanguage } from "@codemirror/lang-javascript";
+import { rust, rustLanguage } from "@codemirror/lang-rust";
 import { classHighlighter, highlightCode } from "@lezer/highlight";
 
-// The line where Python stopped, until the next edit or run.
+const languages = {
+  python: { editor: python, parser: pythonLanguage.parser, indent: 4 },
+  javascript: {
+    editor: javascript,
+    parser: javascriptLanguage.parser,
+    indent: 2,
+  },
+  rust: { editor: rust, parser: rustLanguage.parser, indent: 4 },
+};
+// The line where the program stopped, until the next edit or run.
 const setTrouble = StateEffect.define();
 const trouble = StateField.define({
   create: () => Decoration.none,
@@ -59,7 +70,8 @@ const trouble = StateField.define({
   provide: (field) => EditorView.decorations.from(field),
 });
 
-window.codeEditor = ({ value, label, onChange, onRun }) => {
+window.codeEditor = ({ value, label, lang, onChange, onRun }) => {
+  const language = languages[lang] || languages.python;
   const run = () => {
     onRun();
     return true;
@@ -80,10 +92,10 @@ window.codeEditor = ({ value, label, onChange, onRun }) => {
         highlightActiveLineGutter(),
         history(),
         drawSelection(),
-        python(),
+        language.editor(),
         syntaxHighlighting(classHighlighter),
-        indentUnit.of("    "),
-        EditorState.tabSize.of(4),
+        indentUnit.of(" ".repeat(language.indent)),
+        EditorState.tabSize.of(language.indent),
         indentOnInput(),
         bracketMatching(),
         closeBrackets(),
@@ -137,13 +149,22 @@ window.codeEditor = ({ value, label, onChange, onRun }) => {
   };
 };
 
-// Lessons may show pseudocode or another language. Only code that reads as
-// Python gets colours, everything else stays plain.
-window.paintCode = (box, text) => {
-  const tree = pythonLanguage.parser.parse(text);
-  let clean = true;
-  tree.iterate({ enter: (node) => void (clean &&= !node.type.isError) });
-  if (!clean) {
+// Lessons may show pseudocode or a language nobody named. Only code that reads as
+// one of these gets colours, everything else stays plain.
+function read(text, lang) {
+  for (const { parser } of languages[lang]
+    ? [languages[lang]]
+    : Object.values(languages)) {
+    const tree = parser.parse(text);
+    let clean = true;
+    tree.iterate({ enter: (node) => void (clean &&= !node.type.isError) });
+    if (clean) return tree;
+  }
+  return null;
+}
+window.paintCode = (box, text, lang) => {
+  const tree = read(text, lang);
+  if (!tree) {
     box.textContent = text;
     return box;
   }

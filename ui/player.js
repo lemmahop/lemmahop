@@ -714,19 +714,36 @@ window.Player = (() => {
     code(s, submit, changed, old) {
       const editor = window.codeEditor({
         value: old ?? s.starter + "\n",
+        lang: Languages.id(s.lang),
         label: "Your code",
         onChange: changed,
         onRun: () => submit(editor.text()),
       });
+      const language = Languages.of(s),
+        examples = CodeTask.open(s),
+        hidden = s.tests.length - examples.length;
       return {
         el: h(
           "div.codeTask",
+          h(
+            "div.examples",
+            examples.map((t) =>
+              h("p", h("code", t.call), " gives ", h("code", t.want)),
+            ),
+            hidden > 0 &&
+              h(
+                "small",
+                hidden === 1
+                  ? "One more test is hidden."
+                  : hidden + " more tests are hidden.",
+              ),
+          ),
           editor.dom,
           // Characters a phone keyboard hides on its second and third page.
           matchMedia("(pointer: coarse)").matches
             ? h(
                 "div.codeKeys",
-                ["\t", ":", "=", "(", ")", "[", "]", '"', "_"].map((c) =>
+                language.keys.map((c) =>
                   h(
                     "button",
                     {
@@ -744,7 +761,7 @@ window.Player = (() => {
         ready: () => true,
         // On a phone the keyboard would hide the task before it is read.
         focus: () =>
-          matchMedia("(pointer: fine)").matches && editor.focus("..."),
+          matchMedia("(pointer: fine)").matches && editor.focus(language.gap),
         show: editor.mark,
         lock() {
           editor.lock();
@@ -812,52 +829,85 @@ window.Player = (() => {
             "div",
             h(
               "strong",
-              r.error.line
-                ? "Python stopped in line " + r.error.line
-                : "Python stopped",
+              (r.error.kind === "Compiler"
+                ? "The compiler stopped"
+                : Languages.of(s).name + " stopped") +
+                (r.error.line ? " in line " + r.error.line : ""),
             ),
-            h("p", CodeTask.explain(r.error)),
-            r.error.text &&
-              h("code.trouble", r.error.kind + ": " + r.error.text),
+            h("p", CodeTask.explain(r.error, s)),
+            // Rust explains its errors well, and reading them is part of learning it.
+            r.error.full
+              ? h("pre.trouble", r.error.full)
+              : r.error.text &&
+                  h(
+                    "code.trouble",
+                    (r.error.kind === "Compiler" ? "" : r.error.kind + ": ") +
+                      r.error.text,
+                  ),
           ),
         ),
       );
     else {
-      const first = r.results.findIndex((x) => !x.right);
+      const v = CodeTask.view(s, r),
+        inside = v.examples.includes(v.first),
+        row = (right, content) =>
+          h(
+            "li",
+            { data: { hit: right ? "yes" : "no" } },
+            h(
+              "span.mark",
+              { "aria-label": right ? "works" : "does not work" },
+              right ? "✓" : "✕",
+            ),
+            h("span", content),
+          ),
+        test = (t) => {
+          const x = t.result;
+          const note = x.right
+            ? ""
+            : x.none
+              ? x.error
+                ? "is not written yet."
+                : `gives nothing back, but should give ${x.want}. Is there a return?`
+              : x.error
+                ? "stops. " +
+                  CodeTask.explain(x.error, s) +
+                  " (" +
+                  [
+                    x.error.kind === "panic" ? x.error.text : x.error.kind,
+                    x.error.line && "line " + x.error.line,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") +
+                  ")"
+                : `gives ${x.got}, but should give ${x.want}`;
+          return row(x.right, [
+            h("code", t.test.call),
+            note && " " + note,
+            t === v.first && t.test.why && h("small", Blocks.prose(t.test.why)),
+          ]);
+        };
       parts.push(
         h(
           "ul.tests",
-          { "aria-label": "Examples" },
-          r.results.map((x, i) => {
-            const { call, why } = s.tests[i],
-              note = x.right
-                ? ""
-                : x.error
-                  ? "stops. " +
-                    CodeTask.explain(x.error) +
-                    " (" +
-                    x.error.kind +
-                    (x.error.line ? ", line " + x.error.line : "") +
-                    ")"
-                  : x.none
-                    ? `gives nothing back, but should give ${x.want}. Is there a return?`
-                    : `gives ${x.got}, but should give ${x.want}`;
-            return h(
-              "li",
-              { data: { hit: x.right ? "yes" : "no" } },
-              h(
-                "span.mark",
-                { "aria-label": x.right ? "works" : "does not work" },
-                x.right ? "✓" : "✕",
-              ),
-              h(
-                "span",
-                h("code", call),
-                note && " " + note,
-                i === first && why && h("small", Blocks.prose(why)),
-              ),
-            );
-          }),
+          { "aria-label": "Tests" },
+          v.examples.filter((x) => x.result).map(test),
+          v.hidden > 0 &&
+            row(
+              v.right === v.hidden,
+              v.right === v.hidden
+                ? v.hidden === 1
+                  ? "The hidden test passes"
+                  : `All ${v.hidden} hidden tests pass`
+                : (v.hidden === 1
+                    ? "The hidden test does not pass"
+                    : `${v.right} of ${v.hidden} hidden tests pass`) +
+                    // One case at a time. The rest stays something to find out.
+                    (inside || !v.first
+                      ? ""
+                      : ". This is the first that does not:"),
+            ),
+          v.first && !inside && test(v.first),
         ),
       );
     }
@@ -1025,10 +1075,23 @@ window.Player = (() => {
       busy = true;
       item.show(0);
       update();
-      notes.replaceChildren(feedback("plain", "", "Python runs your code."));
+      notes.replaceChildren(
+        feedback(
+          "plain",
+          "",
+          (CodeTask.where(s) === "cloud"
+            ? CloudRun.name
+            : Languages.of(s).name) + " runs your code.",
+        ),
+      );
       const r = await CodeTask.run(s, code);
       if (over || !box.isConnected) return;
       busy = false;
+      // The service may be back in a minute, so the task stays open.
+      if (r.sorry) {
+        notes.replaceChildren(feedback("plain", "", r.sorry));
+        return update();
+      }
       if (r.unavailable) return unavailable();
       run.tested = r;
       if (!CodeTask.own(r.error)) tries++;
@@ -1072,12 +1135,13 @@ window.Player = (() => {
     // Without the packages of a task there is still something to read.
     function unavailable() {
       item.lock();
-      const uses = (s.uses || []).join(", ");
+      const uses = (s.uses || []).join(", "),
+        { name, where } = Languages.of(s) || { name: s.lang };
       notes.replaceChildren(
         ...[
           feedback(
             "plain",
-            "Python cannot run this here",
+            name + " cannot run this here",
             (uses ? "This task needs " + uses + ". " : "") +
               "Compare your code with the solution.",
           ),
@@ -1089,6 +1153,12 @@ window.Player = (() => {
               { style: "margin-top:12px", onclick: () => LocalPython.open() },
               "Set up PyTorch",
             ),
+          where === "cloud" &&
+            h(
+              "button",
+              { style: "margin-top:12px", onclick: () => CloudRun.open() },
+              "Run " + name + " in the cloud",
+            ),
           solved(),
         ].filter(Boolean),
       );
@@ -1099,17 +1169,19 @@ window.Player = (() => {
         "details.solution",
         { open: title === "A solution" },
         h("summary", title),
-        h("pre.codeFigure", window.paintCode(h("code"), s.solution)),
+        h("pre.codeFigure", window.paintCode(h("code"), s.solution, s.lang)),
       );
     function missed(r) {
-      const i = r.results.findIndex((x) => !x.right),
-        bad = r.results[i];
+      const first = r.error ? null : CodeTask.view(s, r).first,
+        bad = first?.result;
       run.wrong.push({
         prompt: s.prompt,
         thought: r.error
           ? r.error.kind
-          : s.tests[i].call + " gave " + (bad.got || bad.error.kind),
-        why: s.tests[i]?.why || s.why,
+          : first
+            ? first.test.call + " gave " + (bad.got || bad.error?.kind)
+            : "The program ended too early",
+        why: first?.test.why || s.why,
       });
     }
     // Free text. The tutor compares it with the key points. Without a tutor the
@@ -1227,7 +1299,21 @@ window.Player = (() => {
     run.tested = null;
     run.work = s.kind === "code" ? () => item.answer() : null;
     box.start = () => {
-      if (!CodeTask.possible(s)) return unavailable();
+      if (!CodeTask.possible(s)) {
+        if (!CodeTask.asks(s)) return unavailable();
+        const ask = CloudRun.ask(Languages.of(s).name, {
+          yes() {
+            notes.replaceChildren();
+            box.start();
+          },
+          no: unavailable,
+          later: "Only compare with the solution",
+        });
+        notes.replaceChildren(ask);
+        // The page has scrolled to the task before this question made it longer.
+        requestAnimationFrame(() => ask.scrollIntoView({ block: "nearest" }));
+        return controls({ label: "", act: null, unsure });
+      }
       update();
       item.focus?.();
     };
@@ -2198,8 +2284,14 @@ window.Player = (() => {
     );
   }
   function tools(c, t) {
+    // The notebook speaks Python only.
+    const other = Lesson.steps(t).some(
+      (s) => s.lang && Languages.id(s.lang) !== "python",
+    );
     return [
-      ["Try it in a Python notebook", () => openPythonNotebook(t, c.id)],
+      ...(other
+        ? []
+        : [["Try it in a Python notebook", () => openPythonNotebook(t, c.id)]]),
       [
         "Draw and talk on the whiteboard",
         () =>
@@ -2444,10 +2536,21 @@ window.Player = (() => {
       course: run.course || beat?.from?.course.id,
       lesson: run.lesson || beat?.from?.lesson,
       seen,
-      open,
+      open:
+        open?.kind === "code"
+          ? {
+              ...open,
+              tests: open.tests.map((t) =>
+                CodeTask.open(open).includes(t) ? t : { ...t, hidden: true },
+              ),
+            }
+          : open,
       work:
         open?.kind === "code" && run.work
-          ? { code: run.work(), result: run.tested || undefined }
+          ? {
+              code: run.work(),
+              result: run.tested ? CodeTask.brief(open, run.tested) : undefined,
+            }
           : undefined,
       wrong: run.wrong.slice(-4),
       last:

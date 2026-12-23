@@ -254,22 +254,29 @@ window.Lesson = (() => {
     code(s) {
       if (!text(s.starter, 2000)) return "needs starter code";
       if (!text(s.solution, 4000)) return "needs a solution";
+      const language = window.Languages.of(s);
+      if (!language)
+        return "has a language that cannot run here: " + String(s.lang);
       if (
         !list(
           s.tests,
           1,
-          8,
+          14,
           (t) =>
             text(t?.call, 300) &&
             text(t.want, 300) &&
             (!t.why || text(t.why, 320)),
         )
       )
-        return "needs 1–8 tests, each with a call and the wanted value";
+        return "needs 1–14 tests, each with a call and the wanted value";
       // A test that calls the function on both sides proves nothing.
-      for (const [, name] of s.solution.matchAll(/^\s*def (\w+)/gm))
+      for (const [, ...found] of s.solution.matchAll(language.functions)) {
+        const name = found.find(Boolean);
         if (s.tests.some((t) => new RegExp("\\b" + name + "\\(").test(t.want)))
           return "has a test that calls " + name + " in the wanted value";
+      }
+      if (language.run && s.uses?.length)
+        return "cannot use packages in " + language.name;
       return (
         !s.uses ||
         list(s.uses, 0, 5, (u) => /^[a-z][\w.]{0,40}$/i.test(u)) ||
@@ -730,7 +737,11 @@ window.Lesson = (() => {
             : s.kind === "gap"
               ? s.accept[0]
               : s.kind === "code"
-                ? "```python\n" + s.solution + "\n```"
+                ? "```" +
+                  window.Languages.id(s.lang) +
+                  "\n" +
+                  s.solution +
+                  "\n```"
                 : s.answer;
   // The older fields for the version that has no steps.
   function classic(steps) {

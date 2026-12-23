@@ -54,6 +54,7 @@ for (const name of [
   "memory",
   "formula",
   "lesson",
+  "languages",
   "courses",
   "task",
   "project",

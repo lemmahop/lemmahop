@@ -736,6 +736,7 @@
             " of about 5 minutes. You can rename them or leave some out.",
         ),
         o.pytorch && torch(),
+        cloud(),
         ...paths,
         o.gaps && h("div.notice", "Missing in the material: " + o.gaps),
         change,
@@ -750,6 +751,24 @@
       ].filter(Boolean),
     );
     start.focus({ preventScroll: true });
+    // Rust runs on a server, and only if the learner agrees. Without it the lessons
+    // ask about code and do not run it.
+    function cloud() {
+      const language = Languages.all[o.language];
+      if (language?.where !== "cloud" || CloudRun.asked()) return null;
+      const box = h("div.notice.cloudOffer"),
+        done = (text) => box.replaceChildren(h("p", { role: "status" }, text));
+      box.append(
+        CloudRun.ask(language.name, {
+          yes: () => done(`You write and run ${language.name} in the lessons.`),
+          no: () =>
+            done(
+              `The lessons ask about ${language.name} code and do not run it. You can change that in the settings.`,
+            ),
+        }),
+      );
+      return box;
+    }
     // Real PyTorch needs a setup once. The plan works without it as well.
     function torch() {
       if (!LocalPython.offer()) return null;

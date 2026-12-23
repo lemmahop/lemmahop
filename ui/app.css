@@ -449,6 +449,28 @@ dialog p {
   }
 }
 
+/* Asking before code leaves the computer. */
+.check .cloudAsk {
+  margin-top: 18px;
+  scroll-margin: 90px 0 110px;
+}
+.cloudAsk p {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+.cloudAsk .actions {
+  margin-top: 14px;
+}
+.cloudOffer {
+  background: var(--violet-soft);
+  color: var(--text);
+}
+#cloud p {
+  margin-top: 10px;
+}
+#cloud .actions {
+  margin-top: 18px;
+}
 /* PyTorch on this computer --------------------------------------------------- */
 #pytorch {
   width: min(560px, calc(100vw - 32px));

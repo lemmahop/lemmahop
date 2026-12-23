@@ -56,13 +56,30 @@ A course is complete when all of its lessons are learned, or skipped because you
 
 ## Coding tasks
 
-A lesson can hold a check of the kind `code` with starter code, a solution, 1 to 8 tests and the packages it needs. A test is a Python expression and the value it should have. Numbers may differ by rounding, and a list equals a tuple with the same values.
+A lesson can hold a check of the kind `code` with starter code, a solution, 1 to 14 tests, a language (`lang`) and the Python packages it needs. A test is an expression and the value it should have. Numbers may differ by rounding.
 
-- The code runs in the same sandboxed offline Python as the notebooks below, without network and files. A run ends after 12 seconds.
-- Before a generated task appears, the app runs its solution against the tests. The starter code has to be readable and must not pass already. A task that fails is sent back once for repair and left out if it still fails.
+- The first test is the example of the task. Tests with `"show": true` are examples as well. All others are hidden. After a run you see how many of them pass and only the first one that fails, with its reason. They are stored with the lesson, so they are hidden from view and not secret.
+- Before a generated task appears, the app runs its solution against all tests. The starter code has to be readable and must not pass already. A task that fails is sent back once for repair and left out if it still fails.
 - Trying again costs nothing, and typing errors are no attempt. In a later recall there are three attempts. Code that works in the end counts as recalled with effort.
-- Your code is kept on this device until the task is done. It reaches the tutor only when you ask Pip while the task is open.
-- Tasks that need NumPy and similar packages are only written if the app was built with `pnpm python:science` or has PyTorch set up.
+- Your code is kept on this device until the task is done. It reaches the tutor only when you ask Pip while the task is open. Pip knows the hidden tests and is told not to quote them.
+
+| Language   | Where it runs                                                                                      | A run ends after                    |
+| ---------- | -------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Python     | In the app, in the sandboxed offline Python of the notebooks below, or in PyTorch on this computer | 12 seconds                          |
+| JavaScript | In the app, in a worker of its own without network, storage and page                               | 5 seconds                           |
+| Rust       | On [Compiler Explorer](https://godbolt.org), Rust 1.90 with the standard library                   | 5 seconds a test, 40 seconds in all |
+
+Tasks that need NumPy and similar packages are only written if the app was built with `pnpm python:science` or has PyTorch set up.
+
+### Code in the cloud
+
+The app has no Rust compiler. It asks once whether Compiler Explorer, a free public service, may run your code: beside a plan for such a course, or at the first task. **Settings → Code in the cloud** changes the answer.
+
+- The service gets the source with its tests and the compiler options. It gets no name, no course and no cookies. It sees your internet address and keeps logs as its [privacy policy](https://godbolt.org/#privacy) says. The app asks it not to store the code for debugging.
+- Generated tasks in Rust are proved there as well, while their lesson is written.
+- Without permission, new lessons ask about Rust code and do not run it. A task that exists already shows its solution to compare with.
+- If the service cannot be reached, the task stays open and your code stays where it is. New tasks then appear without the proof.
+- `ui/cloud.js` is the only file that knows the service. Another one needs an address, a request and a way to read the answer. Another language needs an entry in `ui/languages.js` that adds the tests to the code and reads the results.
 
 ## PyTorch on this computer
 

@@ -192,6 +192,9 @@ window.Writer = (() => {
       about: words(reply.about, 240),
       gaps: words(reply.gaps, 400),
       ...(reply.pytorch === true ? { pytorch: true } : {}),
+      ...(words(reply.language, 30)
+        ? { language: Languages.id(words(reply.language, 30)) }
+        : {}),
       paths: (reply.paths || [])
         .filter((p) => p?.name && Array.isArray(p.lessons))
         .slice(0, 8)
@@ -279,6 +282,7 @@ window.Writer = (() => {
               .replace(/^\s*```\w*\n|\n?```\s*$/g, "")
               .replace(/[ \t]+$/gm, "")
               .trimEnd();
+        if (t.lang) t.lang = Languages.id(t.lang);
         if (Array.isArray(t.tests))
           t.tests = t.tests.map((x) => ({
             ...x,
@@ -637,6 +641,7 @@ window.Writer = (() => {
       course: c.name,
       goal: c.target?.goal,
       packages: CodeTask.packages(),
+      languages: CodeTask.languages(),
       path: { name: path.name, intro: path.intro },
       name: row.name,
       can: row.can,
@@ -1131,6 +1136,7 @@ window.Writer = (() => {
       {
         course: c.name,
         packages: CodeTask.packages(),
+        languages: CodeTask.languages(),
         goal: c.target?.goal,
         path: { name: area.name },
         name: lesson.name,

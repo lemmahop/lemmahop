@@ -32,8 +32,14 @@ window.CodeTask = (() => {
   // "plain" and "science" run in the page, "local" is the Python with PyTorch on this
   // computer. "" when nothing here can run this task.
   function where(step) {
+    const language = Languages.of(step);
+    if (!language || !window.codeEditor) return "";
+    if (language.run)
+      return language.where !== "cloud" || CloudRun.allowed()
+        ? language.where
+        : "";
     const uses = (step.uses || []).map(plain);
-    if (!window.pythonKernel || !window.codeEditor) return "";
+    if (!window.pythonKernel) return "";
     if (!uses.length) return "plain";
     if (science && uses.every((u) => SCIENCE.includes(u))) return "science";
     const local = LocalPython.packages();
@@ -43,8 +49,49 @@ window.CodeTask = (() => {
   // A figure can show code as well, and has the same kind.
   const is = (step) => step?.type === "check" && step.kind === "code";
   const possible = (step) => !is(step) || !!where(step);
+  // It could run here if the learner agreed to the service that does it.
+  const asks = (step) =>
+    Languages.of(step)?.where === "cloud" &&
+    !CloudRun.allowed() &&
+    !CloudRun.asked();
+  // What a new lesson may use for its tasks.
+  const languages = () =>
+    Object.keys(Languages.all).filter((lang) => where({ lang }));
+
+  // The first test is the example of the task. The others stay hidden, so code has
+  // to be right in general and not only for what somebody saw.
+  const open = (step) =>
+    step.tests.filter((t, i) => i === 0 || t.show === true);
+  function view(step, r) {
+    const shown = open(step),
+      rows = step.tests.map((test, i) => ({ test, result: r.results[i] })),
+      hidden = rows.filter((x) => !shown.includes(x.test));
+    return {
+      examples: rows.filter((x) => shown.includes(x.test)),
+      hidden: hidden.length,
+      right: hidden.filter((x) => x.result?.right).length,
+      // Later ones did not run when the program ended early.
+      first: rows.find((x) => x.result && !x.result.right),
+    };
+  }
+  // The same for Pip, who should not know more about the last run than the learner.
+  function brief(step, r) {
+    if (r.error) return { stopped: r.error, printed: r.printed || undefined };
+    const v = view(step, r),
+      row = ({ test, result }) => ({ call: test.call, ...result });
+    return {
+      examples: v.examples.filter((x) => x.result).map(row),
+      ...(v.hidden
+        ? { hidden_tests: v.right + " of " + v.hidden + " pass" }
+        : {}),
+      ...(v.first ? { first_that_fails: row(v.first) } : {}),
+      printed: r.printed || undefined,
+    };
+  }
   const runs = () =>
-    "small Python programs with the standard library" +
+    "small JavaScript programs without a page or packages; small Rust programs with the standard library" +
+    (CloudRun.allowed() ? "" : ", if the learner allows it") +
+    "; small Python programs with the standard library" +
     (packages().length ? " and " + packages().join(", ") : "") +
     ", a few seconds each, no network, no other packages, files only if the program writes them itself first";
   const packages = () => [
@@ -149,6 +196,27 @@ def _lemmahop_check(data):
     await looked;
     const kind = where(step);
     if (!kind) return { unavailable: true, passed: false, results: [] };
+    const language = Languages.of(step);
+    if (language.run)
+      try {
+        const r = await language.run(code, step.tests, {
+          limit: Math.min(limit, language.limit || limit),
+        });
+        return {
+          ...r,
+          passed:
+            !r.error &&
+            r.results.length === step.tests.length &&
+            r.results.every((x) => x.right),
+        };
+      } catch (e) {
+        return {
+          unavailable: true,
+          passed: false,
+          results: [],
+          sorry: e.plain || "",
+        };
+      }
     const data = {
       code,
       tests: step.tests.map(({ call, want }) => ({ call, want })),
@@ -254,7 +322,7 @@ def _lemmahop_check(data):
   // The usual messages in words that help somebody who sees them for the first time.
   const words = {
     Timeout:
-      "Your code did not come to an end. Is there a loop that never stops?",
+      "Your code did not come to an end in time. Is there a loop that never stops, or does it repeat the same work very often?",
     SyntaxError:
       "Python cannot read this line, or the one before it. Look for a missing colon, bracket or quote.",
     IndentationError:
@@ -277,34 +345,53 @@ def _lemmahop_check(data):
       "There is no keyboard input here. Use the values the function gets.",
     OSError: "Files and the keyboard are not available here.",
   };
-  const explain = (error) => words[error.kind] || "Python stopped here.";
+  function explain(error, step) {
+    const language = Languages.of(step) || Languages.all.python;
+    return (
+      (language.run && Languages.explain(error, language)) ||
+      (error.kind === "Timeout" || !language.run ? words[error.kind] : "") ||
+      language.name + " stopped here."
+    );
+  }
   const own = (error) =>
-    ["SyntaxError", "IndentationError", "TabError"].includes(error?.kind);
+    ["SyntaxError", "IndentationError", "TabError", "Compiler"].includes(
+      error?.kind,
+    );
 
   // Problems of a generated task, found by running it. An empty list is good.
   async function verify(step) {
     const solved = await run(step, step.solution);
     if (solved.unavailable) return [];
-    const say = (e) => e.kind + ": " + e.text;
+    const say = (e) =>
+      e.kind + ": " + e.text + (e.outside ? " (in a test)" : "");
     if (solved.error) return ["The solution stops with " + say(solved.error)];
     const found = solved.results.flatMap((r, i) => {
       const { call, want } = step.tests[i];
-      return r.broken
-        ? [`The expected value “${want}” stops with ${say(r.broken)}`]
-        : r.right
-          ? []
-          : [
-              `The solution gives ${r.error ? say(r.error) : r.got} for ${call}, but the test wants ${r.want}`,
-            ];
+      return r.none && r.error
+        ? [`The solution does not implement what ${call} needs`]
+        : r.broken
+          ? [`The expected value “${want}” stops with ${say(r.broken)}`]
+          : r.right
+            ? []
+            : [
+                `The solution gives ${r.error ? say(r.error) : r.got} for ${call}, but the test wants ${r.want}`,
+              ];
     });
     if (found.length) return found;
+    if (!solved.passed)
+      return ["The program ends before all tests of the solution have run"];
     const start = await run(step, step.starter);
     return start.passed
       ? [
           "The starter code already passes every test, so there is nothing to do",
         ]
       : own(start.error)
-        ? ["The starter code cannot be read by Python: " + say(start.error)]
+        ? [
+            "The starter code cannot be read by " +
+              Languages.of(step).name +
+              ": " +
+              say(start.error),
+          ]
         : [];
   }
   return {
@@ -321,6 +408,11 @@ def _lemmahop_check(data):
     is,
     where,
     possible,
+    asks,
+    languages,
+    open,
+    view,
+    brief,
     packages,
     runs,
     explain,

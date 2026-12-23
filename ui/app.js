@@ -290,6 +290,10 @@ window.App = (() => {
     preferences(false);
     LocalPython.open(() => $("#gear").focus());
   };
+  $("#cloudSettings").onclick = () => {
+    preferences(false);
+    CloudRun.open(() => $("#gear").focus());
+  };
   for (const [value, label] of Object.entries(Theme.names))
     $("#theme").add(new Option(label, value));
   $("#theme").value = Theme.get();

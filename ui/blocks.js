@@ -114,7 +114,7 @@ window.Blocks = (() => {
       bars: () => bars(s.bars, s.unit),
       table: () => table(s),
       cases: () => h("div.casesFigure", caseGrid(s), legend(s)),
-      code: () => h("pre.codeFigure", paintCode(h("code"), s.code)),
+      code: () => h("pre.codeFigure", paintCode(h("code"), s.code, s.lang)),
       scene: () => scene(s),
     }[s.kind]();
     return h(

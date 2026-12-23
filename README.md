@@ -65,7 +65,7 @@ A course can end with a project of your own. Pip suggests three that fit your go
 
 - **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.
 - **A** opens Pip, the tutor. You can also select text and press **Alt + Enter**. While a question is open, Pip helps with hints and keeps the answer to itself.
-- In courses about programming you write code right in the lesson. **Shift + Enter** runs it against the examples of the task. You see which one fails, in which line Python stopped and what that usually means. Pip sees your code and helps you to repair it, without writing it for you. Every generated task was solved by running it before you see it.
+- In courses about programming you write Python, JavaScript or Rust right in the lesson. You see one example. **Shift + Enter** runs your code against that and several hidden tests, and all of them have to pass. When one fails, you see the first case that goes wrong, or the line where your code stopped and what that usually means. Pip sees your code when you ask and helps you to repair it, without writing it for you. Every generated task was solved by running it before you see it.
 - For courses about neural networks the desktop app can set up **PyTorch** with one button. It gets its own folder, and its code can neither use the internet nor read your files.
 - **Too easy** jumps to the hardest question of the lesson. Get it right and only the question from memory is left. Get it wrong and the lesson goes on where it was. After two right answers in a row the app offers this by itself.
 - **Too hard** asks Pip for one or two smaller steps and an easy question, which come before the hard step. Both buttons also set the pace of the lessons that are written next.
@@ -82,7 +82,8 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 | `ui/memory.js`                                 | FSRS-6 memory model                                  |
 | `ui/certificate.js`                            | Certificate and its seal                             |
 | `ui/calculator.js`                             | Calculator scratchpad                                |
-| `ui/task.js`                                   | Runs and proves coding tasks                         |
+| `ui/task.js`, `ui/languages.js`                | Runs and proves coding tasks in each language        |
+| `ui/cloud.js`                                  | Rust on Compiler Explorer, once the learner agrees   |
 | `ui/pytorch.js`, `core/src/python.rs`          | PyTorch on this computer, behind a fence             |
 | `ui/session.js`                                | What is worth doing today                            |
 | `ui/lesson.js`, `ui/blocks.js`, `ui/player.js` | Lesson format, its checks and the page that plays it |
