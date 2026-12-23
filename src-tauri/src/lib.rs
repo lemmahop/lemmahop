@@ -84,12 +84,29 @@ async fn export_notebook(
     .map_err(|e| e.to_string())?
 }
 
+#[tauri::command]
+async fn export_certificate(
+    app: tauri::AppHandle,
+    name: String,
+    kind: String,
+    data: String,
+) -> Result<String, String> {
+    use tauri::Manager;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::notebook::write_certificate(&dir, &name, &kind, &data)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             workspace,
             export_notebook,
+            export_certificate,
             identity,
             link_any,
             protect_any,

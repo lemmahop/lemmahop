@@ -36,6 +36,16 @@ Open **⋯ → Goal and pace** on a course card and choose **Recalls**. An idea 
 
 The dates of everything you have learned in the course change right away, and change back if you return to the earlier choice. An idea you missed still comes back the next day.
 
+## Certificate
+
+A course is complete when all of its lessons are learned, or skipped because you already knew them. Its last lesson then leads to the certificate. Later it is under **⋯ → Certificate** on the course card.
+
+- It shows your name, the course, the date and every skill by path, with one plant for each. Very long courses list their paths with the number of skills.
+- Choose which numbers to show: days you studied, recalls from memory, questions right at the first try, and how much you would remember today. The share of right answers needs lessons finished with this version or later.
+- The **Remembered** seal appears when you recalled nine in ten skills from memory at least 28 days after learning them. The certificate shows how many are left and starts those recalls when they can count.
+- **Save as PDF** gives one A4 page, **Save as image** a PNG. The desktop app writes to Downloads. Name and choices are saved with the course.
+- If the course grows, the certificate keeps its skills until you have learned the new ones.
+
 ## Python practice notebooks
 
 Open a lesson, then **⋯ → Try it in a Python notebook**. Run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.

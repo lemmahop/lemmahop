@@ -1079,9 +1079,18 @@ window.Player = (() => {
       ].slice(0, 3);
       for (const w of wrong)
         next = Journey.record(next, lesson.id, false, "quiz", undefined, w.why);
-      return Journey.record(next, lesson.id, true, before ? "retry" : "quiz");
+      return Journey.record(
+        next,
+        lesson.id,
+        true,
+        before ? "retry" : "quiz",
+        undefined,
+        undefined,
+        run.asked ? { n: run.asked, k: run.right } : undefined,
+      );
     });
     bookmark(null);
+    const certified = Certificate.settle(course).given;
     const c = Courses.get(course),
       m = Memory.get(c, lesson.id),
       when = Math.max(
@@ -1137,6 +1146,12 @@ window.Player = (() => {
             ? `All ${run.asked} questions right at the first try`
             : `${run.right} of ${run.asked} right at the first try`,
         ),
+      certified &&
+        h(
+          "p",
+          h("strong", "That was the last lesson. "),
+          "You completed the whole course.",
+        ),
       last &&
         h(
           "div.actions",
@@ -1152,13 +1167,19 @@ window.Player = (() => {
     grow();
     const go = run.then;
     controls({
-      label: upcoming ? "Next lesson" : "Back to the map",
+      label: certified
+        ? "See your certificate"
+        : upcoming
+          ? "Next lesson"
+          : "Back to the map",
       act: () =>
-        upcoming
-          ? App.go("lesson", { course, lesson: upcoming.id })
-          : App.go("course", { id: course, celebrate: lesson.id }),
+        certified
+          ? Certificate.open(course)
+          : upcoming
+            ? App.go("lesson", { course, lesson: upcoming.id })
+            : App.go("course", { id: course, celebrate: lesson.id }),
       extra:
-        (upcoming || go === "today") &&
+        (upcoming || certified || go === "today") &&
         h(
           "button",
           {
@@ -1278,6 +1299,20 @@ window.Player = (() => {
       g.restore();
     });
     list.append(end);
+    for (const id of new Set(run.results.map((r) => r.course)))
+      if (Certificate.settle(id).sealed)
+        end.append(
+          h(
+            "div.sealBox",
+            math("strong", "“" + Courses.get(id).name + "” earned its seal"),
+            h("p", "A month later you still know it."),
+            h(
+              "button",
+              { onclick: () => Certificate.open(id) },
+              "See your certificate",
+            ),
+          ),
+        );
     controls({
       label: then ? "On to the new lesson" : "Done",
       act: () =>

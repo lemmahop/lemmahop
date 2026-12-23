@@ -118,3 +118,17 @@ test("two devices keep the latest conversation with Lemma", () => {
       "late",
     );
 });
+
+test("two devices keep the certificate with more skills, and its seal", () => {
+  const base = {
+      courses: [{ id: "a", certificate: { ideas: ["x"], time: 1 } }],
+    },
+    of = (certificate) => ({ courses: [{ id: "a", certificate }] }),
+    merged = (l, r) => mergeProgress(base, of(l), of(r)).courses[0].certificate;
+  const sealed = { ideas: ["x"], time: 1, seal: 5 },
+    named = { ideas: ["x"], time: 1, name: "Kim" },
+    longer = { ideas: ["x", "y"], time: 3 };
+  assert.deepEqual(merged(named, sealed), { ...sealed, name: "Kim" });
+  assert.deepEqual(merged(sealed, named), { ...sealed, name: "Kim" });
+  assert.deepEqual(merged(sealed, longer).ideas, ["x", "y"]);
+});

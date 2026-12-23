@@ -2452,3 +2452,61 @@ dd {
     scroll-behavior: auto !important;
   }
 }
+
+/* Certificate --------------------------------------------------------------- */
+#certificate {
+  width: min(880px, 96vw);
+  max-width: 96vw;
+}
+#certificate header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#certificate canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #0005;
+}
+#certificate .choices {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 20px;
+  margin: 18px 0;
+}
+#certificate fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#certificate legend {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+#certificate [role="status"] {
+  min-height: 1.5em;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.sealBox {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--amber-soft);
+}
+.sealBox p {
+  margin: 4px 0 0;
+}
+.sealBox button {
+  margin-top: 10px;
+}
+@media (max-width: 620px) {
+  #certificate .choices,
+  #certificate fieldset {
+    grid-template-columns: 1fr;
+  }
+}

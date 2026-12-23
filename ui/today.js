@@ -273,14 +273,19 @@
       App.menu(more, [
         ["Rename", () => rename(c)],
         ["Goal and pace", () => goal(c)],
+        ...(Certificate.has(c)
+          ? [["Certificate", () => Certificate.open(c.id)]]
+          : []),
         ["Delete", () => remove(c), true],
       ]);
     const next = Courses.next(c),
       line = !total
         ? "No lessons yet"
-        : c.done.length
-          ? Math.min(c.done.length, total) + " of " + total + " lessons"
-          : count(total, "lesson");
+        : Certificate.complete(c)
+          ? "Completed · " + count(total, "lesson")
+          : c.done.length
+            ? Math.min(c.done.length, total) + " of " + total + " lessons"
+            : count(total, "lesson");
     const el = h(
       "article.courseCard",
       canvas,

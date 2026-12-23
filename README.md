@@ -62,6 +62,8 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 | File                                           | Purpose                                              |
 | ---------------------------------------------- | ---------------------------------------------------- |
 | `ui/memory.js`                                 | FSRS-6 memory model                                  |
+| `ui/certificate.js`                            | Certificate and its seal                             |
+| `ui/calculator.js`                             | Calculator scratchpad                                |
 | `ui/session.js`                                | What is worth doing today                            |
 | `ui/lesson.js`, `ui/blocks.js`, `ui/player.js` | Lesson format, its checks and the page that plays it |
 | `ui/prompts.js`                                | Every instruction the app sends to a tutor           |

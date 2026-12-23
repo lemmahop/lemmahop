@@ -56,6 +56,15 @@ window.mergeProgress = (base, left, right) => {
       object(r)
     )
       return l.time >= r.time ? l : r;
+    // The certificate with more skills, then the one with the seal.
+    if (k === "certificate" && object(l) && object(r)) {
+      const [a, z] =
+        r.ideas.length > l.ideas.length ||
+        (r.ideas.length === l.ideas.length && r.seal && !l.seal)
+          ? [r, l]
+          : [l, r];
+      return { ...a, name: a.name || z.name };
+    }
     if (parent === "cards" && object(l) && object(r))
       return l.due >= r.due ? l : r;
     if (object(l) && object(r) && (!b || object(b))) {
