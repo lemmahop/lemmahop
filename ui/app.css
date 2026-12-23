@@ -1414,7 +1414,8 @@ body:is(.docked, .noted) main > #lesson {
   margin-top: 6px;
   color: var(--dim);
 }
-.figure {
+/* The wrapper of a step carries the type of the step, so it can have this name too. */
+.figure:not(.step) {
   margin: 0;
   padding: 20px;
   border: 1px solid var(--line);

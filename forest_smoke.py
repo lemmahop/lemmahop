@@ -356,6 +356,9 @@ def play(p, t, miss=False):
             assert box.locator(".feedback.right").count(), s["prompt"]
             asked, right = asked + (not again), right + (not again)
     assert not queue and not p.locator("#lesson .katex-error").count()
+    # A picture has one frame and keeps its distance to what follows.
+    assert p.evaluate("""[...document.querySelectorAll('#lesson .step.figure')].map(getComputedStyle)
+      .every(s => s.borderTopWidth === '0px' && s.marginBottom === '24px')""")
     said = p.inner_text("#lesson .finish")
     assert (f"All {asked} questions right" if asked == right else f"{right} of {asked} right") in said, said
     assert t["name"] in said and "Planted" in said
