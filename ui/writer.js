@@ -944,6 +944,16 @@ window.Writer = (() => {
       if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
       else fill(c.id);
     }
+    // One drawing request at a time, and not while the learner waits for a lesson.
+    for (const c of painting || jobs.size ? [] : Courses.all()) {
+      const bad = trouble.get(key(c.id, "pictures"));
+      if (bad?.count >= 3 || !plain(c).length) continue;
+      if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
+      else {
+        decorate(c.id);
+        break;
+      }
+    }
     for (const c of Courses.all())
       for (const { row } of wanted(c)) {
         if (jobs.size >= Travel.limit()) return;
@@ -1020,7 +1030,7 @@ window.Writer = (() => {
         throw full();
       }
       trouble.delete(k);
-      illustrate(courseId, lessonId, reply.cue);
+      if (reply.cue) cues.set(lessonId, reply.cue);
     })()
       .catch((error) => {
         if (error.code === "cancelled") throw error;
@@ -1085,38 +1095,57 @@ window.Writer = (() => {
     trouble.delete(key(courseId, lessonId));
     return write(courseId, lessonId);
   }
-  // Drawings are decoration. They come last and may fail without a word.
-  async function illustrate(courseId, lessonId, cue) {
-    const found =
-      Courses.get(courseId) && Courses.find(Courses.get(courseId), lessonId);
-    if (!found || Scenes.valid(found.lesson.scene)) return;
+  // Drawings are decoration. They come last and may fail without a word. A lesson
+  // that has none yet, because it is old or the drawing failed, gets one later.
+  const cues = new Map();
+  let painting = false;
+  function plain(c) {
+    if (c.id === Courses.lab || c.plan?.write === "paused") return [];
+    const list = Courses.lessons(c).filter((t) => !Scenes.own(c, t)),
+      at = list.findIndex((t) => !Courses.done(c, t.id));
+    // What the learner sees next comes first.
+    return at > 0 ? [...list.slice(at), ...list.slice(0, at)] : list;
+  }
+  async function decorate(courseId) {
+    const rows = plain(Courses.get(courseId)).slice(0, 8),
+      scope = irisProgress.scope(),
+      k = key(courseId, "pictures");
+    painting = true;
     try {
       const { pictures } = await Tutor.json(
-        {
-          ...Prompts.draw([
-            {
-              name: found.lesson.name,
-              idea: found.lesson.body[0].slice(0, 400),
-              object: cue || undefined,
-            },
-          ]),
-          kind: "background",
-          title: "Drawing for the map",
-          repairs: 0,
-        },
-        (v) => (Scenes.valid(v?.pictures?.[0]) ? [] : ["Invalid picture"]),
-      );
-      const scene = pictures[0];
+          {
+            ...Prompts.draw(
+              rows.map((t) => ({
+                name: t.name,
+                idea: t.body?.[0]?.slice(0, 400),
+                object: cues.get(t.id),
+              })),
+            ),
+            kind: "background",
+            title: "Drawing for the map",
+            repairs: 0,
+          },
+          (v) =>
+            v?.pictures?.some?.(Scenes.valid) ? [] : ["No valid picture"],
+        ),
+        made = rows
+          .map((t, i) => [t.id, pictures[i]])
+          .filter(([, scene]) => Scenes.valid(scene));
+      if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
       Courses.update(courseId, (c) => ({
         ...c,
-        areas: (c.areas || []).map((a) => ({
-          ...a,
-          lessons: a.lessons.map((t) =>
-            t.id === lessonId ? { ...t, scene } : t,
-          ),
-        })),
+        scenery: { ...c.scenery, ...Object.fromEntries(made) },
       }));
-    } catch {}
+      for (const [id] of made) cues.delete(id);
+      trouble.delete(k);
+    } catch {
+      const count = (trouble.get(k)?.count || 0) + 1;
+      trouble.set(k, { count, until: Date.now() + 20000 * 2 ** count });
+    } finally {
+      painting = false;
+      clearTimeout(timer);
+      timer = setTimeout(pump, 300);
+    }
   }
 
   // --- changing a finished lesson ---------------------------------------------------------

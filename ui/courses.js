@@ -198,12 +198,6 @@ window.courseMap = {
       ...c,
       pages: [...c.pages, page],
     })),
-  drawings: () =>
-    Courses.all().flatMap((c) => [
-      ...Courses.lessons(c).map((t) => t.scene),
-      ...Object.values(c.scenery || {}),
-      ...(c.savedDrawings || []),
-    ]),
   linkConcepts(root, topic) {
     const c = Courses.current();
     if (!c) return;

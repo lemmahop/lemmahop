@@ -890,7 +890,7 @@ Example for "Guess from the closest example":
       guard +
       "\n" +
       data({ lessons }) +
-      "\n\nReturn one picture per lesson, in the same order.",
+      "\n\nReturn one picture per lesson, in the same order. Every picture has a different silhouette, because they stand side by side.",
     schema: {
       type: "object",
       properties: {

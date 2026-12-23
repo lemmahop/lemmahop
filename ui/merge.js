@@ -48,6 +48,9 @@ window.mergeProgress = (base, left, right) => {
         .slice(-20);
     if (parent === "memory" && object(l) && object(r))
       return l.last >= r.last ? l : r;
+    // Two devices drew a picture for the same lesson. Both keep the same one.
+    if (parent === "scenery" && l && r)
+      return JSON.stringify(l) < JSON.stringify(r) ? l : r;
     // Skipped lessons, conversations with Lemma and their results: the latest
     // one counts.
     if (
