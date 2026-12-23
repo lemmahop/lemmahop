@@ -208,10 +208,14 @@ window.Player = (() => {
   }
   const placeKey = (c, id) =>
     "lemmahop-place:" + irisProgress.scope() + ":" + c + ":" + id;
-  function bookmark(value) {
+  // The page can hold more than the lesson: a test, or smaller steps from Pip.
+  // The bookmark always counts in the lesson itself.
+  function bookmark(on = true) {
     if (run?.mode !== "learn" || run.redo) return;
+    const beat = run.beats[run.at],
+      value = on && beat ? (beat.place ?? run.base.indexOf(beat)) : 0;
     try {
-      if (value)
+      if (value > 0)
         localStorage.setItem(
           placeKey(run.course, run.lesson.id),
           JSON.stringify({ at: value, more: run.more }),
@@ -221,7 +225,205 @@ window.Player = (() => {
   }
 
   function insert([at, index, again]) {
-    run.beats.splice(at, 0, { steps: [run.steps[index]], again });
+    const beat = { steps: [run.steps[index]], again };
+    run.base.splice(at, 0, beat);
+    return beat;
+  }
+  const isFinal = (beat) => beat?.steps[0].kind === "explain" && !beat.again;
+  // Ask again before the final question, when the explanation is no longer fresh.
+  function later(s, again) {
+    const before = (all) =>
+        isFinal(all.at(-1)) && all.at(-1) !== run.beats[run.at]
+          ? all.length - 1
+          : all.length,
+      extra = [before(run.base), run.steps.indexOf(s), again];
+    if (extra[1] < 0) return;
+    run.beats.splice(before(run.beats), 0, insert(extra));
+    run.more.push(extra);
+  }
+
+  // --- harder and easier -------------------------------------------------------
+  // More questions are not better. Whoever knows it already proves it with the
+  // hardest question and the one from memory. Whoever is lost gets a smaller
+  // step first. Both can be asked for at any time.
+  let row = null,
+    helping = null;
+  function letGo() {
+    helping?.abort();
+    helping = null;
+  }
+  const counts = (beat) =>
+    beat.steps[0].type === "check" && !beat.steps[0].guess;
+  // Where the page goes on: at this beat, or after it once it is answered.
+  const open = () =>
+    run.at + (run.beats[run.at]?.answer || run.beats[run.at]?.done ? 1 : 0);
+  function ahead() {
+    const cut = open(),
+      rest = run.beats.slice(cut),
+      final = rest.at(-1);
+    if (run.test || run.fast || !isFinal(final)) return null;
+    const hard = rest.findLast(
+        (b) => counts(b) && b.steps[0].kind !== "explain" && !b.again,
+      ),
+      // What was missed before still comes back.
+      kept = rest.filter((b) => b.again && b !== rest[0]),
+      skips = rest.length - 1 - kept.length - (hard ? 1 : 0);
+    return skips > 0 && hard !== rest[0]
+      ? { cut, rest, hard, kept, final, skips }
+      : null;
+  }
+  const streak = (result) => {
+    const asked = run.beats
+      .slice(0, run.at + 1)
+      .filter((b) => b.result && !b.steps.at(-1).guess);
+    return asked.length - 1 - asked.findLastIndex((b) => b.result !== result);
+  };
+  function pace() {
+    row?.remove();
+    row = null;
+    const beat = run.beats[run.at];
+    if (run.mode !== "learn" || !beat || beat.test || isFinal(beat)) return;
+    const jump = ahead(),
+      easy = jump && beat.answer && streak("right") >= 2 && jump.skips > 1,
+      missed = beat.answer && beat.result === "missed";
+    row = h(
+      "div.pace" + (easy || missed ? ".offer" : ""),
+      { role: "group", "aria-label": "Pace" },
+      easy && h("span", `${streak("right")} right in a row. `),
+      !easy &&
+        h(
+          "button.quiet",
+          { id: "tooHard", onclick: smaller, title: "Too hard (−)" },
+          missed ? "Try a smaller step first" : "Too hard",
+        ),
+      jump &&
+        !missed &&
+        h(
+          "button.quiet",
+          { id: "tooEasy", onclick: prove, title: "Too easy (+)" },
+          easy ? "Jump to the hardest question" : "Too easy",
+        ),
+    );
+    list.append(row);
+  }
+  // Take away what is on the page for a step that comes again later.
+  function unshow() {
+    if (open() === run.at) for (const el of run.shown || []) el.remove();
+    else run.beats[run.at].done = true;
+  }
+  function prove() {
+    const jump = ahead();
+    if (!jump) return;
+    letGo();
+    unshow();
+    const { cut, rest, hard, kept, final, skips } = jump;
+    run.skips = skips;
+    if (hard) {
+      run.test = { rest };
+      run.beats = [
+        ...run.beats.slice(0, cut),
+        { steps: hard.steps, test: true, place: run.base.indexOf(rest[0]) },
+        ...kept,
+        final,
+      ];
+    } else {
+      run.fast = true;
+      run.beats = [...run.beats.slice(0, cut), ...kept, final];
+    }
+    const before = run.at;
+    run.at = cut;
+    advance(Math.min(before, cut));
+    showBeat();
+  }
+  // Right: the rest is known. Wrong: the lesson goes on where it was, and the
+  // question comes again at its own place, so it is not explained yet.
+  function proved(beat, right) {
+    const { rest } = run.test;
+    run.test = null;
+    if (right) run.fast = true;
+    else run.beats = [...run.beats.slice(0, run.at + 1), ...rest];
+  }
+  async function smaller() {
+    const at = open(),
+      next = run.beats[at],
+      mine = run,
+      place = row;
+    if (!next || helping) return;
+    run.slow = (run.slow || 0) + 1;
+    const say = (...what) => place.replaceChildren(...what);
+    if (!Tutor.ready()) {
+      run.hint?.();
+      return say(
+        h("span", "Pip can write a smaller step for this. "),
+        h(
+          "button.quiet",
+          {
+            onclick: () =>
+              courseTutor.configure(() => {
+                if (run === mine && place.isConnected) pace();
+              }),
+          },
+          "Choose a tutor",
+        ),
+      );
+    }
+    const stop = (helping = new AbortController());
+    say(
+      h("span.thinking", h("i"), h("i"), h("i")),
+      h("span", { role: "status" }, " Pip looks for a smaller step. "),
+      h(
+        "button.quiet",
+        {
+          onclick() {
+            letGo();
+            pace();
+          },
+        },
+        "Never mind",
+      ),
+    );
+    try {
+      const made = await Writer.smaller(
+        Courses.get(run.course),
+        run.lesson,
+        {
+          seen: run.beats.slice(0, at).flatMap((b) => b.steps),
+          next: next.steps,
+          wrong: run.wrong.slice(-3),
+        },
+        { signal: stop.signal },
+      );
+      if (run !== mine || stop.signal.aborted || !place.isConnected) return;
+      unshow();
+      const home = next.place ?? run.base.indexOf(next),
+        extras = beats(made.steps).map((b) => ({
+          ...b,
+          place: home,
+          extra: true,
+        }));
+      run.beats.splice(at, 0, ...extras);
+      // A second reader solves the question while the learner still reads.
+      made.checked.then((good) => {
+        if (good || run !== mine) return;
+        const i = run.beats.findIndex(
+          (b, n) => n > run.at && b.extra && counts(b) && extras.includes(b),
+        );
+        if (i > 0) {
+          run.beats.splice(i, 1);
+          advance(run.at);
+        }
+      });
+      const before = run.at;
+      run.at = at;
+      advance(Math.min(before, at));
+      showBeat();
+    } catch (error) {
+      if (run !== mine || stop.signal.aborted || !place.isConnected) return;
+      pace();
+      row?.prepend(h("span", Tutor.explainError(error) + " "));
+    } finally {
+      if (helping === stop) helping = null;
+    }
   }
 
   // --- the bar at the bottom ---------------------------------------------------
@@ -546,7 +748,7 @@ window.Player = (() => {
   }
 
   // One question from first look to final feedback. Calls finish({result, ...}).
-  function check(s, { recall, again, last, kind, finish }) {
+  function check(s, { recall, again, last, kind, test, finish }) {
     const box = h("div.check"),
       notes = h("div"),
       item = inputs[s.kind](s, submit, update);
@@ -582,6 +784,11 @@ window.Player = (() => {
       if (over) return;
       if (s.kind === "explain") return reveal("");
       over = true;
+      if (test) {
+        item.lock(false);
+        notes.replaceChildren(feedback("plain", "", "The lesson gets there."));
+        return done("unsure");
+      }
       item.lock(true);
       notes.replaceChildren(
         feedback(
@@ -638,6 +845,18 @@ window.Player = (() => {
         box.classList.add("won");
         cheer(good.querySelector(".mark"), tries === 1);
         return done(tries === 1 ? "right" : "fixed", { answer });
+      }
+      if (test) {
+        item.lock(false);
+        notes.replaceChildren(
+          feedback("wrong", "Not yet", result.why),
+          feedback(
+            "plain",
+            "",
+            "This question comes again at the end of the lesson.",
+          ),
+        );
+        return done("wrong", { answer });
       }
       report(s, answer, result);
       if (recall || tries >= (s.kind === "choice" ? s.options.length - 1 : 3)) {
@@ -757,13 +976,13 @@ window.Player = (() => {
             : item.ready() || open
               ? () => submit(item.answer())
               : null,
-        hint: !s.guess && s.hint && !hinted ? hint : null,
+        hint: !s.guess && s.hint && !hinted && !test ? hint : null,
         unsure: s.guess ? null : unsure,
         busy,
       });
     }
     run.key = (n) => !over && item.key?.(n);
-    run.hint = () => !over && hint();
+    run.hint = () => !over && !test && hint();
     box.start = () => {
       update();
       item.focus?.();
@@ -798,7 +1017,10 @@ window.Player = (() => {
     const first = [];
     let example;
     for (const s of beat.steps) {
-      if (s.type === "check") return showCheck(beat, s);
+      if (s.type === "check") {
+        run.shown = [];
+        return showCheck(beat, s);
+      }
       const content =
           s.type === "example"
             ? (example = Blocks.example(s, 1))
@@ -830,11 +1052,14 @@ window.Player = (() => {
         act: next,
       });
     label();
-    if (run.at > run.start) reach(first[0]);
-    bookmark(run.at);
+    run.shown = first;
+    pace();
+    if (run.at > run.start || beat.extra) reach(first[0]);
+    bookmark();
   }
   function step() {
     const before = run.at;
+    letGo();
     run.beats[run.at].done = true;
     run.at++;
     advance(before);
@@ -858,13 +1083,32 @@ window.Player = (() => {
       recall,
       again: beat.again,
       last: lastRecall,
+      test: beat.test,
+      kind: beat.test
+        ? "The hardest question"
+        : beat.extra
+          ? "A smaller step"
+          : undefined,
       finish: (r) => answered(beat, s, r, box, el),
     });
     // The name of the idea can be the answer, so a recall shows it afterwards.
     const origin = el.querySelector(":scope > .kind");
     if (origin) origin.hidden = true;
     el.append(box);
+    if (beat.test)
+      el.append(
+        h(
+          "p.peek",
+          { style: "margin-top:12px" },
+          h(
+            "small",
+            `Get it right and you skip ${run.skips} ${run.skips === 1 ? "step" : "steps"}.`,
+          ),
+        ),
+      );
     list.append(el);
+    run.shown = [el];
+    pace();
     if (lastRecall) {
       const peek = h(
         "button.link",
@@ -886,9 +1130,10 @@ window.Player = (() => {
         ),
       );
     }
-    if (run.at > run.start || recall) reach(el, false);
+    if (run.at > run.start || recall || beat.test || beat.extra)
+      reach(el, false);
     box.start();
-    bookmark(run.at);
+    bookmark();
   }
   function answered(beat, s, r, box, el) {
     beat.result = ["right", "guess"].includes(r.result)
@@ -901,7 +1146,22 @@ window.Player = (() => {
     const origin = el.querySelector(":scope > .kind");
     if (origin) origin.hidden = false;
     el.querySelector(".peek")?.remove();
-    if (!s.guess && r.result !== "said" && !beat.again) {
+    if (beat.test) {
+      const right = r.result === "right";
+      // Not knowing it before the lesson is no mistake.
+      if (!right) beat.result = null;
+      if (right) {
+        run.asked++;
+        run.right++;
+      }
+      proved(beat, right);
+      advance(run.at);
+      return controls({
+        label: right ? "Continue" : "Back to the lesson",
+        act: step,
+      });
+    }
+    if (!s.guess && r.result !== "said" && !beat.again && !beat.extra) {
       run.asked++;
       if (r.result === "right") run.right++;
     }
@@ -939,19 +1199,11 @@ window.Player = (() => {
       !["right", "guess"].includes(r.result) &&
       (beat.again || 0) < 2
     ) {
-      // Ask again before the final question, when the explanation is no longer fresh.
-      const lastIndex = run.beats.length - 1,
-        final = run.beats[lastIndex].steps[0],
-        at =
-          final.kind === "explain" && lastIndex > run.at
-            ? lastIndex
-            : run.beats.length;
-      const extra = [at, run.steps.indexOf(s), (beat.again || 0) + 1];
-      insert(extra);
-      run.more.push(extra);
+      later(s, (beat.again || 0) + 1);
     }
     advance(run.at);
     controls({ label, act: step });
+    pace();
   }
   const readLink = (beat) =>
     h(
@@ -1086,10 +1338,14 @@ window.Player = (() => {
         before ? "retry" : "quiz",
         undefined,
         undefined,
-        run.asked ? { n: run.asked, k: run.right } : undefined,
+        {
+          ...(run.asked ? { n: run.asked, k: run.right } : {}),
+          // The next lessons are written for this pace.
+          ...(run.slow ? { p: -1 } : run.fast ? { p: 1 } : {}),
+        },
       );
     });
-    bookmark(null);
+    bookmark(false);
     const certified = Certificate.settle(course).given;
     const c = Courses.get(course),
       m = Memory.get(c, lesson.id),
@@ -1145,6 +1401,19 @@ window.Player = (() => {
           run.right === run.asked
             ? `All ${run.asked} questions right at the first try`
             : `${run.right} of ${run.asked} right at the first try`,
+        ),
+      run.fast &&
+        !run.slow &&
+        upcoming &&
+        Tutor.ready() &&
+        h(
+          "p",
+          h("small", "Do you know the next ones as well? "),
+          h(
+            "button.link",
+            { onclick: () => App.go("lesson", { find: course }) },
+            "Skip what I know",
+          ),
         ),
       certified &&
         h(
@@ -1727,6 +1996,7 @@ window.Player = (() => {
     if (!data) return place();
     if (!data.resume) paused = null;
     window.Pip?.close?.();
+    letGo();
     list.replaceChildren();
     list.classList.remove("closed");
     if (data.find) {
@@ -1770,7 +2040,7 @@ window.Player = (() => {
       };
       if (!read) {
         run.steps = Lesson.steps(t);
-        run.beats = beats(run.steps);
+        run.base = beats(run.steps);
         run.more = [];
         let at = 0;
         try {
@@ -1787,6 +2057,7 @@ window.Player = (() => {
               }
           }
         } catch {}
+        run.beats = [...run.base];
         // Come back to the same step. What was read before stays above it.
         run.start = run.at = Math.min(at, run.beats.length - 1);
         if (!c.started?.includes(t.id) && !c.done.includes(t.id))
@@ -1861,6 +2132,8 @@ window.Player = (() => {
       primary?.();
     } else if (/^[1-5]$/.test(e.key)) run?.key?.(Number(e.key));
     else if (e.key.toLowerCase() === "h") run?.hint?.();
+    else if (e.key === "+" && row) $("#tooEasy")?.click();
+    else if (/^[-−]$/.test(e.key) && row) $("#tooHard")?.click();
     else if (e.key.toLowerCase() === "a" && run?.mode !== "find") {
       e.preventDefault();
       Pip.open();

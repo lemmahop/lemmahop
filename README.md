@@ -51,6 +51,8 @@ A skipped idea comes back as a recall within the next days. If you miss it, its 
 
 - **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.
 - **A** opens Pip, the tutor. You can also select text and press **Alt + Enter**. While a question is open, Pip helps with hints and keeps the answer to itself.
+- **Too easy** jumps to the hardest question of the lesson. Get it right and only the question from memory is left. Get it wrong and the lesson goes on where it was. After two right answers in a row the app offers this by itself.
+- **Too hard** asks Pip for one or two smaller steps and an easy question, which come before the hard step. Both buttons also set the pace of the lessons that are written next.
 - Dotted words show a short reminder and lead back to the lesson that explains them.
 - The **⋯** menu of a lesson has a Python notebook, the whiteboard, a way to dig deeper into a side topic and a different explanation.
 - **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.

@@ -526,7 +526,21 @@ window.Writer = (() => {
         .filter((x) => c.skipped?.[x.id])
         .map((x) => x.name)
         .slice(-12);
+    // How the last lessons felt, from the buttons "Too easy" and "Too hard".
+    const felt = Object.values(c.evidence || {})
+        .flat()
+        .filter((e) => e.type === "quiz" && e.result)
+        .sort((a, b) => b.time - a.time)
+        .slice(0, 5),
+      easy = felt.filter((e) => e.p > 0).length,
+      hard = felt.filter((e) => e.p < 0).length;
     return {
+      pace:
+        easy > hard
+          ? `Skipped ahead in ${easy} of the last ${felt.length} lessons, because they were too easy. Write 7 to 10 steps with 2 or 3 checks that count, and come to the hard part sooner.`
+          : hard > easy
+            ? `Asked for smaller steps in ${hard} of the last ${felt.length} lessons. Take smaller steps, solve one more example completely and make the first check really easy.`
+            : undefined,
       goal: t.goal || c.plan?.about || undefined,
       already_knows: t.background || undefined,
       recent_mistakes: mistakes.length ? mistakes : undefined,
@@ -1120,6 +1134,46 @@ window.Writer = (() => {
         : { ...now, rewrites: { ...now.rewrites, [lessonId]: next } },
     );
   }
+  // One or two smaller steps for somebody who is stuck in a lesson right now.
+  // The question among them is solved a second time while the learner reads.
+  async function smaller(c, lesson, { seen, next, wrong }, { signal }) {
+    const usable = (v) => {
+      const steps = stepsOf(v).filter((s) => !Lesson.problem(s)),
+        at = steps.findIndex((s) => s.type === "check" && !s.guess);
+      return at < 0 ? steps.slice(0, 3) : steps.slice(0, Math.min(at, 3) + 1);
+    };
+    const value = await Tutor.json(
+        {
+          ...Prompts.smaller({
+            course: c.name,
+            lesson: { name: lesson.name, can: lesson.can },
+            learner: learner(c),
+            seen: seen.slice(-8),
+            next,
+            wrong,
+          }),
+          kind: "chat",
+          urgent: true,
+          signal,
+          title: "Finding a smaller step",
+        },
+        (v) =>
+          usable(v)[0] && usable(v)[0].type !== "check"
+            ? []
+            : ["Start with a text, figure or example step, then one check."],
+      ),
+      steps = usable(value),
+      test = steps.at(-1).type === "check" ? steps.at(-1) : null;
+    return {
+      steps,
+      checked: test
+        ? reader(lesson.name, steps, { signal }).then(
+            ({ found }) => !found.has(steps.length),
+            () => true,
+          )
+        : Promise.resolve(true),
+    };
+  }
   function mode(courseId, write) {
     pausedUntil = 0;
     Courses.update(courseId, (c) => ({
@@ -1165,6 +1219,7 @@ window.Writer = (() => {
     write,
     retry,
     rewrite,
+    smaller,
     headStart,
     placement,
     drop,

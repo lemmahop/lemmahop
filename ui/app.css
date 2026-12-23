@@ -1882,6 +1882,41 @@ main > #lesson.calculating {
   text-align: left;
 }
 
+/* Harder and easier -------------------------------------------------------- */
+.pace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 15px;
+}
+.pace button {
+  min-height: 40px;
+  padding: 6px 12px;
+  color: var(--dim);
+  font-size: 15px;
+}
+.pace button:hover {
+  color: var(--text);
+}
+.pace.offer {
+  color: var(--text);
+}
+.pace.offer button {
+  border-color: var(--line);
+  background: var(--raised);
+  color: var(--text);
+}
+
+@media (max-width: 620px) {
+  .tableFigure :is(th, td) {
+    padding-inline: 6px;
+  }
+}
+
 /* Pip ---------------------------------------------------------------------- */
 #dock {
   position: fixed;

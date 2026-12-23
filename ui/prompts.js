@@ -268,12 +268,13 @@ HOW A GOOD LESSON WORKS
 3. Early on the learner predicts something ("guess"), and the next step shows what really happens and why.
 4. It explains the idea in words first, then shows it in a second form they can see or, better, change. Symbols come last, each one explained when it first appears.
 5. One worked example is solved completely, line by line, with the reasoning. Put an "ask" on the one or two lines where the reason is worth thinking about.
-6. It checks often, with at least three kinds of checks. One needs a calculation or a construction, one a decision. Aim at the mistakes people really make. Every wrong option and every trap names the exact error in the thinking.
+6. It checks along the way, with different kinds of checks. One needs a calculation or a construction, one a decision. Aim at the mistakes people really make. Every wrong option and every trap names the exact error in the thinking.
 7. One check moves the idea to a new situation that looks different.
 8. Once, where it fits, it shows what this idea does for the goal of the course, in one or two concrete sentences. Somebody who asks "why am I learning this?" finds the answer.
 9. The last step is an "explain" check about the core idea, answered from memory.
 
-Use 10 to 16 steps, 4 to 6 of them checks that count. Never more than two text steps in a row.
+Use 10 to 16 steps, 3 to 5 of them checks that count. Never more than two text steps in a row. Every check asks for something the checks before it did not ask for. None is there only for repetition. They get harder: the first is easy right after the explanation, the last one before the "explain" is the hardest of the lesson, so that somebody who solves it has understood everything.
+If "pace" says something about this learner, it goes before these numbers.
 
 STYLE
 Talk to one person. Everyday words, short sentences, active verbs. Numbers that can be worked out in the head. Real things, not "object A". No praise, no hype, no "let's", no rhetorical filler, no announcements of what comes next. Do not explain what you are doing, just teach.
@@ -514,6 +515,38 @@ CHECK YOUR WORK
         : "") +
       " Write in the language of the course name.",
     schema: lessonSchema,
+  });
+
+  // --- a smaller step in the middle of a lesson ------------------------------------------
+  const smaller = ({ course, lesson, learner, seen, next, wrong }) => ({
+    system: `Somebody works through a lesson and says that the next step is too hard. You put one or two smaller steps in front of it.
+
+Find the one thing that is missing between what they have seen and the next step. Often it is a term, a skipped calculation or a missing picture. Then return
+1. one or two steps that close this gap: a "text" of 15 to 60 words with an everyday example, a small "figure", or an "example" that is solved line by line with easier numbers.
+2. one last "check" that only needs this. It must feel easy after your step. Use "choice", "number", "gap" or "order", with a hint.
+
+Do not repeat an explanation they have already read, not even in other words. Come from a different side: a concrete thing, smaller numbers, a picture. If "mistakes" shows a wrong idea, go to that one first. Never solve or give away the check they are about to see, and use other numbers and another situation than it does. No praise, no comfort, no announcements.
+
+Solve your check yourself. There must be exactly one defensible answer.
+
+${format}`,
+    prompt:
+      guard +
+      "\n" +
+      data({
+        course,
+        lesson,
+        learner,
+        seen,
+        next,
+        mistakes: wrong?.length ? wrong : undefined,
+      }) +
+      "\n\nWrite in the language of the lesson.",
+    schema: {
+      type: "object",
+      properties: { steps: lessonSchema.properties.steps },
+      required: ["steps"],
+    },
   });
 
   // --- a second pair of eyes ----------------------------------------------------------
@@ -880,6 +913,7 @@ Return
     fix,
     draw,
     fresh,
+    smaller,
     placement,
     entries,
     lemma,
