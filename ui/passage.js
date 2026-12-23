@@ -29,7 +29,7 @@
       !root ||
       !root.contains(end) ||
       !root.getClientRects().length ||
-      start.closest("textarea,input,button")
+      start.closest("textarea,input,button,.cm-editor")
     )
       return null;
     const first = start.closest(".katex"),
