@@ -18,8 +18,8 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}/"
-COURSE = "Probabilistic reasoning & machine learning"
-LESSON = "One nearest neighbor"
+COURSE = "Thinking in chances"
+LESSON = "Predict by comparing"
 
 
 def page(pw, **options):
@@ -38,7 +38,10 @@ def choose_lesson(p):
     contents = p.get_by_role("button", name="Contents")
     if contents.get_attribute("aria-pressed") == "false":
         contents.click()
-    p.locator("#sidePanel .lessonRow").filter(has_text=LESSON).click()
+    row = p.locator("#sidePanel .lessonRow").filter(has_text=LESSON)
+    if not row.is_visible():
+        p.locator("#sidePanel details > summary").nth(1).click()
+    row.click()
     p.wait_for_selector(f'#stopCard h2:text-is("{LESSON}")')
 
 
@@ -107,7 +110,7 @@ def notebook():
         p.wait_for_selector('#labCells pre:text("42")', timeout=30000)
         # The tutor gets the lesson, never the notebook.
         p.evaluate("""() => { courseTutor.sender=()=>async prompt=>{
-          if(!prompt.includes('One nearest neighbor')||prompt.includes('print(x+1)')) throw Error("Unexpected tutor context")
+          if(!prompt.includes('Predict by comparing')||prompt.includes('print(x+1)')) throw Error("Unexpected tutor context")
           return JSON.stringify({nbformat:4,cells:[{cell_type:'code',source:'print(42)'}]})
         }}""")
         p.click("#labTutor summary")
@@ -146,8 +149,8 @@ def notebook():
         open_notebook(p)
         assert "return None" in source(answer)
         answer.fill("print('synced')")
-        p.wait_for_function("""window.saved?.progress.courses.find(c=>c.id==='sample-v1')
-          ?.notebooks?.['sample-01-3'][0].cells.at(-1).source.includes('synced')""")
+        p.wait_for_function("""window.saved?.progress.courses.find(c=>c.id==='chance')
+          ?.notebooks?.['chance-2-1'][0].cells.at(-1).source.includes('synced')""")
         assert not p.errors, p.errors
         p.context.browser.close()
     print("Notebook edits stay in their workspace and sync", flush=True)

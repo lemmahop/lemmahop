@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "chance",
+  "name": "Thinking in chances",
+  "about": "Ten short lessons on risks, clues and predictions, for everyday decisions and as a first step towards machine learning.",
+  "paths": [
+    {
+      "id": "chance-1",
+      "title": "Clues and chances",
+      "file": "clues.json"
+    },
+    {
+      "id": "chance-2",
+      "title": "Learning from examples",
+      "file": "examples.json"
+    }
+  ]
+}

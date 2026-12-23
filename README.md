@@ -10,7 +10,7 @@ Lemmahop turns a question, a topic or the material of your course into short les
 
 **Prove it by teaching.** At the end of a path you explain it to Lemma, a rabbit who knows nothing about it. She asks about whatever you left out, at most twice about the same thing. If something is wrong, Pip explains it. After a few messages you see which topics are still open.
 
-Two courses work without any tutor: _How learning works_, and twelve lessons on probability and machine learning. The [research page](docs/research.md) lists which findings shaped the app and where they end.
+Two courses work without any tutor: _How learning works_, and _Thinking in chances_, ten lessons on risks, clues and predictions. The [research page](docs/research.md) lists which findings shaped the app and where they end.
 
 ## Start
 

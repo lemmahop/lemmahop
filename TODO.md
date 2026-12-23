@@ -2,7 +2,7 @@
 
 - [ ] Compare the starting point of real learners with their recalls some days later, and tune the rules in `ui/placement.js`.
 - [ ] Measure learning with people. The research behind the design comes from other settings.
-- [ ] Run a complete university course through the new writer and audit the lessons.
+- [ ] Run the material of a complete university course through the new writer and audit the lessons.
 - [ ] Fit the memory model to a learner once there are a few hundred answers. Until then it uses published default values.
 - [ ] Fresh recall questions from the tutor. The prompt exists (`Prompts.fresh`), the player accepts them, nothing asks for them yet.
 - [ ] Test the map on a slow laptop and on a packaged macOS build.

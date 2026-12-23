@@ -59,7 +59,7 @@ SETUP = """(()=>{
     if(r.stopped)throw {code:'stopped',message:'Python stopped.'};
     return r}}};
 })()"""
-COURSE = """() => { const c = structuredClone(Courses.bundled('sample-v1')), t = c.areas[0].lessons[0];
+COURSE = """() => { const c = structuredClone(Courses.bundled('chance')), t = c.areas[0].lessons[0];
   Courses.add({ id: 'x', name: 'X', pages: [], done: [], areas: [{ ...c.areas[0], lessons: [{ ...t, id: 'x1', name: 'Tensors', steps: STEPS, cards: [] }] }] }) }"""
 LESSON = "App.go('lesson', { course: 'x', lesson: 'x1', fresh: true })"
 PLAN = """(r) => ({ name: 'Tiny networks', about: 'You train a network.', addons: ['pytorch', 'unknown'], paths: [{ name: 'Start', intro: 'Why?', biome: 'alpine',

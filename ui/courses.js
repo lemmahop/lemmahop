@@ -51,7 +51,7 @@ window.Courses = (() => {
   const fresh = () =>
     state.step
       ? [{ ...start(lab), done: state.step === 2 ? ["neighbors"] : [] }]
-      : [first, "sample-v1"].filter((id) => bundled.has(id)).map(start);
+      : [first, "chance"].filter((id) => bundled.has(id)).map(start);
   // A course that comes with the app has its name in the language of the app, also
   // if it was started in another one. A name the learner gave stays.
   const named = new WeakMap();

@@ -5,7 +5,7 @@ globalThis.window = globalThis;
 await import("../ui/scenes.js");
 test("every bundled lesson has its own valid drawing", () => {
   const cues = new Set();
-  for (const file of ["sample/introduction", "sample/bayes", "learning/learning"]) {
+  for (const file of ["chance/clues", "chance/examples", "learning/learning"]) {
     const data = JSON.parse(readFileSync("examples/" + file + ".json"));
     for (const t of data.lessons) {
       assert.ok(Scenes.valid(t.scene), t.name);
@@ -17,7 +17,7 @@ test("every bundled lesson has its own valid drawing", () => {
       );
     }
   }
-  assert.equal(cues.size, 17);
+  assert.equal(cues.size, 15);
 });
 test("reject malformed and oversized drawings", () => {
   for (const layer of [

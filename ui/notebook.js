@@ -31,7 +31,7 @@
     note = (text) => cell("markdown", tr(text));
   function example(topic) {
     if (topic.cells) return structuredClone(topic.cells);
-    if (topic.id === "neighbors" || topic.id === "sample-01-3")
+    if (topic.id === "neighbors" || topic.id === "chance-2-1")
       return [
         note(
           "Which species is closest? Each pair gives petal length and width in cm. Run the first cell to load three example flowers.",

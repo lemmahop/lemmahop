@@ -2,7 +2,7 @@ fn main() {
     for file in [
         "board.js",
         "code.js",
-        "examples/sample",
+        "examples",
         "licenses",
         "notices.cjs",
         "core/ANY-LICENSE",

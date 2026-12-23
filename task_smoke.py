@@ -34,7 +34,7 @@ SETUP = """(()=>{
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
 })()"""
-COURSE = """() => { const c = structuredClone(Courses.bundled('sample-v1')), t = c.areas[0].lessons[0];
+COURSE = """() => { const c = structuredClone(Courses.bundled('chance')), t = c.areas[0].lessons[0];
   Courses.add({ id: 'x', name: 'X', pages: [], done: [], areas: [{ ...c.areas[0], lessons: [{ ...t, id: 'x1', name: 'Means', steps: STEPS, cards: [] }] }] }) }"""
 OPEN = "App.go('lesson', { course: 'x', lesson: 'x1' })"
 

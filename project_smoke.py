@@ -35,7 +35,7 @@ COURSE = """() => {
   const row = (n) => ({ id: 't' + n, name: 'Idea ' + n, can: 'use idea ' + n }),
     steps = [{ type: 'text', text: 'One and one is two.' }, { type: 'check', kind: 'number', prompt: 'One and one?', answer: 2, why: 'Two.' },
       { type: 'check', kind: 'explain', prompt: 'Why?', answer: 'Counting.', points: ['you count'] }],
-    full = (n) => ({ ...structuredClone(Courses.bundled('sample-v1')).areas[0].lessons[0], ...row(n), concept: 'Idea ' + n, requires: [], steps, cards: [] }),
+    full = (n) => ({ ...structuredClone(Courses.bundled('chance')).areas[0].lessons[0], ...row(n), concept: 'Idea ' + n, requires: [], steps, cards: [] }),
     quiz = (time) => ({ time, type: 'quiz', result: true, n: 4, k: 3 });
   Courses.add({ id: 'x', name: 'Count well', pages: [], done: ['t1', 't2', 't3', 't4'], target: { goal: 'Count my money' },
     evidence: { t1: [quiz(1)], t2: [quiz(2)], t3: [quiz(3)], t4: [quiz(4)] },

@@ -100,9 +100,12 @@ import learning from "./examples/learning/course.json";
 import learningPath from "./examples/learning/learning.json";
 import learningDe from "./examples/learning/course.de.json";
 import learningPathDe from "./examples/learning/learning.de.json";
-import sample from "./examples/sample/course.json";
-import intro from "./examples/sample/introduction.json";
-import bayes from "./examples/sample/bayes.json";
+import chance from "./examples/chance/course.json";
+import clues from "./examples/chance/clues.json";
+import samples from "./examples/chance/examples.json";
+import chanceDe from "./examples/chance/course.de.json";
+import cluesDe from "./examples/chance/clues.de.json";
+import samplesDe from "./examples/chance/examples.de.json";
 import iris from "./examples/iris/course.json";
 import lab from "./examples/iris/lab.json";
 window.bundledCourses = [
@@ -114,8 +117,16 @@ window.bundledCourses = [
     names: [learning.name, learningDe.name],
   },
   {
-    manifest: sample,
-    files: { "introduction.json": intro, "bayes.json": bayes },
+    ...(window.Words?.language === "de"
+      ? {
+          manifest: chanceDe,
+          files: { "clues.json": cluesDe, "examples.json": samplesDe },
+        }
+      : {
+          manifest: chance,
+          files: { "clues.json": clues, "examples.json": samples },
+        }),
+    names: [chance.name, chanceDe.name],
   },
   { manifest: iris, files: { "lab.json": lab } },
 ];

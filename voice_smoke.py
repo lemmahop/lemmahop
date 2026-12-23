@@ -33,8 +33,8 @@ APP = """(()=>{
 
 def speaking(p):
     p.evaluate("()=>{voiceIO.start=async()=>{ops.push('start');return async()=>new Uint8Array(100)}}")
-    p.evaluate("""()=>{const c=Courses.bundled('sample-v1'),t=c.areas[0].lessons[0];
-      Courses.update('sample-v1',x=>({...x,done:[t.id]}));App.go('teach',{course:'sample-v1',path:c.areas[0].source})}""")
+    p.evaluate("""()=>{const c=Courses.bundled('chance'),t=c.areas[0].lessons[0];
+      Courses.update('chance',x=>({...x,done:[t.id]}));App.go('teach',{course:'chance',path:c.areas[0].source})}""")
     speak = p.locator("#teach button[title='Speak your answer']")
     speak.click()
     # Nothing is recorded until it can be written down.
@@ -57,7 +57,7 @@ def speaking(p):
 
 def cheering(p, moves):
     # A recall with one question, answered right at the first try.
-    p.evaluate("""()=>{const c=structuredClone(Courses.bundled('sample-v1')),t=c.areas[0].lessons[0];
+    p.evaluate("""()=>{const c=structuredClone(Courses.bundled('chance')),t=c.areas[0].lessons[0];
       t.steps=[{type:'text',text:'One and one is two.'},{type:'check',kind:'number',prompt:'One and one?',answer:2,tolerance:0,why:'Two.'}];t.cards=[];
       Courses.add({id:'x',name:'X',pages:[],done:[],areas:[{...c.areas[0],lessons:[{...t,id:'x1'}]}]});App.go('lesson',{course:'x',lesson:'x1'})}""")
     p.click("#deck button.primary")

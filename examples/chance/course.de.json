@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "chance",
+  "name": "Denken in Chancen",
+  "about": "Zehn kurze Lektionen über Risiken, Hinweise und Vorhersagen, für den Alltag und als erster Schritt zum maschinellen Lernen.",
+  "paths": [
+    {
+      "id": "chance-1",
+      "title": "Hinweise und Chancen",
+      "file": "clues.json"
+    },
+    {
+      "id": "chance-2",
+      "title": "Aus Beispielen lernen",
+      "file": "examples.json"
+    }
+  ]
+}

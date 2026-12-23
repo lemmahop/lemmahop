@@ -43,9 +43,9 @@ def tell(p, text, *replies):
 
 def main(p):
     p.wait_for_function("Tutor.ready()")
-    p.evaluate("""()=>{const a=Courses.bundled('sample-v1').areas[0];
-      Courses.update('sample-v1',c=>({...c,done:a.lessons.map(t=>t.id)}));App.go('teach',{course:'sample-v1',path:a.source})}""")
-    names = p.evaluate("Courses.bundled('sample-v1').areas[0].lessons.map(t=>t.name)")
+    p.evaluate("""()=>{const a=Courses.bundled('chance').areas[0];
+      Courses.update('chance',c=>({...c,done:a.lessons.map(t=>t.id)}));App.go('teach',{course:'chance',path:a.source})}""")
+    names = p.evaluate("Courses.bundled('chance').areas[0].lessons.map(t=>t.name)")
     n = len(names)
 
     def reply(say, about, covered=(), note=""):
@@ -73,7 +73,7 @@ def main(p):
     assert 1 in data[0]["asked_before"] and 1 not in data[0]["let_go"]
     # Leaving does not lose the conversation.
     p.click("#back")
-    p.evaluate("App.go('teach',{course:'sample-v1',path:Courses.bundled('sample-v1').areas[0].source})")
+    p.evaluate("App.go('teach',{course:'chance',path:Courses.bundled('chance').areas[0].source})")
     p.wait_for_selector("#teach button:text-is('Start over')")
     assert "Second thing explained" in p.inner_text("#teach") and p.locator("#topics .chip.known").count() == 2
     assert p.locator("#teach .pipSays").count() == 1
@@ -85,7 +85,7 @@ def main(p):
     fits(p)
     # A finished conversation can be read later. The next one starts fresh.
     p.click("#back")
-    p.evaluate("App.go('teach',{course:'sample-v1',path:Courses.bundled('sample-v1').areas[0].source})")
+    p.evaluate("App.go('teach',{course:'chance',path:Courses.bundled('chance').areas[0].source})")
     p.click("#teach .lastTalk summary")
     assert "You: Second thing explained" in p.inner_text("#teach .lastTalk") and "Pip: Not any rule" in p.inner_text("#teach .lastTalk")
     assert p.is_hidden("#topics")

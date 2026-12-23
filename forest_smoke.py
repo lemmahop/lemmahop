@@ -1,4 +1,4 @@
-"""The course map and the twelve bundled Sample lessons: move on the map, ask about a passage, solve everything, sync two devices."""
+"""The course map and the ten lessons of the bundled course: move on the map, ask about a passage, solve everything, sync two devices."""
 import english
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -9,7 +9,7 @@ import json
 import shutil
 from playwright.sync_api import sync_playwright
 
-root = Path("examples/sample")
+root = Path("examples/chance")
 manifest = json.loads((root / "course.json").read_text())
 paths = [json.loads((root / entry["file"]).read_text()) for entry in manifest["paths"]]
 lessons = [[{**t, "id": f"{entry['id']}-{i + 1}"} for i, t in enumerate(path["lessons"])] for entry, path in zip(manifest["paths"], paths)]
@@ -92,7 +92,7 @@ def travel(p):
     stops = p.locator("#map .stop")
     assert [s["name"] for s in flat] == stops.locator("span:first-child").all_text_contents()
     assert p.locator(".stop[data-state=next]").get_attribute("data-stop") == flat[0]["id"]
-    assert p.locator(".stop[data-state=ahead]").count() == 11
+    assert p.locator(".stop[data-state=ahead]").count() == 9
     assert p.locator("#map .islandName").count() == 2
     assert "Next lesson" in p.inner_text("#stopCard") and flat[0]["name"] in p.inner_text("#stopCard")
     assert p.eval_on_selector("#map", "m=>m.clientWidth===innerWidth && m.getBoundingClientRect().bottom<=innerHeight")
@@ -164,8 +164,8 @@ def travel(p):
     # The list beside the map.
     p.click("#courseTabs button:has-text('Contents')")
     assert [path["name"] for path in paths] == p.locator("#sidePanel h3").all_inner_texts()
-    assert p.locator("#sidePanel details .lessonRow").count() == 12
-    assert manifest["credit"] in p.inner_text("#sidePanel")
+    assert p.locator("#sidePanel details .lessonRow").count() == 10
+    assert manifest["about"] in p.inner_text("#sidePanel")
     # Only the path somebody is on is unfolded. The others show their name and size.
     folds = p.locator("#sidePanel details")
     unfolded = lambda: folds.evaluate_all("all=>all.map(d=>d.open)")
@@ -212,6 +212,10 @@ def passages(p):
     p.route("**/v1/chat/completions", reply)
     p.evaluate("""url => localStorage.setItem("lemmahop-studio-1", JSON.stringify({tutor:{provider:"api",url,model:"test"}}))""", URL + "v1/chat/completions")
     p.reload()
+    # One more step with a formula in it, as if the lesson had been written again.
+    p.evaluate("""() => { const l = structuredClone(Courses.lessons(Courses.get("chance"))[0]);
+      l.steps.splice(1, 0, { type: "text", text: "The chance of an illness is written as $P(K)$." });
+      Courses.update("chance", c => ({ ...c, rewrites: { [l.id]: l } })) }""")
     open_map(p)
     p.click("#stopCard .primary")
     paragraph = p.locator("#lesson .step.text p").first
@@ -260,16 +264,17 @@ def passages(p):
     p.keyboard.press("Escape")
     p.click("#back")
     # A known idea in a text opens a refresher and returns to the same place.
-    stop(p, lessons[0][3]).evaluate("b=>b.click()")
+    stop(p, lessons[1][1]).evaluate("b=>b.click()")
     p.click("#stopCard .primary")
     link = p.locator("#lesson .conceptLink").filter(has_text="nearest neighbor")
-    if not link.count():
-        p.click("#deck .primary")
+    p.click("#deck .primary")
+    solve(p, p.locator("#lesson div.check"), lessons[1][1]["steps"][1])
+    p.click("#deck .primary")
     assert link.count() == 1
     link.focus()
     y, known = p.evaluate("[scrollY, JSON.stringify(Courses.current())]")
     p.keyboard.press("Enter")
-    assert p.inner_text("#conceptName") == "One nearest neighbor"
+    assert p.inner_text("#conceptName") == lessons[1][0]["name"]
     p.click("#conceptReader > details > summary")
     p.locator("#conceptReader > details p").first.wait_for()
     p.keyboard.press("Escape")
@@ -311,6 +316,10 @@ def solve(p, box, s):
     if kind in ("number", "gap"):
         box.locator("input").fill(str(s["answer"] if kind == "number" else s["accept"][0]))
         return p.keyboard.press("Enter")
+    if kind == "code":
+        box.locator(".cm-content").fill(s["solution"])
+        p.click("#deck .primary")
+        return box.locator(".feedback.right").wait_for(timeout=60000)
     if kind == "sort":
         for i, item in enumerate(s["items"]):
             box.locator(f"[data-item='{i}'] button").nth(item["bin"]).click()
@@ -377,7 +386,7 @@ def study(p, n, other=None):
     for i, t in enumerate(lessons[n]):
         assert p.inner_text("#lesson h1") == t["name"]
         play(p, t, miss=not i)
-        if i == 5:
+        if i == 4:
             break
         if n:
             p.click("#back")
@@ -395,23 +404,23 @@ def study(p, n, other=None):
     p.click(f"#lesson button:has-text('Explain “{paths[n]['name']}” to Lemma')")
     assert p.is_visible("#teach")
     p.click("#back")
-    assert p.locator("#map .stop[data-state=known]").count() == 6
+    assert p.locator("#map .stop[data-state=known]").count() == 5
     storage = p.evaluate("({...localStorage})")
     if other:
-        # Back online. Six lessons from here and six from the other device become twelve.
+        # Back online. Five lessons from here and five from the other device become ten.
         p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
         place, remote, _ = other.result()
         assert place == first, "Lessons keep their place on the map"
         p.evaluate("saved => { window.remote = saved; window.unreachable = false; irisProgress.retry() }", remote)
-        done = 12
+        done = 10
     else:
-        done = 6
-    p.wait_for_function("n => window.remote?.progress.courses?.find(c=>c.id==='sample-v1').done.length===n", arg=done)
+        done = 5
+    p.wait_for_function("n => window.remote?.progress.courses?.find(c=>c.id==='chance').done.length===n", arg=done)
     assert p.is_hidden("#resolve")
     if other:
-        assert p.locator("#map .stop[data-state=known]").count() == 12 and "12 of 12 lessons" in p.inner_text("#where")
+        assert p.locator("#map .stop[data-state=known]").count() == 10 and "10 of 10 lessons" in p.inner_text("#where")
         assert first == spots(p)
-    print(f"Six lessons of “{paths[n]['name']}” passed")
+    print(f"Five lessons of “{paths[n]['name']}” passed")
     return first, p.evaluate("window.remote"), storage
 
 
@@ -430,21 +439,21 @@ def restart(p, first, remote):
     p.click("#useRemote")
     assert p.input_value("#notes textarea") == "From the other device"
     open_map(p)
-    p.wait_for_function("document.querySelectorAll('#map .stop[data-state=known]').length===12")
+    p.wait_for_function("document.querySelectorAll('#map .stop[data-state=known]').length===10")
     assert p.is_hidden("#resolve") and first == spots(p)
-    memory = p.evaluate("Courses.get('sample-v1').memory")
+    memory = p.evaluate("Courses.get('chance').memory")
     assert set(memory) == {t["id"] for path in lessons for t in path}
     # A path that grew from a lesson, as the writer stores it.
-    p.evaluate("""t => Courses.update("sample-v1", c => ({...c, areas:[...(c.areas||[]).filter(a=>a.source!=="new-path"),
-      {source:"new-path", name:"Extra path", parent:"sample-01-4", biome:"marsh", lessons:[{...t, id:"new-1", name:"New question"}]}]}))""", lessons[0][0])
-    p.wait_for_function("window.remote.progress.courses.find(c=>c.id==='sample-v1').areas?.some(a=>a.source==='new-path')")
+    p.evaluate("""t => Courses.update("chance", c => ({...c, areas:[...(c.areas||[]).filter(a=>a.source!=="new-path"),
+      {source:"new-path", name:"Extra path", parent:"chance-1-4", biome:"marsh", lessons:[{...t, id:"new-1", name:"New question"}]}]}))""", lessons[0][0])
+    p.wait_for_function("window.remote.progress.courses.find(c=>c.id==='chance').areas?.some(a=>a.source==='new-path')")
     saved = p.evaluate("window.remote")
     p.evaluate("localStorage.clear()")
     p.reload()
     p.evaluate(CONNECT, saved)
     p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Saved')")
     open_map(p)
-    assert p.locator("#map .stop").count() == 13 and p.locator("#map .islandName").count() == 3
+    assert p.locator("#map .stop").count() == 11 and p.locator("#map .islandName").count() == 3
     assert p.locator(".stop[data-state=next]").get_attribute("data-stop") == "new-1"
     assert "New question" in p.inner_text("#stopCard")
     p.set_viewport_size({"width": 390, "height": 844})

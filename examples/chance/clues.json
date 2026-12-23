@@ -1,0 +1,1165 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "Clues and chances",
+  "intro": "Headlines, tests and rumours tell you something, but how much? Weigh them with small numbers.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "name": "How big is a risk?",
+      "concept": "Absolute risk",
+      "can": "judge a headline about a risk",
+      "aliases": ["absolute risk", "relative risk"],
+      "requires": [],
+      "refresher": {
+        "term": "absolute risk",
+        "meaning": "How many people out of all are affected, for example 3 of 1,000."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "You read a headline: “This snack raises the risk of a stomach disease by 50 %.” You eat it every day."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Out of 1,000 people who eat it, how many more get ill because of it?",
+          "options": [
+            {
+              "text": "500"
+            },
+            {
+              "text": "50"
+            },
+            {
+              "text": "The headline does not say"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "The headline does not say. 50 % more of what? Suppose 2 of 1,000 people get this disease anyway. Then it becomes 3 of 1,000. Suppose it is 200 of 1,000. Then it becomes 300.",
+          "title": "50 % of what?"
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "The same headline, different diseases",
+          "task": "Move the slider from a rare disease to a common one. The headline stays the same. Watch the last bar.",
+          "max": 300,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Ill without the snack, of 1,000",
+              "min": 2,
+              "max": 200,
+              "step": 2,
+              "value": 2,
+              "stops": [2, 40, 200]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Ill without the snack",
+              "value": "n"
+            },
+            {
+              "label": "Ill with the snack",
+              "value": "1.5*n"
+            },
+            {
+              "label": "Ill because of the snack",
+              "value": "0.5*n"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "A percentage of another number is a **relative risk**. It compares two groups. The **absolute risk** counts people: 3 of 1,000 instead of 2 of 1,000. Only the second one tells you what it means for you.",
+          "title": "Two ways to say it"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Without a certain pill 4 of 10,000 people get a blood clot. A headline says: “The pill doubles the risk.” How many more of 10,000 people get one with the pill?",
+          "answer": 4,
+          "tolerance": 0.01,
+          "unit": "people",
+          "traps": [
+            {
+              "value": 8,
+              "why": "8 are all people who get a clot with the pill. 4 of them would have had one anyway."
+            },
+            {
+              "value": 100,
+              "why": "100 % more is the relative number. The question asks for people."
+            }
+          ],
+          "why": "Twice 4 is 8, and $8-4=4$. So 4 more of 10,000.",
+          "hint": "First work out how many get one with the pill."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Which sentence tells you how many people are affected?",
+          "bins": ["Tells me", "Only compares"],
+          "items": [
+            {
+              "text": "“3 more of 10,000 fall ill.”",
+              "bin": 0
+            },
+            {
+              "text": "“It is twice as common.”",
+              "bin": 1,
+              "why": "Twice as common as what? Two of a million is also twice one of a million."
+            },
+            {
+              "text": "“The share fell from 6 % to 4 %.”",
+              "bin": 0,
+              "why": "Both shares are given, so you can count: 2 fewer of 100."
+            },
+            {
+              "text": "“It cuts the danger by a third.”",
+              "bin": 1
+            }
+          ],
+          "why": "A comparison needs a starting point. Without it you cannot count anybody.",
+          "hint": "Try to work out a number of people from each sentence."
+        },
+        {
+          "type": "example",
+          "title": "Two medicines",
+          "steps": [
+            {
+              "text": "Medicine A cuts heart attacks by 50 %: from 2 to 1 of 1,000 people."
+            },
+            {
+              "text": "Medicine B cuts strokes by 10 %: from 300 to 270 of 1,000 people."
+            },
+            {
+              "text": "A spares 1 person of 1,000. B spares 30.",
+              "ask": "Why does the smaller percentage help more people?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "A helmet cuts the risk of a head injury by 60 %. For which trip does that spare the most injuries per 1,000 trips?",
+          "options": [
+            {
+              "text": "On the calm path, 1 injury per 1,000 trips",
+              "why": "60 % of 1 is less than one injury."
+            },
+            {
+              "text": "On the steep trail, 20 injuries per 1,000 trips"
+            },
+            {
+              "text": "On both the same, because it is 60 % each time",
+              "why": "The percentage is the same, the number of people is not."
+            }
+          ],
+          "correct": 1,
+          "why": "60 % of 20 are 12 injuries, 60 % of 1 is not even one. The same percentage does more where the risk is high.",
+          "hint": "Take 60 % of each number."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Somebody says: “I will stop, it doubles the risk!” What would you ask, and why?",
+          "answer": "I would ask how high the risk is without it, or how many people of 1,000 are affected. Doubling a tiny risk is still tiny, doubling a large one matters.",
+          "points": [
+            "Ask for the risk without it, as a number of people",
+            "The same doubling can mean very little or very much"
+          ],
+          "hint": "Think of the slider."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Why is “raises the risk by 80 %” not enough to decide anything?",
+          "answer": "It only compares two groups. Without knowing how many people are affected anyway, you cannot tell how many more there will be.",
+          "points": ["It is only a comparison", "The starting risk is missing"]
+        },
+        {
+          "kind": "number",
+          "prompt": "The risk goes from 10 to 12 of 1,000. By how many percent does it rise?",
+          "answer": 20,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 2,
+              "why": "2 is the number of people. Compared with 10 that is 20 %."
+            },
+            {
+              "value": 0.2,
+              "why": "That is the share. In percent it is 20."
+            }
+          ],
+          "why": "2 more compared with 10 is 20 %. In people it is only 2 of 1,000."
+        },
+        {
+          "kind": "gap",
+          "prompt": "“3 of 1,000 instead of 2 of 1,000” states the ___ risk.",
+          "accept": ["absolute"],
+          "why": "It counts people. “50 % more” would be the relative risk."
+        }
+      ],
+      "scene": {
+        "cue": "One dot among many.",
+        "layers": [
+          ["oval", "cream", 22, 30, 12, 12],
+          ["oval", "cream", 42, 30, 12, 12],
+          ["oval", "cream", 62, 30, 12, 12],
+          ["oval", "cream", 82, 30, 12, 12],
+          ["oval", "cream", 22, 52, 12, 12],
+          ["oval", "rose", 42, 52, 16, 16],
+          ["oval", "cream", 62, 52, 12, 12],
+          ["oval", "cream", 82, 52, 12, 12],
+          ["oval", "cream", 22, 74, 12, 12],
+          ["oval", "cream", 42, 74, 12, 12],
+          ["oval", "cream", 62, 74, 12, 12],
+          ["oval", "cream", 82, 74, 12, 12]
+        ]
+      }
+    },
+    {
+      "name": "When a test says yes",
+      "concept": "Base rate",
+      "can": "say what a positive test means",
+      "aliases": ["base rate", "false positive"],
+      "requires": ["How big is a risk?"],
+      "refresher": {
+        "term": "base rate",
+        "meaning": "How common something is before you look at any test."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Your phone checks messages for fraud. It catches 9 of 10 frauds. It also flags 1 in 10 honest messages by mistake. Now it flags a message from your bank."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "How likely is it that this message is a fraud?",
+          "options": [
+            {
+              "text": "About 90 %"
+            },
+            {
+              "text": "About half and half"
+            },
+            {
+              "text": "It depends on how common fraud is"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "It depends on something nobody mentioned: how many messages are frauds at all. That is the **base rate**. Suppose you get 200 messages and 10 of them are frauds. Count what the phone does with them.",
+          "title": "The number nobody mentions"
+        },
+        {
+          "type": "figure",
+          "kind": "cases",
+          "title": "200 messages, one dot each",
+          "a": "fraud",
+          "b": "flagged",
+          "both": 9,
+          "onlyA": 1,
+          "onlyB": 19,
+          "neither": 171,
+          "caption": "9 of 10 frauds are flagged. Of 190 honest messages 19 are flagged as well."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Look only at the flagged messages. How many percent of them are frauds?",
+          "answer": 32.1,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 90,
+              "why": "90 % of the frauds are flagged. The question goes the other way: how many of the flagged ones are frauds?"
+            },
+            {
+              "value": 4.5,
+              "why": "You divided by all 200 messages. Only the flagged ones count here."
+            },
+            {
+              "value": 47.4,
+              "why": "You divided 9 by 19. The 9 frauds belong to the flagged messages too."
+            }
+          ],
+          "why": "$9+19=28$ messages are flagged, and $9/28\\approx 32\\,\\%$ of them are frauds. Two of three alarms are false.",
+          "hint": "How many messages are flagged in total?"
+        },
+        {
+          "type": "text",
+          "text": "The phone is not bad. There are simply many more honest messages, so a few mistakes among them outnumber the frauds."
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "What a flag is worth",
+          "task": "The curve shows how likely a flagged message is a fraud. Look at the left side first, where fraud is rare. Then make fewer false alarms.",
+          "x": [0, 50],
+          "y": [0, 100],
+          "xLabel": "frauds among all messages in %",
+          "yLabel": "frauds among flagged messages in %",
+          "sliders": [
+            {
+              "id": "f",
+              "label": "Honest messages flagged by mistake",
+              "min": 1,
+              "max": 30,
+              "step": 1,
+              "value": 10,
+              "stops": [1, 10, 30],
+              "unit": "%"
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9*x/(0.9*x+f/100*(100-x))",
+              "label": "9 of 10 frauds are caught"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "if 1 % are frauds, in %",
+              "value": "100*0.9*1/(0.9*1+f/100*99)",
+              "digits": 0
+            },
+            {
+              "label": "if 5 % are frauds, in %",
+              "value": "100*0.9*5/(0.9*5+f/100*95)",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Fraud stays rare, 10 of 200 messages. What makes a flag more trustworthy?",
+          "options": [
+            {
+              "text": "Catching all 10 frauds instead of 9",
+              "why": "Then 10 of 29 flags are right. That is 34 % instead of 32 %."
+            },
+            {
+              "text": "Making half as many false alarms"
+            },
+            {
+              "text": "Checking twice as many messages",
+              "why": "Then there are twice as many frauds and twice as many false alarms."
+            }
+          ],
+          "correct": 1,
+          "why": "With about 10 false alarms instead of 19, about half of the flags are right. If something is rare, the false alarms decide.",
+          "hint": "Which group of flagged messages is the bigger one?"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "A stolen account gets 200 messages, and 100 of them are frauds. The same phone flags 9 of 10 frauds and 1 of 10 honest messages. How many percent of the flagged ones are frauds now?",
+          "answer": 90,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 32,
+              "why": "That was the result for 10 frauds of 200. Count again with 100."
+            },
+            {
+              "value": 45,
+              "why": "90 of 200 are all messages. Only the flagged ones count."
+            }
+          ],
+          "why": "90 frauds and 10 honest messages are flagged, so 90 of 100. The phone is the same, only the base rate changed.",
+          "hint": "Count the flagged frauds, then the flagged honest ones."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "A test for a very rare disease is right for 95 of 100 people. Somebody tests positive. Why can they still hope?",
+          "answer": "Because the disease is very rare, most tested people are healthy. The few errors among so many healthy people give more false alarms than there are ill people. So most positive results are false.",
+          "points": [
+            "There are many more healthy than ill people",
+            "So false alarms outnumber the real cases"
+          ],
+          "hint": "Think of the dots for the honest messages."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "1,000 bags pass a scanner and 10 hold a knife. It beeps for all 10 and for 40 harmless bags. How many percent of the beeps are right?",
+          "answer": 20,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 100,
+              "why": "All knives are found, but most beeps come from harmless bags."
+            },
+            {
+              "value": 25,
+              "why": "10 of 40 forgets that the 10 knives beep as well."
+            },
+            {
+              "value": 1,
+              "why": "That is the base rate, 10 of all 1,000 bags."
+            }
+          ],
+          "why": "50 beeps, 10 of them right: 20 %."
+        },
+        {
+          "kind": "choice",
+          "prompt": "The same test is used in two places. Where can you trust a positive result more?",
+          "options": [
+            {
+              "text": "Where the disease is common"
+            },
+            {
+              "text": "Where the disease is rare",
+              "why": "There most positive results come from healthy people."
+            },
+            {
+              "text": "Everywhere the same, it is the same test",
+              "why": "The test is the same, but the mix of people is not."
+            }
+          ],
+          "correct": 0,
+          "why": "The more common it is, the more of the positive results are real."
+        },
+        {
+          "kind": "explain",
+          "prompt": "What is the base rate, and why do you need it to read a test?",
+          "answer": "How common something is before testing. If it is rare, even a good test gives more false alarms than hits.",
+          "points": [
+            "How common it is before the test",
+            "If it is rare, false alarms dominate"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Many messages, one of them flagged.",
+        "layers": [
+          ["box", "cream", 26, 34, 26, 18],
+          ["box", "cream", 60, 34, 26, 18],
+          ["box", "rose", 26, 64, 26, 18],
+          ["box", "cream", 60, 64, 26, 18],
+          ["lens", "sky", 80, 70, 44]
+        ]
+      }
+    },
+    {
+      "name": "How strong is a clue?",
+      "concept": "Strength of evidence",
+      "can": "say how much a clue should change your mind",
+      "aliases": ["likelihood ratio", "Bayes’ rule", "odds"],
+      "requires": ["When a test says yes"],
+      "refresher": {
+        "term": "strength of a clue",
+        "meaning": "How many times more likely you see it if the idea is true than if it is false."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "You wake up and the street is wet. Did it rain, or did the street cleaners come? In your town it rains in 1 of 5 nights."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "How often you see it in the morning",
+          "head": ["Clue", "After rain", "Without rain"],
+          "rows": [
+            ["The street is wet", "100 of 100", "20 of 100"],
+            ["The roofs are wet", "100 of 100", "2 of 100"],
+            ["It is Tuesday", "14 of 100", "14 of 100"]
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Which clue speaks most for rain?",
+          "options": [
+            {
+              "text": "The wet street"
+            },
+            {
+              "text": "The wet roofs"
+            },
+            {
+              "text": "Both equally, both are always wet after rain"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "The roofs. Without rain they are almost never wet. Compare both columns: a wet street is 5 times as likely after rain, wet roofs are 50 times as likely, Tuesday is just as likely. This number is the **strength** of a clue.",
+          "title": "Compare two worlds"
+        },
+        {
+          "type": "text",
+          "text": "Before you look, there is 1 night with rain for 4 without. Write it as 1 : 4 and call it the **odds**. A clue multiplies the side it speaks for by its strength."
+        },
+        {
+          "type": "example",
+          "title": "From the wet street to a chance",
+          "steps": [
+            {
+              "text": "Before looking: 1 : 4 for rain."
+            },
+            {
+              "text": "The wet street has strength 5, so $1\\cdot 5 : 4 = 5 : 4$."
+            },
+            {
+              "text": "The chance of rain is $5/(5+4)\\approx 56\\,\\%$.",
+              "ask": "Why divide by 9 and not by 4?"
+            }
+          ]
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Before and after a clue",
+          "task": "Make the clue stronger. Then make rain rarer and see how much a clue has to be worth.",
+          "max": 1,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Nights with rain, of 100",
+              "min": 1,
+              "max": 60,
+              "step": 1,
+              "value": 20,
+              "stops": [1, 20, 50]
+            },
+            {
+              "id": "s",
+              "label": "Strength of the clue",
+              "min": 1,
+              "max": 50,
+              "step": 1,
+              "value": 5,
+              "stops": [1, 5, 50]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Chance before",
+              "value": "n/100"
+            },
+            {
+              "label": "Chance after",
+              "value": "n*s/(n*s+100-n)"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "You think a friend is on holiday with odds of 1 : 3. Then you see a clue that is 9 times as likely if they are away. What is the chance now, in percent?",
+          "answer": 75,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 90,
+              "why": "That is the chance if you start with 1 : 1. You started with 1 : 3."
+            },
+            {
+              "value": 300,
+              "why": "9 : 3 are odds. For a chance divide 9 by both sides together."
+            },
+            {
+              "value": 25,
+              "why": "That was the chance before the clue."
+            }
+          ],
+          "why": "$1\\cdot 9 : 3 = 9 : 3$, and $9/(9+3)=75\\,\\%$.",
+          "hint": "Multiply first, then turn the odds into a chance."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "You wonder whether your neighbours are at home. What does each clue say?",
+          "bins": ["Speaks for it", "Says nothing"],
+          "items": [
+            {
+              "text": "Music comes through the wall",
+              "bin": 0
+            },
+            {
+              "text": "Their name is on the door",
+              "bin": 1,
+              "why": "It is there whether they are at home or not."
+            },
+            {
+              "text": "The light goes on and off",
+              "bin": 0
+            },
+            {
+              "text": "Their letterbox is blue",
+              "bin": 1
+            }
+          ],
+          "why": "A clue says something only if you would see it less often in the other case.",
+          "hint": "Would you see it if they were away?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "“My horoscope was right: it said I would have good and bad moments today.” How strong is this clue for horoscopes?",
+          "options": [
+            {
+              "text": "Strong, because it came true",
+              "why": "It would have come true without any horoscope as well."
+            },
+            {
+              "text": "It says nothing, strength 1"
+            },
+            {
+              "text": "It speaks against horoscopes",
+              "why": "For that it would have to be less likely if horoscopes work."
+            }
+          ],
+          "correct": 1,
+          "why": "Everybody has good and bad moments every day. It is just as likely in both worlds, so nothing changes.",
+          "hint": "How likely was that without a working horoscope?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "How do you find out how strong a clue is?",
+          "answer": "I ask how likely I would see it if the idea is true, and how likely if it is false. The more these two differ, the stronger it is. If they are equal, it says nothing.",
+          "points": [
+            "How likely it is if the idea is true",
+            "How likely it is if the idea is false",
+            "What counts is the comparison of the two"
+          ],
+          "hint": "Think of the two columns of the table."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "The odds are 1 : 2. A clue with strength 4 speaks for it. What is the chance in percent?",
+          "answer": 66.7,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 80,
+              "why": "That starts from 1 : 1, not from 1 : 2."
+            },
+            {
+              "value": 33.3,
+              "why": "That was the chance before the clue."
+            }
+          ],
+          "why": "$4 : 2$ gives $4/6\\approx 67\\,\\%$."
+        },
+        {
+          "kind": "choice",
+          "prompt": "When does a clue say nothing at all?",
+          "options": [
+            {
+              "text": "If it is rare",
+              "why": "A rare clue can be very strong, if it is even rarer in the other case."
+            },
+            {
+              "text": "If it is equally likely in both cases"
+            },
+            {
+              "text": "If you already expected it",
+              "why": "You may expect it and it may still separate the two cases."
+            }
+          ],
+          "correct": 1,
+          "why": "Then its strength is 1, and multiplying by 1 changes nothing."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Someone is coughing. What do you compare to judge whether that speaks for flu?",
+          "answer": "How often people with flu cough, and how often people without flu cough.",
+          "points": [
+            "How often people with flu cough",
+            "How often people without flu cough"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Wet roofs under a clear morning sky.",
+        "layers": [
+          ["poly", "rose", 12, 58, 34, 34, 56, 58],
+          ["box", "cream", 34, 72, 34, 28],
+          ["poly", "rose", 50, 58, 70, 38, 90, 58],
+          ["box", "cream", 70, 72, 30, 28],
+          ["oval", "sky", 30, 44, 6, 9],
+          ["oval", "sky", 42, 52, 6, 9],
+          ["oval", "sky", 72, 48, 6, 9],
+          ["oval", "sun", 86, 20, 18, 18]
+        ]
+      }
+    },
+    {
+      "name": "One clue or three?",
+      "concept": "Independent clues",
+      "can": "notice when a clue is counted twice",
+      "aliases": ["independence", "independent clues"],
+      "requires": ["How strong is a clue?"],
+      "refresher": {
+        "term": "independent clues",
+        "meaning": "Clues that did not learn from each other or from the same source."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Three friends tell you that the café on the corner has closed for good. You ask where they heard it. All three read it in the same group chat."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "How many clues do you have?",
+          "options": [
+            {
+              "text": "Three"
+            },
+            {
+              "text": "One"
+            },
+            {
+              "text": "None"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "One. If the message in the chat is wrong, all three are wrong together. Hearing it again adds nothing. Clues only add up if they are **independent**: each one could have turned out differently, no matter what the others said.",
+          "title": "Where does it come from?"
+        },
+        {
+          "type": "example",
+          "title": "Three people who each walked past",
+          "steps": [
+            {
+              "text": "Before: 1 : 1, it could be open or closed."
+            },
+            {
+              "text": "The first one saw it closed. That has strength 4, so 4 : 1."
+            },
+            {
+              "text": "The second one went on another day: 16 : 1.",
+              "ask": "Why multiply again and not add?"
+            },
+            {
+              "text": "The third one as well: 64 : 1."
+            }
+          ]
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Voices that count",
+          "task": "Add people. Watch which bar grows.",
+          "max": 1,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "People who tell you",
+              "min": 1,
+              "max": 5,
+              "step": 1,
+              "value": 1,
+              "stops": [1, 3, 5]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Each one looked for themselves",
+              "value": "4^n/(4^n+1)"
+            },
+            {
+              "label": "All read the same message",
+              "value": "4/5"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "The odds are 1 : 1. Two independent clues have the strengths 3 and 5. What are the odds now? Fill in the first number: ? : 1",
+          "answer": 15,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 8,
+              "why": "Strengths are multiplied. After the first clue the odds are 3 : 1, and the second makes them 5 times as large."
+            },
+            {
+              "value": 5,
+              "why": "Both clues count, not only the stronger one."
+            }
+          ],
+          "why": "$1\\cdot 3\\cdot 5=15$, so 15 : 1.",
+          "hint": "Apply one clue after the other."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Do both really add something?",
+          "bins": ["Two clues", "The same clue twice"],
+          "items": [
+            {
+              "text": "Two thermometers in different rooms",
+              "bin": 0
+            },
+            {
+              "text": "Two papers quoting the same news agency",
+              "bin": 1,
+              "why": "If the agency is wrong, both papers are wrong."
+            },
+            {
+              "text": "A witness and a camera across the street",
+              "bin": 0
+            },
+            {
+              "text": "The same review on two websites",
+              "bin": 1
+            }
+          ],
+          "why": "Ask what would make both wrong at once. If one thing does, it is one clue.",
+          "hint": "Could one of them be wrong and the other one right?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "A rumour about your company has been shared 400 times. What tells you most about whether it is true?",
+          "options": [
+            {
+              "text": "Waiting until it was shared 1,000 times",
+              "why": "Sharing repeats the same source."
+            },
+            {
+              "text": "Asking three colleagues who shared it",
+              "why": "They know it from the same post as you."
+            },
+            {
+              "text": "Asking someone who was in the room"
+            }
+          ],
+          "correct": 2,
+          "why": "Only somebody with their own view can contradict the rumour. That is what makes the answer worth something.",
+          "hint": "Who could tell you something that is not in the post?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Ten websites report the same surprising fact. Why might that be only one clue?",
+          "answer": "They may all have copied from the same source. If it is wrong, all ten are wrong together. They only count as ten clues if each one checked it independently.",
+          "points": [
+            "They can have the same source",
+            "Then they are all right or wrong together"
+          ],
+          "hint": "Think of the group chat."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "How do you check whether two clues are independent?",
+          "answer": "I ask where each one comes from, and whether one single mistake could make both wrong.",
+          "points": [
+            "Where each one comes from",
+            "Whether one mistake would make both wrong"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Odds of 1 : 1 and three independent clues, each with strength 2. What are the odds? Fill in the first number: ? : 1",
+          "answer": 8,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 6,
+              "why": "Multiply instead of adding: 2, then 4, then 8."
+            }
+          ],
+          "why": "$2\\cdot 2\\cdot 2=8$."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Your scale shows a surprising weight. What tells you most?",
+          "options": [
+            {
+              "text": "Stepping on it three more times",
+              "why": "If the scale is off, it is off every time."
+            },
+            {
+              "text": "Using another scale"
+            },
+            {
+              "text": "Taking a photo of the display",
+              "why": "The photo only repeats the number."
+            }
+          ],
+          "correct": 1,
+          "why": "Another scale does not share the error of the first one."
+        }
+      ],
+      "scene": {
+        "cue": "Three voices, one source.",
+        "layers": [
+          ["line", "cream", 50, 72, 20, 34],
+          ["line", "cream", 50, 72, 50, 30],
+          ["line", "cream", 50, 72, 80, 34],
+          ["oval", "sky", 20, 28, 20, 16],
+          ["oval", "leaf", 50, 22, 20, 16],
+          ["oval", "rose", 80, 28, 20, 16],
+          ["oval", "sun", 50, 78, 26, 20]
+        ]
+      }
+    },
+    {
+      "name": "What to expect",
+      "concept": "Expected value",
+      "can": "compare options when the outcome is uncertain",
+      "aliases": ["expected value", "average outcome"],
+      "requires": ["How big is a risk?"],
+      "refresher": {
+        "term": "expected value",
+        "meaning": "What you get on average if the same situation came again and again."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "You buy a phone. The shop offers a protection plan for 60 € a year. It pays for a broken screen, which costs 200 €. About 1 in 10 phones breaks its screen in a year."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Is the plan worth it on average?",
+          "options": [
+            {
+              "text": "Yes, 200 € is much more than 60 €"
+            },
+            {
+              "text": "No, on average it costs more than it pays"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Picture 10 people with this phone. One of them needs 200 €. Shared among all 10 that is 20 € each. This average is the **expected value**. The plan asks for 60 €.",
+          "title": "Share it among many"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "When does the plan pay off?",
+          "task": "Find the point where the rising line crosses 60 €. Then make the repair more expensive.",
+          "x": [0, 100],
+          "y": [0, 200],
+          "xLabel": "chance of a broken screen in %",
+          "yLabel": "€ per year",
+          "sliders": [
+            {
+              "id": "r",
+              "label": "Cost of the repair",
+              "min": 80,
+              "max": 400,
+              "step": 20,
+              "value": 200,
+              "stops": [100, 200, 400],
+              "unit": "€"
+            }
+          ],
+          "curves": [
+            {
+              "y": "r*x/100",
+              "label": "Repairs on average"
+            },
+            {
+              "y": "60",
+              "label": "Price of the plan"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "worth it from a chance of, in %",
+              "value": "60/r*100",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For several outcomes multiply each amount by its chance and add everything up. Losses count as negative."
+        },
+        {
+          "type": "example",
+          "title": "A game at a fair",
+          "steps": [
+            {
+              "text": "You pay 2 € and roll a die. A six pays 6 €, a five pays 3 €."
+            },
+            {
+              "text": "On average you win $\\frac16\\cdot 6+\\frac16\\cdot 3=1.50$ €.",
+              "ask": "Why do the other four numbers not appear?"
+            },
+            {
+              "text": "Minus the 2 € you paid: $-0.50$ € per game."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "A raffle ticket costs 3 €. 1 in 10 tickets wins 20 €, the others win nothing. How many euros do you gain per ticket on average? A loss is negative.",
+          "answer": -1,
+          "tolerance": 0.01,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 2,
+              "why": "That is the average prize. The ticket still costs 3 €."
+            },
+            {
+              "value": 1,
+              "why": "The size is right, but you lose it: 2 € come back for 3 €."
+            },
+            {
+              "value": 17,
+              "why": "That is what a winner gains. Nine of ten win nothing."
+            }
+          ],
+          "why": "$\\frac1{10}\\cdot 20-3=-1$. Each ticket loses 1 € on average.",
+          "hint": "What do 10 tickets cost, and what do they bring?"
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Find out what an uncertain offer is worth. Bring the steps into order.",
+          "items": [
+            "List what can happen",
+            "Give each outcome a chance and an amount",
+            "Multiply chance and amount",
+            "Add up the results",
+            "Subtract the price"
+          ],
+          "why": "You can only multiply once every outcome has a chance and an amount.",
+          "hint": "What do you need before you can calculate?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Insuring a house also costs more than it pays on average. When is it still sensible?",
+          "options": [
+            {
+              "text": "Never, the expected value is negative",
+              "why": "The average only fits if you can live with every outcome."
+            },
+            {
+              "text": "If the loss would ruin you"
+            },
+            {
+              "text": "If you have a feeling that it will burn",
+              "why": "A feeling does not change the chance."
+            }
+          ],
+          "correct": 1,
+          "why": "You live only once and not on average. A small certain loss can be better than a tiny chance of losing everything. A phone screen does not ruin anybody.",
+          "hint": "What is the difference between a screen and a house?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "How do you decide whether a protection plan for a bicycle is worth its price?",
+          "answer": "I multiply the chance of a theft by the value of the bicycle and compare it with the price. If the loss would hit me very hard, the plan can still make sense above that.",
+          "points": [
+            "Multiply the chance by the loss",
+            "Compare it with the price"
+          ],
+          "hint": "What did the 10 people with the phone do?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "With a chance of 1 in 4 you win 12 €. What is that worth on average, in €?",
+          "answer": 3,
+          "tolerance": 0.01,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 12,
+              "why": "That is what you get if you win. Three of four times you get nothing."
+            },
+            {
+              "value": 48,
+              "why": "Multiply by the chance: a quarter of 12."
+            }
+          ],
+          "why": "$\\frac14\\cdot 12=3$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "What does an expected value tell you, and what does it not tell you?",
+          "answer": "It tells what comes out on average over many repetitions. It does not tell what happens this one time, or whether you could bear the worst case.",
+          "points": [
+            "The average over many repetitions",
+            "Not what happens this one time"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Which of these offers is worth most on average?",
+          "options": [
+            {
+              "text": "10 € for sure",
+              "why": "The chance of 50 € is worth 15 € on average."
+            },
+            {
+              "text": "A 30 % chance of 50 €"
+            },
+            {
+              "text": "A 1 % chance of 1,000 €",
+              "why": "That is worth 10 € on average."
+            }
+          ],
+          "correct": 1,
+          "why": "10 €, 15 € and 10 €. Whether you want to take the risk is another question."
+        }
+      ],
+      "scene": {
+        "cue": "A few coins against one large one.",
+        "layers": [
+          ["line", "cream", 50, 24, 50, 74],
+          ["line", "cream", 22, 36, 78, 28],
+          ["coin", "sun", 22, 54, 24],
+          ["coin", "sun", 32, 60, 20],
+          ["coin", "orange", 78, 50, 38],
+          ["box", "cream", 50, 80, 30, 8]
+        ]
+      }
+    }
+  ]
+}

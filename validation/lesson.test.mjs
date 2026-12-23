@@ -2,9 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 globalThis.window = globalThis;
-await import("../ui/words.js");
-await import("../ui/formula.js");
-await import("../ui/lesson.js");
+globalThis.codeEditor = globalThis.pythonKernel = () => {};
+globalThis.localStorage = { getItem: () => "", setItem() {} };
+for (const name of [
+  "words",
+  "formula",
+  "journey",
+  "cloud",
+  "languages",
+  "plugins",
+  "task",
+  "lesson",
+])
+  await import(`../ui/${name}.js`);
 const f = (text, values = {}) =>
   Formula.compile(text, Object.keys(values))(values);
 
@@ -105,50 +115,44 @@ test("each kind of check is graded", () => {
     null,
   );
 });
+const bundled = (file) =>
+  JSON.parse(
+    fs.readFileSync(new URL(`../examples/${file}.json`, import.meta.url)),
+  ).lessons;
 test("every bundled lesson plays and starts with teaching", () => {
-  for (const file of ["introduction", "bayes"])
-    for (const l of JSON.parse(
-      fs.readFileSync(
-        new URL(`../examples/sample/${file}.json`, import.meta.url),
-      ),
-    ).lessons) {
-      const t = { ...l, body: [l.intro, l.explanation, l.example] },
-        steps = Lesson.steps(t);
-      assert.deepEqual(Lesson.issues(steps), [], l.name);
-      assert.equal(steps[0].type, "text");
-      assert.ok(Lesson.cards(t).length >= 2);
-    }
+  for (const file of ["learning/learning", "chance/clues", "chance/examples"])
+    for (const name of [file, file + ".de"])
+      for (const l of bundled(name)) {
+        const steps = Lesson.steps(l);
+        assert.deepEqual(Lesson.issues(steps), [], l.name);
+        assert.equal(steps[0].type, "text");
+        assert.equal(steps.at(-1).kind, "explain");
+        assert.ok(Lesson.cards(l).length >= 2);
+      }
 });
-test("the learning course is the same in every language", () => {
-  const load = (name) =>
-    JSON.parse(
-      fs.readFileSync(
-        new URL(`../examples/learning/${name}.json`, import.meta.url),
-      ),
-    ).lessons;
-  const english = load("learning"),
-    // What decides about progress and answers, without the words.
-    shape = (l) => ({
-      id: l.id,
-      needs: l.requires.length,
-      steps: [...l.steps, ...l.cards].map((s) => [
-        s.type,
-        s.kind,
-        typeof s.answer === "number" ? s.answer : undefined,
-        s.correct,
-        s.tolerance,
-        s.items?.map((i) => i.bin),
-        s.curves?.map((c) => c.y),
-      ]),
-    });
-  for (const other of ["learning.de"]) {
-    const lessons = load(other),
+test("the bundled courses are the same in every language", () => {
+  // What decides about progress and answers, without the words.
+  const shape = (l) => ({
+    id: l.id,
+    needs: l.requires.length,
+    steps: [...l.steps, ...l.cards].map((s) => [
+      s.type,
+      s.kind,
+      typeof s.answer === "number" ? s.answer : undefined,
+      s.correct,
+      s.tolerance,
+      s.solution,
+      s.tests?.map((t) => [t.call, t.want]),
+      s.items?.map((i) => i.bin),
+      s.curves?.map((c) => c.y),
+    ]),
+  });
+  for (const file of ["learning/learning", "chance/clues", "chance/examples"]) {
+    const lessons = bundled(file + ".de"),
       names = new Set(lessons.map((l) => l.name));
-    assert.deepEqual(lessons.map(shape), english.map(shape));
-    for (const l of lessons) {
-      assert.deepEqual(Lesson.issues(l.steps), [], l.name);
+    assert.deepEqual(lessons.map(shape), bundled(file).map(shape));
+    for (const l of lessons)
       for (const need of l.requires) assert.ok(names.has(need), need);
-    }
   }
 });
 test("sentences are never cut inside a formula", () => {

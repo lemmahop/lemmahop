@@ -149,21 +149,21 @@ def main(p):
 
 def trouble(p):
     """No usable question: say why and leave a way out."""
-    p.evaluate("""()=>{broken=true;App.go('course',{id:'sample-v1'})}""")
+    p.evaluate("""()=>{broken=true;App.go('course',{id:'chance'})}""")
     p.click("#stopCard button:text-is('Skip what I know')")
     p.wait_for_selector("#lesson .notice:has-text('usage limit')")
     p.evaluate("broken=false")
     p.click("#deck button:has-text('Try again')")
     p.click("#deck button.primary:not([disabled]):has-text('Show the first question')")
     # A course that is already written works as well.
-    question(p, 12)
-    reply(p, 12)
+    question(p, 10)
+    reply(p, 10)
     p.click("#deck button.primary")
     p.wait_for_selector("#lesson .check:not(:has(.feedback))")
     reply(p, int(p.inner_text("#lesson .check .prompt").strip().rstrip("?").split()[-1]))
     p.click("#deck button:text-is('That’s enough')")
     p.click("#deck button:has-text('Start here')")
-    c = p.evaluate("(()=>{const c=Courses.get('sample-v1');return [c.done.length,c.done.length===Object.keys(c.memory).length,c.done.length===Object.keys(c.skipped).length]})()")
+    c = p.evaluate("(()=>{const c=Courses.get('chance');return [c.done.length,c.done.length===Object.keys(c.memory).length,c.done.length===Object.keys(c.skipped).length]})()")
     assert c[0] >= 2 and c[1:] == [True, True], c
     print("Errors explained, written courses work", flush=True)
 

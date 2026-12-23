@@ -30,13 +30,13 @@ TUTOR = """(()=>{
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
 })()"""
-LESSON = "Courses.lessons(Courses.get('sample-v1'))[2]"
+LESSON = "Courses.lessons(Courses.get('chance'))[2]"
 HARDEST = f"Lesson.steps({LESSON}).filter(s => s.type === 'check' && !s.guess).at(-2)"
 
 
 def start(p):
     p.evaluate("App.go('today')")
-    p.evaluate(f"App.go('lesson', {{ course: 'sample-v1', lesson: {LESSON}.id, fresh: true }})")
+    p.evaluate(f"App.go('lesson', {{ course: 'chance', lesson: {LESSON}.id, fresh: true }})")
     p.wait_for_selector("#tooEasy")
 
 
@@ -78,7 +78,7 @@ def finish(p):
 
 
 def last_event(p):
-    return p.evaluate(f"Courses.get('sample-v1').evidence[{LESSON}.id].at(-1)")
+    return p.evaluate(f"Courses.get('chance').evidence[{LESSON}.id].at(-1)")
 
 
 with sync_playwright() as pw:
@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     assert p.evaluate(place) == 1
     # After a restart it is the same step, and the test left no trace.
     p.reload()
-    p.evaluate(f"App.go('lesson', {{ course: 'sample-v1', lesson: {LESSON}.id }})")
+    p.evaluate(f"App.go('lesson', {{ course: 'chance', lesson: {LESSON}.id }})")
     p.wait_for_selector("#tooEasy")
     assert now(p) == second and steps(p) == 3
     # Solved: only the question from memory is left.
@@ -134,10 +134,13 @@ with sync_playwright() as pw:
     finish(p)
     event = last_event(p)
     assert event["p"] == 1 and (event["n"], event["k"]) == (1, 1) and event["result"], event
-    assert not p.evaluate(f"Courses.get('sample-v1').evidence[{LESSON}.id].some(e => !e.result)")
-    assert p.evaluate(f"Courses.done(Courses.get('sample-v1'), {LESSON}.id)")
+    assert not p.evaluate(f"Courses.get('chance').evidence[{LESSON}.id].some(e => !e.result)")
+    assert p.evaluate(f"Courses.done(Courses.get('chance'), {LESSON}.id)")
 
-    # Two right answers in a row: the app offers it by itself.
+    # Two right answers in a row and a longer way to go: the app offers it by itself.
+    p.evaluate(f"""() => {{ const l = structuredClone({LESSON});
+      l.steps.splice(-2, 0, {{ type: "text", text: "One more thought." }}, {{ type: "text", text: "And another one." }});
+      Courses.update("chance", c => ({{ ...c, rewrites: {{ [l.id]: l }} }})) }}""")
     start(p)
     while p.locator(".pace.offer").count() == 0:
         if p.evaluate("!!Player.context().open"):

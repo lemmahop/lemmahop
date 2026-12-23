@@ -494,16 +494,11 @@ window.CourseMap = (() => {
     const m = model(c),
       box = h("div.outline"),
       left = Writer.missing(c).length;
-    if (c.plan?.about || c.credit || Courses.bundled(c.id)?.credit)
-      box.append(
-        h(
-          "p",
-          { style: "color:var(--dim)" },
-          c.plan?.about || "",
-          c.plan?.about ? " " : "",
-          Courses.bundled(c.id)?.credit || c.credit || "",
-        ),
-      );
+    const known = Courses.bundled(c.id) || {},
+      about = [c.plan?.about || known.about, known.credit || c.credit]
+        .filter(Boolean)
+        .join(" ");
+    if (about) box.append(h("p", { style: "color:var(--dim)" }, about));
     if (Placement.available(c))
       box.append(
         h("p", "Know some of this already? ", findStart(c, "button.link")),

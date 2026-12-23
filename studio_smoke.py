@@ -20,7 +20,7 @@ server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 url = f"http://127.0.0.1:{server.server_port}/"
 CORS = {'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}
-Sample = 'Probabilistic reasoning & machine learning'
+CHANCES = 'Thinking in chances'
 
 
 def open_page(pw, setup=None, **options):
@@ -82,9 +82,10 @@ def whiteboard():
         p.route('http://127.0.0.1:8080/**', service)
 
     def board(p):
-        open_course(p, Sample)
+        open_course(p, CHANCES)
         p.get_by_role('button', name='Contents').click()
-        p.locator('#sidePanel .lessonRow').filter(has_text='One nearest neighbor').click()
+        p.locator('#sidePanel details > summary').nth(1).click()
+        p.locator('#sidePanel .lessonRow').filter(has_text='Predict by comparing').click()
         p.click('#stopCard .primary')
         lesson_menu(p, 'Draw and talk on the whiteboard')
         p.wait_for_selector('#studio[open] upmade-engine[data-ready=yes]')
@@ -92,7 +93,7 @@ def whiteboard():
     with sync_playwright() as pw:
         p = open_page(pw, setup, viewport={'width': 820, 'height': 1080}, has_touch=True)
         board(p)
-        assert p.inner_text('#sourceTitle') == 'One nearest neighbor'
+        assert p.inner_text('#sourceTitle') == 'Predict by comparing'
         first = p.inner_text('#question')
         assert len(first) > 10
         p.click('#record')
@@ -124,7 +125,7 @@ def whiteboard():
         p.wait_for_selector('#tutorText:text("Good reasoning.")')
         assert p.inner_text('#tutorText') == 'Good reasoning.'
         assert p.evaluate("state.reviews[0].level") == 1
-        assert p.evaluate("courseMap.current().evidence['sample-01-3'].some(e=>e.result)"), 'A right answer counts for the lesson'
+        assert p.evaluate("courseMap.current().evidence['chance-2-1'].some(e=>e.result)"), 'A right answer counts for the lesson'
         assert '150 tokens' in p.inner_text('#lastUsage') and '$0.0020' in p.inner_text('#lastUsage')
         p.click('#lab')
         p.wait_for_selector('#labGraph')
@@ -284,6 +285,7 @@ def courses():
         assert p.evaluate("[Courses.current().done.length,Courses.current().pages.length]") == [1, 2]
         # A question on the whiteboard grows a branch of its own.
         p.get_by_role('button', name='Contents').click()
+        p.locator('#sidePanel details > summary').nth(1).click()
         p.locator('#sidePanel .lessonRow').filter(has_text='Prior').click()
         p.click('#stopCard .primary')
         lesson_menu(p, 'Draw and talk on the whiteboard')

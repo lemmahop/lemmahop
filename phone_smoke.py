@@ -57,9 +57,9 @@ def places(p):
     yield "today", js("App.go('today')")
     yield "menu", lambda: (p.locator(menu).scroll_into_view_if_needed(), p.click(menu))
     yield "goal", lambda: p.click(".menu button:text-is('Goal and pace')")
-    yield "course", lambda: (p.reload(), p.evaluate("App.go('course', { id: 'sample-v1' })"))
+    yield "course", lambda: (p.reload(), p.evaluate("App.go('course', { id: 'chance' })"))
     yield "contents", lambda: p.get_by_role("button", name="Contents").first.click()
-    yield "lesson", js("App.go('lesson', { course: 'sample-v1', lesson: Courses.next(Courses.get('sample-v1')).id, fresh: true })")
+    yield "lesson", js("App.go('lesson', { course: 'chance', lesson: Courses.next(Courses.get('chance')).id, fresh: true })")
     yield "pip", js("Pip.open()")
     yield "read", js("Pip.close(); App.go('lesson', { course: 'learning', lesson: Courses.lessons(Courses.get('learning'))[0].id, read: true })")
     for kind in ["choice", "number", "order", "sort", "gap", "explain"]:
@@ -71,7 +71,7 @@ def places(p):
     yield "notes", js("App.go('today'); App.notes(true)")
     yield "settings", lambda: (p.evaluate("App.notes(false)"), p.click("#gear"))
     yield "certificate", lambda: (p.reload(), p.evaluate("Certificate.open('learning')"))
-    yield "notebook", lambda: (p.reload(), p.evaluate("Courses.select('sample-v1'); openPythonNotebook(Courses.lessons(Courses.get('sample-v1'))[2], 'sample-v1')"))
+    yield "notebook", lambda: (p.reload(), p.evaluate("Courses.select('chance'); openPythonNotebook(Courses.lessons(Courses.get('chance'))[5], 'chance')"))
     yield "tutor", lambda: (p.reload(), p.evaluate("courseTutor.configure(() => {})"))
 
 

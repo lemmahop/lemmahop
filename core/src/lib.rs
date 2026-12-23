@@ -417,12 +417,12 @@ fn progress_versions() {
     r["progress"] = json!({
         "step":1, "score":1, "missed":false, "k":3,
         "courses":[{
-            "id":"sample-v1", "name":"Sample", "pages":[],
-            "areas":[{"source":"branch","parent":"sample-01-4","lessons":[{
+            "id":"chance", "name":"Chances", "pages":[],
+            "areas":[{"source":"branch","parent":"chance-1-4","lessons":[{
                 "id":"demo", "name":"Example", "place":"Garden", "asset":"grove"
             }]}],
-            "started":["demo"], "done":["sample-01-1"], "scenery":{"demo":"library"},
-            "owls":{"cards":{"sample-01-1":{"interval":2,"due":1000}}}
+            "started":["demo"], "done":["chance-1-1"], "scenery":{"demo":"library"},
+            "owls":{"cards":{"chance-1-1":{"interval":2,"due":1000}}}
         }],
         "saves":{"a1b2c3d4":7},
         "reviews":[{"question":"Why?","level":1,"due":1000,"topic":"Iris"}]
@@ -493,7 +493,7 @@ fn migrate_pre_outline_library() {
     let orphan = legacy("Old import", "Lemmahop course material");
     let unrelated = legacy("Untitled", "");
     let progress = json!({"step":0,"k":1,"score":0,"missed":false,"courses":[
-        {"id":"a","name":"Sample","pages":[{"id":source}]},
+        {"id":"a","name":"Chances","pages":[{"id":source}]},
         {"id":"b","name":"Statistics","conceptPages":{"bayes":concept}}
     ]});
     ureq::patch(&format!("{base}/settings")).send_json(json!({"set":{"lemmahopIrisV1":storage::encode(&progress).unwrap(),"lemmahopIrisNoteV1":note}})).unwrap();
@@ -525,7 +525,7 @@ fn migrate_pre_outline_library() {
         .clone()
     };
     for (id, group, title) in [
-        (source, "Sources", "Sample"),
+        (source, "Sources", "Chances"),
         (concept, "Concepts", "Statistics"),
         (note, "Notes", "Machine learning"),
         (orphan, "Sources", "Unsorted"),
