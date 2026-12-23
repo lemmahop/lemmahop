@@ -15,7 +15,10 @@ window.Memory = (() => {
   ];
   const DECAY = -w[20],
     FACTOR = Math.pow(0.9, 1 / DECAY) - 1,
-    TARGET = 0.9;
+    TARGET = 0.9,
+    TARGETS = [0.85, 0.9, 0.95];
+  // How likely recalls in this course should succeed. Lower means fewer of them.
+  const target = (c) => (TARGETS.includes(c?.retention) ? c.retention : TARGET);
   const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   // Only a first rating is clamped. The pull towards "easy" uses the raw value.
   const firstDifficulty = (g) => w[4] - Math.exp(w[5] * (g - 1)) + 1;
@@ -59,9 +62,9 @@ window.Memory = (() => {
       d: clamp(w[7] * firstDifficulty(EASY) + (1 - w[7]) * moved, 1, 10),
     };
   }
-  const interval = (s, target = TARGET) =>
+  const interval = (s, wanted = TARGET) =>
     clamp(
-      Math.round((s / FACTOR) * (Math.pow(target, 1 / DECAY) - 1)),
+      Math.round((s / FACTOR) * (Math.pow(wanted, 1 / DECAY) - 1)),
       1,
       3650,
     );
@@ -83,15 +86,17 @@ window.Memory = (() => {
       Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY,
     );
   }
-  function advance(m, g, time) {
+  function advance(m, g, time, wanted = TARGET) {
     const days = m ? Math.max(0, dayNumber(time) - dayNumber(m.last)) : 0,
       { s, d } = next(m, g, days),
-      gap = g === AGAIN ? 1 : interval(s);
+      gap = g === AGAIN ? 1 : interval(s, wanted);
     return {
       s: Number(s.toFixed(4)),
       d: Number(d.toFixed(4)),
       last: time,
       due: morning(time, gap),
+      // The target behind this date, so another one can move it later.
+      ...(wanted === TARGET ? {} : { target: wanted }),
       reps: (m?.reps || 0) + 1,
       lapses: (m?.lapses || 0) + (m && g === AGAIN ? 1 : 0),
       // A forgotten idea loses at most one stage on the map.
@@ -117,6 +122,19 @@ window.Memory = (() => {
       top: stageOf(s),
     };
   }
+  // A date follows the target of its course. A missed idea still comes back the
+  // next day, and a date that was not an interval of the model stays.
+  function follow(m, wanted) {
+    const was = m.target || TARGET,
+      gap = m.last ? dayNumber(m.due) - dayNumber(m.last) : 0;
+    if (was === wanted || gap !== interval(m.s, was) || (gap === 1 && m.lapses))
+      return m;
+    return {
+      ...m,
+      due: morning(m.last, interval(m.s, wanted)),
+      target: wanted,
+    };
+  }
   function get(c, id) {
     let m = c.memory?.[id] || legacy(c, id);
     if (!m) return null;
@@ -124,8 +142,8 @@ window.Memory = (() => {
     if (c.memory?.[id])
       for (const e of c.evidence?.[id] || [])
         if (e.type === "recall" && !e.g && e.time > m.last + 1000)
-          m = advance(m, e.result ? GOOD : AGAIN, e.time);
-    return m;
+          m = advance(m, e.result ? GOOD : AGAIN, e.time, target(c));
+    return follow(m, target(c));
   }
   function rate(c, id, g, time = Date.now()) {
     // A lesson that was finished a moment ago has no memory yet. Only a card or
@@ -134,7 +152,7 @@ window.Memory = (() => {
       c.memory?.[id] ||
       c.owls?.cards?.[id] ||
       (c.evidence?.[id] || []).some((e) => e.time < time - 60000);
-    const m = advance(known ? get(c, id) : null, g, time);
+    const m = advance(known ? get(c, id) : null, g, time, target(c));
     return {
       ...c,
       memory: { ...c.memory, [id]: m },
@@ -161,8 +179,16 @@ window.Memory = (() => {
   function preview(c, id, now = Date.now()) {
     const m = get(c, id);
     return [AGAIN, HARD, GOOD, EASY].map((g) =>
-      Math.round((advance(m, g, now).due - morning(now, 0)) / DAY),
+      Math.round((advance(m, g, now, target(c)).due - morning(now, 0)) / DAY),
     );
+  }
+  // How often an idea comes back in its first year if it is never forgotten.
+  function firstYear(wanted, now = Date.now()) {
+    let m = advance(null, GOOD, now, wanted),
+      n = 0;
+    for (; m.due < now + 365 * DAY; n++)
+      m = advance(m, GOOD, m.due + 3600000, wanted);
+    return n;
   }
   // Expected share of a course that would be recalled at a point in time.
   // Ideas that were never learned count as zero.
@@ -206,6 +232,8 @@ window.Memory = (() => {
     due,
     stage,
     preview,
+    target,
+    firstYear,
     forecast,
     distance,
     morning,

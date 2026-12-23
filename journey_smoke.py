@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
+import os
 import re
 import shutil
 from zoneinfo import ZoneInfo
@@ -225,7 +226,27 @@ def weeks(p):
     p.click("#today button[aria-label='Options for How learning works']")
     p.click(".menu button:text-is('Goal and pace')")
     assert p.input_value("dialog[open] textarea >> nth=0") == "Study for my finals"
-    p.click("dialog[open] button:text-is('Cancel')")
+    # Fewer recalls move the dates of this course at once. The default is 90 %.
+    recalls = p.get_by_label("Recalls")
+    assert recalls.input_value() == "0.9" and "4 times in its first year" in p.inner_text("#recallEffect")
+    dates = "Courses.lessons(Courses.get('learning')).filter(t=>Courses.done(Courses.get('learning'),t.id)).map(t=>Memory.get(Courses.get('learning'),t.id).due)"
+    before = p.evaluate(dates)
+    recalls.select_option("0.85")
+    assert "3 times in its first year" in p.inner_text("#recallEffect")
+    fits(p)
+    if os.environ.get("SHOTS"):
+        p.screenshot(path=f"{os.environ['SHOTS']}/recalls-{p.viewport_size['width']}.png")
+    p.click("dialog[open] button:text-is('Save')")
+    p.reload()
+    later = p.evaluate(dates)
+    assert all(b >= a for a, b in zip(before, later)) and sum(later) > sum(before), (before, later)
+    # Pip's prompts get the goal, not this setting.
+    assert p.evaluate("Courses.get('learning').retention") == 0.85 and "retention" not in p.evaluate("JSON.stringify(Courses.get('learning').target)")
+    p.click("#today button[aria-label='Options for How learning works']")
+    p.click(".menu button:text-is('Goal and pace')")
+    p.get_by_label("Recalls").select_option("0.9")
+    p.click("dialog[open] button:text-is('Save')")
+    assert p.evaluate(dates) == before
     # After the exam the forecast is gone. A deleted course takes its memories along.
     at(p, 40)
     p.click("#places button[data-view=mind]")

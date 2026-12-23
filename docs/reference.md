@@ -24,6 +24,18 @@ Open the calculator beside **Ask Pip** in a lesson or recall, or press **C**. Ea
 
 The sheet stays while the app is open. It is not saved and not sent to the tutor.
 
+## How often recalls come back
+
+Open **⋯ → Goal and pace** on a course card and choose **Recalls**. An idea comes back when your estimated chance to remember it has dropped to the chosen value.
+
+| Choice         | Recalls in the first year of an idea you never forget |
+| -------------- | ----------------------------------------------------- |
+| Fewer, 85 %    | 3                                                     |
+| Balanced, 90 % | 4 (default)                                           |
+| More, 95 %     | 7                                                     |
+
+The dates of everything you have learned in the course change right away, and change back if you return to the earlier choice. An idea you missed still comes back the next day.
+
 ## Python practice notebooks
 
 Open a lesson, then **⋯ → Try it in a Python notebook**. Run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.

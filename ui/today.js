@@ -369,13 +369,35 @@
           placeholder: "School maths, some Python, …",
         }),
         deadline: h("input", { type: "date", value: t.deadline || "" }),
-      };
-    const field = (label, el) => h("label.field", label, el);
+        recalls: h(
+          "select",
+          { "aria-describedby": "recallEffect", onchange: effect },
+          [
+            [0.85, "Fewer · remember about 85%"],
+            [0.9, "Balanced · remember about 90%"],
+            [0.95, "More · remember about 95%"],
+          ].map(([value, text]) => h("option", { value }, text)),
+        ),
+      },
+      result = h("small#recallEffect", { role: "status" });
+    f.recalls.value = String(Memory.target(c));
+    function effect() {
+      const wanted = Number(f.recalls.value),
+        due = Courses.due({ ...c, retention: wanted }).length;
+      result.textContent =
+        `An idea you never forget comes back ${Memory.firstYear(wanted)} times in its first year.` +
+        (c.done.length ? ` Due in this course now: ${due}.` : "");
+    }
+    effect();
+    const field = (label, ...el) => h("label.field", label, ...el);
     const dialog = h(
       "dialog",
       { "aria-label": "Goal and pace" },
       h("h2", c.name),
-      h("p", "Pip uses this for every lesson that is written from now on."),
+      h(
+        "p",
+        "Pip uses your goal for every lesson that is written from now on. Recalls change right away.",
+      ),
       h(
         "form.plan",
         {
@@ -383,6 +405,9 @@
           onsubmit() {
             Courses.update(c.id, (x) => ({
               ...x,
+              ...(Number(f.recalls.value) === Memory.target(x)
+                ? {}
+                : { retention: Number(f.recalls.value) }),
               target: {
                 ...x.target,
                 goal: f.goal.value.trim(),
@@ -396,6 +421,7 @@
         field("Goal", f.goal),
         field("What you already know", f.background),
         field("Exam or deadline (optional)", f.deadline),
+        field("Recalls", f.recalls, result),
         h(
           "div.actions",
           h("button.primary", "Save"),

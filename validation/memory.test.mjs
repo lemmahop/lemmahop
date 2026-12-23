@@ -147,3 +147,57 @@ test("a lesson finished today in the earlier version waits until tomorrow", () =
   );
   assert.equal(Memory.due(Memory.get(c, "b")), true);
 });
+
+test("a course decides how likely its recalls should succeed", () => {
+  const rated = (retention, g = Memory.GOOD) =>
+      Memory.rate({ retention }, "a", g, noon),
+    gap = (c) => Math.round((Memory.get(c, "a").due - noon) / DAY);
+  // The chance on the due day is the chosen one.
+  for (const r of [0.85, 0.9, 0.95])
+    assert.ok(Math.abs(Memory.curve(Memory.interval(100, r), 100) - r) < 0.002);
+  assert.deepEqual(
+    [0.95, 0.9, 0.85].map((r) => gap(rated(r, Memory.EASY))),
+    [3, 8, 16],
+  );
+  assert.ok(Memory.firstYear(0.85) < Memory.firstYear(0.9));
+  assert.ok(Memory.firstYear(0.9) < Memory.firstYear(0.95));
+  // Unknown values count as the default.
+  assert.equal(gap(rated(0.2)), gap(rated(undefined)));
+});
+test("changing the target moves dates at once, and back again", () => {
+  const c = Memory.rate({}, "a", Memory.EASY, noon),
+    before = Memory.get(c, "a"),
+    fewer = { ...c, retention: 0.85 };
+  assert.ok(Memory.get(fewer, "a").due > before.due + 6 * DAY);
+  assert.equal(Memory.get(fewer, "a").s, before.s);
+  assert.equal(Memory.get({ ...fewer, retention: 0.9 }, "a").due, before.due);
+  // An idea rated under the other target follows as well.
+  const rated = Memory.rate(fewer, "a", Memory.GOOD, noon + 8 * DAY),
+    back = Memory.get({ ...rated, retention: 0.9 }, "a"),
+    plain = Memory.get(Memory.rate(c, "a", Memory.GOOD, noon + 8 * DAY), "a");
+  assert.equal(back.due, plain.due);
+});
+test("a missed idea comes back the next day whatever the target is", () => {
+  for (const retention of [0.85, 0.9, 0.95]) {
+    let c = Memory.rate({}, "a", Memory.EASY, noon);
+    c = Memory.rate(c, "a", Memory.AGAIN, noon + 8 * DAY);
+    const due = Memory.get({ ...c, retention }, "a").due;
+    assert.equal(due, Memory.morning(noon + 8 * DAY, 1));
+  }
+  // Progress from an earlier version follows as well. A lesson that was only
+  // finished there is still asked the next morning.
+  const old = {
+    retention: 0.85,
+    done: ["a"],
+    owls: { cards: { a: { interval: 8, due: noon + 3 * DAY } } },
+  };
+  assert.ok(Memory.get(old, "a").due > noon + 9 * DAY);
+  const finished = {
+    done: ["b"],
+    evidence: { b: [{ time: noon, type: "quiz", result: true }] },
+  };
+  assert.equal(
+    Memory.get({ ...finished, retention: 0.85 }, "b").due,
+    Memory.get(finished, "b").due,
+  );
+});

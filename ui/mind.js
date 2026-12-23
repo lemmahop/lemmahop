@@ -40,7 +40,12 @@
       let m = Courses.done(c, t.id) && Memory.get(c, t.id);
       if (!m) continue;
       for (let i = 0; i < 40 && Math.max(m.due, now) < at; i++)
-        m = Memory.advance(m, Memory.GOOD, Math.max(m.due, now) + 3600000);
+        m = Memory.advance(
+          m,
+          Memory.GOOD,
+          Math.max(m.due, now) + 3600000,
+          Memory.target(c),
+        );
       keep += Memory.recall(m, at);
     }
     const days = Math.max(
