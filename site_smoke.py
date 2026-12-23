@@ -76,6 +76,25 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     assert p.locator(".actions a").first.inner_text() == "Im Browser ausprobieren"
     assert p.evaluate("document.documentElement.scrollWidth") <= 360 and not p.problems, p.problems
 
+    # Somebody else's copy does not carry our imprint. Ours does, on the page and in the app, in both languages.
+    assert "mprint" not in p.content() and not Path(folder, "fork/imprint").exists()
+    env = {**os.environ, "LEMMAHOP_REPO": "lukas-mertens/lemmahop"}
+    subprocess.run(["node", HERE / "site/build.mjs", f"{folder}/fork/own"], check=True, env=env, stdout=subprocess.DEVNULL)
+    p = open_page("own/", viewport={"width": 360, "height": 740})
+    p.click("footer >> text=Privacy")
+    assert p.url.endswith("own/imprint/#privacy") and "§ 5" in p.inner_text("main")
+    count = "document.querySelectorAll('main h2, main h3, main p, main li, main tr, main a').length"
+    english = p.evaluate(count)
+    p.click("nav >> text=Deutsch")
+    assert p.url.endswith("own/de/imprint/") and p.inner_text("h1") == "Impressum und Datenschutz"
+    assert p.evaluate(count) == english and p.evaluate("document.documentElement.scrollWidth") <= 360
+    p.click(".brand")
+    p.click("footer >> text=Impressum")
+    p.goto(URL + "own/app/")
+    p.click("#gear")
+    p.click("#legal")
+    assert p.url.endswith("own/imprint/") and not p.problems, p.problems
+
     # The app runs in its folder, with Python.
     p = open_page(user_agent=WINDOWS)
     p.click(".actions [data-app]")

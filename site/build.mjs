@@ -1,9 +1,17 @@
 // Builds the landing page and the browser version next to it:
 //   pnpm run build:ui && node site/build.mjs [folder]
 // LEMMAHOP_SITE is the public address, LEMMAHOP_REPO the repository with the releases.
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { legal } from "./legal.mjs";
+import { OPERATOR } from "./operator.mjs";
 import { LANGUAGES, page } from "./page.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)),
@@ -13,7 +21,8 @@ const here = dirname(fileURLToPath(import.meta.url)),
   [owner, name] = repo.split("/"),
   site = (
     process.env.LEMMAHOP_SITE || `https://${owner}.github.io/${name}`
-  ).replace(/\/*$/, "/");
+  ).replace(/\/*$/, "/"),
+  operator = OPERATOR.account === owner && OPERATOR;
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "fonts"), { recursive: true });
@@ -23,7 +32,19 @@ for (const language of LANGUAGES) {
   mkdirSync(folder, { recursive: true });
   writeFileSync(
     join(folder, "index.html"),
-    page({ language, repo, site, root: first ? "./" : "../" }),
+    page({ language, repo, site, root: first ? "./" : "../", operator }),
+  );
+  if (!operator) continue;
+  mkdirSync(join(folder, "imprint"));
+  writeFileSync(
+    join(folder, "imprint/index.html"),
+    legal({
+      language,
+      root: first ? "../" : "../../",
+      site,
+      source: `https://github.com/${repo}`,
+      operator,
+    }),
   );
 }
 for (const file of ["site.css", "site.js", "pictures"])
@@ -40,6 +61,18 @@ for (const [name, file] of [
     join(out, "fonts", file),
   );
 cpSync(join(main, "ui"), join(out, "app"), { recursive: true });
+if (operator) {
+  // The settings of the browser version lead to the imprint, too.
+  const file = join(out, "app/index.html"),
+    before = readFileSync(file, "utf8"),
+    after = before.replace('id="legal" hidden', 'id="legal" href="../"');
+  if (before === after)
+    throw Error("ui/index.html has no place for the imprint");
+  writeFileSync(file, after);
+} else
+  console.log(
+    `No imprint, because site/operator.mjs is for ${OPERATOR.account} and not for ${owner}`,
+  );
 // GitHub Pages would leave out files that start with an underscore.
 writeFileSync(join(out, ".nojekyll"), "");
 console.log(`${out} is ready for ${site}`);

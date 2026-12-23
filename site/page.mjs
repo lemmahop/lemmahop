@@ -1,7 +1,7 @@
 // The words and the structure of the landing page, English and German side by side.
 export const LANGUAGES = ["en", "de"];
 
-export function page({ language, repo, site, root }) {
+export function page({ language, repo, site, root, operator }) {
   const t = (en, de) => (language === "de" ? de : en),
     source = `https://github.com/${repo}`,
     file = (name) => `${source}/releases/latest/download/Lemmahop-${name}`,
@@ -196,6 +196,12 @@ export function page({ language, repo, site, root }) {
     <a href="${source}/releases">${t("All versions", "Alle Versionen")}</a>
     <a href="${source}/issues">${t("Report a problem", "Problem melden")}</a>
     <a href="${app}build/THIRD_PARTY.txt">${t("Licences of others", "Lizenzen anderer")}</a>
+    ${
+      operator
+        ? `<a href="imprint/">${t("Imprint", "Impressum")}</a>
+    <a href="imprint/#privacy">${t("Privacy", "Datenschutz")}</a>`
+        : ""
+    }
   </footer>
 </section>
 </main>

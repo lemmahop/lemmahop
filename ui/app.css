@@ -980,6 +980,10 @@ body[data-view="lesson"] #places {
 #preferences button {
   text-align: left;
 }
+#legal {
+  padding: 2px 4px;
+  font-size: 15px;
+}
 #preferences label {
   display: grid;
   gap: 4px;

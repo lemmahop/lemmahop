@@ -462,6 +462,50 @@ dd {
   color: var(--text) !important;
   box-shadow: 0 4px 0 #0c2029;
 }
+/* Imprint and privacy */
+.legal {
+  max-width: 860px;
+}
+.legal h2 {
+  margin-top: 1.6em;
+  scroll-margin-top: 20px;
+}
+.legal h3 {
+  margin: 1.7em 0 0.4em;
+}
+.legal address {
+  margin-bottom: 1em;
+  font-style: normal;
+}
+.legal table {
+  border-collapse: collapse;
+}
+.legal th,
+.legal td {
+  padding: 5px 24px 5px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.legal th {
+  white-space: nowrap;
+  color: var(--dim);
+  font-weight: 400;
+}
+.legal .short {
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: var(--moss-soft);
+}
+.legal ul {
+  max-width: 62ch;
+  padding-left: 1.2em;
+}
+.legal li {
+  margin-bottom: 0.6em;
+}
+.legal .when {
+  color: var(--dim);
+}
 footer {
   display: flex;
   flex-wrap: wrap;

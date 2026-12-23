@@ -47,4 +47,6 @@ The app learns at build time where it comes from (`LEMMAHOP_RELEASES`), so a for
 
 `site/page.mjs` holds its text in English and German. `pnpm build:ui && pnpm run site` builds it into `site/out`, with the app for the browser in `app/`. `python3 site/pictures.py` takes the pictures from the real app, so run it after a visible change and look at them.
 
+The imprint and the privacy policy are in `site/legal.mjs`, the names and numbers in `site/operator.mjs`. They are only built for the account named there, so a fork has to write its own. Whoever connects the app to another service adds it to the privacy policy.
+
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes it after each change on `main`. For that, choose **Settings → Pages → Source: GitHub Actions** once. It waits until the repository is public. The download buttons lead to the newest release, so make the first release before you tell people about the page.

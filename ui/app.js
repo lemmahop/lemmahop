@@ -299,6 +299,9 @@ window.App = (() => {
     preferences(false);
     Updates.open(() => $("#gear").focus());
   };
+  // Only on the website, see site/build.mjs.
+  if (!$("#legal").hidden)
+    $("#legal").href += (Words.language === "de" ? "de/" : "") + "imprint/";
   $("#languageLabel").append(Words.choice({ id: "language" }));
   for (const [value, label] of Object.entries(Theme.names))
     $("#theme").add(new Option(tr(label), value));

@@ -6,6 +6,7 @@ Words.add("de", {
   Colours: "Farben",
   "Keyboard shortcuts": "Tastenkürzel",
   "Report an issue": "Problem melden",
+  "Imprint and privacy": "Impressum und Datenschutz",
   "Field notes": "Notizen",
   "Paste or add a photo": "Foto einfügen oder hinzufügen",
   "Your progress changed on another device at the same time.":
