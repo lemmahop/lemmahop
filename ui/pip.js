@@ -121,6 +121,13 @@ window.Pip = (() => {
       ),
     );
   }
+  // What was said about the question that is open now. Earlier talk in the same
+  // lesson was about something else.
+  const about = (ctx) =>
+    ctx?.open
+      ? (chat?.turns || []).filter((t) => t.about === ctx.open.prompt)
+      : [];
+  const asks = (text) => /[?？؟]["'”’»)*_\s]*$/.test(text || "");
   function suggest(ctx) {
     const list = !ctx
       ? []
@@ -151,6 +158,23 @@ window.Pip = (() => {
                   "Quiz me on this",
                 ];
     starters.replaceChildren(
+      // The learner decides when a talk is over.
+      ...(about(ctx).length
+        ? [
+            h(
+              "button.done",
+              {
+                onclick() {
+                  close();
+                  Player.resume();
+                },
+              },
+              ctx.open.kind === "code"
+                ? "Got it, back to my code"
+                : "Got it, back to the question",
+            ),
+          ]
+        : []),
       ...list.map((text) => h("button", { onclick: () => submit(text) }, text)),
     );
   }
@@ -208,7 +232,7 @@ window.Pip = (() => {
     if (!Tutor.ready()) return connect();
     const ctx = Player.context(),
       mine = chat,
-      turn = { question, quote: quote?.text };
+      turn = { question, quote: quote?.text, about: ctx?.open?.prompt };
     input.value = "";
     input.style.height = "";
     talk.append(math("div.me", question));
@@ -231,6 +255,7 @@ window.Pip = (() => {
           .slice(-6)
           .map(({ question, answer }) => ({ learner: question, pip: answer })),
         question,
+        asked: about(ctx).filter((t) => asks(t.answer)).length,
         quote: quote
           ? { text: quote.text, from: quote.around || undefined }
           : undefined,

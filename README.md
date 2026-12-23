@@ -64,7 +64,7 @@ A course can end with a project of your own. Pip suggests three that fit your go
 ## While learning
 
 - **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.
-- **A** opens Pip, the tutor. You can also select text and press **Alt + Enter**. While a question is open, Pip helps with hints and keeps the answer to itself.
+- **A** opens Pip, the tutor. You can also select text and press **Alt + Enter**. While a question is open, Pip helps with hints and keeps the answer to itself. Pip asks back once at most, and **Got it, back to the question** ends the talk.
 - In courses about programming you write Python, JavaScript or Rust right in the lesson. You see one example. **Shift + Enter** runs your code against that and several hidden tests, and all of them have to pass. When one fails, you see the first case that goes wrong, or the line where your code stopped and what that usually means. Pip sees your code when you ask and helps you to repair it, without writing it for you. Every generated task was solved by running it before you see it.
 - For courses about neural networks the desktop app can set up **PyTorch** with one button. It gets its own folder, and its code can neither use the internet nor read your files.
 - **Too easy** jumps to the hardest question of the lesson. Get it right and only the question from memory is left. Get it wrong and the lesson goes on where it was. After two right answers in a row the app offers this by itself.

@@ -2366,6 +2366,10 @@ main > #lesson.calculating {
   font-size: 15px;
   font-weight: 500;
 }
+.starters .done {
+  border-color: var(--violet);
+  font-weight: 700;
+}
 #askForm {
   display: flex;
   align-items: flex-end;

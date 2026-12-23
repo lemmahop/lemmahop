@@ -1295,6 +1295,7 @@ window.Player = (() => {
       });
     }
     run.key = (n) => !over && item.key?.(n);
+    run.focus = () => !over && item.focus?.();
     run.hint = () => !over && !test && hint();
     run.tested = null;
     run.work = s.kind === "code" ? () => item.answer() : null;
@@ -2565,6 +2566,8 @@ window.Player = (() => {
   }
   return {
     context,
+    // Back from a talk with Pip, the cursor waits in the open question.
+    resume: () => run?.focus?.(),
     peek,
     running: () => !!run && run.mode !== "read" && App.view() === "lesson",
   };
