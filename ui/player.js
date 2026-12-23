@@ -12,7 +12,16 @@ window.Player = (() => {
     head = h("div.lessonHead"),
     list = h("div.steps", { "aria-live": "polite" });
   column.append(head, list);
-  deck.append(bar);
+  const calculator = Calculator.pad({
+    // A result goes straight into the open question if that asks for a number.
+    field: () =>
+      [...list.querySelectorAll(".entry input:not(:disabled)")].at(-1),
+    changed(open) {
+      page.classList.toggle("calculating", open);
+      $("#calc")?.setAttribute("aria-expanded", String(open));
+    },
+  });
+  deck.append(calculator.el, bar);
   page.append(column, deck);
   let run = null;
   const kinds = {
@@ -236,6 +245,16 @@ window.Player = (() => {
             face("pip"),
             h("span.label", " Ask Pip"),
           ),
+        h(
+          "button.quiet#calc",
+          {
+            onclick: () => calculator.toggle(),
+            title: "Calculator (C)",
+            "aria-label": "Calculator",
+            "aria-expanded": String(calculator.isOpen()),
+          },
+          icon("calculator"),
+        ),
         h("span.space"),
         hint &&
           h("button", { onclick: hint, title: "Hint (H)", id: "hint" }, "Hint"),
@@ -1810,6 +1829,9 @@ window.Player = (() => {
     else if (e.key.toLowerCase() === "a" && run?.mode !== "find") {
       e.preventDefault();
       Pip.open();
+    } else if (e.key.toLowerCase() === "c") {
+      e.preventDefault();
+      calculator.toggle();
     } else return false;
     return true;
   }

@@ -12,6 +12,18 @@ Open a course and choose **Assignments → Import folder**. **Add files** works 
 - **View original** opens a local copy. Notebook previews render Markdown, math, code, text output and PNGs. Active content is disabled. Choose **Open working copy** to edit Python and Markdown notebooks within the practice lab limits below. Opt in to include the course CSVs under their original filenames in the offline kernel. Code runs only when you request it. Notebook export preserves existing cell IDs and metadata. It clears stale outputs in edited cells. Download the original for a byte-for-byte copy.
 - In an Any workspace, dates, filenames, status, notes and edited notebooks save with private course progress. Original file bytes stay in IndexedDB on the importing device. Reimport the same files on another device to reconnect them. Keep independent copies of your materials. A folder import takes a snapshot and does not watch the folder for changes.
 
+## Calculator
+
+Open the calculator beside **Ask Pip** in a lesson or recall, or press **C**. Each line is one calculation with its result on the right.
+
+- Name a value with `monthly = 8 * €25` and use `monthly` in later lines. Names may contain spaces. Words after a number, as in `8 customers`, are only labels.
+- `20% of 50`, `100 + 19%` and the currencies €, $, £ and ¥ work. Amounts in two currencies are not added. There is no currency or unit conversion.
+- `sum`, `total` and `average` use the lines above up to an empty line. `prev` is the last result.
+- `1,200` is read as one thousand two hundred, `0,5` and `1,25` as decimals. A question mark means the line has no clear result. Point at it to see why.
+- Select a result to put it into an open number question. Otherwise it is copied.
+
+The sheet stays while the app is open. It is not saved and not sent to the tutor.
+
 ## Python practice notebooks
 
 Open a lesson, then **⋯ → Try it in a Python notebook**. Run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.

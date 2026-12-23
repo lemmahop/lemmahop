@@ -1745,6 +1745,82 @@ body:is(.docked, .noted) #deck {
 #deck .space {
   flex: 1;
 }
+main > #lesson.calculating {
+  padding-bottom: 390px;
+}
+#calculator {
+  margin-bottom: 12px;
+  padding: 8px 10px 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--raised);
+  box-shadow: 0 -8px 30px color-mix(in srgb, var(--shade) 45%, transparent);
+}
+#calculator[hidden] {
+  display: none !important;
+}
+#deck #calculator {
+  display: block;
+}
+#calculator header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#calculator header small {
+  flex: 1;
+}
+#calculator .paper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  max-height: 170px;
+  margin-right: 6px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: var(--ground);
+}
+#calculator textarea {
+  min-height: 0;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  font: 16px/28px var(--mono);
+  resize: none;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+#calculator textarea:focus-visible {
+  outline: none;
+}
+#calculator .paper:focus-within {
+  outline: 2px solid var(--violet);
+}
+#calculator .results {
+  display: grid;
+  grid-auto-rows: 28px;
+  align-content: start;
+  justify-items: end;
+  max-width: 45vw;
+  padding: 8px 6px;
+}
+#calculator .results > * {
+  min-height: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--moss);
+  font: 600 16px/28px var(--mono);
+  white-space: nowrap;
+}
+#calculator .results > button:hover {
+  background: var(--hover);
+}
+#calculator .results > span {
+  color: var(--faint);
+}
 #deck .primary {
   min-width: 170px;
   min-height: 52px;
@@ -2341,8 +2417,19 @@ dd {
     flex: 1;
   }
   #deck .space,
-  #deck .label {
+  #deck .label,
+  #calculator header small {
     display: none;
+  }
+  #calculator header strong {
+    flex: 1;
+  }
+  /* The main button takes its own row when the others need the space. */
+  #deck .column:not(#calculator) {
+    flex-wrap: wrap;
+  }
+  #deck #unsure {
+    white-space: nowrap;
   }
   .askBox form {
     flex-wrap: wrap;

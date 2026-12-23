@@ -161,5 +161,5 @@ window.Formula = (() => {
       return run(lower);
     };
   }
-  return { compile };
+  return { compile, functions, constants };
 })();
