@@ -229,15 +229,31 @@ window.App = (() => {
     const r = anchor.getBoundingClientRect();
     box.style.left =
       Math.max(8, Math.min(r.left, innerWidth - box.offsetWidth - 8)) + "px";
-    box.style.top =
-      (r.bottom + box.offsetHeight + 12 < innerHeight
+    // Below the button, or above it, or wherever a low window has room.
+    const top =
+      r.bottom + box.offsetHeight + 12 < innerHeight
         ? r.bottom + 6
-        : r.top - box.offsetHeight - 6) + "px";
+        : r.top - box.offsetHeight - 6;
+    box.style.top =
+      Math.max(8, Math.min(top, innerHeight - box.offsetHeight - 8)) + "px";
     box.style.position = "fixed";
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("keydown", key, true);
     box.firstChild.focus();
   }
+
+  // On an iPhone the keyboard slides over the page without making it smaller.
+  // What is fixed to the bottom moves up by the part that is covered.
+  const seen = window.visualViewport;
+  function keyboard() {
+    const covered = innerHeight - seen.height - seen.offsetTop;
+    document.documentElement.style.setProperty(
+      "--keyboard",
+      (seen.scale === 1 && covered > 80 ? Math.round(covered) : 0) + "px",
+    );
+  }
+  seen?.addEventListener("resize", keyboard);
+  seen?.addEventListener("scroll", keyboard);
 
   // Settings, notes, shortcuts
   function preferences(open) {

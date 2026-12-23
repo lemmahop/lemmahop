@@ -29,7 +29,7 @@
     "Atkinson Hyperlegible Next Variable", "Atkinson Hyperlegible", system-ui,
     sans-serif;
   --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, monospace;
-  --bar-height: 60px;
+  --bar-height: calc(60px + env(safe-area-inset-top, 0px));
   --ease: cubic-bezier(0.2, 0.8, 0.25, 1);
   /* Names used by the notebook, whiteboard and assignment styles. */
   --bg: var(--ground);
@@ -458,7 +458,7 @@ dialog p {
   align-items: center;
   gap: 12px;
   height: var(--bar-height);
-  padding: 0 16px;
+  padding: env(safe-area-inset-top, 0px) 16px 0;
   background: var(--ground);
 }
 #brand {
@@ -499,6 +499,9 @@ dialog p {
 }
 #places button[aria-current="page"] {
   background: var(--raised);
+}
+body[data-view="lesson"] .headerTools {
+  margin-left: auto;
 }
 .headerTools {
   display: flex;
@@ -736,7 +739,7 @@ main > section {
 }
 .menu {
   position: absolute;
-  z-index: 20;
+  z-index: 40;
   display: grid;
   gap: 2px;
   min-width: 190px;
@@ -1855,6 +1858,23 @@ main > #lesson.calculating {
 .recap summary {
   padding: 8px 0;
 }
+/* The arrow stands beside the question, not above it. */
+.check > summary {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  gap: 10px;
+  list-style: none;
+}
+.check > summary::-webkit-details-marker {
+  display: none;
+}
+.check > summary::before {
+  content: "▸";
+  color: var(--dim);
+}
+.check[open] > summary::before {
+  content: "▾";
+}
 .nextList {
   width: 100%;
   display: grid;
@@ -2372,7 +2392,7 @@ dd {
     padding-right: 16px;
   }
   #bar {
-    padding: 0 10px;
+    padding-inline: 10px;
     gap: 6px;
   }
   #brand span,
@@ -2450,6 +2470,73 @@ dd {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Touch, notch and the keyboard on the screen ------------------------------- */
+@supports (padding: max(1px, env(safe-area-inset-left))) {
+  #bar {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  main {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+  #deck {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  #askForm {
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
+  }
+}
+#deck {
+  bottom: var(--keyboard, 0px);
+}
+@media (max-width: 900px) {
+  #dock,
+  #notesPanel {
+    bottom: var(--keyboard, 0px);
+    max-height: calc(100dvh - var(--keyboard, 0px) - var(--bar-height));
+  }
+}
+/* A phone on its side has little height. */
+@media (max-height: 480px) {
+  #deck {
+    padding-top: 8px;
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #deck .primary {
+    min-height: 44px;
+  }
+  main > #lesson {
+    padding-top: 6px;
+    padding-bottom: 96px;
+  }
+}
+@media (pointer: coarse) {
+  summary {
+    padding-block: 10px;
+  }
+  #deck kbd,
+  dialog .primary kbd,
+  .actions kbd {
+    display: none;
+  }
+  /* A finger does not type 1 to 5. The mark stays as a dot to aim at. */
+  .option kbd.mark {
+    width: 18px;
+    min-width: 0;
+    height: 18px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+  }
+  /* Smaller text makes an iPhone zoom in and stay there. */
+  input:not([type="checkbox"], [type="radio"], [type="range"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em) !important;
   }
 }
 

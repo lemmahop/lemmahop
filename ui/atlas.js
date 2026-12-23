@@ -760,8 +760,10 @@ window.Atlas = (() => {
           const lift =
               c.y +
               (size.h / 2 + (q.y - c.y) * c.z - (size.h - box.h - 112)) / c.z,
-            aside = c.x - (box.w + 90 - size.w / 2 - (q.x - c.x) * c.z) / c.z;
-          return (lift - c.y) * c.z < 260
+            aside = c.x - (box.w + 120 - size.w / 2 - (q.x - c.x) * c.z) / c.z;
+          // A low screen has no room above the card, so go beside it.
+          const above = size.h - box.h - 112 > 110 || box.w + 200 > size.w;
+          return above && (lift - c.y) * c.z < 260
             ? { ...c, y: lift }
             : { ...c, x: aside };
         };
