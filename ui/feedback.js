@@ -163,6 +163,9 @@
             field.textContent = "";
             field.placeholder = "Hidden for feedback";
           });
+          doc.querySelectorAll(".cm-editor").forEach((field) => {
+            field.textContent = "Hidden for feedback";
+          });
         },
       });
       canvas.width = image.width;

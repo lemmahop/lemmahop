@@ -16,6 +16,7 @@ import "katex/dist/katex.min.css";
 import "@fontsource/young-serif/latin.css";
 import "@fontsource/young-serif/latin-ext.css";
 import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
+import "./code.js";
 defineCustomElementUpmadeEngine();
 window.makeBoard = (container, id, theme) => {
   const board = document.createElement("upmade-engine");

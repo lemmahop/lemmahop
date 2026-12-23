@@ -50,6 +50,11 @@ def open_notebook(p):
     p.wait_for_selector("#notebook[open]")
 
 
+def source(cell):
+    """What a code editor holds."""
+    return cell.evaluate("(e) => [...e.querySelectorAll('.cm-line')].map((l) => l.textContent).join('\\n')")
+
+
 def notebook():
     with sync_playwright() as pw:
         p = page(pw, viewport={"width": 1280, "height": 900})
@@ -63,8 +68,14 @@ def notebook():
         p.wait_for_selector('#labCells pre:text("Prediction: versicolor")')
         run.last.click()
         p.wait_for_selector('#labCells pre:text("AssertionError")')
-        answer = p.locator("#labCells textarea").last
-        answer.fill(answer.input_value().replace("return None", "return min((dist(point, x), label) for x, label in flowers)[1]"))
+        answer = p.locator("#labCells .cm-content").last
+        # Python stopped at the first assert. That line is marked until the next edit.
+        assert p.locator("#labCells .cm-trouble").inner_text().startswith("assert predict((1.3")
+        assert "_pyodide" not in p.locator("#labCells pre").last.inner_text()
+        assert 'File "<exec>", line 4' in p.locator("#labCells pre").last.inner_text()
+        assert p.locator("#labCells .tok-keyword").first.inner_text() == "from"
+        answer.fill(source(answer).replace("return None", "return min((dist(point, x), label) for x, label in flowers)[1]"))
+        assert not p.locator("#labCells .cm-trouble").count()
         answer.press("Shift+Enter")
         p.wait_for_selector('#labCells pre:text("Both predictions match")')
         with p.expect_download() as downloaded:
@@ -74,13 +85,25 @@ def notebook():
         # Edits survive a reload, the Python process does not.
         p.reload()
         open_notebook(p)
-        assert "return min" in answer.input_value()
+        assert "return min" in source(answer)
         assert not p.locator("iframe").count()
         data["cells"] = [{"cell_type": "code", "source": ["x = 4\n", "print(x+1)"], "outputs": [{"data": {"text/html": "<img src=x>"}}]}]
         p.set_input_files("#labFile", {"name": "test.ipynb", "mimeType": "application/json", "buffer": json.dumps(data).encode()})
         p.wait_for_function("document.querySelector('#labList').value === '1'")
         assert not p.locator("#labCells img, iframe").count()
-        assert answer.input_value() == "x = 4\nprint(x+1)"
+        assert source(answer) == "x = 4\nprint(x+1)"
+        # Typing: a block indents by four spaces, brackets close, Escape closes only the suggestions.
+        p.click("#addCode")
+        p.keyboard.type("def double(x):\nreturn x * 2\n")
+        p.keyboard.press("Shift+Tab")
+        p.keyboard.type("pri")
+        p.wait_for_selector(".cm-tooltip-autocomplete")
+        p.keyboard.press("Escape")
+        assert p.locator("#notebook[open]").count() and not p.locator(".cm-tooltip-autocomplete").count()
+        p.keyboard.type("nt(double(21")
+        assert source(answer) == "def double(x):\n    return x * 2\nprint(double(21))", source(answer)
+        p.keyboard.press("Control+Enter")
+        p.wait_for_selector('#labCells pre:text("42")', timeout=30000)
         # The tutor gets the lesson, never the notebook.
         p.evaluate("""() => { courseTutor.sender=()=>async prompt=>{
           if(!prompt.includes('One nearest neighbor')||prompt.includes('print(x+1)')) throw Error("Unexpected tutor context")
@@ -120,7 +143,7 @@ def notebook():
             });
         }""")
         open_notebook(p)
-        assert "return None" in answer.input_value()
+        assert "return None" in source(answer)
         answer.fill("print('synced')")
         p.wait_for_function("""window.saved?.progress.courses.find(c=>c.id==='sample-v1')
           ?.notebooks?.['sample-01-3'][0].cells.at(-1).source.includes('synced')""")

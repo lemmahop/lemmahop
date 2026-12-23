@@ -62,6 +62,91 @@
   min-height: 72px;
   margin: 8px 0;
 }
+#notebook .cm-editor {
+  margin: 8px 0;
+  background: var(--ground);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#notebook .cm-editor.cm-focused {
+  outline: 2px solid var(--violet);
+  outline-offset: 1px;
+}
+#notebook .cm-scroller {
+  font: 15px/1.6 var(--mono);
+}
+#notebook .cm-content {
+  padding-block: 10px;
+  caret-color: var(--text);
+}
+#notebook .cm-cursor {
+  border-left: 2px solid var(--text);
+}
+#notebook .cm-gutters {
+  background: transparent;
+  color: var(--faint);
+  border: 0;
+}
+#notebook .cm-activeLine,
+#notebook .cm-activeLineGutter {
+  background: transparent;
+}
+#notebook .cm-focused :is(.cm-activeLine, .cm-activeLineGutter) {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+#notebook .cm-editor .cm-line.cm-trouble {
+  background: color-mix(in srgb, var(--berry) 20%, transparent);
+  box-shadow: inset 3px 0 var(--berry);
+}
+#notebook .cm-editor .cm-selectionBackground {
+  background: color-mix(in srgb, var(--sky) 32%, transparent) !important;
+}
+#notebook .cm-editor .cm-matchingBracket {
+  background: color-mix(in srgb, var(--moss) 28%, transparent);
+}
+#notebook .cm-editor .cm-nonmatchingBracket {
+  background: color-mix(in srgb, var(--berry) 28%, transparent);
+}
+#notebook .cm-tooltip {
+  background: var(--raised);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#notebook .cm-tooltip-autocomplete > ul {
+  font: 14px/1.5 var(--mono);
+}
+#notebook .cm-tooltip-autocomplete > ul > li {
+  padding: 4px 10px;
+}
+#notebook .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Python colours, in the lab, in lessons and in assignment previews. */
+.tok-keyword {
+  color: var(--violet);
+}
+:is(.tok-string, .tok-string2) {
+  color: var(--moss);
+}
+:is(.tok-number, .tok-bool, .tok-atom) {
+  color: var(--amber);
+}
+.tok-comment {
+  color: var(--faint);
+  font-style: italic;
+}
+:is(.tok-className, .tok-variableName.tok-definition) {
+  color: var(--sky);
+}
+.tok-operator {
+  color: var(--dim);
+}
 #notebook pre {
   margin: 8px 0 0;
   color: var(--mint);

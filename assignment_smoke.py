@@ -121,7 +121,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     p.get_by_text("Open working copy",exact=True).click()
     p.click("#labCells .run")
     p.wait_for_selector('#labCells pre:text("42")',timeout=30000)
-    p.locator("#labCells textarea").last.fill("print(100)")
+    p.locator("#labCells .cm-content").last.fill("print(100)")
     with p.expect_download() as exported:
         p.click("#exportLab")
     work=json.loads(exported.value.path().read_text())
@@ -142,7 +142,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     assert p.get_by_label("Submission status").input_value()=="Ready"
     p.get_by_text("ml-exercise02-A4.ipynb",exact=True).click()
     p.get_by_text("Open working copy",exact=True).click()
-    assert p.locator("#labCells textarea").last.input_value()=="print(100)"
+    assert p.locator("#labCells .cm-content").last.inner_text()=="print(100)"
     assert not errors,errors
     browser.close()
     print("Assignment calendar, grouping, original files, PDF pages, CSV execution and export passed")

@@ -20,7 +20,7 @@
     <div id="labCells"></div>
     <div class="tools"><button id="addCode">+ Code</button><button id="addText">+ Text</button><button id="deleteLab">Delete notebook</button></div>
     <details><summary>Running Python</summary>
-      <p>Review code before running it. Shift + Enter runs one cell. Optional NumPy, SciPy, pandas, matplotlib and scikit-learn require a build with pnpm python:science. The last plot in a cell appears below its output. Closing or switching notebooks clears variables and outputs. Edits save with this course.</p>
+      <p>Review code before running it. Shift + Enter runs one cell. Tab indents and Enter accepts a suggestion. To leave the editor with the keyboard, press Ctrl + M and then Tab (Shift + Option + M on a Mac). Optional NumPy, SciPy, pandas, matplotlib and scikit-learn require a build with pnpm python:science. The last plot in a cell appears below its output. Closing or switching notebooks clears variables and outputs. Edits save with this course.</p>
     </details>`;
   document.body.append(panel);
   const el = (id) => panel.querySelector("#" + id);
@@ -103,6 +103,10 @@
     active,
     session,
     unsaved = false;
+  const editors = new Map();
+  // Every cell runs as "<exec>", and the first such frame is the cell itself.
+  const troubleLine = (message) =>
+    Number(/File "<exec>", line (\d+)/.exec(message)?.[1] || 0);
   const current = () => books[index];
   function reset() {
     active = null;
@@ -111,6 +115,7 @@
     sequence = 0;
     el("stopLab").disabled = true;
     for (const node of panel.querySelectorAll("pre")) node.replaceChildren();
+    for (const editor of editors.values()) editor.mark(0);
     for (const b of panel.querySelectorAll(".run")) {
       b.disabled = false;
       b.textContent = "▶︎ Run";
@@ -182,6 +187,7 @@
     button.textContent = "Running…";
     out.textContent = "";
     delete out.dataset.error;
+    editors.get(row)?.mark(0);
     const seconds = el("scienceMode").checked ? 90 : 30;
     const limit = setTimeout(() => {
       if (active === job) {
@@ -205,7 +211,12 @@
     } catch (e) {
       if (active !== job) return;
       out.dataset.error = "";
-      out.textContent = String(e.message);
+      // Leave out the frames of the Python runtime above the learner's code.
+      out.textContent = String(e.message).replace(
+        /  File "\/lib\/python[^"]*\/_pyodide\/[\s\S]*?(?=  File "<exec>")/,
+        "",
+      );
+      if (row.source === input) editors.get(row)?.mark(troubleLine(e.message));
       status("Check the highlighted output.");
     } finally {
       clearTimeout(limit);
@@ -218,13 +229,16 @@
   }
   function render(appendOnly = false) {
     const list = el("labCells");
-    if (!appendOnly) list.replaceChildren();
+    if (!appendOnly) {
+      for (const editor of editors.values()) editor.destroy();
+      editors.clear();
+      list.replaceChildren();
+    }
     current().cells.forEach((row, i) => {
       if (appendOnly && i !== current().cells.length - 1) return;
       const section = document.createElement("section"),
         bar = document.createElement("div"),
         label = document.createElement("small"),
-        input = document.createElement("textarea"),
         output = document.createElement("pre"),
         preview = document.createElement("div");
       bar.className = "tools";
@@ -238,13 +252,9 @@
         bar.append(b);
         return b;
       };
-      input.value = row.source;
-      input.rows = Math.min(16, Math.max(3, row.source.split("\n").length + 1));
-      input.setAttribute("aria-label", label.textContent);
-      input.spellcheck = !python;
-      input.autocapitalize = "off";
-      input.oninput = () => {
-        row.source = input.value;
+      let input;
+      const edited = (text) => {
+        row.source = text;
         output.textContent = "";
         save();
       };
@@ -253,13 +263,23 @@
         const b = button("▶︎ Run", () => run(row, output, b));
         b.className = "primary run";
         b.disabled = !!active;
-        input.onkeydown = (e) => {
-          if (e.key === "Enter" && e.shiftKey) {
-            e.preventDefault();
-            b.click();
-          }
-        };
+        const editor = codeEditor({
+          value: row.source,
+          label: label.textContent,
+          onChange: edited,
+          onRun: () => b.click(),
+        });
+        editors.set(row, editor);
+        input = editor.dom;
       } else {
+        input = document.createElement("textarea");
+        input.value = row.source;
+        input.rows = Math.min(
+          16,
+          Math.max(3, row.source.split("\n").length + 1),
+        );
+        input.setAttribute("aria-label", label.textContent);
+        input.oninput = () => edited(input.value);
         showMath(preview, row.source);
         input.hidden = true;
         const b = button("Edit", () => {
@@ -289,7 +309,7 @@
     render(true);
     const last = el("labCells").lastElementChild;
     if (row.cell_type === "markdown") last.querySelector("button").click();
-    last.querySelector("textarea").focus();
+    else editors.get(row).focus();
   }
   el("addCode").onclick = () => append(code(""));
   el("addText").onclick = () => append(note(""));

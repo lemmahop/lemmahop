@@ -854,7 +854,7 @@ window.assignments = (() => {
       const source = [cell.source].flat().join("");
       const section = el("section", "", "taskCard");
       if (cell.cell_type === "markdown") readMarkdown(section, source);
-      else section.append(el("pre", source));
+      else section.append(paintCode(el("pre"), source));
       for (const out of cell.outputs || []) {
         const text = out.text || out.data?.["text/plain"] || out.traceback;
         if (text)
