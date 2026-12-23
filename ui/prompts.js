@@ -164,6 +164,11 @@ THIS COURSE FOLLOWS GIVEN MATERIAL
         },
       },
       gaps: { type: "string" },
+      pytorch: {
+        type: "boolean",
+        description:
+          "true only if the goal is to build, train or understand neural networks in code",
+      },
     },
     required: ["name", "about", "paths"],
   };
@@ -263,7 +268,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"sort","prompt":"...","bins":["2 or 3 groups"],"items":[{"text":"...","bin":0}],"why":"...","hint":"..."}
 {"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"why":"...","hint":"..."}
 {"type":"check","kind":"code","prompt":"What the function must do, with its name and one example.","starter":"def mean(values):\\n    ...","solution":"def mean(values):\\n    return sum(values) / len(values)","tests":[{"call":"mean([1, 2, 6])","want":"3","why":"optional: the mistake this example catches"}],"why":"...","hint":"..."}
-  The learner completes Python code and runs it. "starter" is valid Python and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines. 2 to 5 "tests": "call" is an expression, "want" the value as a Python expression. Every value in a test follows from the prompt. The first test is the example from the prompt, one is an edge case. Only the standard library, unless "packages" lists more; name those in "uses":["numpy"]. No files, no network, no input(), no randomness, a few seconds at most.
+  The learner completes Python code and runs it. "starter" is valid Python and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines. 2 to 5 "tests": "call" is an expression, "want" the value as a Python expression. Every value in a test follows from the prompt. The first test is the example from the prompt, one is an edge case. Only the standard library, unless "packages" lists more; name those in "uses":["numpy"]. No files, no network, no input(), no randomness, a few seconds at most. With torch use small tensors with given values or a fixed seed, on the CPU, without torch.compile or extra worker processes.
 {"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 

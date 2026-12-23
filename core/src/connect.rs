@@ -82,7 +82,7 @@ fn account(setup: &Setup, name: &str) -> Value {
 }
 
 // The CLI may be replacing itself with an update right now.
-fn start(cmd: &mut Command) -> std::io::Result<std::process::Child> {
+pub(crate) fn start(cmd: &mut Command) -> std::io::Result<std::process::Child> {
     let mut tries = 0;
     loop {
         match cmd.spawn() {
@@ -291,6 +291,21 @@ fn install(
     if url.is_empty() {
         return Err(INPUT);
     }
+    let shell = if provider == "codex" { "sh" } else { "bash" };
+    let none = ("CODEX_NON_INTERACTIVE", "1".into());
+    if !script(url, shell, &[none], cancelled)? || setup.find(provider).is_none() {
+        return Err(INSTALLER);
+    }
+    Ok(account(setup, provider))
+}
+
+/// Loads an official install script and runs it. False when it reports a problem.
+pub(crate) fn script(
+    url: &str,
+    shell: &str,
+    env: &[(&str, std::ffi::OsString)],
+    cancelled: &AtomicBool,
+) -> Result<bool, Fail> {
     let mut script = String::new();
     ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(30))
@@ -313,36 +328,23 @@ fn install(
         "install.sh"
     });
     std::fs::write(&file, script).map_err(|_| DISK)?;
-    let mut cmd = Command::new(if cfg!(windows) {
-        "powershell"
-    } else if provider == "codex" {
-        "sh"
-    } else {
-        "bash"
-    });
+    let mut cmd = Command::new(if cfg!(windows) { "powershell" } else { shell });
     if cfg!(windows) {
         cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]);
     }
     cmd.arg(&file)
         .current_dir(dir.path())
-        .env("CODEX_NON_INTERACTIVE", "1")
+        .envs(env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::process_group(&mut cmd, 0);
-    let mut child = cmd.spawn().map_err(|_| INSTALLER)?;
+    let mut child = group(&mut cmd).spawn().map_err(|_| INSTALLER)?;
     let since = Instant::now();
-    let status = loop {
+    loop {
         match child.try_wait() {
-            Ok(Some(status)) => break status,
+            Ok(Some(status)) => return Ok(status.success()),
             Ok(None) if cancelled.load(Ordering::SeqCst) || since.elapsed() > INSTALL_TIME => {
-                #[cfg(unix)]
-                unsafe {
-                    libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL);
-                }
-                let _ = child.kill();
-                let _ = child.wait();
+                end(&mut child);
                 return Err(if cancelled.load(Ordering::SeqCst) {
                     CANCELLED
                 } else {
@@ -352,11 +354,24 @@ fn install(
             Ok(None) => std::thread::sleep(TICK),
             Err(_) => return Err(INSTALLER),
         }
-    };
-    if !status.success() || setup.find(provider).is_none() {
-        return Err(INSTALLER);
     }
-    Ok(account(setup, provider))
+}
+
+// A group of its own, so everything the program starts ends with it.
+pub(crate) fn group(cmd: &mut Command) -> &mut Command {
+    #[cfg(unix)]
+    std::os::unix::process::CommandExt::process_group(cmd, 0);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(cmd, 0x0800_0000);
+    cmd
+}
+pub(crate) fn end(child: &mut std::process::Child) {
+    #[cfg(unix)]
+    unsafe {
+        libc::kill(-(child.id() as libc::pid_t), libc::SIGKILL);
+    }
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 // ---- Pay per use: OpenRouter creates a key after a click in the browser (PKCE) ----

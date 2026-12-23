@@ -735,6 +735,7 @@
             (all === 1 ? " lesson" : " lessons") +
             " of about 5 minutes. You can rename them or leave some out.",
         ),
+        o.pytorch && torch(),
         ...paths,
         o.gaps && h("div.notice", "Missing in the material: " + o.gaps),
         change,
@@ -749,6 +750,45 @@
       ].filter(Boolean),
     );
     start.focus({ preventScroll: true });
+    // Real PyTorch needs a setup once. The plan works without it as well.
+    function torch() {
+      if (!LocalPython.offer()) return null;
+      const box = h("div.notice.torchOffer"),
+        fill = () =>
+          box.replaceChildren(
+            ...(LocalPython.offer()
+              ? [
+                  h(
+                    "p",
+                    h("strong", "Do you want to use real PyTorch? "),
+                    "The lessons can then train real networks. Without it they use plain Python.",
+                  ),
+                  h(
+                    "button",
+                    { onclick: () => LocalPython.open(fill) },
+                    LocalPython.busy() ? "Show the setup" : "Set up PyTorch",
+                  ),
+                ]
+              : LocalPython.trusted()
+                ? [
+                    h("p", "PyTorch is ready. New lessons can use it."),
+                    h(
+                      "button",
+                      {
+                        onclick: () =>
+                          plan(
+                            "PyTorch runs in the lessons now. Use it where it serves the goal, and keep what is good without it.",
+                          ),
+                      },
+                      "Plan again with PyTorch",
+                    ),
+                  ]
+                : []),
+          );
+      fill();
+      LocalPython.onChange(() => box.isConnected && fill());
+      return box;
+    }
     function edit() {
       mine.cancelStart?.();
       mine.out.remove();

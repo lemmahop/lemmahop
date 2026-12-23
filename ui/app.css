@@ -449,6 +449,67 @@ dialog p {
   }
 }
 
+/* PyTorch on this computer --------------------------------------------------- */
+#pytorch {
+  width: min(560px, calc(100vw - 32px));
+}
+#pytorch:focus {
+  outline: none;
+}
+#pytorch .fence {
+  color: var(--dim);
+}
+.setupSize {
+  font-weight: 600;
+}
+.setupSteps {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+  padding: 0;
+}
+.setupSteps li {
+  display: grid;
+  grid-template-columns: 26px 1fr;
+  align-items: center;
+  color: var(--dim);
+}
+.setupSteps li[data-state="now"] {
+  color: var(--text);
+  font-weight: 600;
+}
+.setupSteps .mark {
+  width: 16px;
+  height: 16px;
+  color: var(--moss);
+  font-weight: 800;
+  line-height: 16px;
+}
+.setupSteps li[data-state="now"] .mark {
+  border: 2px solid var(--violet);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.torchOffer {
+  background: var(--violet-soft);
+  color: var(--text);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+}
+.torchOffer p {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
 /* Connect an AI ------------------------------------------------------------- */
 #connectAIs {
   width: min(680px, calc(100vw - 32px));

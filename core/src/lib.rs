@@ -4,6 +4,7 @@ pub mod feedback;
 pub mod mic;
 pub mod notebook;
 mod outline;
+pub mod python;
 mod storage;
 pub mod studio;
 pub mod tutor;

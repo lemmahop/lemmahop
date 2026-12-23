@@ -12,25 +12,30 @@ window.CodeTask = (() => {
     "sklearn",
     "scikit_learn",
   ];
+  const NAMES = { scikit_learn: "sklearn" };
   const plain = (name) =>
     String(name).toLowerCase().replace(/-/g, "_").split(".")[0];
   let science = null,
     kernel = null,
-    heavy = false,
+    place = "", // where the open kernel runs: "plain", "science" or "local"
     lane = Promise.resolve(),
     waiting = 0,
     leave = true;
   const looked = fetch("build/python/science.json")
     .then((r) => (r.ok ? r.json() : []))
     .catch(() => [])
-    .then((files) => (science = files.length > 0));
+    .then((files) => (science = files.length > 0))
+    .then(() => LocalPython.looked);
 
-  // "plain", "science" or "" when nothing here can run this task.
+  // "plain" and "science" run in the page, "local" is the Python with PyTorch on this
+  // computer. "" when nothing here can run this task.
   function where(step) {
     const uses = (step.uses || []).map(plain);
     if (!window.pythonKernel || !window.codeEditor) return "";
     if (!uses.length) return "plain";
     if (science && uses.every((u) => SCIENCE.includes(u))) return "science";
+    const local = LocalPython.packages();
+    if (uses.every((u) => local.includes(NAMES[u] || u))) return "local";
     return "";
   }
   // A figure can show code as well, and has the same kind.
@@ -38,23 +43,31 @@ window.CodeTask = (() => {
   const possible = (step) => !is(step) || !!where(step);
   const runs = () =>
     "small Python programs with the standard library" +
-    (science ? " and " + packages().join(", ") : "") +
+    (packages().length ? " and " + packages().join(", ") : "") +
     ", a few seconds each, no files, no network, no other packages";
-  const packages = () => (science ? SCIENCE.slice(0, 5) : []);
+  const packages = () => [
+    ...new Set([
+      ...LocalPython.packages(),
+      ...(science ? SCIENCE.slice(0, 5) : []),
+    ]),
+  ];
 
   // Runs inside Python. Numbers may differ by rounding, a tuple may be a list.
   const CHECK = `
 def _lemmahop_check(data):
     import contextlib, io, json, math, sys, traceback
     out = io.StringIO()
-    def same(a, b):
+    def same(a, b, near=1e-6):
+        # Tensors count with fewer digits than Python.
+        if hasattr(a, "tolist") or hasattr(b, "tolist"):
+            near = 1e-4
         a, b = (x.tolist() if hasattr(x, "tolist") else x for x in (a, b))
         if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-            return a == b or math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9)
+            return a == b or math.isclose(a, b, rel_tol=near, abs_tol=near / 1000)
         if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
-            return len(a) == len(b) and all(map(same, a, b))
+            return len(a) == len(b) and all(same(x, y, near) for x, y in zip(a, b))
         if isinstance(a, dict) and isinstance(b, dict):
-            return a.keys() == b.keys() and all(same(a[k], b[k]) for k in a)
+            return a.keys() == b.keys() and all(same(a[k], b[k], near) for k in a)
         return bool(a == b)
     def short(x):
         x = x.tolist() if hasattr(x, "tolist") else x
@@ -106,14 +119,18 @@ def _lemmahop_check(data):
   function warm(steps) {
     leave = false;
     const kinds = steps.filter(is).map(where);
-    if (kinds.includes("science")) start(true);
-    else if (kinds.includes("plain")) start(false);
+    const first = ["science", "local", "plain"].find((k) => kinds.includes(k));
+    if (first) start(first);
   }
-  function start(wide) {
-    if (kernel && (heavy || !wide)) return kernel;
+  function start(kind) {
+    // The larger ones can do what the plain one can.
+    if (kernel && (place === kind || kind === "plain")) return kernel;
     stop();
-    heavy = wide;
-    return (kernel = pythonKernel(wide));
+    place = kind;
+    return (kernel =
+      kind === "local"
+        ? LocalPython.kernel()
+        : pythonKernel(kind === "science"));
   }
   // One run after the other. Python has a single worker.
   function run(step, code, limit = LIMIT) {
@@ -128,27 +145,28 @@ def _lemmahop_check(data):
   }
   async function once(step, code, limit) {
     await looked;
-    const place = where(step);
-    if (!place) return { unavailable: true, passed: false, results: [] };
+    const kind = where(step);
+    if (!kind) return { unavailable: true, passed: false, results: [] };
     const data = {
       code,
       tests: step.tests.map(({ call, want }) => ({ call, want })),
     };
-    const k = start(place === "science");
+    const k = start(kind);
     let late = false,
       timer;
     try {
-      // The time to start does not count.
-      await k.execute("None");
+      // The time to start and to load packages does not count.
+      await k.execute(
+        (step.uses || [])
+          .map((u) => "import " + (NAMES[plain(u)] || u) + "\n")
+          .join("") + "None",
+      );
       timer = setTimeout(() => {
         late = true;
         if (kernel === k) stop();
       }, limit);
       const { text } = await k.execute(
-        (place === "science"
-          ? (step.uses || []).map((u) => "import " + u + "\n").join("")
-          : "") +
-          CHECK +
+        CHECK +
           "\nimport json as _json\nprint(_lemmahop_check(_json.loads(" +
           JSON.stringify(JSON.stringify(data)) +
           ")))\ndel _lemmahop_check, _json",
@@ -232,7 +250,10 @@ def _lemmahop_check(data):
     verify,
     warm,
     release,
+    stop,
+    science: () => !!science,
     is,
+    where,
     possible,
     packages,
     runs,

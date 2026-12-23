@@ -81,6 +81,24 @@ async fn tutor_connect(
     .await
     .unwrap_or_else(|_| Err(serde_json::json!({"code":"failed","message":"That did not work."})))
 }
+// A Python with PyTorch in the folder of the app. The setup ends with tutor_cancel.
+#[tauri::command]
+async fn python_local(
+    app: tauri::AppHandle,
+    request: Value,
+    on_event: tauri::ipc::Channel<Value>,
+) -> Result<Value, Value> {
+    use tauri::Manager;
+    let failed = || serde_json::json!({"code":"failed","message":"That did not work."});
+    let dir = app.path().app_local_data_dir().map_err(|_| failed())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::python::run(request, &dir, |event| {
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .unwrap_or_else(|_| Err(failed()))
+}
 // Desktop webviews do not consistently support blob downloads. Only create
 // new notebooks in Downloads. The caller cannot supply a directory or extension.
 #[tauri::command]
@@ -130,7 +148,8 @@ pub fn run() {
             tutor,
             tutor_cancel,
             tutor_tools,
-            tutor_connect
+            tutor_connect,
+            python_local
         ])
         .build(tauri::generate_context!())
         .expect("launch failed")
@@ -139,6 +158,7 @@ pub fn run() {
                 #[cfg(target_os = "linux")]
                 let _ = lemmahop_core::mic::stop(true);
                 lemmahop_core::tutor::stop();
+                lemmahop_core::python::stop();
                 lemmahop_core::identity::stop()
             }
         });

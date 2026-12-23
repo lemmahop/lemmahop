@@ -1074,13 +1074,23 @@ window.Player = (() => {
       item.lock();
       const uses = (s.uses || []).join(", ");
       notes.replaceChildren(
-        feedback(
-          "plain",
-          "Python cannot run this here",
-          (uses ? "This task needs " + uses + ". " : "") +
-            "Compare your code with the solution.",
-        ),
-        solved(),
+        ...[
+          feedback(
+            "plain",
+            "Python cannot run this here",
+            (uses ? "This task needs " + uses + ". " : "") +
+              "Compare your code with the solution.",
+          ),
+          // The task was written on another computer, or before it was removed.
+          (s.uses || []).some((u) => /^torch\b/.test(u)) &&
+            LocalPython.offer() &&
+            h(
+              "button",
+              { style: "margin-top:12px", onclick: () => LocalPython.open() },
+              "Set up PyTorch",
+            ),
+          solved(),
+        ].filter(Boolean),
       );
       done("seen");
     }

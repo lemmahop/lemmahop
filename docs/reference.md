@@ -54,19 +54,30 @@ A lesson can hold a check of the kind `code` with starter code, a solution, 1 to
 - Before a generated task appears, the app runs its solution against the tests. The starter code has to be readable and must not pass already. A task that fails is sent back once for repair and left out if it still fails.
 - Trying again costs nothing, and typing errors are no attempt. In a later recall there are three attempts. Code that works in the end counts as recalled with effort.
 - Your code is kept on this device until the task is done. It reaches the tutor only when you ask Pip while the task is open.
-- Tasks that need NumPy and similar packages are only written if the app was built with `pnpm python:science`.
+- Tasks that need NumPy and similar packages are only written if the app was built with `pnpm python:science` or has PyTorch set up.
+
+## PyTorch on this computer
+
+The Python in the page has no PyTorch. The desktop app can set up a second Python for it: settings menu → **Python with PyTorch**, or the offer in a plan about neural networks.
+
+- Everything lives in the folder `python` in the app's local data folder: about 1.5 GB with PyTorch for the processor, NumPy, pandas, Matplotlib and scikit-learn. **Remove it** deletes that folder. Your own Python, PATH and shell settings are not touched.
+- The setup uses [uv](https://docs.astral.sh/uv/) (yours from version 0.8, or its own copy from `astral.sh`), a managed Python 3.13 and ready-made packages only, so nothing is compiled or run during the installation. At the end it takes one small training step as a test.
+- It works on Linux, Macs with Apple silicon and Windows. PyTorch has no current version for Intel Macs. On NixOS it needs `nix-ld`.
+- Code runs behind a fence without network and without files outside its own temporary folder. Environment variables such as API keys are not passed on. Linux uses Landlock and seccomp, macOS uses `sandbox-exec`. The setup tries to break out and only trusts the fence if that fails.
+- Windows and old Linux kernels have no such fence. There, lessons never use this Python. Only a practice notebook does, when you press Run, with your user rights.
+- In a notebook, choose **With PyTorch, on this computer**. A cell may run for 30 minutes. Extra worker processes and `torch.compile` do not work behind the fence.
 
 ## Python practice notebooks
 
 Open a lesson, then **⋯ → Try it in a Python notebook**. It starts with the code and the tasks of the lesson. In the lesson on nearest neighbors, run the first two Python cells in order. Change the flower measurements and predict the result before you run them again. The last cell lets you implement a classifier and check it with assertions.
 
 - Python cells have syntax colors, line numbers, indentation, bracket matching and suggestions for Python names. The line where Python stopped is marked until the next edit. Undo works per cell.
-- **Run**, **Shift + Enter** or **Ctrl/Cmd + Enter** executes one cell. The first run starts bundled [Pyodide](https://pyodide.org/) in a dedicated worker inside a sandboxed frame. No Python installation or Jupyter server is needed. **Reset Python** stops the worker. A cell times out after 30 seconds, or 90 seconds in scientific mode.
+- **Run**, **Shift + Enter** or **Ctrl/Cmd + Enter** executes one cell. The first run starts bundled [Pyodide](https://pyodide.org/) in a dedicated worker inside a sandboxed frame. No Python installation or Jupyter server is needed. **Reset Python** stops the worker. A cell times out after 30 seconds, or 90 seconds with NumPy and pandas.
 - **Generate practice with tutor** shows the destination before sending the lesson title, text and question. It creates a separate notebook. Check the code before running it. Imported and generated cells never run automatically.
 - **Import** reads Python and Markdown source from Jupyter v4 `.ipynb` files up to 5 MB. **Export .ipynb** saves source with fresh cell IDs. The desktop app creates a new file in Downloads. The browser uses its own download settings. Outputs, widgets, attachments and custom metadata are omitted. Keep original files if you need them.
 - Notebook edits save with the course and count toward its workspace quota. Avoid storing secrets in cells. Variables and outputs stay in memory until you reset, switch notebooks or close the lab. Running cells does not award quiz credit.
 
-This editor supports Python's standard library, text output and math in Markdown cells. Other Markdown is shown as plain text. Run `pnpm python:science` before development or packaging to download and verify pinned wheels for NumPy, SciPy, pandas, Matplotlib and scikit-learn. Enable **Scientific Python** in the notebook to load them offline and display the last plot as a PNG. Switching modes resets the kernel. Jupyter magics, interactive widgets and stdin remain unsupported. Each notebook holds up to 60 cells and 64 KB of serialized source. The UI build copies the pinned runtime and includes its license and source links in `ui/build/THIRD_PARTY.txt`.
+This editor supports Python's standard library, text output and math in Markdown cells. Other Markdown is shown as plain text. Run `pnpm python:science` before development or packaging to download and verify pinned wheels for NumPy, SciPy, pandas, Matplotlib and scikit-learn. Choose **With NumPy and pandas** in the notebook to load them offline and display the last plot as a PNG. Switching modes resets the kernel. Jupyter magics, interactive widgets and stdin remain unsupported. Each notebook holds up to 60 cells and 64 KB of serialized source. The UI build copies the pinned runtime and includes its license and source links in `ui/build/THIRD_PARTY.txt`.
 
 ## Whiteboard and oral practice
 

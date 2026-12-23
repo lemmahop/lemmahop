@@ -191,6 +191,7 @@ window.Writer = (() => {
       name: words(reply.name, 80),
       about: words(reply.about, 240),
       gaps: words(reply.gaps, 400),
+      ...(reply.pytorch === true ? { pytorch: true } : {}),
       paths: (reply.paths || [])
         .filter((p) => p?.name && Array.isArray(p.lessons))
         .slice(0, 8)

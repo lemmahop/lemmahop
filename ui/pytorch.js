@@ -1,0 +1,257 @@
+// A Python with PyTorch on this computer, for lessons that need more than the small
+// one in the page. The desktop app sets it up in its own folder and runs code behind
+// a fence. This file has the page for the setup and a kernel like pythonKernel().
+window.LocalPython = (() => {
+  const native = () => window.__TAURI__?.core;
+  const PACKAGES = ["torch", "numpy", "matplotlib", "pandas", "sklearn"];
+  const STEPS = {
+    tool: "Get the installer",
+    python: "Set up Python",
+    packages: "Load PyTorch, NumPy, pandas and Matplotlib",
+    check: "Train something tiny as a test",
+  };
+  const DEVICES = {
+    cpu: "It runs on the processor, which is enough for small networks.",
+    mps: "It can use the graphics chip of your Mac.",
+    cuda: "It can use your graphics card.",
+  };
+  // { supported, ready, fenced, torch, device, mb } from the app
+  let state = { supported: false, ready: false },
+    dialog = null,
+    after = null,
+    job = null, // { id, step, mb } while it is being set up
+    problem = "";
+
+  function ask(op, more = {}, onEvent) {
+    const { invoke, Channel } = native(),
+      channel = new Channel();
+    if (onEvent) channel.onmessage = onEvent;
+    return invoke("python_local", {
+      request: { op, ...more },
+      onEvent: channel,
+    });
+  }
+  async function look() {
+    try {
+      state = (await ask("look")) || state;
+    } catch {
+      // The page runs in a browser, or the app is older.
+    }
+    return state;
+  }
+  const looked = native() ? look() : Promise.resolve(state);
+  // Code that a model wrote may only run by itself where it cannot reach anything.
+  const trusted = () => !!(state.ready && state.fenced);
+
+  function kernel(datasets = []) {
+    const id = crypto.randomUUID(),
+      ready = ask("start", { id }).then(async () => {
+        for (const { name, bytes } of datasets) {
+          let text = "";
+          for (const b of new Uint8Array(bytes)) text += String.fromCharCode(b);
+          await run(
+            `import base64\nwith open(${JSON.stringify(name)}, "wb") as f:\n    f.write(base64.b64decode("${btoa(text)}"))`,
+          );
+        }
+      });
+    let over = false;
+    ready.catch(() => {});
+    async function run(code) {
+      let reply;
+      try {
+        reply = await ask("execute", { id, code });
+      } catch (e) {
+        throw Error(e?.message || "Python stopped.");
+      }
+      if (typeof reply.error === "string") throw Error(reply.error);
+      return { text: reply.text || "", png: reply.png || null };
+    }
+    return {
+      async execute(code) {
+        try {
+          await ready;
+        } catch (e) {
+          throw Error(e?.message || "Python could not start.");
+        }
+        if (over) throw Error("Python stopped.");
+        return run(code);
+      },
+      stop() {
+        over = true;
+        // A stop during the start would come too early.
+        const end = () => ask("stop", { id }).catch(() => {});
+        ready.then(end, end);
+      },
+    };
+  }
+
+  // --- the page for the setup ----------------------------------------------------------
+  function build() {
+    dialog = h("dialog#pytorch", {
+      "aria-labelledby": "pytorchTitle",
+      tabIndex: -1,
+    });
+    dialog.onclose = () => {
+      const done = after;
+      after = null;
+      done?.();
+    };
+    document.body.append(dialog);
+  }
+  const size = (mb) =>
+    mb >= 950 ? (mb / 1000).toFixed(1) + " GB" : Math.round(mb) + " MB";
+  function progress() {
+    const names = Object.keys(STEPS),
+      at = names.indexOf(job.step);
+    return h(
+      "ol.setupSteps",
+      names.map((name, i) =>
+        h(
+          "li",
+          {
+            data: { state: i < at ? "done" : i === at ? "now" : "" },
+            "aria-current": i === at ? "step" : null,
+          },
+          h("span.mark", { "aria-hidden": "true" }, i < at ? "✓" : ""),
+          h(
+            "span",
+            STEPS[name],
+            i === at && job.mb > 0 && h("small", " · " + size(job.mb)),
+          ),
+        ),
+      ),
+    );
+  }
+  function draw() {
+    if (!dialog?.open) return;
+    const { ready } = state;
+    dialog.replaceChildren(
+      ...[
+        h(
+          "div.dialogHead",
+          h("h2", { id: "pytorchTitle" }, "PyTorch on this computer"),
+          h(
+            "button.quiet.icon",
+            { "aria-label": "Close", onclick: () => dialog.close() },
+            icon("close"),
+          ),
+        ),
+        h(
+          "p",
+          ready
+            ? `PyTorch ${state.torch} works. ${DEVICES[state.device] || ""}`
+            : "Researchers and companies build neural networks with PyTorch. With it you train real ones in your lessons.",
+        ),
+        !ready &&
+          h(
+            "p",
+            "Lemmahop sets up its own Python for this. Your computer stays as it is, and you can remove it here at any time.",
+          ),
+        h(
+          "p.fence",
+          state.fenced === false
+            ? "This computer cannot shield your files from code in this Python. Lessons therefore do not use it. In a practice notebook it runs when you press Run."
+            : "Code in lessons runs behind a fence. It cannot use the internet or read your files." +
+                (ready ? "" : " The setup tests that."),
+        ),
+        job
+          ? progress()
+          : !ready &&
+            h("p.setupSize", "Loads about 350 MB and needs 1.5 GB of space."),
+        problem && h("div.notice", { role: "alert" }, problem),
+        h("p.visuallyHidden", { role: "status" }, job ? STEPS[job.step] : ""),
+        h(
+          "div.actions",
+          job
+            ? [
+                h("button", { onclick: stop }, "Stop"),
+                h(
+                  "button.quiet",
+                  { onclick: () => dialog.close() },
+                  "Go on learning meanwhile",
+                ),
+              ]
+            : ready
+              ? [
+                  h(
+                    "button.primary",
+                    { onclick: () => dialog.close() },
+                    "Go on",
+                  ),
+                  h(
+                    "button.quiet",
+                    { onclick: remove },
+                    `Remove it (${size(state.mb || 1500)})`,
+                  ),
+                ]
+              : h(
+                  "button.primary",
+                  { onclick: setup },
+                  problem ? "Try again" : "Set it up",
+                ),
+        ),
+      ].filter(Boolean),
+    );
+  }
+  function stop() {
+    if (job) native().invoke("tutor_cancel", { id: job.id });
+  }
+  async function setup() {
+    problem = "";
+    CodeTask.stop();
+    const mine = (job = { id: crypto.randomUUID(), step: "tool", mb: 0 });
+    draw();
+    try {
+      state = await ask("install", { id: mine.id }, (e) => {
+        if (job !== mine || !STEPS[e?.step]) return;
+        Object.assign(mine, { step: e.step, mb: e.mb || 0 });
+        draw();
+      });
+      if (!dialog.open) App.toast("PyTorch is ready.");
+    } catch (e) {
+      if (e?.code !== "cancelled")
+        problem = e?.message || "That did not work. Try again.";
+      await look();
+      if (!dialog.open && problem)
+        App.toast(problem, { label: "Open", run: () => open() });
+    }
+    job = null;
+    draw();
+    dialog.querySelector(".actions .primary")?.focus();
+    for (const fn of listeners) fn();
+  }
+  async function remove() {
+    if (!confirm("Remove Python and PyTorch? You can set it up again later."))
+      return;
+    CodeTask.stop();
+    try {
+      state = await ask("remove");
+    } catch (e) {
+      problem = e?.message || "It could not be removed.";
+    }
+    draw();
+    for (const fn of listeners) fn();
+  }
+  const listeners = new Set();
+  async function open(callback) {
+    if (!dialog) build();
+    after = callback || null;
+    if (!job) problem = "";
+    await look();
+    if (!dialog.open) dialog.showModal();
+    draw();
+    dialog.focus();
+  }
+  return {
+    state: () => state,
+    looked,
+    trusted,
+    packages: () => (trusted() ? PACKAGES : []),
+    kernel,
+    open,
+    // Something to offer: possible here, but not there yet.
+    offer: () => !!(state.supported && !state.ready),
+    busy: () => !!job,
+    onChange: (fn) => listeners.add(fn),
+  };
+})();
