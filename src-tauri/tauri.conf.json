@@ -7,5 +7,6 @@
     "withGlobalTauri": true,
     "windows": [{ "title": "Lemmahop", "width": 1280, "height": 860, "minWidth": 380, "minHeight": 560 }]
   },
+  "plugins": { "updater": { "pubkey": "", "requireSignedVersion": true } },
   "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"] }
 }

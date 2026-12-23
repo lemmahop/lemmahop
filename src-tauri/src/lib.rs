@@ -1,3 +1,5 @@
+#[cfg(desktop)]
+mod update;
 use serde_json::Value;
 #[tauri::command]
 async fn workspace(request: Value) -> Result<Value, String> {
@@ -33,6 +35,27 @@ async fn extract(kind: String, source: String) -> Result<Value, String> {
 async fn feedback(title: String, body: String, image: String) -> Result<u64, String> {
     tauri::async_runtime::spawn_blocking(move || {
         lemmahop_core::feedback::submit(title, body, image)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn feedback_direct() -> bool {
+    tauri::async_runtime::spawn_blocking(lemmahop_core::feedback::direct)
+        .await
+        .unwrap_or(false)
+}
+#[tauri::command]
+async fn feedback_draft(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+    image: String,
+) -> Result<String, String> {
+    use tauri::Manager;
+    let dir = app.path().download_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::feedback::draft(&dir, &title, &body, &image)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -132,9 +155,21 @@ async fn export_certificate(
     .map_err(|e| e.to_string())?
 }
 
+// Programs the app started for itself. They end with it, also before an update.
+fn stop_all() {
+    #[cfg(target_os = "linux")]
+    let _ = lemmahop_core::mic::stop(true);
+    lemmahop_core::tutor::stop();
+    lemmahop_core::python::stop();
+    lemmahop_core::identity::stop()
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default();
+    #[cfg(desktop)]
+    let app = update::add(app);
+    app
         .invoke_handler(tauri::generate_handler![
             workspace,
             export_notebook,
@@ -144,22 +179,26 @@ pub fn run() {
             protect_any,
             extract,
             feedback,
+            feedback_direct,
+            feedback_draft,
             studio,
             tutor,
             tutor_cancel,
             tutor_tools,
             tutor_connect,
-            python_local
+            python_local,
+            #[cfg(desktop)]
+            update::app_version,
+            #[cfg(desktop)]
+            update::update_check,
+            #[cfg(desktop)]
+            update::update_install
         ])
         .build(tauri::generate_context!())
         .expect("launch failed")
         .run(|_, event| {
             if matches!(event, tauri::RunEvent::Exit) {
-                #[cfg(target_os = "linux")]
-                let _ = lemmahop_core::mic::stop(true);
-                lemmahop_core::tutor::stop();
-                lemmahop_core::python::stop();
-                lemmahop_core::identity::stop()
+                stop_all()
             }
         });
 }

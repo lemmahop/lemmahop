@@ -1,0 +1,44 @@
+# Releases and updates
+
+Installed apps update themselves from GitHub. There are two channels, and everybody chooses one under **⚙ → Updates**.
+
+|              | Releases                     | Previews                                |
+| ------------ | ---------------------------- | --------------------------------------- |
+| Made from    | a tag such as `v0.2.0`       | every push to `main`                    |
+| Found under  | the newest release on GitHub | one pre-release that is always replaced |
+| Version      | `0.2.0`                      | `0.2.1-preview.312`, the 312th commit   |
+| Standard for | whoever installed a release  | whoever installed a preview             |
+
+The app looks for a new version after the start and every four hours, which can be turned off. It only reads a small list from GitHub. The download begins with a click on **Update and restart**, and nothing is said during a lesson.
+
+A version never goes back to an older one, because an older app might not understand newer data. Whoever changes from previews to releases keeps the preview until the next release is out.
+
+## Set it up once
+
+1. Run `.github/signing-key.sh`. It makes the key that signs every update. The secret half goes to the secrets of the GitHub repository, the public half into `src-tauri/tauri.bundle.json`. Keep the secret half and its password in your password manager: installed apps accept nothing else, and GitHub never shows it again.
+2. Commit `src-tauri/tauri.bundle.json` and push.
+
+Previews are only built for a public repository. In a private one nobody could download them, and Windows and macOS minutes cost money there. **Actions → Release → Run workflow** builds one anyway.
+
+## Make a release
+
+    git tag v0.2.0
+    git push origin v0.2.0
+
+The workflow tests everything, builds all installers and publishes them together. The list of changes comes from the first lines of the commits since the last release. You can edit the text on GitHub afterwards. If one system fails, nothing is published. Repair it, then delete the tag and set it again.
+
+## How it fits together
+
+| File                                                                                         | Purpose                                                     |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`.github/workflows/release.yml`](../.github/workflows/release.yml)                          | Tests, builds and publishes                                 |
+| [`.github/version.sh`](../.github/version.sh)                                                | The version from the tag, or from the number of commits     |
+| [`.github/manifest.mjs`](../.github/manifest.mjs)                                            | Names of the files and `latest.json`, which the apps read   |
+| [`.github/publish.sh`](../.github/publish.sh)                                                | Puts them on GitHub                                         |
+| [`src-tauri/src/update.rs`](../src-tauri/src/update.rs), [`ui/updates.js`](../ui/updates.js) | The app looks, downloads, checks the signature and restarts |
+
+The app learns at build time where it comes from (`LEMMAHOP_RELEASES`), so a fork updates from its own releases with its own key. The signature covers the file and its version number. A copy built from the source code has neither and says so.
+
+- **Linux:** the AppImage replaces itself, also on NixOS with `programs.appimage.binfmt`. The deb and rpm packages ask for your password.
+- **macOS:** the app is not signed with an Apple certificate. After an update macOS may ask again whether Lemmahop can use the keychain.
+- **Windows:** the installer runs by itself and starts the app again.

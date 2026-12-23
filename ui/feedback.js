@@ -31,11 +31,25 @@
     status = el("output");
   const desktop = !!window.__TAURI__?.core;
   const repo = "https://github.com/lukas-mertens/lemmahop";
-  el("#notice").textContent = tr(
-    desktop
-      ? "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending."
-      : "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.",
-  );
+  // Whoever may write to the repository sends a report from the app itself.
+  let direct = false,
+    asked = null;
+  function explain() {
+    el("#notice").textContent = tr(
+      direct
+        ? "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending."
+        : desktop
+          ? "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Nothing is sent before you submit it there, and then everybody can read it."
+          : "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.",
+    );
+    send.textContent = tr(
+      direct
+        ? "Create GitHub issue"
+        : desktop
+          ? "Open the draft"
+          : "Download PNG & open GitHub draft",
+    );
+  }
   let image,
     arrows = [],
     start,
@@ -209,9 +223,16 @@
       paint();
       canvas.toDataURL();
       status.textContent = "";
-      send.textContent = tr(
-        desktop ? "Create GitHub issue" : "Download PNG & open GitHub draft",
-      );
+      asked ??=
+        desktop &&
+        window.__TAURI__.core
+          .invoke("feedback_direct")
+          .catch(() => false)
+          .then((yes) => {
+            direct = yes === true;
+            explain();
+          });
+      explain();
       dialog.showModal();
       el("input").focus();
     } catch (err) {
@@ -239,7 +260,8 @@
   el("form").onsubmit = async (e) => {
     e.preventDefault();
     const title = el("input").value.trim(),
-      body = el("textarea").value;
+      version = window.Updates?.version(),
+      body = el("textarea").value + (version ? `\n\nLemmahop ${version}` : "");
     if (!title || busy) return;
     paint();
     const png = canvas.toDataURL();
@@ -260,14 +282,15 @@
     const controls = dialog.querySelectorAll("button,input,textarea");
     controls.forEach((c) => (c.disabled = true));
     try {
-      const number = await window.__TAURI__.core.invoke("feedback", {
-        title,
-        body,
-        image: png.split(",")[1],
-      });
-      el("form").reset();
-      dialog.close();
-      document.querySelector("#report").textContent = tr`Sent #${number} · ⇧B`;
+      const reply = await window.__TAURI__.core.invoke(
+        direct ? "feedback" : "feedback_draft",
+        { title, body, image: png.split(",")[1] },
+      );
+      if (direct) {
+        el("form").reset();
+        dialog.close();
+        document.querySelector("#report").textContent = tr`Sent #${reply} · ⇧B`;
+      } else status.textContent = tr`The picture is here: ${reply}`;
     } catch (err) {
       status.textContent = tr(String(err));
     } finally {

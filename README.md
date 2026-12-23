@@ -101,8 +101,9 @@ The window is Tauri, the core is Rust, and the page is plain JavaScript without 
 | `ui/replan.js`                                 | Suggests changes to the plan from the results        |
 | `ui/project.js`                                | The project at the end of a course                   |
 | `ui/atlas.js`, `ui/flora.js`, `ui/brook.js`    | The map and the drawings                             |
+| `ui/updates.js`, `src-tauri/src/update.rs`     | New versions from GitHub                             |
 | `examples/`                                    | The bundled courses                                  |
 
 `pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 
-The [reference](docs/reference.md) covers assignments, notebooks, voice, sync with Any, the keyring and the desktop build.
+The [reference](docs/reference.md) covers assignments, notebooks, voice, sync with Any, the keyring and the desktop build. [Releases and updates](docs/releases.md) shows how a version gets to the people who use the app.

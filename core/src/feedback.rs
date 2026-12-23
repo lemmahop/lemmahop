@@ -3,8 +3,44 @@ use serde_json::{json, Value};
 use std::io::Write;
 use std::process::Stdio;
 
-const REPO: &str = "repos/lukas-mertens/lemmahop";
+const PLACE: &str = "lukas-mertens/lemmahop";
 const BRANCH: &str = "feedback-images";
+
+// Only whoever may write to the repository can put a picture there and send a report
+// from the app. Everybody else gets a draft in the browser.
+pub fn direct() -> bool {
+    github("GET", "", Value::Null).is_ok_and(|repo| repo["permissions"]["push"] == true)
+}
+
+// Nothing leaves the computer here. The picture goes to the downloads, and GitHub
+// opens with the text filled in.
+pub fn draft(
+    dir: &std::path::Path,
+    title: &str,
+    body: &str,
+    image: &str,
+) -> Result<String, String> {
+    let url = draft_url(title, body, if cfg!(windows) { 2000 } else { 7000 });
+    let path = crate::notebook::write_picture(dir, "Lemmahop report", image)?;
+    crate::connect::open_page(&url);
+    Ok(path)
+}
+
+fn draft_url(title: &str, body: &str, longest: usize) -> String {
+    let mut text: Vec<char> = body.chars().collect();
+    loop {
+        let shown: String = text.iter().collect();
+        let mut url = url::Url::parse(&format!("https://github.com/{PLACE}/issues/new")).unwrap();
+        url.query_pairs_mut()
+            .append_pair("title", title.trim())
+            .append_pair("body", &shown);
+        // Browsers and GitHub refuse very long addresses.
+        if url.as_str().len() <= longest || text.is_empty() {
+            return url.into();
+        }
+        text.truncate(text.len() * 4 / 5);
+    }
+}
 
 fn github(method: &str, path: &str, data: Value) -> Result<Value, String> {
     let mut command = crate::command("gh");
@@ -14,7 +50,7 @@ fn github(method: &str, path: &str, data: Value) -> Result<Value, String> {
         "github.com",
         "--method",
         method,
-        &format!("{REPO}/{path}"),
+        format!("repos/{PLACE}/{path}").trim_end_matches('/'),
     ]);
     if !data.is_null() {
         command.args(["--input", "-"]);
@@ -87,12 +123,23 @@ fn report(
         &format!("contents/{path}"),
         json!({"branch":BRANCH,"message":"Attach Lemmahop feedback screenshot","content":image}),
     )?;
-    let url = format!("https://github.com/lukas-mertens/lemmahop/blob/{BRANCH}/{path}?raw=true");
+    let url = format!("https://github.com/{PLACE}/blob/{BRANCH}/{path}?raw=true");
     let result=api("POST","issues",json!({"title":title.trim(),"body":format!("{body}\n\n![Annotated Lemmahop screenshot]({url})")}))
  .map_err(|e|format!("Screenshot saved at {url}. Check GitHub before retrying. {e}"))?;
     result["number"]
         .as_u64()
         .ok_or_else(|| "Check GitHub for the submitted issue.".into())
+}
+
+#[test]
+fn a_draft_fits_into_an_address() {
+    let short = draft_url(" It & that? ", "One\ntwo #3", 2000);
+    assert_eq!(
+        short,
+        format!("https://github.com/{PLACE}/issues/new?title=It+%26+that%3F&body=One%0Atwo+%233")
+    );
+    let long = draft_url("Title", &"ü".repeat(5000), 2000);
+    assert!(long.len() <= 2000 && long.len() > 1000 && long.contains("%C3%BC"));
 }
 
 #[test]

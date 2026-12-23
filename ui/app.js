@@ -295,6 +295,10 @@ window.App = (() => {
     preferences(false);
     Plugins.open(() => $("#gear").focus());
   };
+  $("#updateSettings").onclick = () => {
+    preferences(false);
+    Updates.open(() => $("#gear").focus());
+  };
   $("#languageLabel").append(Words.choice({ id: "language" }));
   for (const [value, label] of Object.entries(Theme.names))
     $("#theme").add(new Option(tr(label), value));

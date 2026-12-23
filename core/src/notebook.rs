@@ -31,6 +31,14 @@ pub fn write_certificate(
     save_new(dir, name, "Certificate", extension, &bytes)
 }
 
+pub(crate) fn write_picture(
+    dir: &std::path::Path,
+    name: &str,
+    data: &str,
+) -> Result<String, String> {
+    write_certificate(dir, name, "png", data)
+}
+
 // Never replaces a file. The caller cannot choose a folder or an extension.
 fn save_new(
     dir: &std::path::Path,

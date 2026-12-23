@@ -1,5 +1,6 @@
 # Builds the installers for every computer. Start it on GitHub: Actions → Build
 # the app → Run workflow. The files are at the bottom of the finished run.
+# release.yml uses the same steps for what it publishes.
 name: Build the app
 on:
   workflow_dispatch:
@@ -9,13 +10,17 @@ on:
         type: choice
         options: [all, windows, macos, linux]
         default: all
+  workflow_call:
+    inputs:
+      system: { type: string, default: all }
+      publish: { type: boolean, default: false }
 
 permissions:
   contents: read
 
 concurrency:
   group: build-${{ github.ref }}-${{ inputs.system }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
 
 jobs:
   windows:
@@ -24,7 +29,9 @@ jobs:
     with:
       name: Windows
       runner: windows-2025
-      bundles: nsis,msi
+      bundles: nsis
+      publish: ${{ inputs.publish || false }}
+    secrets: inherit
 
   macos:
     if: inputs.system == 'all' || inputs.system == 'macos'
@@ -35,6 +42,8 @@ jobs:
       bundles: app,dmg
       # One app for Apple and Intel processors.
       target: universal-apple-darwin
+      publish: ${{ inputs.publish || false }}
+    secrets: inherit
 
   linux:
     if: inputs.system == 'all' || inputs.system == 'linux'
@@ -52,3 +61,5 @@ jobs:
       # The oldest Ubuntu, because an app only starts on systems as new as this one.
       runner: ${{ matrix.runner }}
       bundles: deb,rpm,appimage
+      publish: ${{ inputs.publish || false }}
+    secrets: inherit

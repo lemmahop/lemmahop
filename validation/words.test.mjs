@@ -44,6 +44,12 @@ html(read("index.html"));
 for (const file of fs.readdirSync(ui, { recursive: true }).map(String))
   if (file.endsWith(".js") && !/^(build|vendor|words)[/\\]/.test(file))
     walk(babel.parsers.babel.parse(read(file), {}).program, file);
+// Messages of the desktop app.
+for (const dir of ["../core/src/", "../src-tauri/src/"])
+  for (const file of fs.readdirSync(new URL(dir, ui)))
+    if (file.endsWith(".rs"))
+      for (const [, text] of read(dir + file).matchAll(/"((?:[^"\\]|\\.)+)"/g))
+        said.add(text);
 
 const values = (text) => (text.match(/\{\d?\}/g) || []).length;
 for (const file of fs.readdirSync(new URL("words/", ui))) {

@@ -552,6 +552,53 @@ dialog p {
     display: none;
   }
 }
+/* One line on the start page, and the dialog behind it. */
+.updateLine {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  align-items: baseline;
+  margin: 14px 0 -10px;
+  font-size: 16px;
+}
+#updates:focus {
+  outline: none;
+}
+#updates h3 {
+  margin: 18px 0 8px;
+}
+.news {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--dim);
+}
+.news li {
+  margin: 4px 0;
+}
+.updating {
+  margin: 18px 0;
+}
+.updating small {
+  display: block;
+  margin-top: 6px;
+}
+.updateChoices {
+  display: grid;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 2px solid var(--line);
+}
+.updateChoices select {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
+.updateChoices .check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
 #cloud p {
   margin-top: 10px;
 }

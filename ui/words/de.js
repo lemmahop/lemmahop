@@ -1749,4 +1749,48 @@ Words.add("de", {
   "nearest neighbor": "nächster Nachbar",
   paths: "Abschnitte",
   projects: "Projekte",
+  // Updates
+  Updates: "Updates",
+  Update: "Update",
+  "This is Lemmahop {}.": "Das ist Lemmahop {}.",
+  "Lemmahop {} is ready.": "Lemmahop {} ist da.",
+  "{} is ready": "{} ist da",
+  "Preview {}": "Vorschau {}",
+  "What is new": "Was ist neu",
+  Later: "Später",
+  "Update and restart": "Aktualisieren und neu starten",
+  "Your courses and your place in a lesson stay.":
+    "Deine Kurse und deine Stelle in einer Lektion bleiben.",
+  "Starting the download…": "Der Download beginnt…",
+  "Installing. Lemmahop starts again in a moment.":
+    "Wird installiert. Lemmahop startet gleich neu.",
+  "{} of {} MB": "{} von {} MB",
+  "This preview is newer than the last release. You get the next release as soon as it is out.":
+    "Diese Vorschau ist neuer als die letzte Version. Du bekommst die nächste, sobald sie erscheint.",
+  "You have the newest version.": "Du hast die neueste Version.",
+  "Looking…": "Wird gesucht…",
+  "Look for a new version": "Nach einer neuen Version suchen",
+  "Releases, tried out": "Fertige Versionen, erprobt",
+  "Previews, every change at once": "Vorschau, jede Änderung sofort",
+  "Which versions?": "Welche Versionen?",
+  "Look for new versions by itself": "Selbst nach neuen Versionen suchen",
+  "This copy was built from the source code, so it does not update itself.":
+    "Diese Kopie wurde aus dem Quellcode gebaut und aktualisiert sich nicht selbst.",
+  "This copy of Lemmahop does not update itself.":
+    "Diese Kopie von Lemmahop aktualisiert sich nicht selbst.",
+  "No version has been published here yet.":
+    "Hier wurde noch keine Version veröffentlicht.",
+  "The new version is not ready for this computer yet.":
+    "Die neue Version ist für diesen Computer noch nicht fertig.",
+  "The download is not signed by Lemmahop, so it was not installed.":
+    "Der Download ist nicht von Lemmahop signiert und wurde deshalb nicht installiert.",
+  "GitHub could not be reached. Check your connection.":
+    "GitHub war nicht erreichbar. Prüfe deine Verbindung.",
+  "The update needs your password to be installed.":
+    "Das Update braucht dein Passwort, um installiert zu werden.",
+  "Look for updates first.": "Suche zuerst nach Updates.",
+  "Open the draft": "Entwurf öffnen",
+  "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Nothing is sent before you submit it there, and then everybody can read it.":
+    "Öffnet einen Entwurf auf GitHub und legt das Bild in deine Downloads. Zieh es in den Entwurf. Nichts wird gesendet, bevor du es dort abschickst, und dann können es alle lesen.",
+  "The picture is here: {}": "Das Bild liegt hier: {}",
 });

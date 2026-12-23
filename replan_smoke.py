@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     p.click("#planIdeas")
     p.locator(".replan label").nth(1).click()
     p.click(".replan >> text=Change the plan")
-    assert p.evaluate(PLAN) == ["Idea 4", "Two in pictures", "Idea 5", "Idea 6", "Idea 7"]
+    assert p.evaluate(PLAN) == ["Idea 4", "Two in pictures", "Idea 5", "Idea 6", "Idea 7"], p.evaluate(PLAN)
     assert not p.evaluate("Courses.get('x').plan.proposal") and "The plan is changed" in p.inner_text(".replan")
     p.click(".replan >> text=Undo")
     assert p.evaluate(PLAN) == ["Idea 4", "Idea 5", "Idea 6", "Idea 7"]

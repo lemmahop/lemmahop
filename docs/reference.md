@@ -218,7 +218,7 @@ Choose **Connect through Any Desktop instead** and connect to port 21461 and cho
 
 ### Installers for every computer
 
-GitHub builds them when you ask: **Actions → Build the app → Run workflow**, then choose Windows, macOS, Linux or all. The files are at the bottom of the finished run for 14 days. Windows gets an installer and an MSI, macOS one app for Apple and Intel processors, Linux a deb, an rpm and an AppImage for x86 and ARM.
+GitHub builds them for every [release and preview](releases.md). To try a branch, use **Actions → Build the app → Run workflow** and choose Windows, macOS, Linux or all. The files are at the bottom of the finished run for 14 days. Windows gets an installer, macOS one app for Apple and Intel processors, Linux a deb, an rpm and an AppImage for x86 and ARM.
 
 The files are not signed by a company yet. Windows shows a blue notice (**More info → Run anyway**). On macOS open the app once, then allow it under **System Settings → Privacy & Security**. The Windows app does not include Any yet. It connects through Any Desktop.
 
@@ -230,10 +230,10 @@ Recording is off by default. History stays in memory for this workspace until re
 
 ## Send feedback
 
-Run `gh auth status` in the shell and use `gh auth login` if needed. The desktop app uses your GitHub CLI login and needs repository contents and issues write access.
+Press **Shift+B** outside text fields or choose **⚙ → Report an issue**. Drag on the preview or focus it and use the arrow keys to position the cursor, Enter to start and finish an arrow, use Undo to remove the last arrow, then enter a title and optional details. Escape cancels. The bundled html2canvas 1.4.1 renders the app viewport locally and masks textareas. Rendering can differ from the actual screen. Review the image for sensitive details.
 
-Press **Shift+B** outside text fields or click **Feedback**. Drag on the preview or focus it and use the arrow keys to position the cursor, Enter to start and finish an arrow, use Undo to remove the last arrow, then enter a title and optional details. Escape cancels. The bundled html2canvas 1.4.1 renders the app viewport locally and masks textareas. Rendering can differ from the actual screen. Review the image for sensitive details.
+**Open the draft** puts the picture into your downloads and opens a prefilled issue on GitHub. Drag the file into that draft before submitting. Everybody can read what you submit there.
 
-**Create GitHub issue** uploads the PNG to the feedback-images branch of lukas-mertens/lemmahop (created from main on first use), then files an issue linking the image. Images remain in Git history even if issue creation fails or the issue is deleted. This is a maintainer workflow. In a regular browser the button downloads the PNG and opens a prefilled issue draft. Drag the file into that draft before submitting.
+If your GitHub CLI login (`gh auth login`) may write to the repository, the button says **Create GitHub issue** instead. It uploads the PNG to the feedback-images branch of lukas-mertens/lemmahop (created from main on first use), then files an issue linking the image. Images remain in Git history even if issue creation fails or the issue is deleted.
 
 The smoke test mocks the desktop command and the Rust test simulates GitHub. Neither sends a report.

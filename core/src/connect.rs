@@ -502,7 +502,7 @@ fn visitor(mut stream: TcpStream, state: &str) -> Visit {
     visit
 }
 
-fn open_page(url: &str) {
+pub(crate) fn open_page(url: &str) {
     let mut cmd = if cfg!(target_os = "macos") {
         Command::new("open")
     } else if cfg!(windows) {

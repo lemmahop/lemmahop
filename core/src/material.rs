@@ -1,8 +1,5 @@
 use super::Reply;
-use std::{
-    io::Write,
-    process::Stdio,
-};
+use std::{io::Write, process::Stdio};
 pub fn extract(kind: String, source: String) -> Reply {
     if !matches!(kind.as_str(), "media" | "website" | "youtube" | "pdf") || source.len() > 4096 {
         return Err("Unsupported source".into());

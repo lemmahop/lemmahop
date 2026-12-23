@@ -538,6 +538,7 @@
     page.replaceChildren(
       ...[
         hero,
+        Updates.notice(),
         Create.list(),
         askBox,
         h(

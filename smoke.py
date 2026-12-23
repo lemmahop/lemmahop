@@ -139,7 +139,9 @@ def everyday(p, width):
     fits(p)
     # Closing the app in the middle of a lesson loses nothing.
     p.add_init_script("""window.__TAURI__={core:{invoke:async(cmd,data)=>{
+      if(cmd==='feedback_direct')return !!window.maintainer;
       if(cmd==='feedback'){window.reportData=data;return 73}
+      if(cmd==='feedback_draft'){window.draftData=data;return '/home/me/Downloads/Lemmahop report.png'}
     }}}""")
     p.reload()
     assert p.get_attribute("html", "data-theme") == theme
@@ -171,6 +173,22 @@ def everyday(p, width):
     assert p.evaluate(pixels) != before
     p.click("#undo")
     assert p.evaluate(pixels) == before
+    arrow()
+    # Anybody gets a draft in the browser. Nothing is sent from the app.
+    p.fill("#feedback input", "Test report")
+    assert "Nothing is sent" in p.inner_text("#feedback")
+    p.click("#feedback button[type=submit]:text-is('Open the draft')")
+    p.wait_for_selector("#feedback output:has-text('Lemmahop report.png')")
+    assert p.evaluate("draftData.title") == "Test report" and p.evaluate("window.reportData") is None
+    p.click("#feedback #cancel")
+    # Whoever may write to the repository sends it directly.
+    p.evaluate("window.maintainer = true")
+    p.reload()
+    p.evaluate("window.maintainer = true")
+    p.click("#today button:text-is('Continue')")
+    p.keyboard.press("Shift+b")
+    p.wait_for_selector("#feedback button[type=submit]:text-is('Create GitHub issue')")
+    box = p.locator("#feedback canvas").bounding_box()
     arrow()
     p.fill("#feedback input", "Test report")
     p.click("#feedback button[type=submit]")
