@@ -8,7 +8,7 @@ window.mergeProgress = (base, left, right) => {
     if (equal(b, l)) return r;
     if (Array.isArray(l) && Array.isArray(r) && (!b || Array.isArray(b))) {
       if (
-        ["started", "done", "items"].includes(k) &&
+        ["started", "done", "items", "addons"].includes(k) &&
         [...l, ...r].every((t) => typeof t === "string") &&
         (!b || b.every((t) => typeof t === "string"))
       )

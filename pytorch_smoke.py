@@ -61,7 +61,7 @@ SETUP = """(()=>{
 COURSE = """() => { const c = structuredClone(Courses.bundled('sample-v1')), t = c.areas[0].lessons[0];
   Courses.add({ id: 'x', name: 'X', pages: [], done: [], areas: [{ ...c.areas[0], lessons: [{ ...t, id: 'x1', name: 'Tensors', steps: STEPS, cards: [] }] }] }) }"""
 LESSON = "App.go('lesson', { course: 'x', lesson: 'x1', fresh: true })"
-PLAN = """(r) => ({ name: 'Tiny networks', about: 'You train a network.', pytorch: true, paths: [{ name: 'Start', intro: 'Why?', biome: 'alpine',
+PLAN = """(r) => ({ name: 'Tiny networks', about: 'You train a network.', addons: ['pytorch', 'unknown'], paths: [{ name: 'Start', intro: 'Why?', biome: 'alpine',
   lessons: ['One', 'Two', 'Three'].map((name) => ({ name, can: 'train ' + name, needs: [] })) }] })"""
 # Something with tolist() that rounds like a tensor. Enough to see that the page asks the right Python.
 STAND_IN = """
@@ -119,7 +119,7 @@ with sync_playwright() as pw:
     p.wait_for_function("!!window.codeEditor")
     p.evaluate("CodeTask.looked")
     p.evaluate(COURSE)
-    assert p.evaluate("[CodeTask.packages(), CodeTask.possible(TASK), LocalPython.offer()]") == [[], False, True]
+    assert p.evaluate("[CodeTask.packages(), CodeTask.possible(TASK), Plugins.get('pytorch').state()]") == [[], False, "off"]
 
     # A lesson that needs it says so and offers the setup.
     p.evaluate(LESSON)
@@ -207,29 +207,67 @@ with sync_playwright() as pw:
     p.click("text=Remove it (1.5 GB)")
     p.wait_for_selector("text=Set it up")
     p.click("#pytorch [aria-label=Close]")
+    # No course needs it yet, so it stands in the settings without a word about courses.
     p.click("#gear")
-    p.click("#pythonSettings")
+    p.click("#addonSettings")
+    text = p.inner_text("#addons")
+    assert "PyTorch" in text and "Rust" in text and "For your courses" not in text and not p.locator("#addons .primary").count(), text
+    p.click("#addons [aria-label='Set up PyTorch']")
     assert "Set it up" in p.inner_text("#pytorch")
     p.click("#pytorch [aria-label=Close]")
+    p.click("#addons [aria-label=Close]")
+    p.wait_for_function("document.activeElement.id === 'gear'")
 
-    # A plan about neural networks offers it once, and can be made again with it.
+    # A plan about neural networks offers it, and is made as if it were there.
+    planned = lambda: [json.loads(x.split("\n")[1]) for x in p.evaluate("asked.filter((r) => r.system.startsWith('You plan')).map((r) => r.prompt)")]
+
+    def plan():
+        p.evaluate("App.go('create', { goal: 'Build a tiny neural network' })")
+        p.click("#create button.primary")
+
     p.evaluate("window.reply = " + PLAN)
-    p.evaluate("App.go('create')")
-    p.fill("#create textarea >> nth=0", "Build a tiny neural network")
-    p.click("#create button.primary")
-    p.wait_for_selector(".torchOffer")
-    assert "no other packages" in p.evaluate("asked[0].prompt") and "torch" not in json.loads(p.evaluate("asked[0].prompt").split("\n")[1])["can_run"]
-    p.click(".torchOffer button")
+    plan()
+    p.wait_for_selector(".addonOffer")
+    first = planned()[0]
+    assert "torch" not in first["can_run"] and [x["id"] for x in first["addons"]] == ["pytorch", "rust"] and "neural networks" in first["addons"][0]["if"], first
+    # The first lesson waits for the answer, because it depends on it.
+    assert p.locator(".addonOffer").count() == 1 and "Add PyTorch?" in p.inner_text(".addonOffer") and p.evaluate("asked.length") == 1
+    p.click(".addonOffer >> text=Set up PyTorch")
     p.click("text=Set it up")
     p.wait_for_selector("text=430 MB")
+    p.click("text=Go on learning meanwhile")
+    p.wait_for_selector(".addonOffer >> text=Show the setup")
     p.evaluate("finish({})")
-    p.click("#pytorch >> text=Go on")
-    p.evaluate("asked.length = 0")
-    p.click("text=Plan again with PyTorch")
-    p.wait_for_function("asked.some((r) => r.system.startsWith('You plan'))")
-    again = json.loads(p.evaluate("asked.find((r) => r.system.startsWith('You plan')).prompt").split("\n")[1])
-    assert "torch" in again["can_run"] and "PyTorch runs" in again["change_this_about_the_plan"]
-    p.wait_for_function("!document.querySelector('.torchOffer') || document.querySelector('.torchOffer').innerText.includes('ready')")
+    p.wait_for_selector("text=PyTorch is ready. The lessons use it.")
+    p.wait_for_function("asked.some((r) => r.system.startsWith('You write lessons'))")
+    lesson = p.evaluate("asked.find((r) => r.system.startsWith('You write lessons'))")
+    assert "torch" in json.loads(lesson["prompt"].split("\n")[1])["packages"] and "With torch use small tensors" in lesson["system"] and "edition 2021" not in lesson["system"]
+    p.click("#outline >> text=Start learning")
+    p.wait_for_selector("#course:not([hidden])")
+    assert p.evaluate("Courses.all().find((c) => c.name === 'Tiny networks').plan.addons") == ["pytorch"]
+    # On a device without it, the settings name the course that wants it.
+    p.evaluate("(async () => { python = { supported: true, ready: false }; await LocalPython.open() })()")
+    p.click("#pytorch [aria-label=Close]")
+    p.click("#gear")
+    p.click("#addonSettings")
+    assert "For “Tiny networks”" in p.inner_text("#addons li >> nth=0") and p.locator("#addons .primary").count() == 1
+    p.click("#addons [aria-label=Close]")
+    # Without it there is another plan, and nobody is asked again.
+    p.evaluate("asked.length = 0; window.reply = (r) => ({ ...(%s)(r), addons: r.prompt.includes('Plan the course without it') ? [] : ['pytorch'] }); 0" % PLAN)
+    plan()
+    p.click(".addonOffer >> text=Not now")
+    assert "plain Python" in p.inner_text(".addonOffer")
+    p.click("text=Plan again without PyTorch")
+    p.wait_for_function("asked.filter((r) => r.system.startsWith('You plan')).length === 2")
+    assert "PyTorch is not there" in planned()[1]["change_this_about_the_plan"]
+    p.wait_for_selector("#outline >> text=Start learning")
+    assert not p.locator(".addonOffer").count()
+    # Somebody with another subject never hears of any of this.
+    p.evaluate("window.reply = () => ({ name: 'Product management', about: 'You decide what to build.', paths: [{ name: 'Start', intro: 'Why?', biome: 'alpine', lessons: [1, 2].map((n) => ({ name: 'Step ' + n, can: 'decide ' + n, needs: [] })) }] })")
+    p.evaluate("App.go('create', { goal: 'Become a product manager' })")
+    p.click("#create button.primary")
+    p.wait_for_selector("#outline >> text=Start learning")
+    assert not p.locator(".addonOffer").count() and "torch" not in p.inner_text("#create").lower()
     assert not errors, errors
     browser.close()
 for process in running.values():

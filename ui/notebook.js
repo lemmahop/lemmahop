@@ -143,14 +143,16 @@
       b.textContent = "▶︎ Run";
     }
   }
-  // Small in the page, with packages in the page, or PyTorch on this computer.
+  // Small in the page, with packages in the page, or from an add-on on this computer.
+  const extra = () =>
+    Plugins.all().find((p) => p.python && p.state() !== "none");
   const python = el("labPython");
   function pythons() {
     const kinds = [
       ["plain", "Built in"],
       ...(CodeTask.science() ? [["science", "With NumPy and pandas"]] : []),
-      ...(LocalPython.state().supported
-        ? [["local", "With PyTorch, on this computer"]]
+      ...(extra()
+        ? [["local", "With " + extra().name + ", on this computer"]]
         : []),
     ];
     const now = kinds.some(([k]) => k === python.value)
@@ -163,9 +165,9 @@
   python.onchange = () => {
     reset();
     status("Python reset.");
-    if (python.value === "local" && !LocalPython.state().ready)
-      LocalPython.open(() => {
-        if (!LocalPython.state().ready) python.value = "plain";
+    if (python.value === "local" && !Plugins.on(extra()))
+      extra().open(() => {
+        if (!Plugins.on(extra())) python.value = "plain";
       });
   };
   function valid() {
@@ -234,7 +236,7 @@
     status(kernel ? "Running…" : "Starting Python…");
     kernel ??=
       python.value === "local"
-        ? LocalPython.kernel(assignment?.datasets)
+        ? extra().python.kernel(assignment?.datasets)
         : pythonKernel(python.value === "science", assignment?.datasets);
     el("stopLab").disabled = false;
     for (const b of panel.querySelectorAll(".run")) b.disabled = true;

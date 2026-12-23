@@ -27,33 +27,34 @@ window.CodeTask = (() => {
     .then((r) => (r.ok ? r.json() : []))
     .catch(() => [])
     .then((files) => (science = files.length > 0))
-    .then(() => LocalPython.looked);
+    .then(() => Plugins.looked());
 
-  // "plain" and "science" run in the page, "local" is the Python with PyTorch on this
+  // "plain" and "science" run in the page, "local" is the Python of an add-on on this
   // computer. "" when nothing here can run this task.
   function where(step) {
     const language = Languages.of(step);
     if (!language || !window.codeEditor) return "";
     if (language.run)
-      return language.where !== "cloud" || CloudRun.allowed()
+      return !language.plugin || Plugins.on(language.plugin)
         ? language.where
         : "";
     const uses = (step.uses || []).map(plain);
     if (!window.pythonKernel) return "";
     if (!uses.length) return "plain";
     if (science && uses.every((u) => SCIENCE.includes(u))) return "science";
-    const local = LocalPython.packages();
+    const local = extra();
     if (uses.every((u) => local.includes(NAMES[u] || u))) return "local";
     return "";
   }
+  const extra = () => Plugins.python()?.packages() || [];
   // A figure can show code as well, and has the same kind.
   const is = (step) => step?.type === "check" && step.kind === "code";
   const possible = (step) => !is(step) || !!where(step);
-  // It could run here if the learner agreed to the service that does it.
-  const asks = (step) =>
-    Languages.of(step)?.where === "cloud" &&
-    !CloudRun.allowed() &&
-    !CloudRun.asked();
+  // It could run here if the learner said yes to a question.
+  function asks(step) {
+    const plugin = Plugins.needed(step);
+    return !!plugin?.ask && Plugins.off(plugin) && !Plugins.declined(plugin);
+  }
   // What a new lesson may use for its tasks.
   const languages = () =>
     Object.keys(Languages.all).filter((lang) => where({ lang }));
@@ -89,16 +90,15 @@ window.CodeTask = (() => {
     };
   }
   const runs = () =>
-    "small JavaScript programs without a page or packages; small Rust programs with the standard library" +
-    (CloudRun.allowed() ? "" : ", if the learner allows it") +
-    "; small Python programs with the standard library" +
-    (packages().length ? " and " + packages().join(", ") : "") +
+    [
+      "small JavaScript programs without a page or packages",
+      "small Python programs with the standard library" +
+        (packages().length ? " and " + packages().join(", ") : ""),
+      ...Plugins.runs(),
+    ].join("; ") +
     ", a few seconds each, no network, no other packages, files only if the program writes them itself first";
   const packages = () => [
-    ...new Set([
-      ...LocalPython.packages(),
-      ...(science ? SCIENCE.slice(0, 5) : []),
-    ]),
+    ...new Set([...extra(), ...(science ? SCIENCE.slice(0, 5) : [])]),
   ];
 
   // Runs inside Python. Numbers may differ by rounding, a tuple may be a list.
@@ -178,7 +178,7 @@ def _lemmahop_check(data):
     place = kind;
     return (kernel =
       kind === "local"
-        ? LocalPython.kernel()
+        ? Plugins.python().kernel()
         : pythonKernel(kind === "science"));
   }
   // One run after the other. Python has a single worker.
@@ -267,7 +267,7 @@ def _lemmahop_check(data):
     );
   // Where a notebook has to run, from what it imports.
   function needs(code) {
-    const known = [...SCIENCE, ...LocalPython.packages().map(plain)],
+    const known = [...SCIENCE, ...extra().map(plain)],
       uses = [...code.matchAll(/^[ \t]*(?:import|from)[ \t]+([^#\n]+)/gm)]
         .flatMap(([line, rest]) =>
           /^\s*from/.test(line) ? rest.split(/\s/)[0] : rest.split(","),
@@ -284,7 +284,7 @@ def _lemmahop_check(data):
       most = seconds || SECONDS[kind],
       k =
         kind === "local"
-          ? LocalPython.kernel()
+          ? Plugins.python().kernel()
           : pythonKernel(kind === "science"),
       stop = () => k.stop(),
       results = [];

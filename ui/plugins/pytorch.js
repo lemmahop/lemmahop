@@ -242,16 +242,29 @@ window.LocalPython = (() => {
     draw();
     dialog.focus();
   }
-  return {
-    state: () => state,
+  Plugins.add({
+    id: "pytorch",
+    name: "PyTorch",
+    about: "Build and train real neural networks in your lessons.",
+    when: "the goal is to build, train or understand neural networks in code",
+    rules:
+      "  With torch use small tensors with given values or a fixed seed, on the CPU, without torch.compile or extra worker processes.",
+    invite: "Set up PyTorch",
+    with: "PyTorch is ready. The lessons use it.",
+    without: "The lessons then use plain Python.",
     looked,
-    trusted,
-    packages: () => (trusted() ? PACKAGES : []),
-    kernel,
-    open,
-    // Something to offer: possible here, but not there yet.
-    offer: () => !!(state.supported && !state.ready),
+    state: () => (state.ready ? "on" : state.supported ? "off" : "none"),
+    status: () =>
+      `PyTorch ${state.torch} on this computer` +
+      (state.fenced === false ? ", only in notebooks" : ""),
     busy: () => !!job,
+    open,
     onChange: (fn) => listeners.add(fn),
-  };
+    python: {
+      brings: [...PACKAGES, "scikit_learn"],
+      packages: () => (trusted() ? PACKAGES : []),
+      kernel,
+    },
+  });
+  return { state: () => state, open };
 })();

@@ -258,7 +258,6 @@ window.App = (() => {
   // Settings, notes, shortcuts
   function preferences(open) {
     $("#preferences").hidden = !open;
-    $("#pythonSettings").hidden = !LocalPython.state().supported;
     $("#gear").setAttribute("aria-expanded", String(open));
   }
   function notes(open = $("#notesPanel").hidden) {
@@ -286,13 +285,9 @@ window.App = (() => {
     preferences(false);
     courseTutor.settings(() => $("#gear").focus());
   };
-  $("#pythonSettings").onclick = () => {
+  $("#addonSettings").onclick = () => {
     preferences(false);
-    LocalPython.open(() => $("#gear").focus());
-  };
-  $("#cloudSettings").onclick = () => {
-    preferences(false);
-    CloudRun.open(() => $("#gear").focus());
+    Plugins.open(() => $("#gear").focus());
   };
   for (const [value, label] of Object.entries(Theme.names))
     $("#theme").add(new Option(label, value));

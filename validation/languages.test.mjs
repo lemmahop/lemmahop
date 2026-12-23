@@ -3,15 +3,20 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 globalThis.window = globalThis;
-globalThis.codeEditor = () => {};
+globalThis.codeEditor = globalThis.pythonKernel = () => {};
 globalThis.fetch = async () => ({ ok: false });
-globalThis.LocalPython = { packages: () => [], looked: Promise.resolve() };
-let cloud = "";
-globalThis.CloudRun = {
-  allowed: () => cloud === "yes",
-  asked: () => cloud !== "",
-};
-for (const name of ["formula", "journey", "languages", "task", "lesson"])
+// The learner's answer about the cloud, as the app stores it.
+globalThis.localStorage = { getItem: () => "", setItem() {} };
+for (const name of [
+  "formula",
+  "journey",
+  "cloud",
+  "languages",
+  "plugins",
+  "plugins/rust",
+  "task",
+  "lesson",
+])
   vm.runInThisContext(
     fs.readFileSync(new URL(`../ui/${name}.js`, import.meta.url), "utf8"),
   );
@@ -31,10 +36,10 @@ const code = "fn double(x: i32) -> i32 {\n    x * 2\n}\n",
     late: false,
     ...more,
   }),
-  read = (r) => Languages.read(r, "ab", tests, 3);
+  read = (r) => RustTasks.read(r, "ab", tests, 3);
 
 test("the learner's code comes first, so line numbers stay right", () => {
-  const source = Languages.harness(code, tests, "ab");
+  const source = RustTasks.harness(code, tests, "ab");
   assert.ok(source.startsWith(code.trimEnd()));
   assert.match(source, /; 3\] = \[/);
   for (const t of tests)
@@ -116,7 +121,7 @@ test("printed values are equal when only rounding differs", () => {
     ['"0.1500000000001"', '"0.15"', false],
     ["NaN", "0.0", false],
   ])
-    assert.equal(Languages.near(a, b), want, a + " " + b);
+    assert.equal(RustTasks.near(a, b), want, a + " " + b);
 });
 test("one example is open, the others are hidden", () => {
   const step = { type: "check", kind: "code", tests },
@@ -157,18 +162,33 @@ test("a language runs where it can, and only with permission", () => {
   assert.equal(CodeTask.where(step("javascript")), "page");
   assert.equal(CodeTask.where(step("js")), "page");
   assert.equal(CodeTask.where(step("cobol")), "");
-  cloud = "";
   assert.deepEqual(
     [CodeTask.where(step("rust")), CodeTask.asks(step("rust"))],
     ["", true],
   );
-  assert.match(CodeTask.runs(), /Rust.*if the learner allows it/);
-  cloud = "no";
+  assert.deepEqual(
+    [CodeTask.runs().includes("Rust"), Plugins.catalog(), Plugins.rules()],
+    [
+      false,
+      [
+        {
+          id: "rust",
+          if: "they learn to program in Rust",
+          adds: "small Rust programs with the standard library",
+        },
+      ],
+      [],
+    ],
+  );
+  CloudRun.allow(false);
+  assert.deepEqual(Plugins.catalog(), [], "Somebody who said no is not asked");
   assert.deepEqual(
     [CodeTask.where(step("rust")), CodeTask.asks(step("rust"))],
     ["", false],
   );
-  cloud = "yes";
+  CloudRun.allow(true);
+  assert.match(CodeTask.runs(), /Rust programs/);
+  assert.match(Plugins.rules()[0], /edition 2021/);
   assert.equal(CodeTask.where(step("rust")), "cloud");
   assert.ok(
     CodeTask.languages().includes("rust") &&
@@ -212,4 +232,49 @@ test("a generated task has a language and tests that prove something", () => {
     /1–14 tests/,
   );
   assert.match(Lesson.solution(task()), /^```rust\n/);
+});
+test("an add-on is one call, and only its own subject hears of it", async () => {
+  let state = "none";
+  Plugins.add({
+    id: "chemistry",
+    name: "Chemistry",
+    about: "Build molecules.",
+    when: "they learn chemistry",
+    rules: "  With rdkit name every molecule.",
+    looked: Promise.resolve(),
+    state: () => state,
+    open() {},
+    python: { brings: ["rdkit"], packages: () => ["rdkit"], kernel: () => {} },
+    languages: {
+      smiles: {
+        name: "SMILES",
+        short: "smi",
+        where: "page",
+        run: async () => ({ error: null, results: [{ right: true }] }),
+      },
+    },
+  });
+  const task = { type: "check", kind: "code", uses: ["rdkit.Chem"] },
+    word = { ...task, uses: [], lang: "smi", tests: [tests[0]] };
+  await Plugins.looked();
+  // Not possible on this device: nobody is told about it.
+  assert.ok(!Plugins.catalog().some((x) => x.id === "chemistry"));
+  assert.equal(Plugins.needed(task).id, "chemistry");
+  state = "off";
+  assert.ok(Plugins.catalog().some((x) => x.id === "chemistry"));
+  assert.deepEqual([CodeTask.where(task), CodeTask.where(word)], ["", ""]);
+  assert.equal(CodeTask.asks(task), false, "It has a setup, not a question");
+  state = "on";
+  assert.deepEqual(
+    [CodeTask.where(task), CodeTask.where(word)],
+    ["local", "page"],
+  );
+  assert.ok(CodeTask.packages().includes("rdkit"));
+  assert.ok(Plugins.rules().some((x) => x.includes("rdkit")));
+  assert.equal((await CodeTask.run(word, "C")).passed, true);
+  // An add-on that this version of the app does not know is left out.
+  assert.deepEqual(
+    Plugins.known(["rust", "music", "rust", "chemistry"]).map((p) => p.id),
+    ["rust", "chemistry"],
+  );
 });

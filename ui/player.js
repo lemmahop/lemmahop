@@ -1136,7 +1136,8 @@ window.Player = (() => {
     function unavailable() {
       item.lock();
       const uses = (s.uses || []).join(", "),
-        { name, where } = Languages.of(s) || { name: s.lang };
+        { name } = Languages.of(s) || { name: s.lang },
+        plugin = Plugins.needed(s);
       notes.replaceChildren(
         ...[
           feedback(
@@ -1146,18 +1147,12 @@ window.Player = (() => {
               "Compare your code with the solution.",
           ),
           // The task was written on another computer, or before it was removed.
-          (s.uses || []).some((u) => /^torch\b/.test(u)) &&
-            LocalPython.offer() &&
+          plugin &&
+            Plugins.off(plugin) &&
             h(
               "button",
-              { style: "margin-top:12px", onclick: () => LocalPython.open() },
-              "Set up PyTorch",
-            ),
-          where === "cloud" &&
-            h(
-              "button",
-              { style: "margin-top:12px", onclick: () => CloudRun.open() },
-              "Run " + name + " in the cloud",
+              { style: "margin-top:12px", onclick: () => plugin.open() },
+              plugin.invite,
             ),
           solved(),
         ].filter(Boolean),
@@ -1302,7 +1297,7 @@ window.Player = (() => {
     box.start = () => {
       if (!CodeTask.possible(s)) {
         if (!CodeTask.asks(s)) return unavailable();
-        const ask = CloudRun.ask(Languages.of(s).name, {
+        const ask = Plugins.ask(Plugins.needed(s), {
           yes() {
             notes.replaceChildren();
             box.start();

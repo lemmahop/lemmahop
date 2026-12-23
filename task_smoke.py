@@ -262,9 +262,13 @@ with sync_playwright() as pw:
     task(p)
     assert p.locator(".cloudAsk").count() == 0 and not sent
     p.click("#gear")
-    p.click("#cloudSettings")
-    assert "It is off." in p.inner_text("#cloud")
+    p.click("#addonSettings")
+    assert "Rust" in p.inner_text("#addons")
+    p.click("#addons [aria-label='Set up Rust']")
+    assert "It is off." in p.inner_text("#cloud") and "Rust in the cloud" in p.inner_text("#cloud")
     p.click("#cloud >> text=Allow it")
+    assert "Runs on Compiler Explorer." in p.inner_text("#addons")
+    p.click("#addons [aria-label=Close]")
     task(p)
     write(p, "fn mean(v: &[f64]) -> f64 {\n    v / 2;\n}")
     run(p)
@@ -291,21 +295,33 @@ with sync_playwright() as pw:
     verify = lambda change: p.evaluate("([a, b]) => CodeTask.verify({ ...TASK, ...a, ...b })", [RUST, change])
     assert verify({}) == [] and "but the test wants 0.0" in verify({"solution": "fn mean(v: &[f64]) -> f64 {\n    1.0\n}"})[0]
     # A plan for Rust asks before the first lesson is written. No other plan does.
-    for language, asked, offer in (("rust", "", 1), ("rust", "no", 0), ("python", "", 0)):
+    for addon, asked, offer in (("rust", "", 1), ("rust", "no", 0), ("", "", 0)):
         p.evaluate("(asked) => localStorage.setItem('lemmahop-cloud', asked)", asked)
         p.reload()
         p.wait_for_function("!!window.codeEditor")
-        p.evaluate("""(language) => { window.reply = () => ({ name: 'Tools', about: 'You write a tool.', language, paths: [{ name: 'Start', intro: 'Why?', biome: 'alpine',
-            lessons: [1, 2].map((n) => ({ name: 'Step ' + n, can: 'write step ' + n, needs: [] })) }] }) }""", language)
+        p.evaluate("""(addon) => { window.reply = () => ({ name: 'Tools', about: 'You write a tool.', addons: [addon], paths: [{ name: 'Start', intro: 'Why?', biome: 'alpine',
+            lessons: [1, 2].map((n) => ({ name: 'Step ' + n, can: 'write step ' + n, needs: [] })) }] }) }""", addon)
         p.evaluate("App.go('create')")
         p.fill("#goalText", "I want to write tools")
         p.click("text=Plan my course")
         p.wait_for_selector("#outline >> text=Start learning")
-        assert p.locator(".cloudOffer").count() == offer, (language, asked)
+        assert p.locator(".addonOffer").count() == offer, (addon, asked)
+        assert ("they learn to program in Rust" in p.evaluate("calls.find((c) => c.system.startsWith('You plan courses')).prompt")) == (asked == "")
         if offer:
-            assert "Rust programs with the standard library, if the learner allows it" in p.evaluate("calls.find((c) => c.system.startsWith('You plan courses')).prompt")
-            p.click(".cloudOffer >> text=Allow it")
-            assert "You write and run Rust" in p.inner_text(".cloudOffer") and p.evaluate("CodeTask.languages()") == ["python", "javascript", "rust"]
+            assert not p.evaluate("calls.some((c) => c.system.startsWith('You write lessons'))")
+            p.click(".addonOffer >> text=Allow it")
+            assert "You write and run Rust" in p.inner_text(".addonOffer") and p.evaluate("CodeTask.languages()") == ["python", "javascript", "rust"]
+    # The example for authors of add-ons works as it is written there.
+    example = re.search(r"```js\n(.*?)```", (Path(__file__).parent / "docs/addons.md").read_text(), re.S)[1]
+    p.evaluate("(code) => { (0, eval)(code) }", example)
+    found = p.evaluate("""(async () => { const task = { type: 'check', kind: 'code', lang: 'regex', prompt: 'Find all numbers.', starter: '/.../', solution: '/\\\\d+/g',
+        tests: [{ call: "'a1b22'.match(pattern)", want: "['1', '22']" }, { call: "'none'.match(pattern)", want: 'null', why: 'No number, no match.' }], why: 'd is a digit.' };
+      return [Lesson.problem(task), await CodeTask.verify(task), await CodeTask.verify({ ...task, solution: '/\\\\d/g' }), Plugins.rules().join(), CodeTask.languages().at(-1)] })()""")
+    assert found[:2] == ["", []] and "but the test wants" in found[2][0] and "regex:" in found[3] and found[4] == "regex", found
+    p.click("#gear")
+    p.click("#addonSettings")
+    assert "Regular expressions" in p.inner_text("#addons") and p.locator("#addons li button").count() == 1
+    p.click("#addons [aria-label=Close]")
     assert not errors, errors
 
     # --- on a phone: the keys a phone keyboard hides, and no zoom into the editor

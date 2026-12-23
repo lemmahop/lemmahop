@@ -8,11 +8,6 @@ globalThis.state = {};
 globalThis.persist = () => {};
 globalThis.$ = () => ({});
 globalThis.App = { redraw() {}, register() {} };
-globalThis.LocalPython = {
-  packages: () => [],
-  looked: Promise.resolve(),
-  kernel: () => fake(),
-};
 globalThis.fetch = async () => ({ ok: true, json: async () => ["numpy.whl"] });
 globalThis.codeEditor = () => {};
 let opened = [];
@@ -55,6 +50,7 @@ for (const name of [
   "formula",
   "lesson",
   "languages",
+  "plugins",
   "courses",
   "task",
   "project",

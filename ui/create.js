@@ -820,6 +820,8 @@ window.Create = (() => {
   const open = (id) => App.go("create", { open: id });
   // The first lesson does not wait for the learner to finish reading the plan.
   function begin(mine) {
+    // An add-on changes what the first lesson can do, so it waits for the answer.
+    if (mine.out.querySelector(".addonAsk, .cloudAsk")) return;
     const course = mine.course || {
       name: mine.outline.name,
       target: target(mine),
@@ -965,6 +967,11 @@ window.Create = (() => {
       },
       "Skip what I know",
     );
+    // What the course needs and is not there yet. The first lesson waits for it.
+    const offers = Plugins.offers(o.addons, {
+      answered: () => begin(mine),
+      again: (wish) => plan(wish, mine),
+    });
     mine.out.replaceChildren(
       ...[
         name,
@@ -975,8 +982,7 @@ window.Create = (() => {
             (all === 1 ? " lesson" : " lessons") +
             " of about 5 minutes. You can rename them or leave some out.",
         ),
-        o.pytorch && torch(),
-        cloud(),
+        ...offers,
         ...paths,
         o.gaps && h("div.notice", "Missing in the material: " + o.gaps),
         change,
@@ -991,63 +997,6 @@ window.Create = (() => {
       ].filter(Boolean),
     );
     if (run === mine) start.focus({ preventScroll: true });
-    // Rust runs on a server, and only if the learner agrees. Without it the lessons
-    // ask about code and do not run it.
-    function cloud() {
-      const language = Languages.all[o.language];
-      if (language?.where !== "cloud" || CloudRun.asked()) return null;
-      const box = h("div.notice.cloudOffer"),
-        done = (text) => box.replaceChildren(h("p", { role: "status" }, text));
-      box.append(
-        CloudRun.ask(language.name, {
-          yes: () => done(`You write and run ${language.name} in the lessons.`),
-          no: () =>
-            done(
-              `The lessons ask about ${language.name} code and do not run it. You can change that in the settings.`,
-            ),
-        }),
-      );
-      return box;
-    }
-    // Real PyTorch needs a setup once. The plan works without it as well.
-    function torch() {
-      if (!LocalPython.offer()) return null;
-      const box = h("div.notice.torchOffer"),
-        fill = () =>
-          box.replaceChildren(
-            ...(LocalPython.offer()
-              ? [
-                  h(
-                    "p",
-                    h("strong", "Do you want to use real PyTorch? "),
-                    "The lessons can then train real networks. Without it they use plain Python.",
-                  ),
-                  h(
-                    "button",
-                    { onclick: () => LocalPython.open(fill) },
-                    LocalPython.busy() ? "Show the setup" : "Set up PyTorch",
-                  ),
-                ]
-              : LocalPython.trusted()
-                ? [
-                    h("p", "PyTorch is ready. New lessons can use it."),
-                    h(
-                      "button",
-                      {
-                        onclick: () =>
-                          plan(
-                            "PyTorch runs in the lessons now. Use it where it serves the goal, and keep what is good without it.",
-                          ),
-                      },
-                      "Plan again with PyTorch",
-                    ),
-                  ]
-                : []),
-          );
-      fill();
-      LocalPython.onChange(() => box.isConnected && fill());
-      return box;
-    }
     function edit() {
       mine.cancelStart?.();
       mine.out.remove();

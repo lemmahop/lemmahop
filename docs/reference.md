@@ -73,17 +73,17 @@ Tasks that need NumPy and similar packages are only written if the app was built
 
 ### Code in the cloud
 
-The app has no Rust compiler. It asks once whether Compiler Explorer, a free public service, may run your code: beside a plan for such a course, or at the first task. **Settings → Code in the cloud** changes the answer.
+The app has no Rust compiler. It asks once whether Compiler Explorer, a free public service, may run your code: beside a plan for such a course, or at the first task. **Settings → Add-ons → Rust** changes the answer.
 
 - The service gets the source with its tests and the compiler options. It gets no name, no course and no cookies. It sees your internet address and keeps logs as its [privacy policy](https://godbolt.org/#privacy) says. The app asks it not to store the code for debugging.
 - Generated tasks in Rust are proved there as well, while their lesson is written.
 - Without permission, new lessons ask about Rust code and do not run it. A task that exists already shows its solution to compare with.
 - If the service cannot be reached, the task stays open and your code stays where it is. New tasks then appear without the proof.
-- `ui/cloud.js` is the only file that knows the service. Another one needs an address, a request and a way to read the answer. Another language needs an entry in `ui/languages.js` that adds the tests to the code and reads the results.
+- `ui/cloud.js` is the only file that knows the service. Another one needs an address, a request and a way to read the answer. Another language is an [add-on](addons.md).
 
 ## PyTorch on this computer
 
-The Python in the page has no PyTorch. The desktop app can set up a second Python for it: settings menu → **Python with PyTorch**, or the offer in a plan about neural networks.
+The Python in the page has no PyTorch. The desktop app can set up a second Python for it: **Settings → Add-ons → PyTorch**, or the offer in a plan about neural networks.
 
 - Everything lives in the folder `python` in the app's local data folder: about 1.5 GB with PyTorch for the processor, NumPy, pandas, Matplotlib and scikit-learn. **Remove it** deletes that folder. Your own Python, PATH and shell settings are not touched.
 - The setup uses [uv](https://docs.astral.sh/uv/) (yours from version 0.8, or its own copy from `astral.sh`), a managed Python 3.13 and ready-made packages only, so nothing is compiled or run during the installation. At the end it takes one small training step as a test.

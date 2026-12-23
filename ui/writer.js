@@ -175,6 +175,7 @@ window.Writer = (() => {
       {
         ...Prompts.outline({
           runs: CodeTask.runs(),
+          addons: Plugins.catalog(),
           goal,
           background,
           minutes,
@@ -221,10 +222,7 @@ window.Writer = (() => {
       name: words(reply.name, 80),
       about: words(reply.about, 240),
       gaps: words(reply.gaps, 400),
-      ...(reply.pytorch === true ? { pytorch: true } : {}),
-      ...(words(reply.language, 30)
-        ? { language: Languages.id(words(reply.language, 30)) }
-        : {}),
+      ...addons(reply.addons),
       paths: (reply.paths || [])
         .filter((p) => p?.name && Array.isArray(p.lessons))
         .slice(0, 8)
@@ -257,6 +255,12 @@ window.Writer = (() => {
         .filter((p) => p.lessons.length),
     };
   }
+  const addons = (...lists) => {
+    const ids = Plugins.known(
+      lists.flatMap((x) => (Array.isArray(x) ? x : [])),
+    ).map((p) => p.id);
+    return ids.length ? { addons: ids } : {};
+  };
   // Puts a plan into a course. New paths continue where the course ends, or
   // branch off from the lesson somebody asked about.
   function adopt(c, outline, { parent = "", strict = false } = {}) {
@@ -268,6 +272,7 @@ window.Writer = (() => {
         device,
         write: old?.write || "ahead",
         about: old?.about || outline.about,
+        ...addons(old?.addons, outline.addons),
         paths: [
           ...(old?.paths || []),
           ...outline.paths.map((p, i) => ({

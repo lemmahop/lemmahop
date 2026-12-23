@@ -8,16 +8,7 @@ window.CloudRun = (() => {
     name: "Compiler Explorer",
     place: "godbolt.org",
     policy: "https://godbolt.org/#privacy",
-    // A fixed version, so a task that worked once works the same way next year.
-    compilers: {
-      rust: {
-        id: "r1900",
-        options: "--test --edition=2021 -Awarnings",
-        args: ["--test-threads=1", "--nocapture"],
-      },
-    },
-    request(lang, source) {
-      const { id, options, args } = this.compilers[lang];
+    request({ lang, id, options, args }, source) {
       return [
         `https://${this.place}/api/compiler/${id}/compile`,
         {
@@ -65,13 +56,12 @@ window.CloudRun = (() => {
     } catch {}
     for (const fn of listeners) fn();
   }
-  const has = (lang) => Object.hasOwn(SERVICE.compilers, lang);
 
-  // Returns { built, compiler, out, trouble, late }. Throws an error with the text
+  // "compiler" is { lang, id, options, args } as the service names them. Returns { built, compiler, out, trouble, late }. Throws an error with the text
   // for the learner in "plain" when the service cannot be used right now.
-  async function run(lang, source, { signal } = {}) {
+  async function run(compiler, source, { signal } = {}) {
     if (!allowed()) throw Error("Nobody agreed to use the service.");
-    const [url, body] = SERVICE.request(lang, source),
+    const [url, body] = SERVICE.request(compiler, source),
       signals = [AbortSignal.timeout(WAIT), signal].filter(Boolean);
     const sorry = (plain) => Object.assign(Error(plain), { plain });
     let res;
@@ -156,7 +146,7 @@ window.CloudRun = (() => {
       ),
     );
   }
-  function open(after) {
+  function open(name, after) {
     const dialog = h("dialog#cloud", { "aria-labelledby": "cloudTitle" }),
       close = () => dialog.close(),
       button = (kind, yes, text) =>
@@ -173,7 +163,7 @@ window.CloudRun = (() => {
     dialog.append(
       h(
         "div.dialogHead",
-        h("h2", { id: "cloudTitle" }, "Code in the cloud"),
+        h("h2", { id: "cloudTitle" }, name + " in the cloud"),
         h(
           "button.quiet.icon",
           { "aria-label": "Close", onclick: close },
@@ -181,7 +171,7 @@ window.CloudRun = (() => {
         ),
       ),
       h("p", "Python and JavaScript run in the app. Nothing leaves it."),
-      ...words("Rust"),
+      ...words(name),
       h("p", h("strong", allowed() ? "It is on." : "It is off.")),
       h(
         "div.actions",
@@ -203,15 +193,20 @@ window.CloudRun = (() => {
     document.body.append(dialog);
     dialog.showModal();
   }
+  // What an add-on for a language needs, if this question is all of its setup.
+  const consent = (name) => ({
+    state: () => (allowed() ? "on" : "off"),
+    declined: () => answer === "no",
+    status: () => "Runs on " + SERVICE.name + ".",
+    ask: (answers) => ask(name, answers),
+    open: (after) => open(name, after),
+    onChange: (fn) => listeners.add(fn),
+  });
   return {
     run,
-    has,
+    consent,
     allowed,
     allow,
-    asked: () => answer !== "",
-    ask,
-    open,
     name: SERVICE.name,
-    onChange: (fn) => listeners.add(fn),
   };
 })();
