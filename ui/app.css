@@ -1860,6 +1860,11 @@ body:is(.docked, .noted) main > #lesson {
   cursor: grab;
   touch-action: none;
 }
+/* Dragging a row must not select its text. Afterwards it can be selected again. */
+.orderList li:not([data-locked]) {
+  -webkit-user-select: none;
+  user-select: none;
+}
 .orderList li.held {
   z-index: 2;
   border-color: var(--violet);

@@ -122,8 +122,32 @@ def drag(p):
     p.mouse.move(first["x"] + 20, first["y"] + 20)
     p.mouse.down()
     p.mouse.move(first["x"] + 20, last["y"] + last["height"] - 4, steps=3)
+    assert p.evaluate("getSelection().toString()") == "", "Dragging selects no text"
     p.mouse.up()
     assert rows.last.inner_text() == name and not p.locator(".held").count()
+
+
+def pictures(p):
+    """Lessons without a picture get one later, a few at a time, and failures are no trouble."""
+    p.evaluate("""()=>{window.asked=[];window.broken=2;Tutor.ready=()=>true;
+      Tutor.json=async r=>{if(r.title!=='Drawing for the map')throw Error('no');
+        const {lessons}=JSON.parse(r.prompt.split('\\n')[1]);asked.push(lessons.map(t=>t.name));
+        if(broken-->0)throw Error('busy');
+        return {pictures:lessons.map((t,i)=>i===1?{cue:'x',layers:[['cat']]}:{cue:t.name,layers:[['star','sun',50,50,40+i]]})}};
+      const now=Date.now;let skip=0;Date.now=()=>now()+(skip+=30000);
+      const t=n=>({id:'t'+n,name:'Topic '+n,body:['a','b','c'],question:'q',answer:'a'});
+      Courses.add({id:'old',name:'Old',done:['t1'],areas:[{source:'p',name:'P',biome:'alpine',parent:'',lessons:[1,2,3,4,5,6,7,8,9,10].map(t)}]})}""")
+    p.wait_for_function("Object.keys(Courses.get('old').scenery||{}).length===10")
+    asked = p.evaluate("asked")
+    assert asked[0] == asked[1] == asked[2] == [f"Topic {n}" for n in range(2, 10)], asked
+    assert asked[3] == ["Topic 3", "Topic 10", "Topic 1"], asked
+    p.evaluate("App.go('course',{id:'old'})")
+    assert p.evaluate("CourseMap.model(Courses.get('old')).paths[0].stops.every(s=>s.scene.cue===s.name&&s.scene.layers[0][0]==='star')")
+    # Nobody without a tutor is asked, and a paused course stays quiet.
+    p.evaluate("Courses.add({id:'quiet',name:'Q',done:[],plan:{write:'paused',paths:[]},areas:[{source:'q',name:'Q',parent:'',lessons:[{id:'q1',name:'Quiet',body:['a','b','c'],question:'q',answer:'a'}]}]})")
+    n = p.evaluate("asked.length")
+    p.wait_for_timeout(900)
+    assert p.evaluate("asked.length") == n
 
 
 def slider(p):
@@ -169,7 +193,7 @@ def run(job):
     return test.__doc__
 
 
-jobs = [(t, None) for t in (rewrite, late_verdict, stop_reading, escape, full, retry, cancel, typing, drag, slider)]
+jobs = [(t, None) for t in (rewrite, late_verdict, stop_reading, escape, full, retry, cancel, typing, drag, pictures, slider)]
 jobs += [(first_tutor, TAURI.replace("DELAY", d)) for d in ("0", "150")]
 with ThreadPoolExecutor(4) as pool:
     for line in pool.map(run, jobs):
