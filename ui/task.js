@@ -13,6 +13,8 @@ window.CodeTask = (() => {
     "scikit_learn",
   ];
   const NAMES = { scikit_learn: "sklearn" };
+  // How long a notebook may work. Training takes its time.
+  const SECONDS = { plain: 30, science: 90, local: 1800 };
   const plain = (name) =>
     String(name).toLowerCase().replace(/-/g, "_").split(".")[0];
   let science = null,
@@ -189,6 +191,66 @@ def _lemmahop_check(data):
       clearTimeout(timer);
     }
   }
+  // The frames of the Python runtime above the learner's code say nothing to anybody.
+  const trace = (message) =>
+    String(message).replace(
+      /  File "\/lib\/python[^"]*\/_pyodide\/[\s\S]*?(?=  File "<exec>")/,
+      "",
+    );
+  // Where a notebook has to run, from what it imports.
+  function needs(code) {
+    const known = [...SCIENCE, ...LocalPython.packages().map(plain)],
+      uses = [...code.matchAll(/^[ \t]*(?:import|from)[ \t]+([^#\n]+)/gm)]
+        .flatMap(([line, rest]) =>
+          /^\s*from/.test(line) ? rest.split(/\s/)[0] : rest.split(","),
+        )
+        .map((name) => plain(name.trim().split(/\s/)[0]))
+        .filter((name) => known.includes(name));
+    return where({ uses }) || "plain";
+  }
+  // Every cell of a notebook from the top, in a Python of its own. Ends with the
+  // first error, as "Run all" does in Jupyter.
+  async function play(cells, { signal, seconds } = {}) {
+    await looked;
+    const kind = needs(cells.join("\n")),
+      most = seconds || SECONDS[kind],
+      k =
+        kind === "local"
+          ? LocalPython.kernel()
+          : pythonKernel(kind === "science"),
+      stop = () => k.stop(),
+      results = [];
+    let late = false,
+      timer;
+    signal?.addEventListener("abort", stop);
+    try {
+      await k.execute("None");
+      timer = setTimeout(() => {
+        late = true;
+        stop();
+      }, most * 1000);
+      for (const code of cells)
+        try {
+          const { text, png } = await k.execute(code);
+          results.push({
+            printed: text.length > 3000 ? text.slice(0, 2900) + "\n[…]" : text,
+            ...(png ? { plot: "a plot was drawn" } : {}),
+          });
+        } catch (e) {
+          results.push({
+            error: late
+              ? `Stopped after ${most} seconds.`
+              : trace(e.message).slice(-1500),
+          });
+          break;
+        }
+      return results;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", stop);
+      stop();
+    }
+  }
   // The usual messages in words that help somebody who sees them for the first time.
   const words = {
     Timeout:
@@ -247,6 +309,10 @@ def _lemmahop_check(data):
   }
   return {
     run,
+    play,
+    needs,
+    trace,
+    SECONDS,
     verify,
     warm,
     release,

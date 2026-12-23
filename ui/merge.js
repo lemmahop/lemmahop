@@ -65,6 +65,24 @@ window.mergeProgress = (base, left, right) => {
           : [l, r];
       return { ...a, name: a.name || z.name };
     }
+    if (k === "project" && object(l) && object(r)) {
+      // Two different projects do not mix. The one that was started last counts.
+      if (l.id !== r.id) return (l.time || 0) >= (r.time || 0) ? l : r;
+      if (l.finished && r.finished && l.finished !== r.finished) {
+        const finished = Math.min(l.finished, r.finished);
+        return merge(b, { ...l, finished }, { ...r, finished }, k, parent);
+      }
+    }
+    if (parent === "project") {
+      if (k === "look" && object(l) && object(r))
+        return l.time >= r.time ? l : r;
+      // A milestone that one device saw reached stays reached.
+      if (k === "steps" && Array.isArray(l) && Array.isArray(r))
+        return l.map((s) => {
+          const other = r.find((x) => x.id === s.id);
+          return !other || s.done ? s : other;
+        });
+    }
     // A suggestion for the plan is written on one device. The newer one counts.
     if (k === "proposal" && parent === "plan" && object(l) && object(r))
       return l.time >= r.time ? l : r;

@@ -29,6 +29,7 @@
   const code = (text) => cell("code", text),
     note = (text) => cell("markdown", text);
   function example(topic) {
+    if (topic.cells) return structuredClone(topic.cells);
     if (topic.id === "neighbors" || topic.id === "sample-01-3")
       return [
         note(
@@ -211,6 +212,14 @@
     const select = el("labList");
     select.replaceChildren(...books.map((b, j) => new Option(b.name, j)));
     select.value = String(i);
+    // A notebook that imports NumPy starts where NumPy is.
+    if (python.value === "plain")
+      python.value = CodeTask.needs(
+        current()
+          .cells.filter((c) => c.cell_type === "code")
+          .map((c) => c.source)
+          .join("\n"),
+      );
     status("Review each cell before running.");
     render();
   }
@@ -231,7 +240,7 @@
     delete out.dataset.error;
     editors.get(row)?.mark(0);
     // Training takes its time, and the button above stops it.
-    const seconds = { plain: 30, science: 90, local: 1800 }[python.value];
+    const seconds = CodeTask.SECONDS[python.value];
     const limit = setTimeout(() => {
       if (active === job) {
         reset();
@@ -258,10 +267,7 @@
       if (active !== job) return;
       out.dataset.error = "";
       // Leave out the frames of the Python runtime above the learner's code.
-      out.textContent = String(e.message).replace(
-        /  File "\/lib\/python[^"]*\/_pyodide\/[\s\S]*?(?=  File "<exec>")/,
-        "",
-      );
+      out.textContent = CodeTask.trace(e.message);
       if (row.source === input) editors.get(row)?.mark(troubleLine(e.message));
       status("Check the highlighted output.");
     } finally {
@@ -503,6 +509,7 @@
     assignment = null;
     session = null;
     reset();
+    window.dispatchEvent(new Event("notebookClosed"));
   };
   const mayClose = () =>
     !unsaved ||
@@ -524,6 +531,8 @@
       "labTutor",
     ])
       el(key).hidden = !!work;
+    // A project is one notebook, and the learner writes it.
+    if (lesson.cells) el("newLab").hidden = el("labTutor").hidden = true;
     topic = lesson;
     courseId = id;
     scope = irisProgress.scope();

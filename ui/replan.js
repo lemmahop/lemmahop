@@ -70,12 +70,12 @@ window.Replan = (() => {
     };
   }
   // The learner wanted nothing but the material. Then there is nothing to add.
-  const strict = (c) => c.plan.paths.some((p) => p.strict);
+  const strict = (c) => !!c.plan?.paths.some((p) => p.strict);
   function brief(c) {
     const rows = Placement.rows(c),
       open = new Set(Writer.missing(c).map((x) => x.row.id));
     return {
-      goal: c.target?.goal || c.plan.about || c.name,
+      goal: c.target?.goal || c.plan?.about || c.name,
       already_knows: c.target?.background || undefined,
       only_given_material: strict(c) || undefined,
       deadline: c.target?.deadline || undefined,
@@ -447,6 +447,7 @@ window.Replan = (() => {
     proposal,
     apply,
     read,
+    brief,
     card,
     busy: (id) => running.has(id),
   };

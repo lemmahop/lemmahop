@@ -122,6 +122,7 @@ window.Certificate = (() => {
       paths,
       skills,
       learned: learned.length,
+      project: c.project?.finished ? plain(c.project.title) : "",
       stats: [
         days && {
           id: "days",
@@ -354,8 +355,11 @@ window.Certificate = (() => {
     g.stroke();
     line("for completing the course", 338, 18, sans, dim);
     line(f.course, 379, 33, serif, ink);
-    const top = 446,
-      room = 256,
+    const project = show.includes("project") && f.project;
+    if (project)
+      line("with the project “" + project + "”", 434, 19, serif, violet);
+    const top = project ? 462 : 446,
+      room = project ? 240 : 256,
       fit = columns(g, f.paths, W - 200, room),
       n = fit.cols.length,
       wide = n * fit.w + (n - 1) * fit.gap,
@@ -509,7 +513,7 @@ window.Certificate = (() => {
         .sort((a, b) => b.time - a.time)[0],
       look = {
         name: c.certificate.name ?? last?.name ?? "",
-        show: c.certificate.show ?? ["days", "recalls", "now"],
+        show: c.certificate.show ?? ["days", "recalls", "now", "project"],
       },
       canvas = h("canvas", { role: "img" }),
       note = h("p", { role: "status" }),
@@ -526,7 +530,10 @@ window.Certificate = (() => {
         `Certificate of Completion for ${f.course}` +
           (look.name ? ", awarded to " + look.name : "") +
           `, ${day(f.time)}. ${count(f.skills.length, "skill")}: ` +
-          f.skills.map((s) => s.name).join(", "),
+          f.skills.map((s) => s.name).join(", ") +
+          (f.project && look.show.includes("project")
+            ? ". With the project " + f.project
+            : ""),
       );
     }
     // Saved with every choice, so nothing is lost when the app is closed.
@@ -548,23 +555,28 @@ window.Certificate = (() => {
       clearTimeout(timer);
       timer = setTimeout(paint, 120);
     };
-    const choices = f.stats.map((s) =>
-      h(
-        "label",
-        h("input", {
-          type: "checkbox",
-          checked: look.show.includes(s.id),
-          onchange(e) {
-            look.show = e.target.checked
-              ? [...look.show, s.id]
-              : look.show.filter((x) => x !== s.id);
-            paint();
-            keep();
-          },
-        }),
-        " " + s.label,
-      ),
-    );
+    const choices = [
+      ...f.stats,
+      f.project && { id: "project", label: "Your project" },
+    ]
+      .filter(Boolean)
+      .map((s) =>
+        h(
+          "label",
+          h("input", {
+            type: "checkbox",
+            checked: look.show.includes(s.id),
+            onchange(e) {
+              look.show = e.target.checked
+                ? [...look.show, s.id]
+                : look.show.filter((x) => x !== s.id);
+              paint();
+              keep();
+            },
+          }),
+          " " + s.label,
+        ),
+      );
     const buttons = [
       ["pdf", "Save as PDF", ".primary"],
       ["png", "Save as image", ""],
@@ -647,6 +659,21 @@ window.Certificate = (() => {
         ),
       ),
       canvas,
+      !Project.of(c) &&
+        h(
+          "p",
+          "What will you make with it? ",
+          h(
+            "button.link",
+            {
+              onclick() {
+                dialog.close();
+                App.go("project", { course: id });
+              },
+            },
+            "Start a project of your own",
+          ),
+        ),
       h(
         "div.choices",
         h("label.field", "Name on the certificate", name),
@@ -665,7 +692,7 @@ window.Certificate = (() => {
     paint();
     dialog.showModal();
     // The canvas has to wait for its letters, for example a name with ł or ő.
-    const words = JSON.stringify([f.paths, f.course, look.name]);
+    const words = JSON.stringify([f.paths, f.course, f.project, look.name]);
     Promise.all(
       [`400 20px ${serif}`, `400 20px ${sans}`, `650 20px ${sans}`].map((x) =>
         document.fonts.load(x, words + "0123456789 Certificate"),

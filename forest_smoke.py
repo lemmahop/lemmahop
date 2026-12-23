@@ -163,13 +163,13 @@ def travel(p):
     # The list beside the map.
     p.click("#courseTabs button:has-text('Contents')")
     assert [path["name"] for path in paths] == p.locator("#sidePanel h3").all_inner_texts()
-    assert p.locator("#sidePanel .lessonRow").count() == 12
+    assert p.locator("#sidePanel details .lessonRow").count() == 12
     assert manifest["credit"] in p.inner_text("#sidePanel")
     # Only the path somebody is on is unfolded. The others show their name and size.
     folds = p.locator("#sidePanel details")
     unfolded = lambda: folds.evaluate_all("all=>all.map(d=>d.open)")
     assert unfolded() == [True] + [False] * (len(paths) - 1), unfolded()
-    assert p.locator("#sidePanel .lessonRow:visible").count() == len(lessons[0])
+    assert p.locator("#sidePanel details .lessonRow:visible").count() == len(lessons[0])
     p.locator("#sidePanel summary").nth(1).focus()
     p.keyboard.press("Enter")
     assert unfolded()[1]

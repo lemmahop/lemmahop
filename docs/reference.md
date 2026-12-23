@@ -46,6 +46,14 @@ A course is complete when all of its lessons are learned, or skipped because you
 - **Save as PDF** gives one A4 page, **Save as image** a PNG. The desktop app writes to Downloads. Name and choices are saved with the course.
 - If the course grows, the certificate keeps its skills until you have learned the new ones.
 
+## Projects
+
+- Pip gets your goal, the lessons with their results, your work and, for code, what each cell printed. It gets them when you press the button and not before.
+- The notebook runs from the top in a fresh Python and stops at the first error. It may take 30 seconds, 90 seconds with NumPy and pandas, or 30 minutes with PyTorch on this computer.
+- A milestone that was met stays met. You can check or uncheck each one yourself.
+- A course has one project at a time. **Another project** deletes the current one, after asking.
+- A finished project appears on the certificate. The checkbox **Your project** there hides it.
+
 ## Coding tasks
 
 A lesson can hold a check of the kind `code` with starter code, a solution, 1 to 8 tests and the packages it needs. A test is a Python expression and the value it should have. Numbers may differ by rounding, and a list equals a tuple with the same values.

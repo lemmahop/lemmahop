@@ -428,6 +428,14 @@ window.CourseMap = (() => {
             icon("leaf"),
             " Your plan",
           ),
+        Project.of(c) &&
+          !c.project.finished &&
+          h(
+            "button#ownProject",
+            { onclick: () => App.go("project", { course: c.id }) },
+            icon("pen"),
+            " Your project",
+          ),
       ].filter(Boolean),
     );
     if (!tab) return;
@@ -597,6 +605,16 @@ window.CourseMap = (() => {
         ),
       );
     }
+    const own = Project.line(c);
+    list.append(
+      h(
+        "button.lessonRow.ownProject",
+        { onclick: () => App.go("project", { course: c.id }) },
+        h("span.dot", { data: { state: own.state } }),
+        h("span", h("small", "At the end"), math("span", own.name)),
+        h("small", own.note),
+      ),
+    );
     if (left) {
       const mode = c.plan.write,
         paused = Writer.paused();

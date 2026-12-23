@@ -1680,6 +1680,13 @@ window.Player = (() => {
             { onclick: () => Pip.teach(course, place.area.source) },
             "Explain “" + place.area.name + "” to Lemma",
           ),
+          !upcoming &&
+            !Project.of(c) &&
+            h(
+              "button",
+              { onclick: () => App.go("project", { course }) },
+              "Make something with it",
+            ),
         ),
       again,
     );
