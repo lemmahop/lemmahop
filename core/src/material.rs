@@ -1,13 +1,13 @@
 use super::Reply;
 use std::{
     io::Write,
-    process::{Command, Stdio},
+    process::Stdio,
 };
 pub fn extract(kind: String, source: String) -> Reply {
     if !matches!(kind.as_str(), "media" | "website" | "youtube" | "pdf") || source.len() > 4096 {
         return Err("Unsupported source".into());
     }
-    let mut child = Command::new("python3")
+    let mut child = crate::command("python3")
         .args(["-I", "-c", include_str!("extract.py"), &kind])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

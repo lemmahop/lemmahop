@@ -77,7 +77,7 @@ fn voice_ready(v: &Value, dir: &Path) -> Result<String, String> {
             return Ok("model".into());
         }
         #[cfg(not(feature = "whisper-rs"))]
-        if Command::new("whisper-cli")
+        if crate::command("whisper-cli")
             .arg("--help")
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -152,7 +152,7 @@ fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
     }
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
     std::fs::write(dir.path().join("voice.wav"), wav).map_err(|e| e.to_string())?;
-    let result = Command::new("whisper-cli")
+    let result = crate::command("whisper-cli")
         .current_dir(dir.path())
         .arg("-m")
         .arg(path)
@@ -401,7 +401,7 @@ fn agent(
     image: Option<&[u8]>,
 ) -> Result<String, String> {
     let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(name);
+    let mut cmd = crate::command(name);
     if name == "codex" {
         cmd.args([
             "exec",

@@ -222,7 +222,7 @@ impl Setup {
     }
     // Many CLIs are Node scripts, so node must be reachable as well.
     pub(crate) fn command(&self, program: &Path) -> Command {
-        let mut cmd = Command::new(program);
+        let mut cmd = crate::command(program);
         let dirs = program
             .parent()
             .map(Path::to_path_buf)

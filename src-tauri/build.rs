@@ -1,7 +1,7 @@
 fn main() {
     for file in [
         "board.js",
-        "world.js",
+        "code.js",
         "examples/sample",
         "licenses",
         "notices.cjs",
@@ -15,7 +15,15 @@ fn main() {
     if !std::path::Path::new("../node_modules/.bin/esbuild").exists() {
         panic!("Run pnpm install --frozen-lockfile from the Lemmahop checkout first");
     }
-    assert!(std::process::Command::new("pnpm")
+    // On Windows pnpm is a script, which only a shell can start.
+    let mut pnpm = if cfg!(windows) {
+        let mut shell = std::process::Command::new("cmd");
+        shell.args(["/C", "pnpm"]);
+        shell
+    } else {
+        std::process::Command::new("pnpm")
+    };
+    assert!(pnpm
         .args(["run", "build:ui"])
         .current_dir("..")
         .status()

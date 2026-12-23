@@ -136,14 +136,14 @@ fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
         Ok(file.into_temp_path())
     };
     let path = unpack().map_err(|e| format!("Cannot prepare the included Any server. {e}"))?;
-    Ok((Command::new(path.as_os_str()), Some(path)))
+    Ok((crate::command(path.as_os_str()), Some(path)))
 }
 
 fn cli(cmd: &str, dir: &std::path::Path) -> Result<(Command, Option<tempfile::TempPath>), String> {
     #[cfg(feature = "bundled-any")]
     let (mut c, path) = executable()?;
     #[cfg(not(feature = "bundled-any"))]
-    let (mut c, path) = (Command::new("any"), None);
+    let (mut c, path) = (crate::command("any"), None);
     for (name, _) in std::env::vars_os() {
         if name.to_string_lossy().starts_with("ANY_") {
             c.env_remove(name);

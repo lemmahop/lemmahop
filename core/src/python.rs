@@ -197,7 +197,7 @@ fn tool(setup: &Setup, home: &Home, cancelled: &AtomicBool) -> Result<PathBuf, F
         .at("bin")
         .join(if cfg!(windows) { "uv.exe" } else { "uv" });
     let known = |program: &Path| {
-        let out = Command::new(program).arg("--version").output().ok()?;
+        let out = crate::command(program).arg("--version").output().ok()?;
         let text = String::from_utf8_lossy(&out.stdout).into_owned();
         let mut parts = text.split_whitespace().nth(1)?.split('.');
         let version: (u32, u32) = (parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
@@ -226,7 +226,7 @@ fn tool(setup: &Setup, home: &Home, cancelled: &AtomicBool) -> Result<PathBuf, F
 }
 
 fn uv_command(uv: &Path, home: &Home) -> Command {
-    let mut cmd = Command::new(uv);
+    let mut cmd = crate::command(uv);
     cmd.args(["--no-config", "--no-progress"])
         .args(["--python-preference", "only-managed"])
         .env("UV_CACHE_DIR", home.at("cache"))
@@ -386,7 +386,7 @@ impl Kernel {
                 .arg(&python);
             cmd
         } else {
-            Command::new(&python)
+            crate::command(&python)
         };
         // Keys and passwords in the environment stay out as well.
         cmd.env_clear()

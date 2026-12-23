@@ -1,13 +1,13 @@
 // Fixed destination. Neither credentials nor GitHub CLI arguments come from the webview.
 use serde_json::{json, Value};
 use std::io::Write;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 const REPO: &str = "repos/lukas-mertens/lemmahop";
 const BRANCH: &str = "feedback-images";
 
 fn github(method: &str, path: &str, data: Value) -> Result<Value, String> {
-    let mut command = Command::new("gh");
+    let mut command = crate::command("gh");
     command.args([
         "api",
         "--hostname",

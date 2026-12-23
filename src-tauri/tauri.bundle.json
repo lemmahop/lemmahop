@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "active": true,
+    "category": "Education",
+    "shortDescription": "Learn anything with a tutor that knows what you know",
+    "macOS": { "signingIdentity": "-", "hardenedRuntime": false }
+  }
+}

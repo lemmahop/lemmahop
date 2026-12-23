@@ -216,6 +216,12 @@ Install [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and l
 
 Choose **Connect through Any Desktop instead** and connect to port 21461 and choose the lab space. Answer a question, type a note and attach a picture. Wait for “Saved in Any” and reopen the same space to check your work. Stop Any with Ctrl+C.
 
+### Installers for every computer
+
+GitHub builds them when you ask: **Actions → Build the app → Run workflow**, then choose Windows, macOS, Linux or all. The files are at the bottom of the finished run for 14 days. Windows gets an installer and an MSI, macOS one app for Apple and Intel processors, Linux a deb, an rpm and an AppImage for x86 and ARM.
+
+The files are not signed by a company yet. Windows shows a blue notice (**More info → Run anyway**). On macOS open the app once, then allow it under **System Settings → Privacy & Security**. The Windows app does not include Any yet. It connects through Any Desktop.
+
 ## Debug tutor replies
 
 Open **Tutor settings → Prompt history** and enable recording before retrying. Search for a filename or phrase. **Issues only** shows flagged replies and failed attempts. Select an attempt to inspect or copy the prompt and raw text reply. For example, an outline with an overlong concept shows the path number, concept position and length. Check the retry before assuming a source was skipped.

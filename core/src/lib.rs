@@ -17,6 +17,15 @@ pub mod material;
 
 type Reply = Result<Value, String>;
 
+// Every program the app calls starts here. Windows would open a console for each.
+pub(crate) fn command(program: impl AsRef<std::ffi::OsStr>) -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = std::process::Command::new(program);
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000);
+    cmd
+}
+
 fn segment(s: &str) -> bool {
     !s.is_empty()
         && !s.starts_with('.')

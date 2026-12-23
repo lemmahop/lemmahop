@@ -1,0 +1,54 @@
+# Builds the installers for every computer. Start it on GitHub: Actions → Build
+# the app → Run workflow. The files are at the bottom of the finished run.
+name: Build the app
+on:
+  workflow_dispatch:
+    inputs:
+      system:
+        description: Build for
+        type: choice
+        options: [all, windows, macos, linux]
+        default: all
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}-${{ inputs.system }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    if: inputs.system == 'all' || inputs.system == 'windows'
+    uses: ./.github/workflows/package.yml
+    with:
+      name: Windows
+      runner: windows-2025
+      bundles: nsis,msi
+
+  macos:
+    if: inputs.system == 'all' || inputs.system == 'macos'
+    uses: ./.github/workflows/package.yml
+    with:
+      name: macOS
+      runner: macos-15
+      bundles: app,dmg
+      # One app for Apple and Intel processors.
+      target: universal-apple-darwin
+
+  linux:
+    if: inputs.system == 'all' || inputs.system == 'linux'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            runner: ubuntu-22.04
+          - name: Linux ARM
+            runner: ubuntu-22.04-arm
+    uses: ./.github/workflows/package.yml
+    with:
+      name: ${{ matrix.name }}
+      # The oldest Ubuntu, because an app only starts on systems as new as this one.
+      runner: ${{ matrix.runner }}
+      bundles: deb,rpm,appimage
