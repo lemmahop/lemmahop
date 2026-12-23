@@ -1,10 +1,13 @@
 // New courses and additions to a course. A goal, material or both go in, a plan
-// comes out, and nothing is stored before the learner says so.
-(() => {
+// comes out, and no course changes before the learner says so.
+//
+// Planning goes on when the page is left, and after a restart of the app. "run" is
+// the plan on the page, "runs" are all of them.
+window.Create = (() => {
   const root = $("#create"),
-    page = h("div.page");
-  root.append(page);
-  let run = null;
+    runs = new Map();
+  let run = null,
+    idle = null; // a form that was left with something in it
   const roles = {
     slides: "Lecture",
     transcript: "Transcript",
@@ -17,16 +20,17 @@
     n > 950
       ? (n / 1000).toFixed(1) + " MB"
       : Math.max(1, Math.round(n)) + " kB";
-  const alive = (mine) => run === mine && App.view() === "create";
+  const on = (mine) => runs.has(mine.id),
+    alive = (mine) => run === mine && App.view() === "create";
 
   // --- the question ----------------------------------------------------------------------
-  function ask() {
-    const { course, branch } = run,
+  function ask(mine) {
+    const { course, branch } = mine,
       topic = branch && Courses.find(course, branch).lesson;
-    run.goal = h("textarea#goalText", {
+    mine.goal = h("textarea#goalText", {
       rows: 3,
       maxLength: 2000,
-      value: run.start.goal || "",
+      value: mine.start.goal || "",
       placeholder: topic
         ? "What would you like to know beyond this lesson?"
         : course
@@ -34,23 +38,23 @@
           : "A question, a skill or a topic. The more concrete, the better the course.",
       "aria-label": "What do you want to understand?",
     });
-    run.background = h("textarea", {
+    mine.background = h("textarea", {
       rows: 2,
       maxLength: 1000,
       value: course?.target?.background || "",
       placeholder: "For example: school maths, a bit of Python, no statistics",
     });
-    run.deadline = h("input", { type: "date" });
-    run.strict = h("input", { type: "checkbox" });
-    run.sort = h("input", { type: "checkbox" });
-    run.list = h("div.files");
-    run.note = h("p", { role: "status", style: "color:var(--dim)" });
-    run.go = h(
+    mine.deadline = h("input", { type: "date" });
+    mine.strict = h("input", { type: "checkbox" });
+    mine.sort = h("input", { type: "checkbox" });
+    mine.list = h("div.files");
+    mine.note = h("p", { role: "status", style: "color:var(--dim)" });
+    mine.go = h(
       "button.primary",
       { style: "min-height:50px;font-size:18px" },
       course ? "Plan the lessons" : "Plan my course",
     );
-    run.keep = h(
+    mine.keep = h(
       "button",
       { hidden: true, onclick: () => saveOnly() },
       "Only save the material",
@@ -99,24 +103,24 @@
     );
     const more = h(
       "div.fields",
-      h("label.field", "What do you already know about it?", run.background),
+      h("label.field", "What do you already know about it?", mine.background),
       !course &&
-        h("label.field", "Is there an exam or a deadline?", run.deadline),
+        h("label.field", "Is there an exam or a deadline?", mine.deadline),
     );
     const strict = h(
         "label.strict",
         { hidden: true },
-        run.strict,
+        mine.strict,
         "Stay strictly within this material",
       ),
       sort = h(
         "label.strict",
         { hidden: true },
-        run.sort,
+        mine.sort,
         "Let Pip sort the files and look for deadlines",
       );
-    run.options = { strict, sort };
-    run.box = h(
+    mine.options = { strict, sort };
+    mine.box = h(
       "section.plan",
       h(
         "label.field",
@@ -126,7 +130,7 @@
           : course
             ? "What should be added?"
             : "What do you want to understand?",
-        run.goal,
+        mine.goal,
       ),
       h(
         "div.field",
@@ -136,23 +140,23 @@
           "Material to follow (optional)",
         ),
         ways,
-        (run.paste = h("div")),
-        run.list,
+        (mine.paste = h("div")),
+        mine.list,
         strict,
         sort,
       ),
       more,
-      h("div.actions", run.go, run.keep),
+      h("div.actions", mine.go, mine.keep),
       who(),
-      run.note,
+      mine.note,
       files,
       folder,
     );
-    run.go.onclick = () => plan();
-    run.goal.onkeydown = (e) => {
+    mine.go.onclick = () => plan();
+    mine.goal.onkeydown = (e) => {
       if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) plan();
     };
-    return run.box;
+    return mine.box;
   }
   // Says where the words go before anything is sent.
   function who() {
@@ -175,9 +179,9 @@
   }
 
   // --- material ----------------------------------------------------------------------------
-  function draw() {
-    const { items, list, options } = run,
-      shown = run.all ? items : items.slice(0, 12);
+  function draw(mine = run) {
+    const { items, list, options } = mine,
+      shown = mine.all ? items : items.slice(0, 12);
     list.replaceChildren(
       ...shown.map((item) => {
         const role =
@@ -190,7 +194,7 @@
               onchange() {
                 item.role = role.value;
                 item.fixed = true;
-                draw();
+                draw(mine);
               },
             },
             item.roles.map(
@@ -216,8 +220,8 @@
             {
               "aria-label": "Remove " + item.name,
               onclick() {
-                run.items = items.filter((x) => x !== item);
-                draw();
+                mine.items = items.filter((x) => x !== item);
+                draw(mine);
               },
             },
             icon("close"),
@@ -231,8 +235,8 @@
           "button.link",
           {
             onclick() {
-              run.all = true;
-              draw();
+              mine.all = true;
+              draw(mine);
             },
           },
           "and " + (items.length - shown.length) + " more",
@@ -240,7 +244,7 @@
       );
     options.strict.hidden = !items.some((x) => !x.error);
     options.sort.hidden = !items.some((x) => x.roles);
-    run.keep.hidden = !(run.course && items.some((x) => x.text));
+    mine.keep.hidden = !(mine.course && items.some((x) => x.text));
   }
   async function addFiles(files) {
     const mine = run,
@@ -262,14 +266,14 @@
       const rows = await Material.files(
         items.map((x) => x.file),
         {
-          valid: () => run === mine,
-          report: (t) => run === mine && (mine.note.textContent = t),
+          valid: () => on(mine),
+          report: (t) => (mine.note.textContent = t),
           role: (f) => items.find((x) => x.file === f)?.role,
         },
       ).catch((e) =>
         items.map((x) => ({ name: x.name, error: String(e.message || e) })),
       );
-      if (run !== mine) return;
+      if (!on(mine)) return;
       const got = new Set(items);
       for (const r of rows) {
         const item = items.find((x) => x.name === r.name && got.has(x)) || {
@@ -303,7 +307,7 @@
           ),
       );
       mine.note.textContent = "";
-      draw();
+      draw(mine);
     })();
     mine.reading = Promise.all([mine.reading, job]);
     return job;
@@ -354,21 +358,21 @@
         ),
       );
       const parts = code.length
-        ? await FolderStudy.scan(code, () => run === mine)
+        ? await FolderStudy.scan(code, () => on(mine))
         : [];
-      if (run !== mine || !parts.length) return;
+      if (!on(mine) || !parts.length) return;
       mine.items.push(excerpts(name + " · code", parts));
       mine.note.textContent +=
         " Excerpts from " +
         Math.min(40, parts.length) +
         " code files are included.";
-      draw();
+      draw(mine);
       return;
     }
     mine.note.textContent =
       "Looking through " + files.length + " files on this device…";
-    const found = await FolderStudy.scan(files, () => run === mine);
-    if (run !== mine) return;
+    const found = await FolderStudy.scan(files, () => on(mine));
+    if (!on(mine)) return;
     if (!found.length)
       return void (mine.note.textContent = "No readable files in this folder.");
     mine.items.push(excerpts(name, found));
@@ -376,7 +380,7 @@
       "Took excerpts from " +
       Math.min(40, found.length) +
       " files. Files with passwords or keys are left out.";
-    draw();
+    draw(mine);
   }
   function paste(kind) {
     const mine = run,
@@ -428,12 +432,12 @@
               text: value,
               role: "reading",
             };
-        if (run !== mine) return;
+        if (!on(mine)) return;
         if (Material.bytes(item.text) > Material.MAX)
           throw Error("This is more than 1 MB of text. Add it in parts.");
         mine.items.push(item);
         mine.paste.replaceChildren();
-        draw();
+        draw(mine);
       } catch (error) {
         say.textContent = String(error.message || error);
         add.disabled = false;
@@ -448,12 +452,12 @@
       "Choose recordings. Writing them down can take a while.";
     try {
       const rows = await Material.recording();
-      if (run !== mine) return;
+      if (!on(mine)) return;
       mine.items.push(...rows);
       mine.note.textContent = "";
-      draw();
+      draw(mine);
     } catch (e) {
-      if (run === mine) mine.note.textContent = String(e.message || e);
+      mine.note.textContent = String(e.message || e);
     }
   }
   // Waits for everything that is still being read and returns the sources.
@@ -468,7 +472,7 @@
     );
     if (wait.length) {
       wait.forEach((x) => (x.busy = true));
-      draw();
+      draw(mine);
       read(mine, wait);
     }
     await mine.reading;
@@ -476,8 +480,7 @@
   }
 
   // --- the plan ------------------------------------------------------------------------------
-  async function plan(wish) {
-    const mine = run;
+  async function plan(wish, mine = run) {
     if (mine.control) return;
     const goal = mine.goal.value.trim();
     if (!goal && !mine.items.some((x) => !x.error)) {
@@ -486,30 +489,52 @@
       return mine.goal.focus();
     }
     if (!Tutor.ready())
-      return courseTutor.configure(
-        () => Tutor.ready() && alive(mine) && plan(wish),
-      );
+      return run !== mine
+        ? later(mine, "missing")
+        : courseTutor.configure(
+            () => Tutor.ready() && alive(mine) && plan(wish),
+          );
+    clearTimeout(mine.timer);
     mine.control = new AbortController();
+    mine.wish = wish;
     mine.cancelStart?.();
     const { signal } = mine.control,
       previous = wish ? mine.outline : undefined;
     mine.go.disabled = true;
     const out = h("section.plan#outline"),
       say = h("span", "Getting ready"),
+      bar = h("progress", { max: 1, hidden: true, "aria-label": "Progress" }),
       wait = h(
-        "div.actions",
-        h("span.thinking", h("i"), h("i"), h("i")),
-        say,
-        h("button.quiet", { onclick: () => mine.control?.abort() }, "Stop"),
+        "div.planWait",
+        h(
+          "div.actions",
+          h("span.thinking", h("i"), h("i"), h("i")),
+          say,
+          h("button.quiet", { onclick: () => mine.control?.abort() }, "Stop"),
+        ),
+        bar,
+        h(
+          "small",
+          "You can leave this page. Pip goes on and tells you when the plan is ready.",
+        ),
       );
     mine.out?.remove();
     mine.out = out;
     out.append(wait);
-    page.append(out);
+    mine.page.append(out);
     if (!wish) mine.box.hidden = true;
-    out.scrollIntoView({ block: "nearest" });
-    const report = (t) => (say.textContent = t);
+    if (run === mine) out.scrollIntoView({ block: "nearest" });
+    const report = (t, share) => {
+      say.textContent = mine.line = t;
+      bar.hidden = share === undefined;
+      if (share !== undefined) bar.value = share;
+      mine.share = share;
+      tell();
+    };
+    report("Getting ready");
+    become(mine, "planning");
     try {
+      if (mine.course) mine.course = Courses.get(mine.course.id) || mine.course;
       if (
         mine.sort.checked &&
         mine.items.some((x) => x.roles) &&
@@ -519,15 +544,17 @@
         await CourseFolder.sort(
           rows,
           courseTutor.sender(),
-          report,
-          () => run === mine,
+          (t) => report(t),
+          () => on(mine),
         );
         mine.sorted = true;
       }
       const pages = await sources(mine);
-      if (run !== mine) return;
+      if (!on(mine)) return;
       signal.throwIfAborted();
       mine.pages = pages;
+      // Now the text of every file is known and does not have to be read again.
+      keep(mine);
       const topic =
         mine.branch && Courses.find(mine.course, mine.branch).lesson;
       const grow = h("div.plan");
@@ -554,30 +581,243 @@
         wish,
         signal,
         report,
-        onPlan: (early) => run === mine && sketch(grow, early),
+        onPlan: (early) => on(mine) && sketch(grow, early),
       });
-      if (run !== mine) return;
+      if (!on(mine)) return;
       mine.outline = outline;
       mine.control = null;
+      mine.wish = undefined;
       review(mine);
       begin(mine);
+      become(mine, "ready");
+      if (run !== mine && App.view() !== "today")
+        App.toast(title(mine), {
+          label: "Look at it",
+          run: () => open(mine.id),
+        });
     } catch (e) {
-      if (run !== mine) return;
+      if (!on(mine)) return;
+      const stopped = signal.aborted || e.code === "cancelled",
+        why = stopped ? "" : Tutor.explainError(e);
       mine.control = null;
       mine.go.disabled = false;
       if (wish && previous) {
         mine.outline = previous;
         review(mine);
-        if (!signal.aborted && e.code !== "cancelled")
-          mine.change.textContent = Tutor.explainError(e);
+        mine.change.textContent = why;
+        become(mine, "ready");
         return;
       }
       out.remove();
       mine.box.hidden = false;
-      mine.note.textContent =
-        signal.aborted || e.code === "cancelled" ? "" : Tutor.explainError(e);
+      mine.note.textContent = mine.problem = why;
+      if (stopped) become(mine, "form");
+      else if (run !== mine && PAUSE[e.code]) later(mine, e.code);
+      else become(mine, "failed");
     }
   }
+
+  // --- plans in the background ----------------------------------------------------------------
+  // Nobody watches a plan that was left alone. What passes by itself is tried again.
+  const PAUSE = { offline: 1, timeout: 1, limit: 15, missing: 60, login: 60 };
+  function later(mine, code) {
+    mine.problem = Tutor.explainError({ code, message: "" });
+    become(mine, "waiting");
+    clearTimeout(mine.timer);
+    mine.timer = setTimeout(() => resume(mine), PAUSE[code] * 60000);
+  }
+  function resume(mine) {
+    if (on(mine) && mine.state === "waiting" && !mine.control)
+      plan(mine.wish, mine);
+  }
+  for (const name of ["online", "tutorChanged"])
+    window.addEventListener(name, () => {
+      if (Tutor.ready()) for (const mine of runs.values()) resume(mine);
+    });
+  // "form", "planning", "waiting", "failed" or "ready". All but the form are kept.
+  function become(mine, state) {
+    mine.state = state;
+    if (state === "form") Material.drafts.drop(mine.id);
+    else keep(mine);
+    tell();
+  }
+  const keep = (mine) =>
+    Material.drafts.keep({
+      id: mine.id,
+      scope: mine.scope,
+      time: mine.time,
+      state: mine.state,
+      course: mine.course?.id,
+      branch: mine.branch,
+      goal: mine.goal.value,
+      background: mine.background.value,
+      deadline: mine.deadline.value,
+      strict: mine.strict.checked,
+      sort: mine.sort.checked,
+      sorted: mine.sorted,
+      wish: mine.wish,
+      outline: mine.outline,
+      items: mine.items.map(({ busy, ...item }) =>
+        item.stored ? { ...item, text: undefined } : item,
+      ),
+    });
+  function forget(mine) {
+    runs.delete(mine.id);
+    if (idle === mine) idle = null;
+    clearTimeout(mine.timer);
+    mine.control?.abort();
+    if (!mine.done) mine.cancelStart?.();
+    Material.drafts.drop(mine.id);
+    tell();
+  }
+  // Once for every space, because the app may connect to one after its start.
+  const restored = new Set();
+  async function restore() {
+    const scope = irisProgress.scope();
+    if (restored.has(scope)) return;
+    restored.add(scope);
+    for (const draft of await Material.drafts.all()) {
+      if (draft.scope !== scope || runs.has(draft.id)) continue;
+      const course = draft.course && Courses.get(draft.course);
+      if (draft.course && !course) {
+        Material.drafts.drop(draft.id);
+        continue;
+      }
+      const mine = create(
+        { goal: draft.goal, branch: draft.branch },
+        course,
+        draft,
+      );
+      mine.background.value = draft.background;
+      mine.deadline.value = draft.deadline;
+      mine.strict.checked = draft.strict;
+      mine.sort.checked = draft.sort;
+      Object.assign(mine, {
+        sorted: draft.sorted,
+        wish: draft.wish,
+        outline: draft.outline,
+        items: draft.items,
+      });
+      load(
+        mine,
+        draft.items.filter((x) => x.stored),
+      );
+      draw(mine);
+      if (draft.state === "ready" || draft.state === "failed") {
+        mine.pages = await sources(mine);
+        mine.state = draft.state;
+        if (draft.outline) showOutline(mine);
+        tell();
+      } else {
+        mine.state = "waiting";
+        await Tutor.looked;
+        resume(mine);
+      }
+    }
+  }
+  function showOutline(mine) {
+    mine.out = h("section.plan#outline");
+    mine.page.append(mine.out);
+    mine.box.hidden = true;
+    review(mine);
+  }
+  const listeners = new Set(),
+    tell = () => {
+      for (const fn of listeners) fn();
+    };
+  const short = (text) =>
+    text.length > 60 ? text.slice(0, 58).trim() + "…" : text;
+  function title(mine) {
+    const name = short(
+      mine.course?.name ||
+        mine.outline?.name ||
+        mine.goal.value.trim().replace(/\s+/g, " ") ||
+        mine.items[0]?.name ||
+        "",
+    );
+    return mine.state === "ready"
+      ? "The plan for “" + name + "” is ready"
+      : mine.state === "failed"
+        ? "The plan for “" + name + "” is not finished"
+        : "Pip plans “" + name + "”";
+  }
+  // The plans in the making, for the start page. The list keeps itself up to date.
+  function list() {
+    const box = h("section.drafts", { "aria-label": "Plans in the making" }),
+      fill = () => {
+        const all = [...runs.values()].filter(
+          (x) =>
+            x !== run && x.state !== "form" && x.scope === irisProgress.scope(),
+        );
+        box.hidden = !all.length;
+        App.keepFocus(box, () => box.replaceChildren(...all.map(line)));
+      };
+    listeners.clear();
+    listeners.add(fill);
+    fill();
+    restore();
+    return box;
+  }
+  function line(mine) {
+    const { state, share } = mine,
+      count = (n, one) => n + " " + one + (n === 1 ? "" : "s"),
+      paths = mine.outline?.paths || [];
+    return h(
+      "div.draft",
+      { data: { state } },
+      Pip.portrait("pip", 40),
+      h(
+        "div",
+        h("strong", title(mine)),
+        h(
+          "small",
+          { role: "status" },
+          state === "ready"
+            ? count(paths.length, "path") +
+                " with " +
+                count(
+                  paths.reduce((n, p) => n + p.lessons.length, 0),
+                  "lesson",
+                )
+            : state === "planning"
+              ? mine.line
+              : state === "waiting"
+                ? [mine.problem, "It goes on by itself."]
+                    .filter(Boolean)
+                    .join(" ")
+                : mine.problem,
+        ),
+        state === "planning" &&
+          share !== undefined &&
+          h("progress", { max: 1, value: share, "aria-label": "Progress" }),
+      ),
+      h(
+        "button" + (state === "ready" ? ".primary" : ""),
+        { onclick: () => open(mine.id) },
+        state === "ready" ? "Look at it" : "Open",
+      ),
+      h(
+        "button.quiet.icon",
+        {
+          "aria-label": "Throw this plan away",
+          title: "Throw this plan away",
+          async onclick() {
+            if (
+              await App.confirm({
+                title: "Throw this plan away?",
+                text: "Your courses stay as they are. Material that is part of a course stays as well.",
+                action: "Throw it away",
+                danger: true,
+              })
+            )
+              forget(mine);
+          },
+        },
+        icon("close"),
+      ),
+    );
+  }
+  const open = (id) => App.go("create", { open: id });
   // The first lesson does not wait for the learner to finish reading the plan.
   function begin(mine) {
     const course = mine.course || {
@@ -750,7 +990,7 @@
         ),
       ].filter(Boolean),
     );
-    start.focus({ preventScroll: true });
+    if (run === mine) start.focus({ preventScroll: true });
     // Rust runs on a server, and only if the learner agrees. Without it the lessons
     // ask about code and do not run it.
     function cloud() {
@@ -813,6 +1053,8 @@
       mine.out.remove();
       mine.box.hidden = false;
       mine.go.disabled = false;
+      mine.outline = undefined;
+      become(mine, "form");
     }
   }
   // Saves the material first. The plan then points to the saved sources.
@@ -832,7 +1074,7 @@
         id,
         (t) => (mine.change.textContent = t),
       );
-      if (run !== mine || scope !== irisProgress.scope()) return;
+      if (!on(mine) || scope !== irisProgress.scope()) return;
       const first = mine.outline.paths[0].lessons[0];
       if (JSON.stringify([first.name, first.can]) !== mine.first)
         mine.cancelStart?.();
@@ -871,6 +1113,7 @@
           ),
         );
       mine.done = true;
+      forget(mine);
       // Known before the queue looks, so it does not write what may be skipped.
       if (find) Placement.open(id);
       Writer.pump();
@@ -910,7 +1153,7 @@
       tasks,
       id,
       irisProgress.scope(),
-      () => run === mine,
+      () => on(mine),
       report,
       mine.sort.checked ? courseTutor.sender() : null,
     );
@@ -939,6 +1182,7 @@
         pages: [...c.pages, ...pages],
       }));
       mine.done = true;
+      forget(mine);
       App.go("course", { id: mine.course.id });
     } catch (e) {
       mine.note.textContent = String(e.message || e);
@@ -947,20 +1191,27 @@
   }
 
   // --- entry -----------------------------------------------------------------------------------
-  function show(data) {
-    if (!data && run) return place();
-    run?.control?.abort();
-    if (run && !run.done) run.cancelStart?.();
-    const course = data?.course ? Courses.get(data.course) : null;
-    run = {
-      start: data || {},
+  function create(
+    data,
+    course,
+    { id = crypto.randomUUID(), time = Date.now() } = {},
+  ) {
+    const mine = {
+      id,
+      time,
+      scope: irisProgress.scope(),
+      state: "form",
+      start: data,
       course,
-      branch: data?.branch,
+      branch: data.branch,
       items: [],
       reading: Promise.resolve(),
+      page: h("div.page"),
     };
-    const topic = run.branch && Courses.find(course, run.branch).lesson;
-    page.replaceChildren(
+    runs.set(id, mine);
+    const topic = mine.branch && Courses.find(course, mine.branch)?.lesson;
+    if (!topic) mine.branch = undefined;
+    mine.page.append(
       h(
         "h1",
         topic
@@ -969,41 +1220,64 @@
             ? "Add to “" + course.name + "”"
             : "New course",
       ),
-      ask(),
+      ask(mine),
     );
-    draw();
-    // Material that belongs to the course already, but has no lessons yet.
-    const known = (data?.pages || [])
-      .map((id) => course?.pages.find((p) => p.id === id))
-      .filter(Boolean);
-    if (known.length) {
-      const mine = run;
-      const items = known.map((p) => ({
-        id: p.id,
-        name: p.name,
-        stored: true,
-        busy: true,
-        role: "reading",
-      }));
-      mine.items.push(...items);
-      draw();
-      mine.reading = Promise.all(
-        items.map(async (item, i) => {
-          try {
-            item.text = await Material.read(known[i]);
-          } catch (e) {
-            item.error = String(e.message || e);
-          }
-          item.busy = false;
-          if (run === mine) draw();
-        }),
-      );
-    }
-    if (data?.files) addFiles(data.files);
-    requestAnimationFrame(() =>
-      (run.start.goal ? run.background : run.goal).focus({
-        preventScroll: true,
+    return mine;
+  }
+  // Material that belongs to the course already. Its text is read again when needed.
+  function load(mine, items) {
+    for (const item of items) item.busy = true;
+    mine.reading = Promise.all([
+      mine.reading,
+      ...items.map(async (item) => {
+        try {
+          item.text = await Material.read(
+            mine.course.pages.find((p) => p.id === item.id) || item,
+          );
+        } catch (e) {
+          item.error = String(e.message || e);
+        }
+        item.busy = false;
+        if (on(mine)) draw(mine);
       }),
+    ]);
+  }
+  function show(data) {
+    if (!data && run) return place();
+    if (run) hide();
+    const { goal, files, pages, course: courseId, branch } = data || {},
+      fresh = goal || files,
+      // Going back to a plan in the making is better than a second one beside it.
+      old =
+        runs.get(data?.open) ||
+        (!fresh &&
+          (courseId
+            ? [...runs.values()].find(
+                (x) =>
+                  x.state !== "form" &&
+                  x.course?.id === courseId &&
+                  x.branch === branch,
+              )
+            : idle?.scope === irisProgress.scope() && idle));
+    if (idle && idle !== old) forget(idle);
+    idle = null;
+    run = old || create(data || {}, courseId ? Courses.get(courseId) : null);
+    root.replaceChildren(run.page);
+    if (old) {
+      if (run.outline && !run.cancelStart) begin(run);
+      tell();
+      return place();
+    }
+    const known = (pages || [])
+      .map((id) => run.course?.pages.find((p) => p.id === id))
+      .filter(Boolean)
+      .map((p) => ({ id: p.id, name: p.name, stored: true, role: "reading" }));
+    run.items.push(...known);
+    load(run, known);
+    draw();
+    if (files) addFiles(files);
+    requestAnimationFrame(() =>
+      (goal ? run?.background : run?.goal)?.focus({ preventScroll: true }),
     );
     return place();
   }
@@ -1014,31 +1288,25 @@
         ? App.go("course", { id: run.course.id, at: run.branch })
         : App.go("today"),
   });
+  // Leaving the page loses nothing. A form with something in it waits for a return,
+  // and a plan goes on and shows up on the start page.
   function hide() {
-    if (!run) return;
-    run.control?.abort();
-    if (!run.done) run.cancelStart?.();
+    const mine = run;
     run = null;
-    page.replaceChildren();
-  }
-  // One stray Escape must not throw away a plan or the added files.
-  let warned = 0;
-  function keys(e) {
-    if (e.key !== "Escape" || !run) return false;
-    if (!run.outline && !run.items.length && !run.goal.value.trim())
-      return false;
-    if (Date.now() - warned < 4000) return false;
-    warned = Date.now();
-    App.toast("Press Escape again to leave without saving this course.");
-    return true;
+    root.replaceChildren();
+    if (!mine || !on(mine)) return;
+    if (mine.state !== "form") return tell();
+    if (mine.items.length || mine.goal.value.trim()) idle = mine;
+    else forget(mine);
   }
   for (const type of ["dragover", "dragleave", "drop"])
     root.addEventListener(type, (e) => {
       if (!run || run.box?.hidden || !e.dataTransfer?.types.includes("Files"))
         return;
       e.preventDefault();
-      page.classList.toggle("drop", type === "dragover");
+      run.page.classList.toggle("drop", type === "dragover");
       if (type === "drop") addFiles([...e.dataTransfer.files]);
     });
-  App.register("create", { show, hide, keys });
+  App.register("create", { show, hide });
+  return { list };
 })();

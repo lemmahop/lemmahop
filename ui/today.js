@@ -546,6 +546,7 @@
     page.replaceChildren(
       ...[
         hero,
+        Create.list(),
         askBox,
         h(
           "section",

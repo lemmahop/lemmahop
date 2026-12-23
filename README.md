@@ -45,6 +45,8 @@ Type what you want to understand on the start page. Add what you already know, a
 2. Choose **Start learning**. The first lessons are written first, the rest follow while you learn. Unwritten lessons are sketched on the map.
 3. Before you see a lesson, the app checks its format and a second model solves every question without seeing the answers. Mistakes go back for one repair. A question that stays in dispute is dropped. A check like this finds many errors, not all of them. If something looks wrong, ask Pip or have the lesson rewritten from its **⋯** menu.
 
+A long book takes some minutes. You can leave the page or close the app meanwhile. Today shows how far Pip is, and what was read once is not read again.
+
 With your own material, you decide whether lessons may go beyond it. Your material and goal go to the tutor you chose. Requests count against your plan or cost money.
 
 ### Skip what you know

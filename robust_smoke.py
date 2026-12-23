@@ -54,16 +54,18 @@ def stop_reading(p):
 
 
 def escape(p):
-    """One Escape does not throw a plan away. Two do."""
+    """Escape leaves the plan, and the start page leads back to it."""
     p.evaluate("""()=>{Tutor.ready=()=>true;Writer.headStart=()=>()=>{};
       Writer.plan=async()=>({name:'N',about:'',gaps:'',paths:[{id:'p',name:'P',intro:'',lessons:[{id:'l',name:'L',can:'c',needs:[]}]}]});
       App.go('create',{goal:'g'})}""")
     p.click("text=Plan my course")
     p.wait_for_selector("text=Start learning")
+    p.fill("input[aria-label='Lesson']", "Renamed")
     p.keyboard.press("Escape")
-    assert p.locator("text=Start learning").count() == 1 and "Press Escape again" in p.inner_text("#toasts")
     p.keyboard.press("Escape")
-    assert p.evaluate("App.view()") == "today"
+    assert p.evaluate("App.view()") == "today" and "“N” is ready" in p.inner_text(".draft")
+    p.click(".draft >> text=Look at it")
+    assert p.input_value("input[aria-label='Lesson']") == "Renamed"
 
 
 def full(p):

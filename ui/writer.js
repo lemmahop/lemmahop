@@ -65,6 +65,22 @@ window.Writer = (() => {
   // Latin one.
   const WHOLE = 220000,
     PART = 130000;
+  // One slow or lost reply must not end the reading of a whole book.
+  async function patient(signal, send) {
+    for (let round = 1; ; round++)
+      try {
+        return await send();
+      } catch (e) {
+        if (
+          round > 2 ||
+          signal?.aborted ||
+          !["timeout", "failed"].includes(e.code)
+        )
+          throw e;
+        await new Promise((done) => setTimeout(done, 3000 * round));
+        signal?.throwIfAborted();
+      }
+  }
   async function digest(passages, { signal, report }) {
     const parts = [[]];
     let size = 0;
@@ -78,26 +94,40 @@ window.Writer = (() => {
       size += more;
     }
     let read = 0;
+    const tell = () =>
+      report?.(
+        "Reading the material · " + read + " of " + parts.length + " parts",
+        read / parts.length,
+      );
+    tell();
     const rows = await Promise.all(
       parts.map(async (part) => {
-        const known = new Set(part.map((p) => p.n));
-        const r = await Tutor.json(
-          {
-            ...Prompts.digest({
-              name: [...new Set(part.map((p) => p.source))].join(", "),
-              passages: part.map(({ n, label, text }) => ({ n, label, text })),
-            }),
-            kind: "background",
-            signal,
-            title: "Reading the material",
-          },
-          (v) =>
-            Array.isArray(v?.ideas) && v.ideas.length
-              ? []
-              : ["List the ideas this part teaches."],
+        const known = new Set(part.map((p) => p.n)),
+          prompt = Prompts.digest({
+            name: [...new Set(part.map((p) => p.source))].join(", "),
+            passages: part.map(({ n, label, text }) => ({ n, label, text })),
+          });
+        const ideas = await Material.remember(prompt.prompt, () =>
+          patient(signal, async () => {
+            const r = await Tutor.json(
+              {
+                ...prompt,
+                kind: "background",
+                soon: true,
+                signal,
+                title: "Reading the material",
+              },
+              (v) =>
+                Array.isArray(v?.ideas) && v.ideas.length
+                  ? []
+                  : ["List the ideas this part teaches."],
+            );
+            return r.ideas;
+          }),
         );
-        report?.("Read " + ++read + " of " + parts.length + " parts");
-        return r.ideas
+        read++;
+        tell();
+        return ideas
           .map((x) => ({
             ...x,
             from: (x.from || []).filter((n) => known.has(n)),

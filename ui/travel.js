@@ -286,11 +286,13 @@ window.Travel = (() => {
     }
   }
   // A question from the learner never waits behind background writing.
-  async function limited(send, urgent = false) {
+  // What the learner waits for goes to the front of the queue ("soon").
+  async function limited(send, urgent = false, soon = false) {
     if (urgent) inFlight++;
     else
       await new Promise((resolve) => {
-        waiting.push(resolve);
+        if (soon) waiting.unshift(resolve);
+        else waiting.push(resolve);
         drain();
       });
     try {

@@ -340,6 +340,7 @@ window.Tutor = (() => {
       await Travel.limited(
         run,
         request.urgent ?? !["write", "background"].includes(request.kind),
+        request.soon,
       );
       return request.reply;
     } catch (e) {

@@ -9,13 +9,17 @@ window.Material = (() => {
   const bytes = (text) => new Blob([text]).size;
 
   // --- keeping text on this device ---------------------------------------------
+  // "read" keeps what a tutor found in a part of a source, and "drafts" keeps
+  // courses that are being planned. Both are for this device only.
+  const STORES = ["texts", "files", "read", "drafts"];
   let db;
   function store(mode, act) {
     db ??= new Promise((resolve, reject) => {
-      const open = indexedDB.open("lemmahop-material", 1);
+      const open = indexedDB.open("lemmahop-material", 2);
       open.onupgradeneeded = () => {
-        open.result.createObjectStore("texts");
-        open.result.createObjectStore("files");
+        for (const name of STORES)
+          if (!open.result.objectStoreNames.contains(name))
+            open.result.createObjectStore(name);
       };
       open.onsuccess = () => resolve(open.result);
       open.onerror = () => reject(open.error);
@@ -23,7 +27,7 @@ window.Material = (() => {
     return db.then(
       (database) =>
         new Promise((resolve, reject) => {
-          const tx = database.transaction(["texts", "files"], mode),
+          const tx = database.transaction(STORES, mode),
             request = act(tx);
           tx.oncomplete = () => resolve(request?.result);
           tx.onabort = () => reject(tx.error);
@@ -119,6 +123,62 @@ window.Material = (() => {
       tx.objectStore("texts").delete(id);
       return tx.objectStore("files").delete(id);
     }).catch(() => {});
+
+  // --- work in progress ------------------------------------------------------------
+  // Reading a book takes minutes. Each part is kept when it is done, so nothing is
+  // read twice after a break, an error or a restart.
+  const MONTH = 30 * 86400000;
+  async function remember(text, make) {
+    const hash = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(text),
+      ),
+      id = [...new Uint8Array(hash)]
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join(""),
+      old = await store("readonly", (tx) =>
+        tx.objectStore("read").get(id),
+      ).catch(() => null);
+    if (old) return old.value;
+    const value = await make();
+    await store("readwrite", (tx) => {
+      const box = tx.objectStore("read"),
+        all = box.openCursor();
+      all.onsuccess = () => {
+        const at = all.result;
+        if (!at) return;
+        if (at.value.time < Date.now() - MONTH) at.delete();
+        at.continue();
+      };
+      return box.put({ value, time: Date.now() }, id);
+    }).catch(() => {});
+    return value;
+  }
+  const drafts = {
+    all: () =>
+      store("readonly", (tx) => tx.objectStore("drafts").getAll()).catch(
+        () => [],
+      ),
+    // A file that this device cannot keep is left out. The text is what counts.
+    keep: (draft) =>
+      store("readwrite", (tx) =>
+        tx.objectStore("drafts").put(draft, draft.id),
+      ).catch(() =>
+        store("readwrite", (tx) =>
+          tx.objectStore("drafts").put(
+            {
+              ...draft,
+              items: draft.items.map(({ file, original, ...item }) => item),
+            },
+            draft.id,
+          ),
+        ).catch(() => {}),
+      ),
+    drop: (id) =>
+      store("readwrite", (tx) => tx.objectStore("drafts").delete(id)).catch(
+        () => {},
+      ),
+  };
 
   // --- passages ------------------------------------------------------------------
   // Cut where the material itself has a border: slides, minutes, headings,
@@ -308,6 +368,8 @@ window.Material = (() => {
     original,
     list,
     forget,
+    remember,
+    drafts,
     passages,
     passagesOf,
     files,
