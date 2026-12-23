@@ -7,6 +7,7 @@
 //   try       plot | bars | cases | neighbors, something to change and watch
 //   example   a worked example that is uncovered line by line
 //   check     choice | number | order | sort | gap | explain
+//   do        something to try in the app itself, only in the course about it
 window.Lesson = (() => {
   const text = (v, max = 900) =>
     typeof v === "string" && v.trim().length > 0 && v.length <= max;
@@ -287,6 +288,8 @@ window.Lesson = (() => {
       (text(s.answer, 900) && list(s.points, 1, 5, (x) => text(x, 220))) ||
       "needs a model answer and 1–5 key points",
   };
+  // What the page can notice by itself.
+  const deeds = ["pip", "word", "leave", "mind"];
   function problem(s) {
     if (!s || typeof s !== "object") return "is not a step";
     const said = (r) => (r === true ? "" : r || "is incomplete");
@@ -309,6 +312,10 @@ window.Lesson = (() => {
       )
         ? ""
         : "needs 2–9 lines with text";
+    if (s.type === "do")
+      return deeds.includes(s.kind) && text(s.text, 500) && text(s.done, 500)
+        ? ""
+        : "needs something to do that the app notices, and what it was good for";
     if (s.type === "check") {
       if (!text(s.prompt, 900)) return "needs a question";
       const r = checks[s.kind]
@@ -584,6 +591,7 @@ window.Lesson = (() => {
       }
       if (s.type === "figure") seconds += 10;
       if (s.type === "try") seconds += 45;
+      if (s.type === "do") seconds += 25;
       if (s.type === "check") {
         words += s.prompt.split(/\s+/).length;
         seconds += { explain: 50, code: 150 }[s.kind] || 25;
@@ -715,11 +723,14 @@ window.Lesson = (() => {
     }
     return { right: null, why: s.answer };
   }
+  // A number the way the learner would type it.
+  const written = (n) =>
+    Words.number(n, { useGrouping: false, maximumFractionDigits: 12 });
   const solution = (s) =>
     s.kind === "choice"
       ? s.options[s.correct].text
       : s.kind === "number"
-        ? String(s.answer) + (s.unit ? " " + s.unit : "")
+        ? written(s.answer) + (s.unit ? " " + s.unit : "")
         : s.kind === "order"
           ? s.items.map((x, i) => i + 1 + ". " + x).join("\n")
           : s.kind === "sort"
@@ -793,6 +804,7 @@ window.Lesson = (() => {
     problem,
     grade,
     solution,
+    written,
     classic,
     sentences,
     group,

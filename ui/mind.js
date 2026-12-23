@@ -264,6 +264,7 @@
     return box;
   }
   function show() {
+    Player.did("mind");
     const now = Date.now(),
       rows = ideas(now);
     if (!rows.length) {

@@ -203,7 +203,7 @@ window.Calculator = (() => {
     const text =
       n && (size >= 1e15 || size < 1e-6)
         ? String(Number(size.toPrecision(6)))
-        : size.toLocaleString("en-US", {
+        : Words.number(size, {
             minimumFractionDigits: c && size % 1 ? 2 : 0,
             maximumFractionDigits: size < 1 ? 10 : c ? 4 : 8,
           });

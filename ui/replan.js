@@ -241,7 +241,7 @@ window.Replan = (() => {
   async function check(id, reason = "asked") {
     if (running.has(id)) return;
     const c = Courses.get(id),
-      scope = irisProgress.scope(),
+      scope = Progress.scope(),
       control = new AbortController();
     if (!c?.plan || !Tutor.ready()) return;
     running.set(id, control);
@@ -261,7 +261,7 @@ window.Replan = (() => {
             ? []
             : ['Return "seen" and the list "changes".'],
       );
-      if (scope !== irisProgress.scope() || !Courses.get(id)) return;
+      if (scope !== Progress.scope() || !Courses.get(id)) return;
       Courses.update(id, (now) => {
         const changes = read(reply, now),
           checked = { ...now.plan.checked, [reason]: Date.now() };

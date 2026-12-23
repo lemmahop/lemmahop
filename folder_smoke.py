@@ -97,7 +97,7 @@ def page(pw, tutor):
     p.errors = []
     p.on("pageerror", lambda e: p.errors.append(str(e)))
     p.goto(f"http://127.0.0.1:{server.server_port}/")
-    p.get_by_role("button", name="import a whole course folder or a video").click()
+    p.get_by_role("button", name="Import a whole course folder or a video").click()
     p.wait_for_selector("#create h1")
     return p
 

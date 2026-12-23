@@ -837,7 +837,7 @@ window.Writer = (() => {
   async function fill(courseId) {
     const c = Courses.get(courseId),
       rows = bare(c).slice(0, 8),
-      scope = irisProgress.scope(),
+      scope = Progress.scope(),
       k = key(courseId, "entries");
     filling.add(courseId);
     try {
@@ -888,7 +888,7 @@ window.Writer = (() => {
           ? await reader(c.name, all, { alone: true })
           : { found: new Map() };
       const bad = new Set([...found.keys()].map((n) => all[n - 1]));
-      if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
+      if (scope !== Progress.scope() || !Courses.get(courseId)) return;
       Courses.update(courseId, (now) => {
         for (const { path, row, steps, cards } of made)
           if (now.skipped?.[row.id] && !Courses.find(now, row.id))
@@ -966,7 +966,7 @@ window.Writer = (() => {
   }
   function pump() {
     clearTimeout(timer);
-    if (!window.irisProgress || !state) return;
+    if (!window.Progress || !state) return;
     if (Date.now() < pausedUntil) {
       timer = setTimeout(pump, pausedUntil - Date.now() + 500);
       return;
@@ -1020,7 +1020,7 @@ window.Writer = (() => {
       note: "Writing",
       control: new AbortController(),
     };
-    const scope = irisProgress.scope();
+    const scope = Progress.scope();
     jobs.set(k, job);
     job.promise = (async () => {
       const c = Courses.get(courseId),
@@ -1043,7 +1043,7 @@ window.Writer = (() => {
           }),
       );
       early.delete(lessonId);
-      if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
+      if (scope !== Progress.scope() || !Courses.get(courseId)) return;
       try {
         Courses.update(courseId, (now) =>
           Courses.find(now, lessonId) ||
@@ -1137,7 +1137,7 @@ window.Writer = (() => {
   const cues = new Map();
   let painting = false;
   function plain(c) {
-    if (c.id === Courses.lab || c.plan?.write === "paused") return [];
+    if (c.plan?.write === "paused") return [];
     const list = Courses.lessons(c).filter((t) => !Scenes.own(c, t)),
       at = list.findIndex((t) => !Courses.done(c, t.id));
     // What the learner sees next comes first.
@@ -1145,7 +1145,7 @@ window.Writer = (() => {
   }
   async function decorate(courseId) {
     const rows = plain(Courses.get(courseId)).slice(0, 8),
-      scope = irisProgress.scope(),
+      scope = Progress.scope(),
       k = key(courseId, "pictures");
     painting = true;
     try {
@@ -1168,7 +1168,7 @@ window.Writer = (() => {
         made = rows
           .map((t, i) => [t.id, pictures[i]])
           .filter(([, scene]) => Scenes.valid(scene));
-      if (scope !== irisProgress.scope() || !Courses.get(courseId)) return;
+      if (scope !== Progress.scope() || !Courses.get(courseId)) return;
       Courses.update(courseId, (c) => ({
         ...c,
         scenery: { ...c.scenery, ...Object.fromEntries(made) },

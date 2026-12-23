@@ -133,7 +133,7 @@ pub fn any(request: Value) -> Reply {
         let pointer = &settings["lemmahopIrisNoteV1"];
         let page = pointer.as_str().filter(|id| segment(id));
         if !pointer.is_null() && page.is_none() {
-            return Err("Invalid Iris note pointer".into());
+            return Err("Invalid note pointer".into());
         }
         let set = |values: Value| {
             call(
@@ -150,7 +150,7 @@ pub fn any(request: Value) -> Reply {
                 &call,
                 space,
                 &request,
-                Some(("Iris lab · Field notes", "Lemmahop notes")),
+                Some(("Field notes", "Lemmahop notes")),
             )?;
             let id = created["objectId"]
                 .as_str()
@@ -246,7 +246,7 @@ pub fn any(request: Value) -> Reply {
         let k = data["k"]
             .as_u64()
             .filter(|v| matches!(v, 1 | 3 | 5))
-            .ok_or("Invalid neighbor count")?;
+            .ok_or("Invalid progress")?;
         let mut snapshot = json!({"step":step,"score":score,"k":k,"missed":data["missed"].as_bool().unwrap_or(false)});
         if let Some(reviews) = data.get("reviews") {
             if !reviews.is_array() || reviews.to_string().len() > 32000 {
@@ -527,7 +527,7 @@ fn migrate_pre_outline_library() {
     for (id, group, title) in [
         (source, "Sources", "Chances"),
         (concept, "Concepts", "Statistics"),
-        (note, "Notes", "Machine learning"),
+        (note, "Notes", "All courses"),
         (orphan, "Sources", "Unsorted"),
     ] {
         let folder = parent(&id);

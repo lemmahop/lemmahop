@@ -146,13 +146,13 @@ def questions():
         offline(True)
         assert p.evaluate("Travel.question('Private question','private')") is None
         count = len(requests)
-        p.evaluate("irisProgress.connect({account:'other',network:'test',space:'demo'},async()=>null)")
+        p.evaluate("Progress.connect({account:'other',network:'test',space:'demo'},async()=>null)")
         p.wait_for_function("!outbox.textContent.includes('pending')")
         offline(False)
         p.wait_for_timeout(300)
         assert len(requests) == count
         offline(True)
-        p.evaluate("irisProgress.connect(null)")
+        p.evaluate("Progress.connect(null)")
         p.wait_for_function("outbox.textContent.includes('1 pending')")
         p.click("#outbox")
         p.click("#delivery button:text-is('Cancel')")
@@ -388,7 +388,7 @@ def saving():
         ctx, p = open_page(pw)
         p.evaluate("""()=>{
           window.fail=true;window.uploads=0;
-          irisProgress.connect({network:'mock',account:'me',space:'s',name:'Train'},async(op,data)=>{
+          Progress.connect({network:'mock',account:'me',space:'s',name:'Train'},async(op,data)=>{
             if(op==='resume')return window.remote||null;
             if(op==='checkpoint'){
               if(window.fail)throw Error('Cannot reach Any');
@@ -405,7 +405,7 @@ def saving():
         p.click("#notesButton")
         p.fill("#notes textarea", "Remember this")
         png = p.evaluate("document.createElement('canvas').toDataURL().split(',')[1]")
-        p.evaluate("""async png=>irisProgress.addPicture(await (await fetch('data:image/png;base64,'+png)).blob())""", png)
+        p.evaluate("""async png=>Progress.addPicture(await (await fetch('data:image/png;base64,'+png)).blob())""", png)
         p.wait_for_function("outbox.textContent.includes('Local copy') && outbox.textContent.includes('1 pending')")
         assert "Image queued" in p.inner_text("#imageError")
         p.evaluate("window.fail=false;dispatchEvent(new Event('online'))")

@@ -1,5 +1,6 @@
 """Learning over weeks: misses, recalls when they are due, what you know, a deadline. Then a course from a goal with a simulated tutor."""
 import english
+import shelf
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from functools import partial
@@ -35,6 +36,7 @@ def session(work, width, script=""):
         if script:
             p.add_init_script(script)
         p.goto(URL)
+        shelf.examples(p)
         work(p)
         assert not errors, errors
         browser.close()

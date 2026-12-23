@@ -666,7 +666,7 @@ window.Create = (() => {
   // Once for every space, because the app may connect to one after its start.
   const restored = new Set();
   async function restore() {
-    const scope = irisProgress.scope();
+    const scope = Progress.scope();
     if (restored.has(scope)) return;
     restored.add(scope);
     for (const draft of await Material.drafts.all()) {
@@ -740,7 +740,7 @@ window.Create = (() => {
       fill = () => {
         const all = [...runs.values()].filter(
           (x) =>
-            x !== run && x.state !== "form" && x.scope === irisProgress.scope(),
+            x !== run && x.state !== "form" && x.scope === Progress.scope(),
         );
         box.hidden = !all.length;
         App.keepFocus(box, () => box.replaceChildren(...all.map(line)));
@@ -998,7 +998,7 @@ window.Create = (() => {
   // Saves the material first. The plan then points to the saved sources.
   async function finish(mine, button, find) {
     button.disabled = true;
-    const scope = irisProgress.scope(),
+    const scope = Progress.scope(),
       id = mine.course?.id || crypto.randomUUID(),
       name = mine.course?.name || mine.outline.name.trim() || "My course";
     try {
@@ -1012,7 +1012,7 @@ window.Create = (() => {
         id,
         (t) => (mine.change.textContent = tr(t)),
       );
-      if (!on(mine) || scope !== irisProgress.scope()) return;
+      if (!on(mine) || scope !== Progress.scope()) return;
       const first = mine.outline.paths[0].lessons[0];
       if (JSON.stringify([first.name, first.can]) !== mine.first)
         mine.cancelStart?.();
@@ -1087,7 +1087,7 @@ window.Create = (() => {
     return assignments.fromFolder(
       tasks,
       id,
-      irisProgress.scope(),
+      Progress.scope(),
       () => on(mine),
       report,
       mine.sort.checked ? courseTutor.sender() : null,
@@ -1134,7 +1134,7 @@ window.Create = (() => {
     const mine = {
       id,
       time,
-      scope: irisProgress.scope(),
+      scope: Progress.scope(),
       state: "form",
       start: data,
       course,
@@ -1193,7 +1193,7 @@ window.Create = (() => {
                   x.course?.id === courseId &&
                   x.branch === branch,
               )
-            : idle?.scope === irisProgress.scope() && idle));
+            : idle?.scope === Progress.scope() && idle));
     if (idle && idle !== old) forget(idle);
     idle = null;
     run = old || create(data || {}, courseId ? Courses.get(courseId) : null);

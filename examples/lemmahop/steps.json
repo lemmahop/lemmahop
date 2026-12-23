@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "First steps",
+  "intro": "How lessons, questions, Pip and Lemma work together.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "lemmahop-lesson",
+      "name": "How a lesson works",
+      "concept": "Lessons in Lemmahop",
+      "can": "make a lesson harder or easier while you are in it",
+      "aliases": [],
+      "requires": [],
+      "scene": {
+        "cue": "Stones across the water, one for each step.",
+        "layers": [
+          ["oval", "sky", 50, 66, 96, 44],
+          ["oval", "cream", 18, 72, 20, 12],
+          ["oval", "cream", 42, 62, 20, 12],
+          ["oval", "sun", 66, 68, 20, 12],
+          ["rabbit", "rose", 66, 44, 36]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Welcome! In a lesson you read something short and then do something with it. The stones at the top show how far you are. **Continue** takes you to the next one, or press **Enter**."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "The rabbit on the stones is called Lemma. What do you think she does here?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "She explains everything to you"
+            },
+            {
+              "text": "She lets you explain things to her"
+            },
+            {
+              "text": "She counts your mistakes"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Lemma lets you explain things to her. She knows nothing about your subject, and that is a good test for you. Many lessons start with a guess like this one. It is never marked, but it makes the answer easier to remember.",
+          "title": "Guessing costs nothing"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "What is 2 + 2? Please get it **wrong** the first time.",
+          "play": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "22",
+              "why": "You put the two digits next to each other. Adding means counting on: 2, then 3, 4."
+            },
+            {
+              "text": "4"
+            },
+            {
+              "text": "5",
+              "why": "One too many. Start at 2 and count on by two: 3, 4."
+            }
+          ],
+          "why": "If you missed it, you got an answer to your particular mistake. A question you miss also comes back once before the lesson ends.",
+          "hint": "Pick one that is not 4."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "I am thinking of one of these animals. You cannot know which one, so press **Hint** first.",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Rabbit",
+              "why": "A rabbit has one heart and no arms."
+            },
+            {
+              "text": "Owl",
+              "why": "An owl has one heart and two wings."
+            },
+            {
+              "text": "Octopus"
+            }
+          ],
+          "why": "In a lesson you can take a hint whenever you like. It does not count as a mistake.",
+          "hint": "It has eight arms and three hearts."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "What is 37 × 43? The calculator is at the bottom, next to the owl. Type the sum there and select the result.",
+          "answer": 1591,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 80,
+              "why": "That is 37 + 43. The task is to multiply."
+            }
+          ],
+          "why": "The result went straight into the answer. The calculator also knows names and percentages, one line for each step.",
+          "hint": "Write 37*43 in the calculator and select the number on the right."
+        },
+        {
+          "type": "text",
+          "text": "Below each step there are two buttons. With **Too hard** Pip writes a smaller step for you first. With **Too easy** you jump to the hardest question that is left. If you solve it, the rest is skipped.\n\nTry it now and press **Too easy**.",
+          "title": "You set the pace"
+        },
+        {
+          "type": "text",
+          "text": "This is one of the steps you would have skipped. Maybe you wanted to see what is here, or the hard question was hard. Both are fine."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You already know the topic of a lesson and have three minutes. How does it still count as learned?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "You press Too easy and solve the hardest question"
+            },
+            {
+              "text": "You press Continue until you reach the end",
+              "why": "The questions on the way still want an answer, so this takes the whole lesson."
+            },
+            {
+              "text": "You close it, because you know it anyway",
+              "why": "Then the app does not know that you know it. The lesson stays open."
+            }
+          ],
+          "why": "One hard question shows more than five easy ones. After it only the last question is left, the one from memory.",
+          "hint": "Which button leads to the hardest question?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Somebody opens Lemmahop for the first time. What do you tell them to do when a lesson is too easy, and what when they are stuck?",
+          "answer": "If it is too easy, press Too easy and solve the hardest question. Then the rest is skipped. If you are stuck, take a hint, ask for a smaller step with Too hard, or ask Pip.",
+          "points": [
+            "Too easy leads to the hardest question and skips the rest",
+            "A hint, Too hard or Pip help when you are stuck"
+          ],
+          "hint": "There were two buttons below each step and one for hints."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "A question comes up and you have no idea. What helps you most?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "You press I don’t know and read how it works"
+            },
+            {
+              "text": "You pick something quickly to get past it",
+              "why": "If you happen to be right, the app thinks you know it and asks much later."
+            },
+            {
+              "text": "You close the app and hope for an easier one",
+              "why": "The same question waits for you when you come back."
+            }
+          ],
+          "why": "Then you see the explanation, and the question comes back sooner. A lucky hit would hide the gap.",
+          "hint": "What should the app learn about you?"
+        },
+        {
+          "kind": "sort",
+          "prompt": "When do you press which button?",
+          "bins": ["I am stuck", "I know this already"],
+          "items": [
+            {
+              "text": "Hint",
+              "bin": 0
+            },
+            {
+              "text": "Too easy",
+              "bin": 1
+            },
+            {
+              "text": "Too hard",
+              "bin": 0,
+              "why": "This one gives you a smaller step first."
+            },
+            {
+              "text": "Skip what I know",
+              "bin": 1,
+              "why": "This one looks for lessons you do not need."
+            }
+          ],
+          "why": "There is help in both directions. You decide which one you need.",
+          "hint": "Does the button give you more to work with or less to do?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-recall",
+      "name": "Why questions come back",
+      "concept": "Forgetting curve",
+      "can": "choose the button that brings a question back at the right time",
+      "aliases": ["forgetting curve"],
+      "requires": ["How a lesson works"],
+      "refresher": {
+        "term": "forgetting curve",
+        "meaning": "How likely it is that you still know something, day by day. Every time you recall it, the curve gets flatter."
+      },
+      "scene": {
+        "cue": "A curve that falls and is lifted again.",
+        "layers": [
+          ["line", "sky", 8, 24, 20, 46, 34, 60],
+          ["line", "rose", 34, 60, 34, 24],
+          ["line", "sky", 34, 24, 54, 42, 72, 52],
+          ["line", "rose", 72, 52, 72, 24],
+          ["line", "sky", 72, 24, 94, 34],
+          ["star", "sun", 34, 20, 22],
+          ["star", "sun", 72, 20, 22]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "You have finished a lesson. Without practice you would forget a good part of it within days, as everybody does. That is why Lemmahop asks you again."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "When does it help most to be asked again?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Right after the lesson"
+            },
+            {
+              "text": "Shortly before I forget it"
+            },
+            {
+              "text": "Once I have forgotten it"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "For every idea the app estimates a **forgetting curve**: how likely you still know it. When that drops to about 90 %, the question comes back. If you know it, the next pause is longer.",
+          "title": "Shortly before you forget"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Each recall makes the curve flatter",
+          "task": "Move the slider and watch when the curve reaches 90 %.",
+          "x": [0, 60],
+          "y": [0, 100],
+          "xLabel": "days without a question",
+          "yLabel": "chance that you know it in %",
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Times you knew it",
+              "min": 0,
+              "max": 3,
+              "step": 1,
+              "value": 0,
+              "stops": [0, 1, 2, 3]
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/(2*3^n))"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "Days until the next question",
+              "value": "2*3^n"
+            }
+          ],
+          "caption": "An example. Your curves come from your own answers."
+        },
+        {
+          "type": "text",
+          "text": "After an answer in your own words you say how it went: **Forgot**, **Shaky**, **Got it** or **Easy**. Below each button you see when the question would come back.",
+          "title": "Four honest buttons"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You got the answer, but only after thinking for a long time. Which button fits?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Forgot",
+              "why": "It was still there, you only had to dig for it. This button is for answers that did not come at all."
+            },
+            {
+              "text": "Shaky"
+            },
+            {
+              "text": "Easy",
+              "why": "Then the next pause would be long, and by the end of it the answer would probably be gone."
+            }
+          ],
+          "why": "The answer is there, but not firmly. So the question comes back a little sooner.",
+          "hint": "The slower the answer came, the sooner it should return."
+        },
+        {
+          "type": "text",
+          "text": "**Today** is the start page. It collects the questions that are due from all your courses and adds a new lesson. How many minutes and days you want to spend is up to you. You set it at the bottom of that page.",
+          "title": "A few minutes a day"
+        },
+        {
+          "type": "do",
+          "kind": "leave",
+          "text": "Leave this lesson now, in the middle of it. The arrow at the top left leads to the map. Look around and come back with **Continue**.",
+          "done": "You can stop in the middle of any lesson. The app keeps your place, also after you close it."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "What happens to an idea? Bring it into order.",
+          "items": [
+            "You learn it in a lesson",
+            "It starts to fade",
+            "A question on the start page asks for it",
+            "The next pause gets longer"
+          ],
+          "why": "With every round the pause grows, from days to weeks to months.",
+          "hint": "The question comes shortly before you would forget it."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Why should you be honest with the four buttons, even if you would like to press **Easy**?",
+          "answer": "Because the button decides when the question comes back. If a shaky answer counts as easy, the pause gets too long and the idea is gone by then.",
+          "points": [
+            "The button decides when the question comes back",
+            "After a pause that is too long the idea is gone"
+          ],
+          "hint": "What does it say below each button?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "Questions come back when the chance that you know them is about 90 %. Out of 20 questions, how many will you miss on average?",
+          "answer": 2,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 18,
+              "why": "That is how many you will know. The question asks for the others."
+            },
+            {
+              "value": 0,
+              "why": "Then every question would come too early. A miss now and then is part of the plan."
+            }
+          ],
+          "why": "10 % of 20 are 2. So a miss now and then does not mean that you learn badly.",
+          "hint": "How many percent are missing up to 100?"
+        },
+        {
+          "kind": "choice",
+          "prompt": "You were on holiday for two weeks, and 60 questions are due. What does the start page do?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "It asks all 60 before you may go on",
+              "why": "That would be a very long day. The page keeps to the minutes you chose."
+            },
+            {
+              "text": "It takes some today and leaves the rest for later"
+            },
+            {
+              "text": "It deletes the ones that are overdue",
+              "why": "Nothing is deleted. What does not fit today comes on another day."
+            }
+          ],
+          "why": "It fills the minutes you chose and starts with what you probably still know. That is quickly saved. You can always ask for more.",
+          "hint": "You decide how many minutes a day you want to spend."
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-pip",
+      "name": "Pip helps, Lemma listens",
+      "concept": "Pip and Lemma",
+      "can": "get help from Pip and still find the answer yourself",
+      "aliases": [],
+      "requires": ["How a lesson works"],
+      "scene": {
+        "cue": "An owl that explains and a rabbit that listens.",
+        "layers": [
+          ["owl", "orange", 30, 46, 52],
+          ["rabbit", "cream", 72, 58, 46],
+          ["star", "sun", 52, 18, 18]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "You know Lemma already. Pip is the owl and your tutor. Pip knows the page you are on and what you answered. To think, Pip needs an AI, for example the Claude or ChatGPT plan you already have. This course works without one too."
+        },
+        {
+          "type": "do",
+          "kind": "pip",
+          "text": "Select the owl at the bottom, or press **A**. If an AI is still missing, you can connect one right there. There is no rush.",
+          "done": "Pip is at the bottom of every lesson. You can also select a sentence and ask about exactly that one."
+        },
+        {
+          "type": "do",
+          "kind": "word",
+          "text": "For some things you do not need Pip at all. Words you have met in a lesson are dotted later on. Select this one: forgetting curve.",
+          "done": "A dotted word reminds you of what it means and leads back to its lesson."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "A question is open, and you ask Pip for the answer. What do you think happens?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Pip tells me the answer"
+            },
+            {
+              "text": "Pip gives me a hint"
+            },
+            {
+              "text": "Pip does not reply"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Pip gives you a hint and keeps the answer. You practise by finding it, so that part stays with you. When it is clear, **Got it, back to the question** ends the talk.",
+          "title": "Help that leaves you the work"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Who does the thinking with these messages to Pip?",
+          "bins": ["I do", "Pip does"],
+          "items": [
+            {
+              "text": "“This is my way so far. Where does it go wrong?”",
+              "bin": 0
+            },
+            {
+              "text": "“Write my explanation for Lemma.”",
+              "bin": 1,
+              "why": "Then Lemma hears what Pip knows, not what you know."
+            },
+            {
+              "text": "“Ask me three questions about this.”",
+              "bin": 0
+            },
+            {
+              "text": "“Just give me the result.”",
+              "bin": 1,
+              "why": "You would have the result, but you could not do the next one alone."
+            }
+          ],
+          "why": "If you have to come up with something yourself, you are practising.",
+          "hint": "Who has to come up with the next sentence?"
+        },
+        {
+          "type": "text",
+          "text": "Lessons that belong together form a path. At its end you explain the path to Lemma. She asks about what you left out, and if something is wrong, Pip steps in. After a few messages you see which topics are still open.",
+          "title": "Then it is your turn to teach"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You are explaining, and Lemma asks about something you have forgotten. What now?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "You start the whole explanation again",
+              "why": "What you have said counts already. Only the open topics are left."
+            },
+            {
+              "text": "You copy the text from the lesson",
+              "why": "Lemma would be happy, but you would not find out what you still know."
+            },
+            {
+              "text": "You take a hint and say it in your words"
+            }
+          ],
+          "why": "**Give me a hint** shows the open topics. One or two sentences for each are enough.",
+          "hint": "There is a button for it, as in a lesson."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Why does Pip not simply tell you the answer while a question is open?",
+          "answer": "Because finding the answer is the practice. A hint gets you moving again, and later you can do it without help.",
+          "points": [
+            "Finding the answer yourself is the practice",
+            "Later you should manage without help"
+          ],
+          "hint": "What would you be able to do tomorrow if Pip had done it?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "One sentence in a lesson makes no sense to you. What is the quickest way to ask about it?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Copy it, open Pip and paste it there",
+              "why": "That works, but selecting it is enough."
+            },
+            {
+              "text": "Select it and choose Ask Pip about this"
+            },
+            {
+              "text": "Start the lesson again from the beginning",
+              "why": "The sentence would still be the same. Ask Pip about it instead."
+            }
+          ],
+          "why": "Pip then gets the sentence and what stands around it, so you only have to say what is unclear.",
+          "hint": "You do not need to copy anything."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Why does it help you to explain a path to Lemma, although she is only a drawn rabbit?",
+          "answer": "You have to put it into your own words without looking. Where you get stuck, you see what is still missing.",
+          "points": [
+            "You say it in your own words, from memory",
+            "Getting stuck shows what is missing"
+          ],
+          "hint": "What happens at the point where you get stuck?"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "Dein eigener Kurs",
+  "intro": "Von einem Wunsch zu einem Kurs, der zu dir passt.",
+  "buildsOn": "Pip hilft, Lemma hört zu",
+  "lessons": [
+    {
+      "id": "lemmahop-goal",
+      "name": "Ein Ziel, mit dem Pip planen kann",
+      "concept": "Ziele für einen Kurs",
+      "can": "ein Ziel aufschreiben, aus dem ein passender Kurs wird",
+      "aliases": [],
+      "requires": ["So läuft eine Lektion"],
+      "scene": {
+        "cue": "Ein Weg, der zu einem Stern führt.",
+        "layers": [
+          ["line", "cream", 12, 88, 30, 72, 22, 56, 46, 46, 60, 34],
+          ["star", "sun", 74, 24, 38],
+          ["key", "sky", 26, 28, 30],
+          ["oval", "leaf", 12, 88, 18, 10]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Die Startseite fragt: Was willst du verstehen? Was du dort hinschreibst, kann ein Kurs werden. Pip macht zuerst einen Plan und schreibt dann die Lektionen für dich."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Womit bekommst du den besseren Kurs?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "„Physik“"
+            },
+            {
+              "text": "„Warum ist der Himmel blau? Für meine Tochter, sie ist acht.“"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Bei „Physik“ muss Pip raten, und es könnte alles Mögliche werden. Drei Angaben helfen. **Was** möchtest du können? **Wofür**, und bis wann? **Was weißt du** schon? Ein Satz zu jedem reicht völlig.",
+          "title": "Was, wofür, von wo aus"
+        },
+        {
+          "type": "example",
+          "title": "Von einem Wort zu einem Ziel",
+          "steps": [
+            {
+              "text": "„Statistik“"
+            },
+            {
+              "text": "„Ich möchte die Zahlen in medizinischen Studien verstehen.“",
+              "ask": "Was kann Pip jetzt weglassen?"
+            },
+            {
+              "text": "„Im März muss ich zwei davon bei der Arbeit beurteilen.“"
+            },
+            {
+              "text": "„Prozente und Durchschnitte kann ich, aber Formeln schrecken mich ab.“",
+              "ask": "Wie ändert das die erste Lektion?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Was verrät jeder Satz Pip?",
+          "bins": ["Was", "Wofür", "Von wo aus"],
+          "items": [
+            {
+              "text": "„Ich möchte Noten lesen können.“",
+              "bin": 0
+            },
+            {
+              "text": "„Der Chor fängt im Herbst an.“",
+              "bin": 1,
+              "why": "Das sagt, warum es wichtig ist und wie viel Zeit bleibt."
+            },
+            {
+              "text": "„Ich habe zwei Jahre Blockflöte gespielt.“",
+              "bin": 2,
+              "why": "Das ist dein Startpunkt. Pip kann einige Grundlagen weglassen."
+            },
+            {
+              "text": "„Die Prüfung ist am 12. Mai.“",
+              "bin": 1,
+              "why": "Ein Termin gehört zum Grund. Pip plant bis zu diesem Tag."
+            },
+            {
+              "text": "„Ich habe noch nie programmiert.“",
+              "bin": 2,
+              "why": "Auch das ist gut zu wissen. Dann fängt der Kurs ganz vorn an."
+            }
+          ],
+          "why": "Mit allen dreien weiß Pip, wo der Kurs endet, wie lang er sein darf und wo er anfängt.",
+          "hint": "Geht es um das Können, den Anlass oder den Anfang?"
+        },
+        {
+          "type": "text",
+          "text": "Hast du Folien, Notizen oder ein Buch? Füg sie mit dem Knopf neben dem Feld hinzu, oder importiere einen ganzen Kursordner oder ein Video. Pip baut die Lektionen darauf auf.",
+          "title": "Bring dein Material mit"
+        },
+        {
+          "type": "text",
+          "text": "Du siehst den Plan, bevor etwas geschrieben wird. Benenn Lektionen um, lass welche weg oder sag in einem Satz, was anders werden soll. Kannst du einen Teil schon, wähl **Überspringen, was ich kann**. Ein paar Fragen finden dann heraus, wo du anfängst. Sie beginnen schwer, also wundere dich nicht.",
+          "title": "Der Plan ist ein Vorschlag"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Du kannst etwa die Hälfte eines neuen Kurses schon. Wie sparst du am meisten Zeit?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "„Überspringen, was ich kann“ und ein paar schwere Fragen"
+            },
+            {
+              "text": "Bei der ersten Lektion anfangen und jedes Mal „Zu leicht“ drücken",
+              "why": "Das geht, aber nur Lektion für Lektion. Die Fragen können mehrere auf einmal klären."
+            },
+            {
+              "text": "Jede Lektion weglassen, die bekannt klingt",
+              "why": "Bekannt ist nicht dasselbe wie gekonnt. Die Fragen finden heraus, was davon stimmt."
+            }
+          ],
+          "why": "Löst du eine schwere Frage, kannst du wahrscheinlich auch, worauf sie aufbaut. Was du überspringst, kommt zur Sicherheit einmal als Frage wieder.",
+          "hint": "Welcher Weg kann mehrere Lektionen auf einmal klären?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Jetzt ein echtes. Was möchtest du verstehen, wofür, und was weißt du schon?",
+          "goal": true,
+          "answer": "Zum Beispiel: Ich möchte verstehen, wie Impfungen wirken, damit ich es in drei Wochen meiner Klasse erklären kann. Was eine Zelle ist, weiß ich, aber vom Immunsystem weiß ich nichts.",
+          "points": [
+            "Was du verstehen oder können möchtest",
+            "Wofür oder bis wann",
+            "Was du schon weißt"
+          ],
+          "hint": "Nimm etwas, das dich wirklich interessiert. Drei kurze Sätze genügen."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "„Ich möchte Spanisch lernen, für eine Reise im Juni.“ Was würde Pip jetzt am meisten helfen?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Warum dir die Reise wichtig ist",
+              "why": "Den Anlass kennt Pip schon, und auch, dass es im Juni losgeht."
+            },
+            {
+              "text": "Wie viele Lektionen es werden sollen",
+              "why": "Das kann Pip aus dem Ziel, dem Termin und deinem Startpunkt ableiten."
+            },
+            {
+              "text": "Wie viel Spanisch du schon kannst"
+            }
+          ],
+          "why": "Was und wofür stehen schon da. Nur der Startpunkt fehlt.",
+          "hint": "Geh die drei Fragen durch: was, wofür, von wo aus."
+        },
+        {
+          "kind": "order",
+          "prompt": "Von der Idee zur ersten Lektion. Bring es in die richtige Reihenfolge.",
+          "items": [
+            "Das Ziel aufschreiben",
+            "Den Plan ansehen und ändern",
+            "Zeigen, was du schon kannst",
+            "Die erste Lektion lernen"
+          ],
+          "why": "Die Lektionen werden für dich geschrieben. Deshalb lohnt es sich, Änderungen zu sagen, bevor du anfängst.",
+          "hint": "Was braucht Pip, bevor es einen Plan geben kann?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-follow",
+      "name": "Ein Kurs, der sich mit dir ändert",
+      "concept": "Einen Kurs ändern",
+      "can": "einen Kurs ändern, während du lernst",
+      "aliases": [],
+      "requires": ["Ein Ziel, mit dem Pip planen kann"],
+      "scene": {
+        "cue": "Ein Weg mit einer Gabelung und ein Pfeil zum Wählen.",
+        "layers": [
+          ["line", "cream", 50, 92, 50, 58, 24, 28],
+          ["line", "cream", 50, 58, 78, 28],
+          ["oval", "leaf", 24, 24, 20, 16],
+          ["oval", "sun", 78, 24, 20, 16],
+          ["arrow", "rose", 50, 40, 26]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bevor ein Kurs anfängt, kann Pip nur schätzen, wie schnell du bist. Während du lernst, wird das besser. Nach jedem Abschnitt vergleicht Pip deine Antworten mit den nächsten Lektionen und schlägt vielleicht eine Änderung vor."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Pip schlägt vor, eine Lektion wegzulassen, und du reagierst nicht. Was passiert wohl?",
+          "guess": true,
+          "correct": 0,
+          "options": [
+            {
+              "text": "Es ändert sich nichts"
+            },
+            {
+              "text": "Die Lektion verschwindet am nächsten Tag"
+            },
+            {
+              "text": "Der Kurs hält an, bis ich entscheide"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Ohne dich ändert sich nichts. Bei jedem Vorschlag steht der Grund, und du kannst ihn später zurücknehmen. Willst du selbst nachfragen, öffne in einem Kurs **Inhalt** und wähl **Passt er noch zu mir?**",
+          "title": "Du entscheidest"
+        },
+        {
+          "type": "text",
+          "text": "Passt eine Lektion nicht zu dir? Öffne oben in ihr **⋯** und wähl **Diese Lektion anders erklären**, zum Beispiel mit Alltagswörtern oder mehr Beispielen. Sieht etwas falsch aus, sag es auch dort. Die Lektionen werden geprüft, aber keine Prüfung findet jeden Fehler.",
+          "title": "Für dich geschrieben, also ändere es"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Wo änderst du was?",
+          "bins": ["In der Lektion", "Im Plan"],
+          "items": [
+            {
+              "text": "Hier brauche ich mehr Beispiele",
+              "bin": 0
+            },
+            {
+              "text": "Der letzte Abschnitt interessiert mich nicht",
+              "bin": 1,
+              "why": "Ein ganzer Abschnitt ist Sache des Plans. Du findest ihn unter „Inhalt“."
+            },
+            {
+              "text": "Diese Erklärung ist zu lang",
+              "bin": 0,
+              "why": "Das betrifft eine einzelne Lektion. In ihrem Menü ⋯ kannst du sie neu schreiben lassen."
+            },
+            {
+              "text": "Ich möchte schneller zum Thema kommen",
+              "bin": 1,
+              "why": "Das ändert, welche Lektionen zuerst kommen. Also geht es um den Plan."
+            }
+          ],
+          "why": "Eine Lektion: ihr Menü ⋯. Mehrere Lektionen oder ihre Reihenfolge: „Inhalt“.",
+          "hint": "Geht es um eine Lektion oder um mehrere?"
+        },
+        {
+          "type": "do",
+          "kind": "mind",
+          "text": "Wie viel von alldem ist noch da? Verlass die Lektion mit dem Pfeil oben links und öffne **Was du weißt**. Komm danach mit **Weitermachen** zurück.",
+          "done": "Dort siehst du zu jeder Idee, wie wahrscheinlich du sie noch weißt. Hat ein Kurs einen Termin, siehst du auch, was an dem Tag noch übrig wäre."
+        },
+        {
+          "type": "text",
+          "text": "Auch wie oft Fragen wiederkommen, bestimmst du. Öffne auf der Startseite bei einem Kurs das Menü **⋯** und wähl **Ziel und Tempo**. Für eine Prüfung willst du vielleicht 95 % behalten, für einen Überblick reichen 85 %.",
+          "title": "Mehr behalten oder weniger Fragen"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Du stellst einen Kurs von 90 % auf 95 %. Was kostet dich das?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Die Lektionen werden länger",
+              "why": "Die Lektionen bleiben, wie sie sind. Die Einstellung betrifft nur Fragen, die wiederkommen."
+            },
+            {
+              "text": "Fragen kommen öfter wieder"
+            },
+            {
+              "text": "Das Gelernte fängt bei null an",
+              "why": "Nichts Gelerntes geht verloren. Nur die Pausen werden kürzer."
+            }
+          ],
+          "why": "Willst du weniger vergessen, muss die Frage kommen, bevor die Kurve so weit gefallen ist. Also werden die Pausen kürzer.",
+          "hint": "Denk an die Kurve. Wann erreicht sie 95 %, und wann 90 %?"
+        },
+        {
+          "type": "text",
+          "text": "Am Ende eines Kurses gibt es ein Zertifikat mit allem, was du kannst. Weißt du es einen Monat später noch, bekommt es ein Siegel. Und Pip schlägt kleine Projekte vor, damit du aus dem Gelernten etwas machst. Auch dieser Kurs hat ein Zertifikat, und dir fehlt nur noch eine Frage.\n\nStört dich etwas an der App, öffne oben rechts die Einstellungen und wähl **Problem melden**.",
+          "title": "Was am Ende bleibt"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Der Kurs einer Freundin ist ihr zu langsam geworden, und die Fragen kommen zu oft. Was kann sie ändern?",
+          "answer": "Sie öffnet „Inhalt“ und lässt prüfen, ob der Plan noch passt. Dann können Lektionen wegfallen oder zusammengelegt werden. Unter „Ziel und Tempo“ wählt sie, etwas weniger zu behalten, dann kommen seltener Fragen. In einer Lektion kann sie „Zu leicht“ drücken.",
+          "points": [
+            "Den Plan ändern oder mit „Zu leicht“ springen",
+            "Unter „Ziel und Tempo“ weniger Fragen wählen"
+          ],
+          "hint": "Es sind zwei Probleme, und jedes hat seinen eigenen Ort."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Deine Prüfung wird um drei Wochen vorgezogen. Wo sagst du das der App?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "„Ziel und Tempo“ im Menü des Kurses"
+            },
+            {
+              "text": "In der nächsten Lektion mit „Zu schwer“",
+              "why": "Das ändert den nächsten Schritt einer Lektion. Vom Termin wüsste die App nichts."
+            },
+            {
+              "text": "In einem neuen Kurs mit demselben Ziel",
+              "why": "Dann bliebe das bisher Gelernte im alten Kurs."
+            }
+          ],
+          "why": "Der Termin gehört zum Kurs. Dann richten sich die Fragen und „Was du weißt“ nach dem neuen Tag.",
+          "hint": "Der Termin gehört zum ganzen Kurs."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Eine Lektion erklärt etwas so, dass du nicht mitkommst. Was kannst du tun, ohne sie aufzugeben?",
+          "answer": "Mit „Zu schwer“ einen kleineren Schritt holen, Pip nach dem Satz fragen oder dir die Lektion über ihr Menü ⋯ anders erklären lassen.",
+          "points": [
+            "Mindestens ein Weg, zum Beispiel „Zu schwer“ oder Pip",
+            "Die Lektion lässt sich anders erklären"
+          ],
+          "hint": "Es gibt etwas unter jedem Schritt, unten und oben auf der Seite."
+        }
+      ]
+    }
+  ]
+}

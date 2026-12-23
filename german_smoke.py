@@ -1,4 +1,5 @@
 """A computer set to German starts in German. The language can be changed, and nothing is lost."""
+import shelf
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -25,12 +26,13 @@ with sync_playwright() as pw:
 
     # The whole first page, and the course that comes with the app.
     assert p.get_attribute("html", "lang") == "de"
-    assert p.inner_text("#today h1") == "Erinnern schlägt Wiederlesen"
+    assert p.inner_text("#today h1") == "So läuft eine Lektion"
     assert p.inner_text("#today .heroText button.primary") == "Erste Lektion starten"
-    assert p.locator("#today .courseCard").first.inner_text().startswith("Wie Lernen funktioniert")
+    assert p.locator("#today .courseCard").first.inner_text().startswith("Lemmahop kennenlernen")
     assert p.get_attribute("#gear", "aria-label").startswith("Einstellungen")
 
     # A lesson: the question is content, everything around it is the app.
+    shelf.examples(p)
     p.click("#today .heroText button.primary")
     p.click("#lesson button.primary:has-text('Weiter')")
     p.click("#lesson button:has-text('Mia, sie hat alles zweimal gesehen')")
@@ -72,7 +74,7 @@ with sync_playwright() as pw:
     p.goto(URL)
     assert p.get_attribute("html", "lang") == "en"
     p.select_option(".speaks select", "de")
-    p.wait_for_selector("#today h1:text-is('Erinnern schlägt Wiederlesen')")
+    p.wait_for_selector("#today h1:text-is('So läuft eine Lektion')")
     c.close()
 
     # A language without a list starts in English, on a phone as well.

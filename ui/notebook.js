@@ -31,7 +31,7 @@
     note = (text) => cell("markdown", tr(text));
   function example(topic) {
     if (topic.cells) return structuredClone(topic.cells);
-    if (topic.id === "neighbors" || topic.id === "chance-2-1")
+    if (topic.id === "chance-2-1")
       return [
         note(
           "Which species is closest? Each pair gives petal length and width in cm. Run the first cell to load three example flowers.",
@@ -50,15 +50,6 @@
         ),
         code(
           'def predict(point):\n    return None  # Use min() and dist()\n\nassert predict((1.3, 0.2)) == "setosa", "Try the closest short petal."\nassert predict((5.8, 2.0)) == "virginica"\nprint("Both predictions match.")',
-        ),
-      ];
-    if (topic.id === "scaling")
-      return [
-        note(
-          "Convert only the width to millimeters. Does the closest flower change?",
-        ),
-        code(
-          'from math import hypot\nwidth_scale = 1  # Try 10\ngaps = {"A": (2, 0), "B": (0, 1)}\ndistances = {k: hypot(x, y * width_scale) for k, (x, y) in gaps.items()}\nprint(distances)\nprint(min(distances, key=distances.get))',
         ),
       ];
     // The code of the lesson and its tasks are the best place to start.
@@ -175,7 +166,7 @@
     const c = courseMap.current();
     return (
       c?.id === courseId &&
-      irisProgress.scope() === scope &&
+      Progress.scope() === scope &&
       JSON.stringify(c.notebooks?.[topic.id]) === snapshot
     );
   }
@@ -539,7 +530,7 @@
     if (lesson.cells) el("newLab").hidden = el("labTutor").hidden = true;
     topic = lesson;
     courseId = id;
-    scope = irisProgress.scope();
+    scope = Progress.scope();
     session = {};
     unsaved = false;
     const stored = courseMap.current().notebooks?.[topic.id];

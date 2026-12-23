@@ -13,9 +13,9 @@ window.Blocks = (() => {
   const format = (n, digits) => {
     if (!Number.isFinite(n)) return "–";
     const d = digits ?? (Math.abs(n) >= 100 ? 0 : Math.abs(n) >= 10 ? 1 : 2);
-    return Number(n.toFixed(d))
-      .toLocaleString("en-US", { maximumFractionDigits: d })
-      .replace(/^-/, "−");
+    return Words.number(Number(n.toFixed(d)), {
+      maximumFractionDigits: d,
+    }).replace(/^-/, "−");
   };
   const prose = (text) => {
     const box = h("div");
@@ -467,7 +467,7 @@ window.Blocks = (() => {
     draw();
     return h("div.casesFigure", grid, legend(s), steppers, readouts);
   }
-  // Flowers by petal size. Drag the star, change k, change the units.
+  // Flowers by petal size. Drag the star and change k.
   const flowers = [
     [1.4, 0.2, 0],
     [1.7, 0.4, 0],
@@ -511,14 +511,13 @@ window.Blocks = (() => {
       ),
       verdict = h("div.readouts");
     let star = [...(s.star || [4.9, 1.75])],
-      k = s.k || 1,
-      wide = 1;
+      k = s.k || 1;
     function draw() {
       const near = flowers
         .map((f, i) => ({
           f,
           i,
-          d: Math.hypot(f[0] - star[0], (f[1] - star[1]) * wide),
+          d: Math.hypot(f[0] - star[0], f[1] - star[1]),
         }))
         .sort((a, b) => a.d - b.d);
       const chosen = near.slice(0, k),
@@ -644,34 +643,6 @@ window.Blocks = (() => {
     picture.onpointermove = (e) =>
       picture.hasPointerCapture(e.pointerId) && drag(e);
     draw();
-    const units = s.units
-      ? h(
-          "div.actions",
-          { style: "margin-top:12px" },
-          h("span", "Measure the width in"),
-          h(
-            "div.segments",
-            ["cm", "mm"].map((u, i) =>
-              h(
-                "button",
-                {
-                  "aria-pressed": String(i === 0),
-                  onclick(e) {
-                    wide = i ? 10 : 1;
-                    for (const b of e.currentTarget.parentNode.children)
-                      b.setAttribute(
-                        "aria-pressed",
-                        String(b === e.currentTarget),
-                      );
-                    draw();
-                  },
-                },
-                u,
-              ),
-            ),
-          ),
-        )
-      : null;
     return h(
       "div.plotFigure",
       picture,
@@ -702,7 +673,6 @@ window.Blocks = (() => {
           draw();
         },
       ),
-      units,
       verdict,
     );
   }
@@ -764,6 +734,9 @@ window.Blocks = (() => {
           ? experiment(s)
           : s.type === "example"
             ? example(s)
-            : null;
+            : // What was tried is worth reading again, the request is not.
+              s.type === "do"
+              ? prose(s.done)
+              : null;
   return { render, example, slider, bars, format, prose, caseGrid };
 })();

@@ -1,5 +1,6 @@
 """Awkward moments: slow tutors, full storage, stray keys and two devices."""
 import english
+import shelf
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -190,6 +191,7 @@ def run(job):
             p.add_init_script(init)
         p.goto(f"http://127.0.0.1:{server.server_port}/index.html")
         p.wait_for_function("window.App && App.view()==='today'")
+        shelf.examples(p)
         test(p)
         assert not errors, errors
         browser.close()

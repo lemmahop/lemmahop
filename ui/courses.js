@@ -31,27 +31,13 @@ window.Courses = (() => {
       about: manifest.about,
       credit: manifest.credit,
       areas,
-      // Earlier versions only know the first two bundled courses.
-      embed: !!manifest.embed,
     };
   }
   const start = (id) => {
-    const b = bundled.get(id);
-    return {
-      id,
-      name: b.name,
-      pages: [],
-      done: [],
-      ...(b.embed ? { areas: b.areas } : {}),
-    };
+    return { id, name: bundled.get(id).name, pages: [], done: [] };
   };
-  const first = "learning",
-    lab = "iris";
-  // Before courses existed there was only the flower lab with its own counter.
-  const fresh = () =>
-    state.step
-      ? [{ ...start(lab), done: state.step === 2 ? ["neighbors"] : [] }]
-      : [first, "chance"].filter((id) => bundled.has(id)).map(start);
+  // New learners start with the course about the app. The others wait below it.
+  const fresh = () => ["lemmahop"].filter((id) => bundled.has(id)).map(start);
   // A course that comes with the app has its name in the language of the app, also
   // if it was started in another one. A name the learner gave stays.
   const named = new WeakMap();
@@ -126,8 +112,7 @@ window.Courses = (() => {
   };
   // Examples that are not in the list, because it is an older profile or the
   // learner deleted them.
-  const examples = () =>
-    [...bundled.values()].filter((b) => b.id !== lab && !get(b.id));
+  const examples = () => [...bundled.values()].filter((b) => !get(b.id));
 
   const done = (c, id) => c.done.includes(id);
   function status(c, t, now = Date.now()) {
@@ -183,7 +168,6 @@ window.Courses = (() => {
     onChange: (fn) => listeners.add(fn),
     room,
     bundled: (id) => bundled.get(id),
-    lab,
   };
 })();
 

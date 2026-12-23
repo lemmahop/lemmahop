@@ -112,7 +112,7 @@ window.Project = (() => {
     if (working.has(key)) return;
     if (!Tutor.ready())
       return courseTutor.configure(() => Tutor.ready() && ask(text, fn));
-    const scope = irisProgress.scope(),
+    const scope = Progress.scope(),
       control = new AbortController(),
       job = { control, text };
     working.set(key, job);
@@ -124,7 +124,7 @@ window.Project = (() => {
       },
       here = () => {
         if (control.signal.aborted) throw { code: "cancelled" };
-        return scope === irisProgress.scope() && !!Courses.get(key);
+        return scope === Progress.scope() && !!Courses.get(key);
       };
     try {
       await fn({ key, signal: control.signal, here, say });

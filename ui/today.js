@@ -208,13 +208,12 @@
     ask,
     h(
       "small",
-      "A question, a topic, or material from your course. You can also ",
+      "A question, a topic, or material from your course. ",
       h(
         "button.link",
         { onclick: () => App.go("create", { ways: true }) },
-        "import a whole course folder or a video",
+        "Import a whole course folder or a video",
       ),
-      ".",
     ),
     pick,
   );

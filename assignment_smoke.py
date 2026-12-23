@@ -1,5 +1,6 @@
 """Assignment imports use local fixtures and never send a tutor request."""
 import english
+import shelf
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
@@ -67,6 +68,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     errors=[]
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(f"http://127.0.0.1:{server.server_port}/")
+    shelf.examples(p)
     open_tasks(p)
     p.evaluate("""() => {
       window.deadlineRequests=[];

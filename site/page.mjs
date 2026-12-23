@@ -168,7 +168,7 @@ export function page({ language, repo, site, root }) {
     "Ein Chat erklärt gut und vergisst dich danach. Lemmahop nutzt dieselbe KI, plant aber den Weg, lässt dich selbst probieren und prüft nächste Woche, ob es geblieben ist.",
   )}</p>
   <dl>
-    <div><dt>${t("Your own AI", "Deine eigene KI")}</dt><dd>${t("Use the Claude or ChatGPT plan you already have, pay as you go, or run a model on your computer. The two courses inside need no AI at all.", "Nimm das Claude- oder ChatGPT-Abo, das du schon hast, zahl nach Verbrauch oder lass ein Modell auf deinem Computer laufen. Die beiden enthaltenen Kurse brauchen gar keine KI.")}</dd></div>
+    <div><dt>${t("Your own AI", "Deine eigene KI")}</dt><dd>${t("Use the Claude or ChatGPT plan you already have, pay as you go, or run a model on your computer. The three courses inside need no AI at all.", "Nimm das Claude- oder ChatGPT-Abo, das du schon hast, zahl nach Verbrauch oder lass ein Modell auf deinem Computer laufen. Die drei enthaltenen Kurse brauchen gar keine KI.")}</dd></div>
     <div><dt>${t("Your data", "Deine Daten")}</dt><dd>${t("No account and no ads. Your courses stay on your computer. If you like, they sync encrypted between your computers.", "Kein Konto und keine Werbung. Deine Kurse bleiben auf deinem Computer. Wenn du willst, gleichen deine Computer sie verschlüsselt ab.")}</dd></div>
     <div><dt>${t("Your pace", "Dein Tempo")}</dt><dd>${t("Ten minutes are enough. There is no streak that can break and nobody you have to beat.", "Zehn Minuten genügen. Es gibt keine Serie, die reißen kann, und niemanden, den du schlagen musst.")}</dd></div>
   </dl>
@@ -187,8 +187,8 @@ export function page({ language, repo, site, root }) {
         <p>${t("Or", "Oder")} <a href="${file("Linux-x86_64.deb")}">deb</a>, <a href="${file("Linux-x86_64.rpm")}">rpm</a>. ARM: <a href="${file("Linux-arm64.AppImage")}">AppImage</a>, <a href="${file("Linux-arm64.deb")}">deb</a>, <a href="${file("Linux-arm64.rpm")}">rpm</a>.</p></li>
     </ul>
     <p>${t(
-      `Only want to look? <a data-app href="${app}">The browser version</a> has the two courses, and Pip works there with an API key.`,
-      `Nur mal schauen? <a data-app href="${app}">Die Version im Browser</a> hat die beiden Kurse, und Pip arbeitet dort mit einem API-Schlüssel.`,
+      `Only want to look? <a data-app href="${app}">The browser version</a> starts with a short course about the app. Pip works there with an API key.`,
+      `Nur mal schauen? <a data-app href="${app}">Die Version im Browser</a> beginnt mit einem kurzen Kurs über die App. Pip arbeitet dort mit einem API-Schlüssel.`,
     )}</p>
   </div>
   <footer class="band">

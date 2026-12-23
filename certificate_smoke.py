@@ -1,5 +1,6 @@
 """Finishing a course gives a certificate. A month later recalls earn its seal. Files, long courses and a phone."""
 import english
+import shelf
 import os
 import re
 import shutil
@@ -38,6 +39,7 @@ with sync_playwright() as pw:
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.clock.install(time=START)
     p.goto(f"http://127.0.0.1:{server.server_port}/")
+    shelf.examples(p)
 
     def shot(name, target="#certificate canvas"):
         if SHOTS:

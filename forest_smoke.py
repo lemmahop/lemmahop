@@ -1,5 +1,6 @@
 """The course map and the ten lessons of the bundled course: move on the map, ask about a passage, solve everything, sync two devices."""
 import english
+import shelf
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -27,7 +28,7 @@ URL = f"http://127.0.0.1:{server.server_port}/"
 # Production sync with a simulated Any. window.remote is what the space holds.
 CONNECT = """saved => {
   window.remote = saved;
-  irisProgress.connect({network:"official", account:"test", space:"s", name:"Study"},
+  Progress.connect({network:"official", account:"test", space:"s", name:"Study"},
     async (op, data) => {
       if (window.unreachable) throw Error("Cannot reach Any on port 21323");
       if (op === "resume") return window.remote;
@@ -47,6 +48,7 @@ def session(work, width=1180, height=920, storage=None):
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         p.goto(URL)
+        shelf.examples(p)
         if storage:
             p.evaluate("rows=>{for(const [k,v] of Object.entries(rows))localStorage.setItem(k,v)}", storage)
             p.reload()
@@ -376,8 +378,9 @@ def play(p, t, miss=False):
 
 def study(p, n, other=None):
     p.evaluate(CONNECT, None)
+    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Ready')")
+    shelf.examples(p)
     if other:
-        p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Ready')")
         p.evaluate("window.unreachable = true")
     open_map(p)
     first = spots(p)
@@ -411,7 +414,7 @@ def study(p, n, other=None):
         p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
         place, remote, _ = other.result()
         assert place == first, "Lessons keep their place on the map"
-        p.evaluate("saved => { window.remote = saved; window.unreachable = false; irisProgress.retry() }", remote)
+        p.evaluate("saved => { window.remote = saved; window.unreachable = false; Progress.retry() }", remote)
         done = 10
     else:
         done = 5

@@ -117,7 +117,7 @@ window.tutorHistory = (() => {
     render();
   }
   async function capture(config, trace, send) {
-    if (!record.checked || scope !== irisProgress.scope()) return send();
+    if (!record.checked || scope !== Progress.scope()) return send();
     const id = ++sequence;
     const e = {
       id,
@@ -173,7 +173,7 @@ window.tutorHistory = (() => {
     capture,
     workspace,
     open() {
-      workspace(irisProgress.scope());
+      workspace(Progress.scope());
       panel.showModal();
       render();
     },

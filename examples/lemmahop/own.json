@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "A course of your own",
+  "intro": "From a wish to a course that fits you.",
+  "buildsOn": "Pip helps, Lemma listens",
+  "lessons": [
+    {
+      "id": "lemmahop-goal",
+      "name": "A goal Pip can plan with",
+      "concept": "Goals for a course",
+      "can": "write a goal that turns into a course that fits you",
+      "aliases": [],
+      "requires": ["How a lesson works"],
+      "scene": {
+        "cue": "A path that leads to a star.",
+        "layers": [
+          ["line", "cream", 12, 88, 30, 72, 22, 56, 46, 46, 60, 34],
+          ["star", "sun", 74, 24, 38],
+          ["key", "sky", 26, 28, 30],
+          ["oval", "leaf", 12, 88, 18, 10]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "The start page asks: What do you want to understand? Whatever you write there can become a course. Pip first makes a plan and then writes the lessons for you."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Which of these gives you the better course?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "“Physics”"
+            },
+            {
+              "text": "“Why is the sky blue? For my daughter, she is eight.”"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "With “Physics” Pip has to guess, and it could become anything. Three things help. **What** do you want to be able to do? **What for**, and until when? **What do you know** already? One sentence for each is plenty.",
+          "title": "What, what for, from where"
+        },
+        {
+          "type": "example",
+          "title": "From a word to a goal",
+          "steps": [
+            {
+              "text": "“Statistics”"
+            },
+            {
+              "text": "“I want to understand the numbers in medical studies.”",
+              "ask": "What can Pip leave out now?"
+            },
+            {
+              "text": "“In March I have to judge two of them at work.”"
+            },
+            {
+              "text": "“I know percentages and averages, but formulas scare me.”",
+              "ask": "How does this change the first lesson?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "What does each sentence tell Pip?",
+          "bins": ["What", "What for", "From where"],
+          "items": [
+            {
+              "text": "“I want to read sheet music.”",
+              "bin": 0
+            },
+            {
+              "text": "“The choir starts in autumn.”",
+              "bin": 1,
+              "why": "This says why it matters and how much time there is."
+            },
+            {
+              "text": "“I played the recorder for two years.”",
+              "bin": 2,
+              "why": "This is where you start. Pip can skip some basics."
+            },
+            {
+              "text": "“The exam is on 12 May.”",
+              "bin": 1,
+              "why": "A date belongs to the reason. Pip plans up to that day."
+            },
+            {
+              "text": "“I have never written a program.”",
+              "bin": 2,
+              "why": "That is useful to know too. Then the course starts at the very beginning."
+            }
+          ],
+          "why": "With all three, Pip knows where the course ends, how long it may take and where it starts.",
+          "hint": "Is it about the skill, the occasion or the start?"
+        },
+        {
+          "type": "text",
+          "text": "Do you have slides, notes or a book? Add them with the button next to the field, or import a whole course folder or a video. Pip builds the lessons on them.",
+          "title": "Bring your own material"
+        },
+        {
+          "type": "text",
+          "text": "You see the plan before anything is written. Rename lessons, leave some out or say in a sentence what should change. If you know part of it, choose **Skip what I know**. A few questions then find out where you start. They begin hard, so do not be surprised.",
+          "title": "The plan is a suggestion"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You know about half of a new course already. How do you save the most time?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Skip what I know, then a few hard questions"
+            },
+            {
+              "text": "Start the first lesson and press Too easy each time",
+              "why": "That works, but one lesson at a time. The questions can settle several at once."
+            },
+            {
+              "text": "Leave out every lesson that sounds familiar",
+              "why": "Familiar is not the same as known. The questions find out which it is."
+            }
+          ],
+          "why": "If you solve a hard question, you probably know what it is built on. What you skip comes back once as a question, to be sure.",
+          "hint": "Which way can settle several lessons at once?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Now a real one. What would you like to understand, what for, and what do you know already?",
+          "goal": true,
+          "answer": "For example: I want to understand how vaccines work, so that I can explain it to my class in three weeks. I know what a cell is, but nothing about the immune system.",
+          "points": [
+            "What you want to understand or be able to do",
+            "What for, or until when",
+            "What you know already"
+          ],
+          "hint": "Take something you really wonder about. Three short sentences are enough."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "“I want to learn Spanish, for a trip in June.” What would help Pip most now?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Why the trip matters to you",
+              "why": "Pip knows the occasion already, and that you leave in June."
+            },
+            {
+              "text": "How many lessons it should be",
+              "why": "Pip can work that out from the goal, the date and where you start."
+            },
+            {
+              "text": "How much Spanish you know"
+            }
+          ],
+          "why": "What and what for are there. Only the starting point is missing.",
+          "hint": "Go through the three questions: what, what for, from where."
+        },
+        {
+          "kind": "order",
+          "prompt": "From an idea to the first lesson. Bring it into order.",
+          "items": [
+            "Write down the goal",
+            "Look at the plan and change it",
+            "Show what you know already",
+            "Learn the first lesson"
+          ],
+          "why": "The lessons are written for you. So it pays off to say what should change before you start.",
+          "hint": "What does Pip need before there can be a plan?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-follow",
+      "name": "A course that changes with you",
+      "concept": "Changing a course",
+      "can": "change a course while you are learning",
+      "aliases": [],
+      "requires": ["A goal Pip can plan with"],
+      "scene": {
+        "cue": "A path with a fork, and an arrow to choose.",
+        "layers": [
+          ["line", "cream", 50, 92, 50, 58, 24, 28],
+          ["line", "cream", 50, 58, 78, 28],
+          ["oval", "leaf", 24, 24, 20, 16],
+          ["oval", "sun", 78, 24, 20, 16],
+          ["arrow", "rose", 50, 40, 26]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Before a course starts, Pip can only guess how fast you will be. That gets better while you learn. After each path Pip compares your answers with the lessons ahead and may suggest a change."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Pip suggests leaving out a lesson, and you ignore it. What do you think happens?",
+          "guess": true,
+          "correct": 0,
+          "options": [
+            {
+              "text": "Nothing changes"
+            },
+            {
+              "text": "The lesson disappears the next day"
+            },
+            {
+              "text": "The course stops until I decide"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Nothing changes unless you say so. Each suggestion comes with its reason, and you can undo it later. To ask by yourself, open **Contents** in a course and choose **Does it still fit me?**",
+          "title": "You decide"
+        },
+        {
+          "type": "text",
+          "text": "Does a lesson not suit you? Open **⋯** at the top of it and choose **Explain this lesson differently**, for example with everyday words or more examples. If something looks wrong, say that there too. The lessons are checked, but no check finds every mistake.",
+          "title": "Written for you, so change it"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Where do you change what?",
+          "bins": ["In the lesson", "In the plan"],
+          "items": [
+            {
+              "text": "I need more examples here",
+              "bin": 0
+            },
+            {
+              "text": "The last path is not interesting for me",
+              "bin": 1,
+              "why": "A whole path is a matter of the plan. You find it under Contents."
+            },
+            {
+              "text": "This explanation is too long",
+              "bin": 0,
+              "why": "That is about one lesson. Its ⋯ menu can have it written again."
+            },
+            {
+              "text": "I want to get to the topic sooner",
+              "bin": 1,
+              "why": "That changes which lessons come first, so it is about the plan."
+            }
+          ],
+          "why": "One lesson: its ⋯ menu. Several lessons or their order: Contents.",
+          "hint": "Is it about one lesson or about several?"
+        },
+        {
+          "type": "do",
+          "kind": "mind",
+          "text": "How much of all this is still there? Leave the lesson with the arrow at the top left and open **What you know**. Then come back with **Continue**.",
+          "done": "There you see for every idea how likely you still know it. If a course has a date, you also see what would be left on that day."
+        },
+        {
+          "type": "text",
+          "text": "How often questions come back is up to you as well. On the start page, open the **⋯** menu of a course and choose **Goal and pace**. For an exam you may want to remember 95 %, for an overview 85 % is enough.",
+          "title": "Remember more or ask less"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "You switch a course from 90 % to 95 %. What does that cost you?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "The lessons get longer",
+              "why": "The lessons stay as they are. The setting is only about questions that come back."
+            },
+            {
+              "text": "Questions come back more often"
+            },
+            {
+              "text": "What you have learned starts from zero",
+              "why": "Nothing you have learned is lost. Only the pauses get shorter."
+            }
+          ],
+          "why": "If you want to forget less, the question has to come before the curve has dropped as far. So the pauses get shorter.",
+          "hint": "Think of the curve. When does it reach 95 %, and when 90 %?"
+        },
+        {
+          "type": "text",
+          "text": "At the end of a course there is a certificate with everything you can do. If you still know it a month later, it gets a seal. And Pip suggests small projects, so that you make something with what you learned. This course has a certificate too, and you are one question away from it.\n\nIf anything about the app annoys you, open the settings at the top right and choose **Report an issue**.",
+          "title": "What you have at the end"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "A friend’s course has become too slow, and the questions come too often. What can they change?",
+          "answer": "She opens Contents and asks whether the plan still fits, so lessons can be left out or put together. Under Goal and pace she chooses to remember a little less, then questions come back less often. In a lesson she can press Too easy.",
+          "points": [
+            "Change the plan, or skip with Too easy",
+            "Choose fewer questions under Goal and pace"
+          ],
+          "hint": "There are two problems, and each has its own place."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Your exam is moved forward by three weeks. Where do you tell the app?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Goal and pace, in the menu of the course"
+            },
+            {
+              "text": "In the next lesson, with Too hard",
+              "why": "That changes the next step of one lesson. The app would not know about the date."
+            },
+            {
+              "text": "In a new course with the same goal",
+              "why": "Then what you have learned so far would stay in the old one."
+            }
+          ],
+          "why": "The date belongs to the course. Then the questions and What you know follow the new day.",
+          "hint": "The date belongs to the whole course."
+        },
+        {
+          "kind": "explain",
+          "prompt": "A lesson explains something in a way you do not follow. What can you do, without giving up on it?",
+          "answer": "Press Too hard for a smaller step, ask Pip about the sentence, or have the lesson explained differently from its ⋯ menu.",
+          "points": [
+            "Name at least one way, for example Too hard or Pip",
+            "The lesson can be explained differently"
+          ],
+          "hint": "There is something below each step, at the bottom and at the top of the page."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "lemmahop",
+  "name": "Lemmahop kennenlernen",
+  "about": "Fünf kurze Lektionen über die App selbst. Du lernst sie, indem du sie benutzt.",
+  "paths": [
+    {
+      "id": "lemmahop-1",
+      "title": "Erste Schritte",
+      "file": "steps.json"
+    },
+    {
+      "id": "lemmahop-2",
+      "title": "Dein eigener Kurs",
+      "file": "own.json"
+    }
+  ]
+}

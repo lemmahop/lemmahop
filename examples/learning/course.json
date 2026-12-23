@@ -2,8 +2,7 @@
   "version": 1,
   "id": "learning",
   "name": "How learning works",
-  "about": "Five short lessons on studying so that it stays. They also show how this app teaches.",
-  "embed": true,
+  "about": "Five short lessons on studying so that it stays. They also explain why this app teaches the way it does.",
   "paths": [
     {
       "id": "learning-1",

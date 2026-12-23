@@ -1,6 +1,6 @@
 // Device-local outbox. Prompts and snapshots stay in IndexedDB, keys stay in the tutor.
 window.Travel = (() => {
-  const scope = () => irisProgress.scope();
+  const scope = () => Progress.scope();
   const local = (url) => {
     try {
       const u = new URL(url);
@@ -171,7 +171,7 @@ window.Travel = (() => {
           button.disabled = true;
           button.textContent = tr("Connecting…");
           try {
-            await irisProgress.retry();
+            await Progress.retry();
           } finally {
             draw();
           }
@@ -446,7 +446,7 @@ window.Travel = (() => {
       if (j.type === "question") {
         await finishQuestion(j, await answer(j));
       } else if (j.type === "image") {
-        await irisProgress.deliver(j, () => save(j));
+        await Progress.deliver(j, () => save(j));
         await remove(j);
       }
     } catch (e) {
@@ -521,7 +521,7 @@ window.Travel = (() => {
       try {
         await save(j);
         check(j);
-        await irisProgress.deliver(j, () => save(j), true);
+        await Progress.deliver(j, () => save(j), true);
         await remove(j);
         return true;
       } catch (e) {

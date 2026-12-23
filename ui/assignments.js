@@ -79,7 +79,7 @@ window.assignments = (() => {
     db;
   function course() {
     const c = courseMap.current();
-    if (!dialog.open || c?.id !== courseId || scope !== irisProgress.scope())
+    if (!dialog.open || c?.id !== courseId || scope !== Progress.scope())
       throw Error("Reopen assignments in the original course.");
     return c;
   }
@@ -107,7 +107,7 @@ window.assignments = (() => {
   function open() {
     const c = courseMap.current();
     courseId = c.id;
-    scope = irisProgress.scope();
+    scope = Progress.scope();
     $("taskCourse").textContent = c.name;
     $("autoDeadline").checked = false;
     $("deadlineDisclosure").textContent =

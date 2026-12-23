@@ -150,7 +150,6 @@ Words.add("de", {
   "the nearest flower": "die nächste Blume",
   ", a tie, so the closer one decides":
     ", unentschieden, also entscheidet die nähere",
-  "Measure the width in": "Breite messen in",
   "★ your flower, drag it": "★ deine Blume, zieh sie",
   "Neighbors that vote, k": "Nachbarn, die abstimmen, k",
   "Reminder: {}": "Zur Erinnerung: {}",
@@ -568,8 +567,6 @@ Words.add("de", {
     "Sag die Art voraus und führe dann diese Zelle aus. Ändere die Anfrage oben in (5.8, 2.0) und führe beide Zellen noch einmal aus.",
   "Your turn. Replace the return value with the closest label. Run the cell to check your rule.":
     "Jetzt du. Ersetze den Rückgabewert durch die Art der nächsten Blume. Führe die Zelle aus, um deine Regel zu prüfen.",
-  "Convert only the width to millimeters. Does the closest flower change?":
-    "Rechne nur die Breite in Millimeter um. Ist jetzt eine andere Blume die nächste?",
   "Choose a version 4 notebook with 1–60 cells.":
     "Wähle ein Notebook in Version 4 mit 1 bis 60 Zellen.",
   "Only Python notebooks are supported.":
@@ -773,6 +770,10 @@ Words.add("de", {
     "Die Lektion ist verborgen, damit es aus deinem Kopf kommt.",
   "Back to the lesson": "Zurück zur Lektion",
   "Finish lesson": "Lektion abschließen",
+  "Your turn": "Du bist dran",
+  "Skip this": "Überspringen",
+  "That is a goal Pip can plan with": "Mit diesem Ziel kann Pip planen",
+  "Plan this course": "Diesen Kurs planen",
   "You skipped this one. Its lesson is back in your course.":
     "Diese hattest du übersprungen. Ihre Lektion ist wieder in deinem Kurs.",
   "Next recall {}.": "Nächste Wiederholung {}.",
@@ -1206,10 +1207,10 @@ Words.add("de", {
     "Zum Beispiel: wie Impfungen das Immunsystem trainieren",
   "Add slides, notes or a book": "Folien, Notizen oder ein Buch hinzufügen",
   "Plan a course": "Kurs planen",
-  "A question, a topic, or material from your course. You can also":
-    "Eine Frage, ein Thema oder Material aus deinem Kurs. Du kannst auch",
-  "import a whole course folder or a video":
-    "einen ganzen Kursordner oder ein Video importieren",
+  "A question, a topic, or material from your course.":
+    "Eine Frage, ein Thema oder Material aus deinem Kurs.",
+  "Import a whole course folder or a video":
+    "Einen ganzen Kursordner oder ein Video importieren",
   "Options for {}": "Optionen für {}",
   Rename: "Umbenennen",
   "Goal and pace": "Ziel und Tempo",
@@ -1746,7 +1747,6 @@ Words.add("de", {
     "Teile die Quelle in Abschnitte unter 1 MB",
   "Change {}": "{} ändern",
   "Set up {}": "{} einrichten",
-  "nearest neighbor": "nächster Nachbar",
   paths: "Abschnitte",
   projects: "Projekte",
   // Updates

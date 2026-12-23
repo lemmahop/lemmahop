@@ -1,6 +1,6 @@
 // Derive links from the current workspace at read time. Never modify lesson text.
 window.linkConcepts = (root, current, sources) => {
-  const scope = irisProgress.scope();
+  const scope = Progress.scope();
   const words = /[\p{L}\p{M}\p{N}]+/gu;
   const normalize = (text) =>
     text
@@ -33,20 +33,6 @@ window.linkConcepts = (root, current, sources) => {
       ]) {
         if (typeof name !== "string") continue;
         add(name, entry);
-        // Older lessons have no aliases. Keep 1-NN distinct from general k-NN.
-        if (
-          /^(?:(?:one|1)[ ‐‑–-])?nearest[ ‐‑–-]neighbou?r(?: (?:classifier|classification|method|rule))?$/i.test(
-            name,
-          )
-        ) {
-          for (const term of [
-            "nearest neighbor",
-            "nearest neighbor method",
-            "one nearest neighbor",
-            "1-NN",
-          ])
-            add(term, entry);
-        }
       }
     }
   }
@@ -106,8 +92,7 @@ window.linkConcepts = (root, current, sources) => {
         link.tabIndex = 0;
         link.textContent = text.slice(start, end);
         link.onclick = () => {
-          if (scope !== irisProgress.scope() || !getSelection().isCollapsed)
-            return;
+          if (scope !== Progress.scope() || !getSelection().isCollapsed) return;
           openConcept(entry, link);
         };
         link.onkeydown = (event) => {
@@ -133,14 +118,15 @@ function openConcept({ topic, course, reminder }, link) {
   dialog.id = "conceptReader";
   dialog.setAttribute("aria-labelledby", "conceptName");
   dialog.innerHTML =
-    '<div class="row"><small></small><button autofocus>← Back</button></div><h2 id="conceptName"></h2><p></p><details><summary></summary></details>';
+    '<div class="row"><small></small><button autofocus>← Back</button></div><h2 id="conceptName"></h2><div class="meaning"></div><details><summary></summary></details>';
   Words.page(dialog);
   dialog.querySelector("small").textContent = course;
   dialog.querySelector("button").onclick = () => dialog.close();
   const note = topic.refresher;
   showMath(dialog.querySelector("h2"), reminder ? note.term : topic.name);
-  showMath(
-    dialog.querySelector("p"),
+  const meaning = dialog.querySelector(".meaning");
+  readMarkdown(
+    meaning,
     reminder ? note.meaning : topic.body[1] || topic.body[0],
   );
   const details = dialog.querySelector("details");
@@ -148,12 +134,12 @@ function openConcept({ topic, course, reminder }, link) {
     reminder ? tr`Read lesson · ${topic.name}` : "Read full lesson",
   );
   details.ontoggle = () => {
-    dialog.querySelector("p").hidden = details.open && !reminder;
+    meaning.hidden = details.open && !reminder;
     if (!details.open || details.childElementCount > 1) return;
     for (const text of topic.body) {
-      const p = document.createElement("p");
-      showMath(p, text);
-      details.append(p);
+      const part = document.createElement("div");
+      readMarkdown(part, text);
+      details.append(part);
     }
   };
   dialog.onclose = () => {
@@ -162,4 +148,5 @@ function openConcept({ topic, course, reminder }, link) {
   };
   document.body.append(dialog);
   dialog.showModal();
+  Player.did("word");
 }

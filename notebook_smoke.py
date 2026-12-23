@@ -1,5 +1,6 @@
 """Offline Python, notebook round trip, tutor preview and the course page at three widths."""
 import english
+import shelf
 import json
 import shutil
 import time
@@ -28,6 +29,7 @@ def page(pw, **options):
     p.errors = []
     p.on("pageerror", lambda e: p.errors.append(str(e)))
     p.goto(url)
+    shelf.examples(p)
     return p
 
 
@@ -139,13 +141,15 @@ def notebook():
         p.evaluate("""() => {
           window.saved=null;
           App.go("today");
-          irisProgress.connect({network:"official",account:"test",space:"s",name:"Test"},
+          Progress.connect({network:"official",account:"test",space:"s",name:"Test"},
             async (op,data)=>{
               if(op==="resume")return window.saved;
               if(op!=="checkpoint")throw Error(op);
               return window.saved=structuredClone({...data,version:crypto.randomUUID()});
             });
         }""")
+        p.wait_for_function("Progress.scope()")
+        shelf.examples(p)
         open_notebook(p)
         assert "return None" in source(answer)
         answer.fill("print('synced')")

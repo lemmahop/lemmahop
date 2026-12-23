@@ -96,6 +96,11 @@ window.Words = (() => {
       return language();
     },
     // Dates look as they do in the language of the app.
+    // 1,591.5 in English and 1591,5 in German, where 1.591 could also mean 1,591.
+    number: (n, options) =>
+      language() === "en"
+        ? n.toLocaleString("en-US", options)
+        : n.toLocaleString(language(), { useGrouping: "min2", ...options }),
     get locale() {
       return list ? language() : "en-GB";
     },

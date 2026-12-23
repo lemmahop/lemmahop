@@ -1,5 +1,6 @@
 """Pip answers beside the lesson and stops when the learner has got it."""
 import english
+import shelf
 import json
 import shutil
 from functools import partial
@@ -51,6 +52,7 @@ with sync_playwright() as pw:
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(TUTOR)
         p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
         p.evaluate("""(lesson) => { const c = Courses.get('learning'), t = Courses.lessons(c)[0];
           window.MEAN = Object.assign(t, lesson, { id: t.id });
           App.go('lesson', { course: 'learning', lesson: t.id, fresh: true }) }""", LESSON)

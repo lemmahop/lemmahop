@@ -1,6 +1,6 @@
 // Device drafts are isolated per identity, network and space. Never upload an old
 // local demo note just because the user connects a different account.
-window.irisProgress = (() => {
+window.Progress = (() => {
   let current;
   const status = document.querySelector("#sync"),
     resolve = document.querySelector("#resolve");
@@ -217,6 +217,7 @@ window.irisProgress = (() => {
   }
   function connect(target, call, afterSync) {
     if (current) clearTimeout(current.timer);
+    // The names of these keys are old. Progress is stored under them.
     const id = target
       ? "iris-v2:" +
         JSON.stringify([target.network, target.account, target.space])

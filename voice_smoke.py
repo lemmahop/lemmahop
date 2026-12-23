@@ -1,5 +1,6 @@
 """Speaking is checked before the recording starts, a recording survives a failure, right answers are celebrated."""
 import english
+import shelf
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -81,6 +82,7 @@ for motion in ("no-preference", "reduce"):
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(APP)
         p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
         p.wait_for_timeout(300)
         speaking(p)
         cheering(p, motion != "reduce")

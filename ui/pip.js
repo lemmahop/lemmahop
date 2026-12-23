@@ -51,7 +51,7 @@ window.Pip = (() => {
     quote = "",
     running = null;
   const keyOf = (ctx) =>
-    irisProgress.scope() +
+    Progress.scope() +
     "/" +
     (ctx ? ctx.course + "/" + ctx.lesson?.id : App.view());
 
@@ -69,6 +69,7 @@ window.Pip = (() => {
     App.notes(false);
     dock.hidden = false;
     document.body.classList.add("docked");
+    Player.did("pip");
     if (quote)
       talk.append(
         math(
@@ -332,6 +333,7 @@ window.Pip = (() => {
   const compact = (steps) =>
     steps.slice(-24).map((s) => {
       if (s.type === "text") return s.text;
+      if (s.type === "do") return s.done;
       if (s.type === "example") return { example: s.steps.map((x) => x.text) };
       if (s.type === "check")
         return {

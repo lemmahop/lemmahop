@@ -183,7 +183,7 @@ window.Player = (() => {
         .filter((b) => b.result && !b.steps.at(-1).guess),
       row = asked.length - asked.findLastIndex((b) => b.result !== "right");
     return (
-      words[asked.length % words.length] +
+      tr(words[asked.length % words.length]) +
       (row >= 3 ? tr` · ${row} in a row` : "")
     );
   }
@@ -208,7 +208,7 @@ window.Player = (() => {
     return out;
   }
   const placeKey = (c, id) =>
-    "lemmahop-place:" + irisProgress.scope() + ":" + c + ":" + id;
+    "lemmahop-place:" + Progress.scope() + ":" + c + ":" + id;
   // The page can hold more than the lesson: a test, or smaller steps from Pip.
   // The bookmark always counts in the lesson itself.
   function bookmark(on = true) {
@@ -538,7 +538,7 @@ window.Player = (() => {
         show() {},
         lock(reveal) {
           input.disabled = true;
-          if (reveal) input.value = String(s.answer);
+          if (reveal) input.value = Lesson.written(s.answer);
         },
       };
     },
@@ -797,8 +797,7 @@ window.Player = (() => {
     },
   };
   // What was typed into a coding task survives closing the app.
-  const draftKey = () =>
-    "lemmahop-code:" + irisProgress.scope() + ":" + run.course;
+  const draftKey = () => "lemmahop-code:" + Progress.scope() + ":" + run.course;
   function draft(s, code) {
     if (s.kind !== "code" || run?.mode !== "learn") return null;
     try {
@@ -1307,6 +1306,8 @@ window.Player = (() => {
     return box;
   }
   const report = (s, answer, result) => {
+    // Missed on purpose, because the lesson asked for it.
+    if (s.play) return;
     run.wrong.push({
       prompt: s.prompt,
       thought: s.kind === "choice" ? s.options[answer].text : String(answer),
@@ -1338,6 +1339,7 @@ window.Player = (() => {
         run.shown = [];
         return showCheck(beat, s);
       }
+      if (s.type === "do") return showDeed(beat, s);
       const content =
           s.type === "example"
             ? (example = Blocks.example(s, 1))
@@ -1373,6 +1375,53 @@ window.Player = (() => {
     pace();
     if (run.at > run.start || beat.extra) reach(first[0]);
     bookmark();
+  }
+  // Something to try in the app itself. The page notices when it happened, and
+  // whoever does not want to goes on without it.
+  function showDeed(beat, s) {
+    const task = Blocks.prose(s.text),
+      notes = h("div"),
+      box = h(
+        "div.check",
+        h("small.kind", "Your turn"),
+        h("div.prompt", task),
+        notes,
+      ),
+      el = h("div.step.enter", box);
+    courseMap.linkConcepts(task, run.lesson);
+    list.append(el);
+    run.shown = [el];
+    controls({
+      label: "",
+      extra: h("button.quiet", { id: "skipDeed", onclick: step }, "Skip this"),
+    });
+    pace();
+    reach(el, false);
+    bookmark();
+    beat.did = () => {
+      beat.did = null;
+      tried = "";
+      const good = feedback("right", "", s.done);
+      notes.replaceChildren(good);
+      box.classList.add("won");
+      cheer(good.querySelector(".mark"));
+      controls({ label: "Continue", act: step });
+    };
+    // It can lead away from the lesson. Then the page is a new one on the way back.
+    if (
+      tried === deed(s) ||
+      (s.kind === "leave" && run.at === run.start && run.at)
+    )
+      beat.did();
+  }
+  let tried = "";
+  const deed = (s) => run.lesson.id + "/" + s.kind;
+  function did(kind) {
+    const beat = run?.mode === "learn" && run.beats[run.at],
+      s = beat?.steps?.[0];
+    if (s?.type !== "do" || s.kind !== kind || !beat.did) return;
+    if (App.view() === "lesson") beat.did();
+    else tried = deed(s);
   }
   function step() {
     const before = run.at;
@@ -1485,7 +1534,8 @@ window.Player = (() => {
       !s.guess &&
       !["said", "seen"].includes(r.result) &&
       !beat.again &&
-      !beat.extra
+      !beat.extra &&
+      !s.play
     ) {
       run.asked++;
       if (r.result === "right") run.right++;
@@ -1705,6 +1755,9 @@ window.Player = (() => {
           ),
         )
       : null;
+    // The lesson about goals ends with a real one. It should not go to waste.
+    const wish =
+      run.steps.at(-1)?.goal && run.beats.at(-1).answer?.answer?.slice(0, 400);
     const heading = math("h2", lesson.name);
     const end = h(
       "div.step.finish.enter",
@@ -1743,6 +1796,17 @@ window.Player = (() => {
           "p",
           h("strong", "That was the last lesson. "),
           "You completed the whole course.",
+        ),
+      wish &&
+        h(
+          "div.sealBox",
+          h("strong", "That is a goal Pip can plan with"),
+          math("p", wish),
+          h(
+            "button",
+            { onclick: () => App.go("create", { goal: wish, plan: true }) },
+            "Plan this course",
+          ),
         ),
       last &&
         h(
@@ -2551,6 +2615,7 @@ window.Player = (() => {
   }
   return {
     context,
+    did,
     // Back from a talk with Pip, the cursor waits in the open question.
     resume: () => run?.focus?.(),
     peek,

@@ -14,7 +14,7 @@ Lemmahop turns a question, a topic or the material of your course into short les
 
 **[Download for Windows, macOS or Linux](https://lukas-mertens.github.io/lemmahop/)**, or [try it in the browser](https://lukas-mertens.github.io/lemmahop/app/) first. The app updates itself when you say so, from finished releases or from every change on `main`. [Releases and updates](docs/releases.md) says how.
 
-Two courses work without any tutor: _How learning works_, and _Thinking in chances_, ten lessons on risks, clues and predictions. The [research page](docs/research.md) lists which findings shaped the app and where they end.
+Three courses work without any tutor. _Getting to know Lemmahop_ shows you the app while you use it, in five short lessons. _How learning works_ explains why it is built this way, and _Thinking in chances_ has ten lessons on risks, clues and predictions. The [research page](docs/research.md) lists which findings shaped the app and where they end.
 
 ### Connect an AI
 

@@ -101,7 +101,8 @@ pub(super) fn file(
     };
     let destination = |desc: &str| -> Result<String, String> {
         let (cid, title, group) = match desc {
-            "Lemmahop notes" => ("iris", "Machine learning", "Notes"),
+            // The key is older than the name. Existing folders are found by it.
+            "Lemmahop notes" => ("iris", "All courses", "Notes"),
             _ => (
                 r["courseId"].as_str().unwrap_or("library"),
                 r["courseName"].as_str().unwrap_or("Library"),
@@ -170,7 +171,7 @@ pub(super) fn file(
 }
 
 // Older releases wrote ordinary pages before the wiki was installed. Only
-// consider the signed-in author's explicitly tagged pages and Iris pointer.
+// consider the signed-in author's explicitly tagged pages and the note pointer.
 pub(super) fn migrate(
     call: &impl Fn(&str, &str, Value) -> Reply,
     space: &str,
@@ -227,7 +228,7 @@ pub(super) fn migrate(
             }
             let id = key(&row["id"])?;
             let group = if row["id"] == *note {
-                ("iris", "Machine learning")
+                ("iris", "All courses")
             } else {
                 owners
                     .get(id)

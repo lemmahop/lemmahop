@@ -1,5 +1,6 @@
 """Finding the starting point: hard questions first, skipping, and lessons that return after a missed recall."""
 import english
+import shelf
 from datetime import datetime, timedelta
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -178,6 +179,7 @@ for work, width in ((main, 390), (trouble, 1180)):
         p.clock.install(time=MONDAY)
         p.add_init_script(TUTOR)
         p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
         work(p)
         assert not errors, errors
         browser.close()

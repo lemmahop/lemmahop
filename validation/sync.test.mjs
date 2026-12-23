@@ -82,17 +82,17 @@ function device({ quota = Infinity, old = false } = {}) {
   me.connect = async (space) => {
     me.space = space;
     const target = { network: "n", account: "a", space, name: space };
-    me.page.irisProgress.connect(target, call(space));
+    me.page.Progress.connect(target, call(space));
     await me.sync();
   };
   me.sync = async () => {
     await new Promise((done) => setImmediate(done));
-    await me.page.irisProgress.retry();
+    await me.page.Progress.retry();
   };
   me.edit = (fn) => {
     const courses = copy(me.page.state.courses || [{ id: "c", done: [] }]);
     me.page.state.courses = fn(courses) || courses;
-    me.page.irisProgress.change();
+    me.page.Progress.change();
   };
   me.learn = async (...ids) => {
     me.edit(([c]) => void c.done.push(...ids));

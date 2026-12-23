@@ -1,5 +1,6 @@
 """Too easy and too hard: prove it with the hardest question, or get a smaller step from Pip first."""
 import english
+import shelf
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -92,6 +93,7 @@ with sync_playwright() as pw:
         if tutor:
             p.add_init_script(TUTOR)
         p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
         return p, errors
 
     # --- without a tutor

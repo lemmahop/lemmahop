@@ -374,7 +374,7 @@ window.Workspace = (() => {
       active ? tr`Sync · ${active.name}` : "Sync with Any",
     );
     const target = active;
-    window.irisProgress.connect(
+    window.Progress.connect(
       target,
       (op, data) => api(op, data, target),
       // Once after a successful sync, outside the queue that saves progress.
@@ -427,7 +427,7 @@ window.Workspace = (() => {
       action: "Create the page",
     });
     if (!yes) return;
-    const scope = irisProgress.scope();
+    const scope = Progress.scope();
     try {
       const id = await api("concept", {
         courseId: c.id,
@@ -435,7 +435,7 @@ window.Workspace = (() => {
         name: t.name,
         text: page(t),
       });
-      if (irisProgress.scope() !== scope) return;
+      if (Progress.scope() !== scope) return;
       Courses.update(c.id, (x) => ({
         ...x,
         conceptPages: { ...x.conceptPages, [concept]: id },

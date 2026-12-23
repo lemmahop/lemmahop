@@ -1,11 +1,11 @@
 """Everyday use at three widths: settings, notes, material, a first answer, feedback. Then Any onboarding and older profiles."""
 import english
+import shelf
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 import json
-import re
 import shutil
 from playwright.sync_api import sync_playwright
 
@@ -62,6 +62,7 @@ def picture_ready(p):
 
 def everyday(p, width):
     p.goto(URL)
+    shelf.examples(p)
     fits(p)
     assert p.eval_on_selector("#brand img", "img=>img.naturalWidth>0")
     assert p.is_visible("#today") and p.is_hidden("#lesson") and p.is_hidden("#notesPanel")
@@ -311,9 +312,9 @@ def onboarding(p):
     p.wait_for_function("window.migrations===1")
     p.evaluate("window.dispatchEvent(new Event('focus'))")
     assert p.evaluate("window.migrations") == 1
-    p.evaluate("window.dropAny='once'; irisProgress.retry()")
+    p.evaluate("window.dropAny='once'; Progress.retry()")
     p.wait_for_function("window.lastPort===21324")
-    p.evaluate("window.dropAny='always'; irisProgress.retry()")
+    p.evaluate("window.dropAny='always'; Progress.retry()")
     p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
     p.click("#outbox")
     assert "Workspace · Built-in Any" in p.inner_text("#delivery")
@@ -354,41 +355,30 @@ def onboarding(p):
 
 
 def older_profile(p):
-    """Notes, sources and progress written by earlier versions. The flower lab and its slider."""
+    """Notes, sources and progress written by earlier versions, with a course that no longer comes with the app."""
+    old = {"id": "iris", "name": "Machine learning", "done": ["neighbors"], "pages": [{"id": "old", "name": "Old source"}]}
     p.goto(URL)
     p.evaluate("""saved => { for (const [k,v] of Object.entries(saved)) localStorage.setItem(k,v) }""", {
-        "iris-v1": json.dumps({"step": 1, "k": 3, "score": 1, "missed": False, "note": "From last year"}),
+        "iris-v1": json.dumps({"step": 1, "k": 3, "score": 1, "missed": False, "note": "From last year", "courses": [old]}),
         "library-v1": json.dumps([{"id": "old", "name": "Old source", "text": "Kept since the first version"}]),
         "iris-theme": "warm"})
     p.reload()
     assert p.get_attribute("html", "data-theme") == "darcula"
     assert p.input_value("#notes textarea") == "From last year"
-    p.click("#today button.primary:text-is('Start your first lesson')")
-    rail = p.locator("#lesson .rail")
-    while not rail.count():
-        p.click("#deck .primary")
-    rail.scroll_into_view_if_needed()
-    box, slider = rail.bounding_box(), rail.locator("input")
-    y = box["y"] + box["height"] / 2
-    p.mouse.move(box["x"] + 15, y)
-    p.mouse.down()
-    p.mouse.move(box["x"] + box["width"] - 15, y, steps=6)
-    assert slider.input_value() == "5"
-    p.mouse.up()
-    assert p.inner_text("#lesson .slider output") == "5"
-    p.mouse.click(box["x"] + 15, y)
-    assert slider.input_value() == "1"
-    p.keyboard.press("ArrowRight")
-    assert slider.input_value() == "3"
-    votes = p.locator("#lesson .readouts").inner_text()
-    assert "votes" in votes and sum(int(n) for n in re.findall(r"\d+", votes)) == 3
-    # An old course page is still readable.
-    p.evaluate("""() => Courses.update('iris', c => ({...c, pages:[{id:"old",name:"Old source"}]}))""")
-    p.click("#back")
+    # The learner's list stays as it was. All three courses of the app wait below it.
+    assert p.locator("#today .courseCard .open").count() == 1
+    assert p.evaluate("Courses.examples().map((c) => c.id).join()") == "lemmahop,learning,chance"
+    # Its lesson is gone, its source is not.
+    p.click("#today .courseCard button.open:has-text('Machine learning')")
+    p.wait_for_selector("#course:not([hidden])")
     p.click("#courseTabs button:has-text('Material')")
     p.click("#sidePanel button:text-is('Old source')")
     p.wait_for_selector("#sourceReader:has-text('Kept since the first version')")
-    print("Older notes, sources and the flower lab passed")
+    p.evaluate("Courses.update('iris', c => ({...c, pages: []})); App.go('today')")
+    assert p.locator("#today .courseCard .open").count() == 0
+    p.evaluate("App.go('mind')")
+    fits(p)
+    print("Older notes, sources and a course that is gone passed")
 
 
 parts = [partial(session, partial(everyday, width=w), viewport={"width": w, "height": 844}) for w in (390, 820, 1080)]

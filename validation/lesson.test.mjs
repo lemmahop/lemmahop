@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 globalThis.window = globalThis;
 globalThis.codeEditor = globalThis.pythonKernel = () => {};
 globalThis.localStorage = { getItem: () => "", setItem() {} };
@@ -119,8 +120,15 @@ const bundled = (file) =>
   JSON.parse(
     fs.readFileSync(new URL(`../examples/${file}.json`, import.meta.url)),
   ).lessons;
+const courses = [
+  "lemmahop/steps",
+  "lemmahop/own",
+  "learning/learning",
+  "chance/clues",
+  "chance/examples",
+];
 test("every bundled lesson plays and starts with teaching", () => {
-  for (const file of ["learning/learning", "chance/clues", "chance/examples"])
+  for (const file of courses)
     for (const name of [file, file + ".de"])
       for (const l of bundled(name)) {
         const steps = Lesson.steps(l);
@@ -147,13 +155,52 @@ test("the bundled courses are the same in every language", () => {
       s.curves?.map((c) => c.y),
     ]),
   });
-  for (const file of ["learning/learning", "chance/clues", "chance/examples"]) {
+  for (const file of courses) {
     const lessons = bundled(file + ".de"),
-      names = new Set(lessons.map((l) => l.name));
+      // A lesson can also need one from another path of its course.
+      names = new Set(
+        courses
+          .filter((f) => f.split("/")[0] === file.split("/")[0])
+          .flatMap((f) => bundled(f + ".de").map((l) => l.name)),
+      );
     assert.deepEqual(lessons.map(shape), bundled(file).map(shape));
     for (const l of lessons)
       for (const need of l.requires) assert.ok(names.has(need), need);
   }
+});
+test("the course about the app calls every button by its name", () => {
+  let german;
+  vm.runInNewContext(
+    fs.readFileSync(new URL("../ui/words/de.js", import.meta.url), "utf8"),
+    { Words: { add: (_, list) => (german = list) } },
+  );
+  // Bold words that are no buttons.
+  const ideas = [
+    "wrong",
+    "forgetting curve",
+    "What",
+    "What for",
+    "What do you know",
+    "Enter",
+    "A",
+    "⋯",
+  ];
+  const bold = (value) =>
+    [...JSON.stringify(value).matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
+  let found = 0;
+  for (const file of ["lemmahop/steps", "lemmahop/own"]) {
+    const other = bold(bundled(file + ".de"));
+    bold(bundled(file)).forEach((name, i) => {
+      if (ideas.includes(name)) return;
+      for (const [k, part] of name.split(" → ").entries()) {
+        if (part === "⚙") continue;
+        assert.ok(Object.hasOwn(german, part), "No button says " + part);
+        assert.equal(other[i].split(" → ")[k], german[part]);
+        found++;
+      }
+    });
+  }
+  assert.ok(found > 15);
 });
 test("sentences are never cut inside a formula", () => {
   assert.deepEqual(

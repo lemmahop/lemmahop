@@ -1,5 +1,6 @@
 """Explaining a path to Lemma: she moves on, Pip explains mistakes, open topics are named, talks are kept."""
 import english
+import shelf
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -105,6 +106,7 @@ for width in (390, 1180):
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(TUTOR)
         p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
         main(p)
         assert not errors, errors
         browser.close()

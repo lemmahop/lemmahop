@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Erste Schritte",
+  "intro": "Wie Lektionen, Fragen, Pip und Lemma zusammenspielen.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "lemmahop-lesson",
+      "name": "So läuft eine Lektion",
+      "concept": "Lektionen in Lemmahop",
+      "can": "eine Lektion leichter oder schwerer machen, während du mittendrin bist",
+      "aliases": [],
+      "requires": [],
+      "scene": {
+        "cue": "Steine über das Wasser, einer für jeden Schritt.",
+        "layers": [
+          ["oval", "sky", 50, 66, 96, 44],
+          ["oval", "cream", 18, 72, 20, 12],
+          ["oval", "cream", 42, 62, 20, 12],
+          ["oval", "sun", 66, 68, 20, 12],
+          ["rabbit", "rose", 66, 44, 36]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Willkommen! In einer Lektion liest du etwas Kurzes und machst dann etwas damit. Die Steine oben zeigen, wie weit du bist. **Weitermachen** bringt dich zum nächsten, oder du drückst **Enter**."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Der Hase auf den Steinen heißt Lemma. Was macht sie hier wohl?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Sie erklärt dir alles"
+            },
+            {
+              "text": "Sie lässt sich von dir etwas erklären"
+            },
+            {
+              "text": "Sie zählt deine Fehler"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Lemma lässt sich etwas erklären. Sie weiß nichts über dein Thema, und genau das ist eine gute Probe für dich. Viele Lektionen fangen mit so einer Vermutung an. Sie wird nie gewertet, aber die Antwort bleibt dadurch besser hängen.",
+          "title": "Raten kostet nichts"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Was ist 2 + 2? Antworte beim ersten Mal bitte **falsch**.",
+          "play": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "22",
+              "why": "Du hast die beiden Ziffern nebeneinandergestellt. Addieren heißt weiterzählen: 2, dann 3, 4."
+            },
+            {
+              "text": "4"
+            },
+            {
+              "text": "5",
+              "why": "Eins zu viel. Fang bei 2 an und zähl zwei weiter: 3, 4."
+            }
+          ],
+          "why": "Lagst du daneben, hast du eine Antwort auf genau deinen Fehler bekommen. Eine verpasste Frage kommt außerdem vor dem Ende der Lektion noch einmal.",
+          "hint": "Nimm eine, die nicht 4 ist."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Ich denke an eines dieser Tiere. Du kannst nicht wissen, an welches. Drück also zuerst auf **Tipp**.",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Hase",
+              "why": "Ein Hase hat ein Herz und keine Arme."
+            },
+            {
+              "text": "Eule",
+              "why": "Eine Eule hat ein Herz und zwei Flügel."
+            },
+            {
+              "text": "Krake"
+            }
+          ],
+          "why": "In einer Lektion darfst du jederzeit einen Tipp nehmen. Er zählt nicht als Fehler.",
+          "hint": "Es hat acht Arme und drei Herzen."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Was ist 37 × 43? Der Taschenrechner ist unten neben der Eule. Tipp die Rechnung dort ein und wähle das Ergebnis aus.",
+          "answer": 1591,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 80,
+              "why": "Das ist 37 + 43. Hier wird aber malgenommen."
+            }
+          ],
+          "why": "Das Ergebnis landet direkt in der Antwort. Der Taschenrechner kennt auch Namen und Prozente, eine Zeile für jeden Schritt.",
+          "hint": "Schreib 37*43 in den Taschenrechner und wähle die Zahl rechts aus."
+        },
+        {
+          "type": "text",
+          "text": "Unter jedem Schritt sind zwei Knöpfe. Bei **Zu schwer** schreibt Pip dir zuerst einen kleineren Schritt. Bei **Zu leicht** springst du zur schwersten Frage, die noch übrig ist. Löst du sie, fällt der Rest weg.\n\nProbier es gleich aus und drück auf **Zu leicht**.",
+          "title": "Du bestimmst das Tempo"
+        },
+        {
+          "type": "text",
+          "text": "Das ist einer der Schritte, die du übersprungen hättest. Vielleicht wolltest du sehen, was hier steht, oder die schwere Frage war wirklich schwer. Beides ist in Ordnung."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Du kennst das Thema einer Lektion schon und hast drei Minuten. Wie zählt sie trotzdem als gelernt?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Du drückst auf „Zu leicht“ und löst die schwerste Frage"
+            },
+            {
+              "text": "Du drückst auf „Weitermachen“, bis du am Ende bist",
+              "why": "Die Fragen unterwegs wollen trotzdem eine Antwort. So dauert es die ganze Lektion."
+            },
+            {
+              "text": "Du schließt sie, weil du es ja schon weißt",
+              "why": "Dann weiß die App nicht, dass du es kannst. Die Lektion bleibt offen."
+            }
+          ],
+          "why": "Eine schwere Frage zeigt mehr als fünf leichte. Danach bleibt nur die letzte Frage übrig, die aus dem Gedächtnis.",
+          "hint": "Welcher Knopf führt zur schwersten Frage?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Jemand öffnet Lemmahop zum ersten Mal. Was rätst du, wenn eine Lektion zu leicht ist, und was, wenn es nicht weitergeht?",
+          "answer": "Ist sie zu leicht, drück auf „Zu leicht“ und löse die schwerste Frage. Dann fällt der Rest weg. Geht es nicht weiter, nimm einen Tipp, lass dir mit „Zu schwer“ einen kleineren Schritt geben oder frag Pip.",
+          "points": [
+            "„Zu leicht“ führt zur schwersten Frage und überspringt den Rest",
+            "Ein Tipp, „Zu schwer“ oder Pip helfen, wenn es nicht weitergeht"
+          ],
+          "hint": "Unter jedem Schritt waren zwei Knöpfe, und einer war für Tipps."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Eine Frage kommt, und du hast keine Ahnung. Was bringt dir am meisten?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Du drückst auf „Ich weiß es nicht“ und liest, wie es geht"
+            },
+            {
+              "text": "Du nimmst schnell irgendetwas, um weiterzukommen",
+              "why": "Triffst du zufällig, glaubt die App, du könntest es, und fragt erst viel später wieder."
+            },
+            {
+              "text": "Du schließt die App und hoffst auf eine leichtere",
+              "why": "Dieselbe Frage wartet auf dich, wenn du zurückkommst."
+            }
+          ],
+          "why": "Dann siehst du die Erklärung, und die Frage kommt früher wieder. Ein Glückstreffer würde die Lücke verstecken.",
+          "hint": "Was soll die App über dich erfahren?"
+        },
+        {
+          "kind": "sort",
+          "prompt": "Wann drückst du welchen Knopf?",
+          "bins": ["Ich komme nicht weiter", "Das kann ich schon"],
+          "items": [
+            {
+              "text": "Tipp",
+              "bin": 0
+            },
+            {
+              "text": "Zu leicht",
+              "bin": 1
+            },
+            {
+              "text": "Zu schwer",
+              "bin": 0,
+              "why": "Der gibt dir zuerst einen kleineren Schritt."
+            },
+            {
+              "text": "Überspringen, was ich kann",
+              "bin": 1,
+              "why": "Der sucht Lektionen, die du nicht brauchst."
+            }
+          ],
+          "why": "Hilfe gibt es in beide Richtungen. Du entscheidest, welche du brauchst.",
+          "hint": "Gibt dir der Knopf mehr Hilfe oder weniger zu tun?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-recall",
+      "name": "Warum Fragen wiederkommen",
+      "concept": "Vergessenskurve",
+      "can": "den Knopf wählen, der eine Frage zur richtigen Zeit zurückbringt",
+      "aliases": ["Vergessenskurve"],
+      "requires": ["So läuft eine Lektion"],
+      "refresher": {
+        "term": "Vergessenskurve",
+        "meaning": "Wie wahrscheinlich du etwas noch weißt, Tag für Tag. Mit jedem Erinnern wird die Kurve flacher."
+      },
+      "scene": {
+        "cue": "Eine Kurve, die fällt und wieder angehoben wird.",
+        "layers": [
+          ["line", "sky", 8, 24, 20, 46, 34, 60],
+          ["line", "rose", 34, 60, 34, 24],
+          ["line", "sky", 34, 24, 54, 42, 72, 52],
+          ["line", "rose", 72, 52, 72, 24],
+          ["line", "sky", 72, 24, 94, 34],
+          ["star", "sun", 34, 20, 22],
+          ["star", "sun", 72, 20, 22]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Du hast eine Lektion geschafft. Ohne Übung hättest du einen guten Teil davon in ein paar Tagen vergessen, das geht allen so. Deshalb fragt Lemmahop später noch einmal nach."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Wann hilft es am meisten, noch einmal gefragt zu werden?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Direkt nach der Lektion"
+            },
+            {
+              "text": "Kurz bevor ich es vergesse"
+            },
+            {
+              "text": "Wenn ich es vergessen habe"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Für jede Idee schätzt die App eine **Vergessenskurve**: wie wahrscheinlich du sie noch weißt. Sinkt das auf etwa 90 %, kommt die Frage wieder. Weißt du es dann, wird die nächste Pause länger.",
+          "title": "Kurz vor dem Vergessen"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Jedes Erinnern macht die Kurve flacher",
+          "task": "Beweg den Regler und achte darauf, wann die Kurve bei 90 % ankommt.",
+          "x": [0, 60],
+          "y": [0, 100],
+          "xLabel": "Tage ohne Frage",
+          "yLabel": "Chance, dass du es weißt, in %",
+          "sliders": [
+            {
+              "id": "n",
+              "label": "So oft hast du es gewusst",
+              "min": 0,
+              "max": 3,
+              "step": 1,
+              "value": 0,
+              "stops": [0, 1, 2, 3]
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/(2*3^n))"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "Tage bis zur nächsten Frage",
+              "value": "2*3^n"
+            }
+          ],
+          "caption": "Ein Beispiel. Deine Kurven entstehen aus deinen eigenen Antworten."
+        },
+        {
+          "type": "text",
+          "text": "Nach einer Antwort in eigenen Worten sagst du, wie es lief: **Vergessen**, **Unsicher**, **Gewusst** oder **Leicht**. Unter jedem Knopf steht, wann die Frage wiederkäme.",
+          "title": "Vier ehrliche Knöpfe"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Du bist auf die Antwort gekommen, aber erst nach langem Überlegen. Welcher Knopf passt?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Vergessen",
+              "why": "Es war noch da, du musstest nur danach graben. Dieser Knopf ist für Antworten, die gar nicht kamen."
+            },
+            {
+              "text": "Unsicher"
+            },
+            {
+              "text": "Leicht",
+              "why": "Dann würde die nächste Pause lang, und an ihrem Ende wäre die Antwort wahrscheinlich weg."
+            }
+          ],
+          "why": "Die Antwort ist da, sitzt aber noch nicht fest. Also kommt die Frage etwas früher wieder.",
+          "hint": "Je länger es gedauert hat, desto früher sollte sie wiederkommen."
+        },
+        {
+          "type": "text",
+          "text": "**Heute** ist die Startseite. Sie sammelt die fälligen Fragen aus allen deinen Kursen und legt eine neue Lektion dazu. Wie viele Minuten und Tage du dir nimmst, bestimmst du. Das stellst du unten auf der Seite ein.",
+          "title": "Ein paar Minuten am Tag"
+        },
+        {
+          "type": "do",
+          "kind": "leave",
+          "text": "Verlass diese Lektion jetzt, mittendrin. Der Pfeil oben links führt zur Karte. Sieh dich um und komm mit **Weitermachen** zurück.",
+          "done": "Du kannst mitten in jeder Lektion aufhören. Die App merkt sich die Stelle, auch wenn du sie schließt."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Was passiert mit einer Idee? Bring es in die richtige Reihenfolge.",
+          "items": [
+            "Du lernst sie in einer Lektion",
+            "Sie beginnt zu verblassen",
+            "Eine Frage auf der Startseite holt sie zurück",
+            "Die nächste Pause wird länger"
+          ],
+          "why": "Mit jeder Runde wächst die Pause, von Tagen über Wochen zu Monaten.",
+          "hint": "Die Frage kommt, kurz bevor du es vergessen würdest."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Warum solltest du bei den vier Knöpfen ehrlich sein, auch wenn du gern auf **Leicht** drücken würdest?",
+          "answer": "Weil der Knopf bestimmt, wann die Frage wiederkommt. Zählt eine unsichere Antwort als leicht, wird die Pause zu lang, und die Idee ist bis dahin weg.",
+          "points": [
+            "Der Knopf bestimmt, wann die Frage wiederkommt",
+            "Nach einer zu langen Pause ist die Idee weg"
+          ],
+          "hint": "Was steht unter jedem Knopf?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "Fragen kommen wieder, wenn du sie noch mit etwa 90 % Wahrscheinlichkeit weißt. Wie viele von 20 Fragen verpasst du im Durchschnitt?",
+          "answer": 2,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 18,
+              "why": "So viele wirst du wissen. Gefragt ist nach den anderen."
+            },
+            {
+              "value": 0,
+              "why": "Dann käme jede Frage zu früh. Ab und zu eine zu verpassen, gehört dazu."
+            }
+          ],
+          "why": "10 % von 20 sind 2. Ab und zu eine zu verpassen, heißt also nicht, dass du schlecht lernst.",
+          "hint": "Wie viel Prozent fehlen bis 100?"
+        },
+        {
+          "kind": "choice",
+          "prompt": "Du warst zwei Wochen im Urlaub, und 60 Fragen sind fällig. Was macht die Startseite?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Sie fragt alle 60, bevor es weitergeht",
+              "why": "Das wäre ein sehr langer Tag. Die Seite hält sich an die Minuten, die du gewählt hast."
+            },
+            {
+              "text": "Sie nimmt heute einige und lässt den Rest für später"
+            },
+            {
+              "text": "Sie löscht die überfälligen",
+              "why": "Gelöscht wird nichts. Was heute nicht passt, kommt an einem anderen Tag."
+            }
+          ],
+          "why": "Sie füllt die Minuten, die du gewählt hast, und beginnt mit dem, was du wahrscheinlich noch weißt. Das ist schnell gerettet. Mehr geht immer, wenn du willst.",
+          "hint": "Du bestimmst, wie viele Minuten du dir am Tag nimmst."
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-pip",
+      "name": "Pip hilft, Lemma hört zu",
+      "concept": "Pip und Lemma",
+      "can": "dir von Pip helfen lassen und trotzdem selbst auf die Antwort kommen",
+      "aliases": [],
+      "requires": ["So läuft eine Lektion"],
+      "scene": {
+        "cue": "Eine Eule, die erklärt, und ein Hase, der zuhört.",
+        "layers": [
+          ["owl", "orange", 30, 46, 52],
+          ["rabbit", "cream", 72, 58, 46],
+          ["star", "sun", 52, 18, 18]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Lemma kennst du schon. Pip ist die Eule und unterrichtet dich. Pip kennt die Seite, auf der du bist, und deine Antworten. Zum Denken braucht Pip eine KI, zum Beispiel über dein Claude- oder ChatGPT-Abo. Dieser Kurs geht auch ohne."
+        },
+        {
+          "type": "do",
+          "kind": "pip",
+          "text": "Wähl unten die Eule aus oder drück die Taste **A**. Fehlt noch eine KI, kannst du sie dort gleich verbinden. Es eilt nicht.",
+          "done": "Pip ist in jeder Lektion unten zu finden. Du kannst auch einen Satz markieren und genau danach fragen."
+        },
+        {
+          "type": "do",
+          "kind": "word",
+          "text": "Für manches brauchst du Pip gar nicht. Wörter, die in einer Lektion vorkamen, sind später gepunktet. Tipp auf dieses: Vergessenskurve.",
+          "done": "Ein gepunktetes Wort erinnert dich an seine Bedeutung und führt zu seiner Lektion zurück."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Eine Frage ist offen, und du bittest Pip um die Lösung. Was passiert wohl?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Pip verrät mir die Lösung"
+            },
+            {
+              "text": "Pip gibt mir einen Tipp"
+            },
+            {
+              "text": "Pip antwortet nicht"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Pip gibt dir einen Tipp und behält die Lösung für sich. Du übst, indem du selbst darauf kommst. Ist es klar, beendet **Alles klar, zurück zur Frage** das Gespräch.",
+          "title": "Hilfe, die dir die Arbeit lässt"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Wer denkt bei diesen Nachrichten an Pip?",
+          "bins": ["Ich", "Pip"],
+          "items": [
+            {
+              "text": "„So weit bin ich gekommen. Wo geht es schief?“",
+              "bin": 0
+            },
+            {
+              "text": "„Schreib mir die Erklärung für Lemma.“",
+              "bin": 1,
+              "why": "Dann hört Lemma, was Pip weiß, nicht was du weißt."
+            },
+            {
+              "text": "„Stell mir drei Fragen dazu.“",
+              "bin": 0
+            },
+            {
+              "text": "„Sag mir einfach das Ergebnis.“",
+              "bin": 1,
+              "why": "Du hättest das Ergebnis, aber die nächste Aufgabe könntest du nicht allein."
+            }
+          ],
+          "why": "Wenn dir selbst etwas einfallen muss, übst du.",
+          "hint": "Wem muss der nächste Satz einfallen?"
+        },
+        {
+          "type": "text",
+          "text": "Lektionen, die zusammengehören, bilden einen Abschnitt. An seinem Ende erklärst du ihn Lemma. Sie fragt nach, wo du etwas ausgelassen hast, und ist etwas falsch, springt Pip ein. Nach ein paar Nachrichten siehst du, welche Themen noch offen sind.",
+          "title": "Dann bist du mit dem Erklären dran"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Du erklärst, und Lemma fragt nach etwas, das du vergessen hast. Was nun?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Du fängst mit der ganzen Erklärung von vorn an",
+              "why": "Was du gesagt hast, zählt schon. Offen sind nur noch die übrigen Themen."
+            },
+            {
+              "text": "Du kopierst den Text aus der Lektion",
+              "why": "Lemma wäre zufrieden, aber du würdest nicht merken, was du noch weißt."
+            },
+            {
+              "text": "Du nimmst einen Tipp und sagst es in deinen Worten"
+            }
+          ],
+          "why": "**Gib mir einen Tipp** zeigt die offenen Themen. Ein, zwei Sätze zu jedem genügen.",
+          "hint": "Dafür gibt es einen Knopf, wie in einer Lektion."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Warum verrät Pip dir die Lösung nicht einfach, solange eine Frage offen ist?",
+          "answer": "Weil das Finden der Antwort die Übung ist. Ein Tipp bringt dich weiter, und später kannst du es ohne Hilfe.",
+          "points": [
+            "Selbst auf die Antwort zu kommen, ist die Übung",
+            "Später sollst du es ohne Hilfe schaffen"
+          ],
+          "hint": "Was könntest du morgen, wenn Pip es gemacht hätte?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Ein Satz in einer Lektion ergibt für dich keinen Sinn. Wie fragst du am schnellsten danach?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Ihn kopieren, Pip öffnen und dort einfügen",
+              "why": "Das geht, aber Markieren genügt."
+            },
+            {
+              "text": "Ihn markieren und Pip danach fragen"
+            },
+            {
+              "text": "Die Lektion noch einmal von vorn beginnen",
+              "why": "Der Satz wäre immer noch derselbe. Frag lieber Pip danach."
+            }
+          ],
+          "why": "Pip bekommt dann den Satz und was darum herum steht. Du musst nur noch sagen, was unklar ist.",
+          "hint": "Du musst nichts kopieren."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Warum hilft es dir, Lemma einen Abschnitt zu erklären, obwohl sie nur ein gezeichneter Hase ist?",
+          "answer": "Du musst es ohne Nachsehen in eigene Worte fassen. Wo du stockst, siehst du, was noch fehlt.",
+          "points": [
+            "Du sagst es in eigenen Worten und aus dem Gedächtnis",
+            "Wo du stockst, siehst du, was fehlt"
+          ],
+          "hint": "Was passiert an der Stelle, an der du stockst?"
+        }
+      ]
+    }
+  ]
+}

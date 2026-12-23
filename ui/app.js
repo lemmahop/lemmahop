@@ -1,7 +1,7 @@
 // The frame around every view: navigation, settings, notes and small helpers.
 const $ = (selector) => document.querySelector(selector);
 let state;
-const persist = () => window.irisProgress.change();
+const persist = () => window.Progress.change();
 
 // h("button.primary#go", { onclick }, "Start") builds one element.
 window.h = (spec, props, ...children) => {

@@ -1,5 +1,6 @@
 """Whiteboard, voice, tutor settings and a course from pasted text. All external service calls are intercepted."""
 import english
+import shelf
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -33,6 +34,7 @@ def open_page(pw, setup=None, **options):
     if setup:
         setup(p)
     p.goto(url)
+    shelf.examples(p)
     return p
 
 
@@ -172,7 +174,7 @@ def whiteboard():
         assert 'selected object' in p.inner_text('#statusLine')
         p.click('#done')
         # Another account starts with an empty board.
-        p.evaluate("irisProgress.scope=()=>'different account'")
+        p.evaluate("Progress.scope=()=>'different account'")
         p.evaluate("window.studyPage('Bayes', 'Prior and posterior')")
         p.wait_for_selector('upmade-engine[data-ready=yes]')
         assert p.evaluate("document.querySelector('upmade-engine').getObjectsTotalCount()") == 0

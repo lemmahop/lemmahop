@@ -1051,7 +1051,6 @@ main > section {
   display: none;
 }
 .askBox small .link {
-  display: inline;
   text-align: left;
 }
 @media (max-width: 760px) {
@@ -2143,7 +2142,7 @@ body:is(.docked, .noted) main > #lesson {
 .feedback.wrong .mark {
   color: var(--berry);
 }
-.feedback strong {
+.feedback > div > strong {
   display: block;
 }
 .points {
@@ -2935,6 +2934,9 @@ dd {
   }
   .sortItem {
     grid-template-columns: 1fr;
+  }
+  .sortItem .segments {
+    justify-self: start;
   }
   #deck {
     padding: 14px 16px 16px;

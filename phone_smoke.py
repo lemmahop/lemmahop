@@ -5,6 +5,7 @@ ENGINE=webkit runs it in the engine of Safari and the desktop app. The browsers 
   PLAYWRIGHT_BROWSERS_PATH=/tmp/browsers PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true ENGINE=webkit python3 phone_smoke.py
 """
 import english
+import shelf
 import os
 import shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -84,6 +85,7 @@ def run(size):
         problems = []
         p.on("pageerror", lambda e: problems.append(f"{size}: {e}"))
         p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
         p.evaluate(LEARNED)
         p.reload()
         for name, act in places(p):
