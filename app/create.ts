@@ -280,9 +280,7 @@ function who() {
     line.replaceChildren(
       Tutor.ready()
         ? tr`Pip plans and writes with ${Tutor.name()}. Your goal and the material are sent there. `
-        : tr(
-            "Pip needs an AI for this. Your Claude or ChatGPT plan is enough. ",
-          ),
+        : tr("Pip needs an AI for this. Your ChatGPT plan is enough. "),
       h(
         "button.link",
         { onclick: () => courseTutor.configure(draw) },

@@ -39,16 +39,18 @@ DESKTOP = """(accounts=>{
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
 })"""
-NONE = "{claude:{installed:false,signed:false},codex:{installed:false,signed:false}}"
+NONE = "{claude:{installed:false,signed:false},codex:{installed:false,signed:false},chatgpt:{signed:false}}"
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     errors = []
 
-    def page(accounts, **options):
+    def page(accounts, used=None, **options):
         p = browser.new_context(reduced_motion="reduce", **options).new_page()
         p.set_default_timeout(30000)
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(DESKTOP + f"({accounts})")
+        if used:
+            p.add_init_script("localStorage['lemmahop-usage-1']??=JSON.stringify({%s:{calls:3,tokens:0,priced:0,cost:0,measured:0}})" % used)
         p.goto(URL)
         return p
 
@@ -59,15 +61,37 @@ with sync_playwright() as pw:
 
     config = "(() => { const { provider, url, model, useSaved } = courseTutor.config(); return [provider, url, model, useSaved] })()"
 
-    # Signed in already: nothing to do, and nothing asked.
-    p = page("{claude:{installed:true,signed:true,plan:'max',email:'a@example.org'},codex:{installed:true,signed:false}}")
+    # A new learner gets the app's own way, even with other programs on the computer.
+    CLAUDE = "{claude:{installed:true,signed:true,plan:'max',email:'a@example.org'},codex:{installed:true,signed:%s},chatgpt:{signed:false}}"
+    p = page(CLAUDE % "true", viewport={"width": 1000, "height": 820})
+    p.wait_for_function("Tutor.settled()")
+    assert not p.evaluate("Tutor.ready()")
+    p.evaluate("courseTutor.configure()")
+    assert p.evaluate("[...document.querySelectorAll('#connectAIs [data-way]')].map(e => e.dataset.way)") == ["chatgpt", "router", "claude", "codex", "api"]
+    assert p.locator("#connectAIs .primary").all_inner_texts() == ["Continue with ChatGPT"]
+    assert p.is_hidden("[data-way=claude]") and p.is_hidden("[data-way=codex]") and p.is_hidden("[data-way=api]")
+    shot(p, "first")
+    # The others are one click away and stay open while something happens there.
+    p.click("#connectAIs summary")
+    shot(p, "others")
+    p.click("text=Use Claude")
+    p.wait_for_selector("[data-way=claude].done")
+    assert p.is_visible("[data-way=claude].done") and p.evaluate(config)[0] == "claude"
+    p.click(".way.done button:text-is('Go on')")
+    p.reload()
+    p.wait_for_function("Tutor.settled()")
+    assert p.evaluate("Tutor.ready()") and p.evaluate(config)[0] == "claude"
+
+    # Whoever already worked with a program that the app once picked keeps it.
+    p = page(CLAUDE % "false", used="claude")
     p.wait_for_function("Tutor.settled()")
     assert p.evaluate("Tutor.ready()") and p.evaluate(config)[0] == "claude" and p.locator("#connectAIs").count() == 0
     p.evaluate("courseTutor.configure()")
     assert "Signed in with your Max plan as a@example.org" in p.inner_text("[data-way=claude]")
     assert "In use" in p.inner_text("[data-way=claude]")
-    # The way through Codex is only for those who need it.
-    assert p.locator("[data-way=codex]").count() == 0 and "Nothing to install" in p.inner_text("[data-way=chatgpt]")
+    # It is at the top, and the way through Codex is only for those who need it.
+    assert p.get_attribute("#connectAIs [data-way]", "data-way") == "claude" and p.is_visible("[data-way=claude]")
+    assert p.is_hidden("[data-way=codex]") and "Nothing to install" in p.inner_text("[data-way=chatgpt]")
     shot(p, "signed")
     # A failed attempt with another one leaves the first in use.
     p.evaluate("fail.tutor = {code:'limit',message:''}")
@@ -75,8 +99,8 @@ with sync_playwright() as pw:
     p.wait_for_selector("[data-way=router] .state.failed")
     assert p.evaluate("Tutor.ready()") and p.evaluate(config)[0] == "claude"
 
-    # Only ChatGPT is signed in through Codex: that one is taken.
-    p = page("{claude:{installed:true,signed:false},codex:{installed:true,signed:true}}")
+    # The same with Codex.
+    p = page("{claude:{installed:true,signed:false},codex:{installed:true,signed:true}}", used="codex")
     p.wait_for_function("Tutor.settled()")
     assert p.evaluate(config)[0] == "codex" and p.evaluate("Tutor.ready()")
 
@@ -125,6 +149,7 @@ with sync_playwright() as pw:
     assert not p.evaluate("Tutor.ready()")
     p.evaluate("window.back = 0; courseTutor.configure(() => back++)")
     shot(p, "empty")
+    p.click("#connectAIs summary")
     p.click("[data-way=claude] button:text-is('Install and sign in')")
     p.wait_for_selector("[data-way=claude].done")
     assert p.evaluate("steps") == ["install claude", "login claude"]
@@ -167,6 +192,7 @@ with sync_playwright() as pw:
     p.click("[data-way=codex] button:text-is('Sign in')")
     assert "terminal" in p.inner_text("[data-way=codex] .state.failed")
     p.evaluate("fail.install = 'The installer did not finish.'")
+    p.click("#connectAIs summary")
     p.click("[data-way=claude] button")
     p.wait_for_selector("text=Other ways to install it")
     # Closing the page in the middle of something stops it.
@@ -177,13 +203,19 @@ with sync_playwright() as pw:
     p.wait_for_function("cancelled.length === 2")
     # The form with keys and addresses is one step away.
     p.evaluate("courseTutor.configure(() => window.formClosed = true)")
+    p.click("#connectAIs summary")
     p.click("text=Enter it yourself")
     assert p.is_hidden("#connectAIs") and p.is_visible("#settings")
     p.click("#applySettings")
     p.wait_for_function("window.formClosed")
 
+    # Whoever uses their own server sees it as the one in use.
+    p.evaluate("courseTutor.choose({provider:'api',url:'https://ai.example.org/v1/chat/completions',model:'m',key:'k'}); courseTutor.configure()")
+    assert "In use" in p.inner_text("[data-way=api]") and p.is_visible("[data-way=api] button:text-is('Change')")
+    p.click("#connectAIs [aria-label=Close]")
+
     # Signed out in the meantime: one tap leads back here.
-    p = page("{claude:{installed:true,signed:true},codex:{installed:false,signed:false}}")
+    p = page("{claude:{installed:true,signed:true},codex:{installed:false,signed:false}}", used="claude")
     p.wait_for_function("Tutor.settled()")
     p.evaluate("fail.tutor = {code:'login',message:''}; Tutor.ask({prompt:'x'}).catch(() => {})")
     p.click("#toasts button:text-is('Connect again')")

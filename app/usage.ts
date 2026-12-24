@@ -156,4 +156,5 @@ function record(provider: string, usage: Usage | null | undefined) {
   } catch {}
   render();
 }
-export const tutorUsage = { record, render, limits };
+const used = (provider: string) => !!totals[provider]?.calls;
+export const tutorUsage = { record, render, limits, used };

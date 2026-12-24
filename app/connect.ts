@@ -1,6 +1,6 @@
-// Connecting an AI in plain words. The page looks which programs are here and who
-// is signed in, and offers the next step as one button: use, sign in or install.
-// Keys, addresses and model names stay in the settings, for those who want them.
+// Connecting an AI in plain words. First come the ways the app takes by itself:
+// a ChatGPT plan, paying as you go and a model on this computer. Other programs and
+// own keys are one click further down, for those who want them.
 import { h, icon } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { courseTutor } from "./studio.ts";
@@ -61,7 +61,10 @@ let dialog: HTMLDialogElement | null = null,
   job: string | null = null,
   asking: AbortController | null = null,
   // The way through Codex shows up once somebody tried the direct one.
-  through = false;
+  through = false,
+  // The program that was in use when the page opened stays at the top.
+  lead = "",
+  others = false;
 // { row, text, url, failed, stop } of what is going on right now
 let state: Going = {};
 
@@ -92,22 +95,6 @@ function build() {
       "Pip plans your courses, writes your lessons and answers your questions with it. Take the one you already have.",
     ),
     list,
-    h(
-      "p.more",
-      h("small", "You have an API key or your own server? "),
-      h(
-        "button.link",
-        {
-          onclick() {
-            const done = after;
-            after = null;
-            dialog!.close();
-            courseTutor.settings(done);
-          },
-        },
-        "Enter it yourself",
-      ),
-    ),
   );
   dialog.onclose = () => {
     stop();
@@ -182,11 +169,7 @@ function way({
 function draw() {
   const accounts: Record<string, Account> = Tutor.tools()?.accounts || {},
     using = active(),
-    // The shortest way gets the strong button.
-    best =
-      using ||
-      ["claude", "chatgpt", "codex"].find((p) => accounts[p]?.signed) ||
-      (accounts.claude?.installed ? "claude" : "chatgpt");
+    best = using || "chatgpt";
   const program = (id: string) => {
     const p = programs[id];
     const a: Account = accounts[id] || {
@@ -215,9 +198,11 @@ function draw() {
             ),
     });
   };
-  const rows = [program("claude"), plan(accounts.chatgpt, using, best)];
-  if (through || using === "codex" || accounts.codex?.signed)
-    rows.push(program("codex"));
+  const rows = [plan(accounts.chatgpt, using, best)],
+    further = Object.keys(programs).filter((id) => id !== lead);
+  if (lead) rows.unshift(program(lead));
+  if (through && lead !== "codex")
+    rows.push(program(further.splice(further.indexOf("codex"), 1)[0]));
   rows.push(
     way({
       id: "router",
@@ -257,6 +242,35 @@ function draw() {
       }),
     );
   }
+  rows.push(
+    h(
+      "details.moreWays",
+      {
+        open: others,
+        ontoggle: (e: Event) =>
+          (others = (e.currentTarget as HTMLDetailsElement).open),
+      },
+      h("summary", "Claude Code, Codex or your own key"),
+      h(
+        "div.aiWays",
+        further.map(program),
+        way({
+          id: "api",
+          name: "Your own key or server",
+          text: "For an API key or any server that speaks the API of OpenAI. You enter the address and the model.",
+          actions: button(
+            using === "api" ? "Change" : "Enter it yourself",
+            () => {
+              const done = after;
+              after = null;
+              dialog!.close();
+              courseTutor.settings(done);
+            },
+          ),
+        }),
+      ),
+    ),
+  );
   list.replaceChildren(...rows);
 }
 // The learner's own ChatGPT plan, with nothing to install.
@@ -444,6 +458,8 @@ async function open(callback?: (() => unknown) | null) {
   if (!dialog) build();
   after = callback || null;
   state = {};
+  others = active() === "api";
+  lead = programs[active()] ? active() : "";
   draw();
   if (!dialog!.open) dialog!.showModal();
   (list.querySelector<HTMLElement>(".primary") || dialog!).focus();

@@ -309,7 +309,7 @@ for (const k of ["speech", "tutor"] as const) {
         ? "local"
         : ios
           ? "router"
-          : "codex"
+          : "chatgpt"
       : k === "speech"
         ? "server"
         : "router");
@@ -537,30 +537,24 @@ export const courseTutor = {
     pulse: el<HTMLInputElement>("pulse").checked,
     config: { ...config("speech"), op: "voice" },
   }),
-  // Until somebody chooses a tutor, take one that is already installed.
+  // Until somebody chooses, the app suggests its own way through ChatGPT. Whoever
+  // already works with a program that an earlier version picked keeps it.
   suggest(tools: Tools | null) {
     if (
       prefs.tutor ||
       chosen ||
       !tools ||
-      el<HTMLSelectElement>("tutor").value !== "codex"
+      el<HTMLSelectElement>("tutor").value !== "chatgpt"
     )
       return;
-    const here = (name: "claude" | "codex") =>
-        tools[name] && tools.accounts?.[name]?.signed !== false,
-      best = here("claude")
-        ? "claude"
-        : tools.accounts?.chatgpt?.signed
-          ? "chatgpt"
-          : here("codex")
-            ? "codex"
-            : tools.claude
-              ? "claude"
-              : tools.codex
-                ? "codex"
-                : "router";
-    if (best === "codex") return;
-    el<HTMLSelectElement>("tutor").value = best;
+    const kept = (["claude", "codex"] as const).find(
+      (name) =>
+        tutorUsage.used(name) &&
+        tools[name] &&
+        tools.accounts?.[name]?.signed !== false,
+    );
+    if (!kept) return;
+    el<HTMLSelectElement>("tutor").value = kept;
     (el<HTMLSelectElement>("tutor").onchange as () => void)();
   },
   // From the simple page, so nobody has to fill in this form.

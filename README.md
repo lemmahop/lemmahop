@@ -12,7 +12,7 @@ Lemmahop turns a question, a topic or the material of your course into short les
 
 **[Download for Windows, macOS or Linux](https://lemmahop.github.io/lemmahop/)**, or [try it in the browser](https://lemmahop.github.io/lemmahop/app/) first. It speaks English and German.
 
-Three courses work right away. For your own courses and for Pip, the tutor, choose **Connect an AI** in the app: your Claude or ChatGPT plan, pay as you go through OpenRouter, or a model on your computer. Finished lessons and recalls work without one and offline.
+Three courses work right away. For your own courses and for Pip, the tutor, choose **Connect an AI** in the app: your ChatGPT plan, pay as you go through OpenRouter, or a model on your computer. Claude Code, Codex and your own API key work too. Finished lessons and recalls work without one and offline.
 
 ## Read on
 

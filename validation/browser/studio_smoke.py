@@ -343,7 +343,7 @@ def courses():
 
 def native():
     def setup(p):
-        p.add_init_script("""window.sent=[];window.__TAURI__={core:{Channel:class{},invoke:async (cmd,args)=>{
+        p.add_init_script("""localStorage['lemmahop-studio-1']??=JSON.stringify({tutor:{provider:'codex'}});window.sent=[];window.__TAURI__={core:{Channel:class{},invoke:async (cmd,args)=>{
           if(cmd==="tutor_tools")return {codex:true,claude:false}
           if(cmd==="tutor"){sent.push(args.request);return {answer:"Pip says hello",usage:{input:10,output:5}}}
           if(cmd!=="studio")return null

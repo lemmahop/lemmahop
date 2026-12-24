@@ -818,6 +818,17 @@ main > #project {
   gap: 10px;
   margin: 16px 0 14px;
 }
+.moreWays {
+  margin-top: 6px;
+}
+.moreWays summary {
+  padding: 6px 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+.moreWays .aiWays {
+  margin: 8px 0 0;
+}
 .way {
   display: grid;
   grid-template-columns: 1fr auto;

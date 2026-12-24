@@ -167,7 +167,7 @@ def slider(p):
 
 
 def first_tutor(p):
-    """The first request waits until the app knows which tutor is installed."""
+    """The first request waits until the app knows whether the program in use is still there."""
     p.wait_for_function("calls.length")
     assert p.evaluate("calls") == ["claude"] and not p.evaluate("Writer.paused()")
 
@@ -175,7 +175,7 @@ def first_tutor(p):
 TAURI = """window.calls=[];window.__TAURI__={core:{Channel:class{},invoke:async(c,a)=>{const wait=ms=>new Promise(r=>setTimeout(r,ms));
  if(c==='tutor_tools'){await wait(DELAY);return {claude:true,codex:false}}
  if(c==='tutor'){calls.push(a.request.provider);if(a.request.provider==='codex')throw {code:'missing',message:''};await wait(1e6)} return null}}};
- localStorage.setItem('lemmahop-device','dev');localStorage.setItem('iris-v1',JSON.stringify({step:0,k:1,score:0,note:'',missed:false,courses:[{id:'c1',name:'C',pages:[],done:[],
+ localStorage.setItem('lemmahop-usage-1',JSON.stringify({claude:{calls:1,tokens:0,priced:0,cost:0,measured:0}}));localStorage.setItem('lemmahop-device','dev');localStorage.setItem('iris-v1',JSON.stringify({step:0,k:1,score:0,note:'',missed:false,courses:[{id:'c1',name:'C',pages:[],done:[],
  plan:{device:'dev',write:'ahead',paths:[{id:'p1',name:'P',biome:'alpine',lessons:[{id:'l1',name:'L1',can:'x',needs:[]}]}]}}]}))"""
 
 

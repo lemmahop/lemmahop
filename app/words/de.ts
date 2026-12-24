@@ -269,8 +269,11 @@ Words.add("de", {
   "Connect an AI": "KI verbinden",
   "Pip plans your courses, writes your lessons and answers your questions with it. Take the one you already have.":
     "Damit plant Pip deine Kurse, schreibt deine Lektionen und beantwortet deine Fragen. Nimm die, die du schon hast.",
-  "You have an API key or your own server?":
-    "Du hast einen API-Schlüssel oder einen eigenen Server?",
+  "Claude Code, Codex or your own key":
+    "Claude Code, Codex oder dein eigener Schlüssel",
+  "Your own key or server": "Dein eigener Schlüssel oder Server",
+  "For an API key or any server that speaks the API of OpenAI. You enter the address and the model.":
+    "Für einen API-Schlüssel oder jeden Server, der die API von OpenAI spricht. Du trägst die Adresse und das Modell ein.",
   "Enter it yourself": "Selbst eintragen",
   "In use": "In Gebrauch",
   Stop: "Stopp",
@@ -429,8 +432,8 @@ Words.add("de", {
   "Material to follow (optional)": "Material, dem der Kurs folgt (freiwillig)",
   "Pip plans and writes with {}. Your goal and the material are sent there.":
     "Pip plant und schreibt mit {}. Dein Ziel und das Material werden dorthin geschickt.",
-  "Pip needs an AI for this. Your Claude or ChatGPT plan is enough.":
-    "Pip braucht dafür eine KI. Dein Abo von Claude oder ChatGPT genügt.",
+  "Pip needs an AI for this. Your ChatGPT plan is enough.":
+    "Pip braucht dafür eine KI. Dein Abo von ChatGPT genügt.",
   Change: "Ändern",
   "What is {}?": "Was ist {}?",
   Folder: "Ordner",
@@ -671,8 +674,8 @@ Words.add("de", {
   "Start a new conversation": "Neues Gespräch beginnen",
   "New conversation": "Neues Gespräch",
   "Close Pip": "Pip schließen",
-  "Pip needs an AI to think with. Your Claude or ChatGPT plan is enough. Lessons and recalls also work without one.":
-    "Pip braucht eine KI zum Denken. Dein Abo von Claude oder ChatGPT genügt. Lektionen und Wiederholungen gehen auch ohne.",
+  "Pip needs an AI to think with. Your ChatGPT plan is enough. Lessons and recalls also work without one.":
+    "Pip braucht eine KI zum Denken. Dein Abo von ChatGPT genügt. Lektionen und Wiederholungen gehen auch ohne.",
   "Explain this": "Erklär mir das",
   "Give me an example": "Gib mir ein Beispiel",
   "Why is that true?": "Warum stimmt das?",

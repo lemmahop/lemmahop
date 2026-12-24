@@ -405,7 +405,7 @@
       "steps": [
         {
           "type": "text",
-          "text": "You know Lemma already. Pip is the owl and your tutor. Pip knows the page you are on and what you answered. To think, Pip needs an AI, for example the Claude or ChatGPT plan you already have. This course works without one too."
+          "text": "You know Lemma already. Pip is the owl and your tutor. Pip knows the page you are on and what you answered. To think, Pip needs an AI, for example the ChatGPT plan you already have. This course works without one too."
         },
         {
           "type": "do",

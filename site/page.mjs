@@ -168,7 +168,7 @@ export function page({ language, repo, site, root, operator }) {
     "Ein Chat erklärt gut und vergisst dich danach. Lemmahop nutzt dieselbe KI, plant aber den Weg, lässt dich selbst probieren und prüft nächste Woche, ob es geblieben ist.",
   )}</p>
   <dl>
-    <div><dt>${t("Your own AI", "Deine eigene KI")}</dt><dd>${t("Use the Claude or ChatGPT plan you already have, pay as you go, or run a model on your computer. The three courses inside need no AI at all.", "Nimm das Claude- oder ChatGPT-Abo, das du schon hast, zahl nach Verbrauch oder lass ein Modell auf deinem Computer laufen. Die drei enthaltenen Kurse brauchen gar keine KI.")}</dd></div>
+    <div><dt>${t("Your own AI", "Deine eigene KI")}</dt><dd>${t("Use the ChatGPT plan you already have, pay as you go, or run a model on your computer. Claude Code and your own key work too. The three courses inside need no AI at all.", "Nimm das ChatGPT-Abo, das du schon hast, zahl nach Verbrauch oder lass ein Modell auf deinem Computer laufen. Claude Code und dein eigener Schlüssel gehen auch. Die drei enthaltenen Kurse brauchen gar keine KI.")}</dd></div>
     <div><dt>${t("Your data", "Deine Daten")}</dt><dd>${t("No account and no ads. Your courses stay on your computer. If you like, they sync encrypted between your computers.", "Kein Konto und keine Werbung. Deine Kurse bleiben auf deinem Computer. Wenn du willst, gleichen deine Computer sie verschlüsselt ab.")}</dd></div>
     <div><dt>${t("Your pace", "Dein Tempo")}</dt><dd>${t("Ten minutes are enough. There is no streak that can break and nobody you have to beat.", "Zehn Minuten genügen. Es gibt keine Serie, die reißen kann, und niemanden, den du schlagen musst.")}</dd></div>
   </dl>
