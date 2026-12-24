@@ -3,6 +3,7 @@
 // preview of a new course look the same.
 import { paintCode } from "./code.ts";
 import { h, icon, math } from "./dom.ts";
+import { Figures } from "./figures.ts";
 import { Formula } from "./formula.ts";
 import { readMarkdown } from "./markdown.ts";
 import { Scenes } from "./scenes.ts";
@@ -147,6 +148,8 @@ function figure(s: FigureStep) {
         return h("pre.codeFigure", paintCode(h("code"), s.code, s.lang));
       case "scene":
         return scene(s);
+      case "original":
+        return Figures.show(s);
     }
   };
   return h(

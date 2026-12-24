@@ -13,6 +13,7 @@ import { tutorHistory } from "./history.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
+import { Figures } from "./figures.ts";
 import { Material } from "./material.ts";
 import { showMath } from "./math.ts";
 import { Memory } from "./memory.ts";
@@ -47,6 +48,7 @@ Object.assign(window, {
   Languages,
   Lesson,
   LocalPython,
+  Figures,
   Material,
   Memory,
   Pip,

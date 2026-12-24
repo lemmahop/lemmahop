@@ -80,6 +80,8 @@ function ready() {
 // Tutors that search the web by themselves and name the pages they found.
 const searches = () =>
   !!native() && ["claude", "chatgpt", "codex"].includes(config().provider);
+// Can it look at pictures? Models of other services often cannot.
+const sees = searches;
 const names: Record<string, string> = {
   claude: "Claude",
   chatgpt: "ChatGPT",
@@ -519,6 +521,7 @@ async function judge(step: ExplainCheck, said: string): Promise<Judgement> {
 export const Tutor = {
   ready,
   searches,
+  sees,
   name,
   ask,
   json,

@@ -1,6 +1,7 @@
 // Every instruction the app sends to a tutor, in one place. Each function
 // returns { system, prompt, schema } from plain data, so the same prompts run
 // in the app, in the tests and in validation/tutor-trials.mjs.
+import type { Found } from "./figures.ts";
 import { Plugins } from "./plugins.ts";
 import type { LessonInput } from "./writer.ts";
 import type { Check, ChoiceCheck, Step } from "./types.ts";
@@ -86,7 +87,9 @@ function chat({
 }) {
   return {
     system:
-      pip + (material?.length ? ownMaterial : "") + (research ? lookup : ""),
+      pip +
+      (material?.length || picture ? ownMaterial : "") +
+      (research ? lookup : ""),
     prompt:
       guard +
       "\n" +
@@ -188,7 +191,7 @@ THIS COURSE FOLLOWS GIVEN MATERIAL
 - Plan what the material actually teaches, in an order that works for someone who was not there. The order of the material is only a starting point.
 - Skip organisation, small talk, announcements and teasers.
 - "from" lists the numbers of the passages the lesson is built on, at most 12. Every lesson needs at least one.
-- If something important is missing in the material, for example a figure that was only shown, say so in "gaps".
+- If something important is missing in the material, for example an example that was only worked out aloud, say so in "gaps".
 - Ideas in "already_in_course" are taught elsewhere. Do not plan them again, but you may build on them.`;
 const planSchema = {
   type: "object",
@@ -377,6 +380,18 @@ const between = (from: string, to: string) => {
   const text = format();
   return text.slice(text.indexOf(from), text.indexOf(to));
 };
+// Only if the material of this lesson has figures.
+const originalFigures = `
+
+FIGURES FROM THEIR MATERIAL
+{"type":"figure","kind":"original","number":2,"shows":"...","title":"optional","caption":"optional"}
+  Shows a figure exactly as it is in the learner's own material. The picture you received holds the figures that are on offer, each under its number. "originals" says where each one is from and which words are in it.
+- Prefer an original to a drawing of your own if it carries the idea of this lesson: a graph, a diagram, a schema, a table, a notation. The learner will meet exactly this figure again, in the lecture or in the exam. Do not draw it a second time. The app names the source below it, so the caption does not.
+- Leave out logos, decoration, photos that explain nothing, figures that are cut off and figures about something else. Often one is right, sometimes none. Never use more than three, and none twice.
+- Teach how to read it. Say what the axes, arrows, colours and symbols mean, right before or right after it. Then ask at least one check that can only be solved by reading the figure.
+- "shows" says everything in it that matters: axes with their units, labels, values, what is connected to what. Somebody who cannot see the figure must be able to solve every check about it with this text. Describe only what you can clearly see. Never read off a value that the figure does not clearly show, and never ask for one.
+- If you show an original, one of the cards asks to read it again, because it may come back in the exam.
+- Every check and every card that needs the figure carries "figure":2. Then the figure stands above the question. Only figures that the lesson has shown.`;
 const lessonSystem = `You write lessons for a learning app. One person works through each lesson alone in about 5 minutes. After it they must be able to do what "can" says, and still remember it in a month.
 
 HOW A GOOD LESSON WORKS
@@ -424,6 +439,9 @@ const lessonSchema = {
             required: ["term", "meaning"],
           },
           caption: looseText,
+          number: { type: "integer" },
+          shows: looseText,
+          figure: { type: "integer" },
           task: looseText,
           items: {
             type: "array",
@@ -774,8 +792,13 @@ const lesson = ({
   previous,
   wish,
   findings,
+  originals,
 }: LessonInput & { findings?: string[] }) => ({
-  system: lessonSystem + "\n\n" + format(),
+  system:
+    lessonSystem +
+    "\n\n" +
+    format() +
+    (originals?.length ? originalFigures : ""),
   prompt:
     guard +
     "\n" +
@@ -790,6 +813,7 @@ const lesson = ({
       later_lessons: after?.length ? after : undefined,
       learner: learner || undefined,
       material: material?.length ? material : undefined,
+      originals: onOffer(originals),
       checked_facts: facts?.length ? facts : undefined,
       current_version: previous || undefined,
     }) +
@@ -864,14 +888,24 @@ ${format()}`,
 });
 
 // --- a second pair of eyes ----------------------------------------------------------
+const onOffer = (figures?: Found[]) =>
+  figures?.length
+    ? figures.map(({ where, words }, i) => ({
+        number: i + 1,
+        where,
+        words_in_it: words || undefined,
+      }))
+    : undefined;
 const solve = ({
   name,
   steps,
   alone,
+  pictures,
 }: {
   name: string;
   steps: unknown[];
   alone?: boolean;
+  pictures?: boolean;
 }) => ({
   system: `${
     alone
@@ -888,7 +922,13 @@ For every check return
 - answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" the word, for "explain" one sentence, for "code" the word "skip", because the app runs the code itself. With "code" doubt it only if a test wants something that does not follow from the question
 - doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
 
-Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.`,
+Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.${
+    pictures
+      ? `
+
+A figure of the kind "original" shows the picture with this number, and a check with "figure" shows it above the question. Look at the picture yourself and solve the check from it, not from "shows". It is an error if "shows" says something the picture does not show, or if a check asks for something that cannot be read off clearly.`
+      : ""
+  }`,
   prompt: guard + "\n" + data({ lesson: name, steps }),
   schema: {
     type: "object",
@@ -978,6 +1018,7 @@ const fix = ({
   findings,
   material,
   facts,
+  originals,
 }: {
   name: string;
   can?: string;
@@ -985,6 +1026,7 @@ const fix = ({
   findings: string[];
   material?: unknown[];
   facts?: string[];
+  originals?: Found[];
 }) => ({
   system: `You repair a lesson of a learning app. You receive its numbered steps and a list of problems. Some come from a format check. Others come from a careful reader who solved every check without seeing the answers. Steps marked "later" are asked weeks afterwards without the lesson in view.
 
@@ -996,7 +1038,7 @@ Decide for each problem whether it is justified. Solve the check yourself first.
 
 Return only the steps that change, each one complete, with its number in "at". Set "remove" to true to delete a step. Keep all other numbers as they are and do not touch anything that was not mentioned.
 
-${format()}`,
+${format()}${originals?.length ? originalFigures : ""}`,
   prompt:
     guard +
     "\n" +
@@ -1004,6 +1046,7 @@ ${format()}`,
       lesson: { name, can },
       steps: steps.map((s, i) => ({ at: i + 1, ...s })),
       material: material?.length ? material : undefined,
+      originals: onOffer(originals),
       checked_facts: facts?.length ? facts : undefined,
     }) +
     "\n\nProblems:\n- " +

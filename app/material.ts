@@ -461,8 +461,9 @@ export interface Place {
   i: number;
   where: string;
   text: string;
-  // The number of the slide or of the page.
+  // The number of the slide or of the page, and of the last one if there are several.
   number?: number;
+  last?: number;
 }
 const kept = new Map<string, Place[]>();
 async function places(page: Page) {
@@ -476,6 +477,7 @@ async function places(page: Page) {
         where: page.name + " · " + label,
         text,
         number: Number(label.match(/^(?:Slide|Page) (\d+)/)?.[1]) || undefined,
+        last: Number(label.match(/–(\d+)$/)?.[1]) || undefined,
       })),
     );
   }

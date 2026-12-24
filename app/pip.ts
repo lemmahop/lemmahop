@@ -5,6 +5,7 @@ import { Blocks } from "./blocks.ts";
 import { Courses } from "./courses.ts";
 import { $, h, icon, math } from "./dom.ts";
 import { Flora } from "./flora.ts";
+import { Figures } from "./figures.ts";
 import { Lesson } from "./lesson.ts";
 import { Material } from "./material.ts";
 import type { Place } from "./material.ts";
@@ -20,7 +21,7 @@ import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
 import { Writer } from "./writer.ts";
 import type { Stop } from "./voice.ts";
-import type { ChoiceCheck, Step, WebPage } from "./types.ts";
+import type { Check, ChoiceCheck, Step, WebPage } from "./types.ts";
 
 // What Pip knows about the page.
 type Context = ReturnType<typeof Player.context>;
@@ -229,15 +230,11 @@ function bubble(turn: Exchange) {
   talk.append(math("div.me", turn.question));
   if (turn.answer) talk.append(reply(turn));
 }
-const shelf = (id: string) =>
-  Courses.all()
-    .flatMap((c) => c.pages)
-    .find((p) => p.id === id);
 function reply(turn: Exchange) {
   const box = h(
     "div",
-    Sources.number(Blocks.prose(turn.answer!), turn.sources, shelf),
-    Sources.list(turn.sources, shelf),
+    Sources.number(Blocks.prose(turn.answer!), turn.sources),
+    Sources.list(turn.sources),
   );
   (box.firstChild as HTMLElement).classList.add("prose");
   box.append(
@@ -318,15 +315,25 @@ async function own(ctx: Context, question: string) {
         lesson?.from,
       ),
       first = places[0],
-      number = named || first?.number;
+      // The figure they are looking at, unless they name another page.
+      shown = named
+        ? undefined
+        : [...ctx.seen, ctx.open].map(Figures.of).findLast((s) => s)?.from,
+      number = shown?.at || named || first?.number;
     // Not every model of another service takes pictures.
-    if (!number || !Tutor.searches() || !SEEN.test(question))
+    if (!number || !Tutor.sees() || !SEEN.test(question))
       return { ...none, places };
-    const image = await Visuals.picture(first.page, number).catch(() => "");
+    const image = await Visuals.picture(
+      shown?.page || first.page,
+      number,
+    ).catch(() => "");
     return {
       places,
       image,
-      picture: image && first.where.replace(/(Page|Slide) .*/, `$1 ${number}`),
+      picture:
+        image &&
+        (shown?.where ||
+          first.where.replace(/(Page|Slide) .*/, `$1 ${number}`)),
     };
   } catch {
     return none;
@@ -360,7 +367,7 @@ async function submit(question: string) {
         course: c?.name,
         lesson: ctx?.lesson?.name,
         seen: ctx ? compact(ctx.seen) : undefined,
-        open: ctx?.open,
+        open: ctx?.open && (Figures.number([ctx.open])[0] as Check),
         work: ctx?.work,
         wrong: ctx?.wrong,
         about: c?.target?.background,
@@ -381,7 +388,7 @@ async function submit(question: string) {
   try {
     const { places, picture, image } = await own(ctx, question);
     const send = (image: string) => {
-      if (places.length) request = ask(places, image && picture);
+      if (places.length || image) request = ask(places, image && picture);
       return Tutor.ask({
         ...request,
         ...grow(host, places.length > 0),
@@ -465,20 +472,22 @@ async function submit(question: string) {
 }
 // Enough of the lesson to answer well, without pictures and drawing data.
 const compact = (steps: Step[]) =>
-  steps.slice(-24).map((s) => {
-    if (s.type === "text") return s.text;
-    if (s.type === "do") return s.done;
-    if (s.type === "example") return { example: s.steps.map((x) => x.text) };
-    if (s.type === "check")
-      return {
-        question: s.prompt,
-        options: (s as ChoiceCheck).options?.map((o) => o.text),
-        solution: Lesson.solution(s),
-        why: s.why,
-      };
-    const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
-    return { picture: rest };
-  });
+  Figures.number(steps)
+    .slice(-24)
+    .map((s) => {
+      if (s.type === "text") return s.text;
+      if (s.type === "do") return s.done;
+      if (s.type === "example") return { example: s.steps.map((x) => x.text) };
+      if (s.type === "check")
+        return {
+          question: s.prompt,
+          options: (s as ChoiceCheck).options?.map((o) => o.text),
+          solution: Lesson.solution(s),
+          why: s.why,
+        };
+      const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
+      return { picture: rest };
+    });
 form.onsubmit = (e) => {
   e.preventDefault();
   submit(input.value);

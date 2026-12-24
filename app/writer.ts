@@ -9,6 +9,8 @@
 // is solved a second time by a reader who does not see the answer. Where the two
 // disagree the question is repaired, and if they still disagree it is removed.
 import { Courses } from "./courses.ts";
+import { Figures } from "./figures.ts";
+import type { Found, Offer } from "./figures.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
@@ -89,6 +91,9 @@ export interface LessonInput {
   material: { where: string; text: string }[];
   // Looked up for this lesson.
   facts?: string[];
+  // The figures on the pages it is based on, and all of them in one picture.
+  originals?: Found[];
+  sheet?: string;
   strict?: boolean;
   previous?: { steps: Step[] };
   wish?: string;
@@ -412,15 +417,22 @@ function adopt(
 }
 
 // --- one lesson ---------------------------------------------------------------------
-const stepsOf = (value: Reply): any[] =>
+const stepsOf = (value: Reply, originals?: Found[]): any[] =>
   Array.isArray(value?.steps)
-    ? value.steps.filter((s: any) => s && typeof s === "object").map(tidy)
+    ? Figures.place(
+        value.steps.filter((s: any) => s && typeof s === "object").map(tidy),
+        originals,
+      )
     : [];
-const cardsOf = (value: Reply): any[] =>
+const cardsOf = (value: Reply, originals?: Found[], steps?: Step[]): any[] =>
   Array.isArray(value?.cards)
-    ? value.cards
-        .filter((s: any) => s?.kind)
-        .map((s: any) => tidy({ ...s, type: "check" }))
+    ? Figures.place(
+        value.cards
+          .filter((s: any) => s?.kind)
+          .map((s: any) => tidy({ ...s, type: "check" })),
+        originals,
+        steps,
+      )
     : [];
 // Small habits of models that would fail the format check for no good reason.
 function tidy(s: any): any {
@@ -531,7 +543,15 @@ async function reader(
     signal,
     later = Infinity,
     alone,
-  }: { signal?: AbortSignal; later?: number; alone?: boolean },
+    originals,
+    sheet,
+  }: {
+    signal?: AbortSignal;
+    later?: number;
+    alone?: boolean;
+    originals?: Found[];
+    sheet?: string;
+  },
 ) {
   const tasks = Promise.all(
     all.map((s) =>
@@ -543,10 +563,12 @@ async function reader(
       ...Prompts.solve({
         name,
         alone,
-        steps: Prompts.blind(all).map((s, i) =>
+        pictures: !!sheet && all.some(Figures.used),
+        steps: Prompts.blind(Figures.number(all, originals)).map((s, i) =>
           i >= later ? { ...s, later: true } : s,
         ),
       }),
+      ...(sheet && all.some(Figures.used) ? { image: sheet } : {}),
       kind: "background",
       // Somebody is waiting for a question, nobody for a lesson.
       urgent: alone || undefined,
@@ -628,8 +650,22 @@ async function research(input: LessonInput, { signal, report }: Work) {
 }
 async function compose(
   input: LessonInput,
+  work: Work & { onSteps?: (steps: number) => void },
+): Promise<Written> {
+  try {
+    return await written(input, work);
+  } catch (e: any) {
+    // An old Claude Code takes no pictures. Then the lesson does without them.
+    if (!input.sheet || e.code !== "failed") throw e;
+    return written({ ...input, originals: undefined, sheet: undefined }, work);
+  }
+}
+async function written(
+  input: LessonInput,
   { signal, report, onSteps }: Work & { onSteps?: (steps: number) => void },
 ): Promise<Written> {
+  const { originals, sheet } = input,
+    image = sheet ? { image: sheet } : {};
   const { facts, sources } = await research(input, { signal, report });
   if (facts.length) input = { ...input, facts };
   report?.("Writing");
@@ -638,6 +674,7 @@ async function compose(
   const value = await Tutor.json(
     {
       ...Prompts.lesson(input),
+      ...image,
       kind: "write",
       signal,
       title: "Writing “" + input.name + "”",
@@ -651,8 +688,10 @@ async function compose(
     (v) =>
       stepsOf(v).length >= 5 ? [] : ["Return the lesson as a list of steps."],
   );
-  let steps: Step[] = stepsOf(value),
-    cards: Check[] = cardsOf(value).filter((s) => !Lesson.problem(s));
+  let steps: Step[] = stepsOf(value, originals),
+    cards: Check[] = cardsOf(value, originals, steps).filter(
+      (s) => !Lesson.problem(s),
+    );
   const material = input.material;
   const shapeIssues = () => Lesson.issues(steps);
   // The format check knows step numbers, the reader does as well.
@@ -661,6 +700,8 @@ async function compose(
   let { found, wrong } = await reader(input.name, all, {
     signal,
     later: steps.length,
+    originals,
+    sheet,
   });
   const findings = [
     ...shapeIssues(),
@@ -679,13 +720,15 @@ async function compose(
         ...Prompts.fix({
           name: input.name,
           can: input.can,
-          steps: all.map((s, i) =>
+          steps: Figures.number(all, originals).map((s, i) =>
             i >= steps.length ? { ...s, later: true } : s,
           ),
           findings: findings.slice(0, 16),
           material,
           facts,
+          originals,
         }),
+        ...image,
         kind: "write",
         signal,
         title: "Improving “" + input.name + "”",
@@ -700,10 +743,16 @@ async function compose(
       if (c.remove) drop.add(i);
       else if (c.step) {
         const { at, later, ...rest } = c.step,
-          next = tidy({
-            ...rest,
-            ...(i >= steps.length ? { type: "check" } : {}),
-          });
+          [next] = Figures.place(
+            [
+              tidy({
+                ...rest,
+                ...(i >= steps.length ? { type: "check" } : {}),
+              }),
+            ],
+            originals,
+            all,
+          );
         if (!Lesson.problem(next)) {
           all[i] = next;
           changed.add(i);
@@ -719,6 +768,8 @@ async function compose(
       const again = await reader(input.name, all, {
         signal,
         later: steps.length,
+        originals,
+        sheet,
       });
       for (const n of again.wrong)
         if (wrong.has(n) || changed.has(n - 1)) drop.add(n - 1);
@@ -826,6 +877,7 @@ async function brief(
     })),
   ].slice(-24);
   let material: LessonInput["material"] = [],
+    figures: Offer | null = null,
     reference = "";
   if (row.from?.length) {
     const texts = new Map<
@@ -856,6 +908,8 @@ async function brief(
           },
       )
       .filter(Boolean) as LessonInput["material"];
+    if (Tutor.sees())
+      figures = await Figures.offer(c.pages, row.from).catch(() => null);
     const first = texts.get(row.from[0][0]);
     reference = first?.rows[row.from[0][1]]
       ? first.rows[row.from[0][1]].label
@@ -875,6 +929,9 @@ async function brief(
     after: order.slice(at + 1, at + 6).map((t) => t.name),
     learner: learner(c),
     material,
+    ...(figures?.sheet
+      ? { originals: figures.figures, sheet: figures.sheet }
+      : {}),
     strict: path.strict,
     reference,
   };
@@ -1410,19 +1467,19 @@ async function rewrite(
 ) {
   const c = Courses.get(courseId)!,
     { area, index, lesson } = Courses.find(c, lessonId)!;
-  let material: LessonInput["material"] = [];
-  if (lesson.from?.length)
-    material = (
-      await brief(
-        // A course with this one path. An area has what brief() reads of it.
-        {
-          ...c,
-          plan: { paths: [{ ...area, lessons: [lesson] }] },
-        } as unknown as Course,
-        area,
-        lesson,
-      ).catch(() => ({ material: [] }))
-    ).material;
+  let source: Partial<LessonInput> = {};
+  if (lesson.from?.length) {
+    const { material, originals, sheet } = await brief(
+      // A course with this one path. An area has what brief() reads of it.
+      {
+        ...c,
+        plan: { paths: [{ ...area, lessons: [lesson] }] },
+      } as unknown as Course,
+      area,
+      lesson,
+    ).catch((): Partial<LessonInput> => ({}));
+    source = { material, originals, sheet };
+  }
   const reply = await compose(
     {
       course: c.name,
@@ -1435,8 +1492,12 @@ async function rewrite(
       before: area.lessons.slice(0, index).map((t) => ({ name: t.name })),
       after: area.lessons.slice(index + 1, index + 5).map((t) => t.name),
       learner: learner(c),
-      material,
-      previous: { steps: Lesson.steps(lesson) },
+      material: source.material || [],
+      originals: source.originals,
+      sheet: source.sheet,
+      previous: {
+        steps: Figures.number(Lesson.steps(lesson), source.originals),
+      },
       wish,
     },
     { signal, report, onSteps: (n: number) => report(tr`Writing · step ${n}`) },

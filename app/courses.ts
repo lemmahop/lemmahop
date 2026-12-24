@@ -186,9 +186,15 @@ const graph = () => Journey.index(all(), lessons);
 let selected: string | null = null;
 const current = () => get(selected);
 const select = (id: string | null) => (selected = id);
+// A source, whichever course it belongs to.
+const page = (id: string) =>
+  all()
+    .flatMap((c) => c.pages)
+    .find((p) => p.id === id);
 export const Courses = {
   all,
   get,
+  page,
   areas,
   lessons,
   find,

@@ -1,11 +1,12 @@
 // What the tutor looked up. A model can also name an address from memory that never
 // existed. So only an address that its web search returned becomes a link, and the
 // others leave nothing but their words.
+import { Courses } from "./courses.ts";
 import { h } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { Visuals } from "./visuals.ts";
 import { tr } from "./words.ts";
-import type { Page, WebPage } from "./types.ts";
+import type { WebPage } from "./types.ts";
 
 // ⁅⁆ stands for a link that leaves nothing.
 const MARK = /⁅(\d+)⁆/g,
@@ -94,12 +95,11 @@ const growing = (text: string, own = false) =>
     (part) => (own ? part.replace(OWN, "") : part),
   );
 const plain = (text: string) => text.replace(MARK, "");
-// Finds the source of a passage again. It is gone if somebody removed it.
-type Shelf = (id: string) => Page | undefined;
-const link = (page: WebPage, inside: Child, shelf?: Shelf) => {
+const link = (page: WebPage, inside: Child) => {
   if (page.own) {
     const [id, i] = page.own,
-      source = shelf?.(id);
+      // Gone if somebody removed it.
+      source = Courses.page(id);
     return source
       ? h(
           "button.link",
@@ -124,7 +124,7 @@ const safe = (pages: WebPage[] = []) =>
     (p) => p?.own || (/^https?:\/\//.test(p?.url) && URL.canParse(p.url)),
   );
 // Turns the marks in a drawn text into links.
-function number(box: HTMLElement, pages: WebPage[] = [], shelf?: Shelf) {
+function number(box: HTMLElement, pages: WebPage[] = []) {
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT),
     nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
@@ -134,17 +134,13 @@ function number(box: HTMLElement, pages: WebPage[] = [], shelf?: Shelf) {
       ...node.data.split(/(⁅\d+⁆)/).map((part) => {
         const n = +(part.match(/^⁅(\d+)⁆$/)?.[1] || 0),
           page = safe(pages.slice(n - 1, n))[0];
-        return n
-          ? page
-            ? h("sup.cite", link(page, String(n), shelf))
-            : ""
-          : part;
+        return n ? (page ? h("sup.cite", link(page, String(n))) : "") : part;
       }),
     );
   }
   return box;
 }
-function list(pages?: WebPage[], shelf?: Shelf) {
+function list(pages?: WebPage[]) {
   const found = safe(pages);
   return found.length
     ? h(
@@ -153,7 +149,7 @@ function list(pages?: WebPage[], shelf?: Shelf) {
         found.map((p) =>
           h(
             "li",
-            link(p, p.title || host(p.url), shelf),
+            link(p, p.title || host(p.url)),
             !p.own && [" ", h("small", host(p.url))],
           ),
         ),

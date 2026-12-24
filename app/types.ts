@@ -30,8 +30,25 @@ interface FigureBase {
   title?: string;
   caption?: string;
 }
+// A part of a page in one of the learner's PDFs. The box is x, y, width and height as
+// shares of the page.
+export interface Spot {
+  page: string;
+  at: number;
+  box: [number, number, number, number];
+  // Width by height.
+  ratio: number;
+  where: string;
+}
+export type OriginalFigure = FigureBase & {
+  kind: "original";
+  from: Spot;
+  // What can be seen, for everybody who does not see it.
+  shows: string;
+};
 export type FigureStep = FigureBase &
   (
+    | { kind: "original"; from: Spot; shows: string }
     | { kind: "flow"; items: string[] }
     | { kind: "bars"; bars: Bar[]; unit?: string; max?: number }
     | { kind: "table"; head: string[]; rows: string[][] }

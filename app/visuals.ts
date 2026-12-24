@@ -132,8 +132,22 @@ function media(box: HTMLElement, t: LessonData, c: Course) {
   row.append(open);
 }
 // One place of the material: the page itself if it is on this device, else its text.
-async function open(source: Page, i: number) {
-  const place = (await Material.places(source).catch(() => []))[i],
+async function open(source: Page, where: number | { at: number }) {
+  const all = await Material.places(source).catch(() => []),
+    at = typeof where === "number" ? undefined : where.at,
+    found =
+      typeof where === "number"
+        ? all[where]
+        : all.findLast((p) => p.number && p.number <= where.at),
+    place = found && {
+      ...found,
+      ...(at
+        ? {
+            number: at,
+            where: found.where.replace(/\d+(?:–\d+)?$/, String(at)),
+          }
+        : {}),
+    },
     body = h("div.sourceText", { tabIndex: 0 }, place?.text || "Loading…"),
     dialog: HTMLDialogElement = h(
       "dialog#sourceReader",

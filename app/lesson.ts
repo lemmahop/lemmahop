@@ -80,6 +80,9 @@ const figures: Rules = {
     "needs a header and rows of the same width",
   cases: (s) => cases(s),
   code: (s) => text(s.code, 1400) || "needs code of up to 1,400 characters",
+  original: (s) =>
+    (text(s.shows, 1500) && list(s.from?.box, 4, 4, number)) ||
+    "needs the number of a figure from the material and what it shows",
   scene: (s) => !Scenes || Scenes.valid(s.scene) || "has an invalid drawing",
 };
 function cases(s: any) {

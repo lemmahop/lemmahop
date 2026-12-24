@@ -14,6 +14,7 @@ import { Courses } from "./courses.ts";
 import { courseMap } from "./course-map.ts";
 import { $, h, icon, math } from "./dom.ts";
 import type { Child } from "./dom.ts";
+import { Figures } from "./figures.ts";
 import { Flora } from "./flora.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
@@ -1153,6 +1154,13 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
               ? "From memory"
               : kinds[s.kind],
     ),
+    ...(s.figure &&
+    (again ||
+      recall ||
+      !run?.lesson ||
+      !Figures.above(Lesson.steps(run.lesson), s))
+      ? [Blocks.render(s.figure)!]
+      : []),
     prompt,
     item.el,
     notes,

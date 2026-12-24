@@ -244,6 +244,9 @@ Words.add("de", {
   "Manage usage": "Nutzung verwalten",
   "This is stored on another device. Connect the same Any space, or import the file again.":
     "Das liegt auf einem anderen Gerät. Verbinde denselben Any-Space oder importiere die Datei noch einmal.",
+  "The picture itself is on the device where you added {}.":
+    "Das Bild selbst liegt auf dem Gerät, auf dem du {} hinzugefügt hast.",
+  "the file": "die Datei",
   "Looking up “{}”": "Sucht nach „{}“",
   "Looking it up": "Schlägt nach",
   "Looking things up": "Schlägt nach",
