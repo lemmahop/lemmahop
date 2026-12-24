@@ -6,6 +6,8 @@ import { Courses } from "./courses.ts";
 import { $, h, icon, math } from "./dom.ts";
 import { Flora } from "./flora.ts";
 import { Lesson } from "./lesson.ts";
+import { Material } from "./material.ts";
+import type { Place } from "./material.ts";
 import { Player } from "./player.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
@@ -13,6 +15,7 @@ import { Sources } from "./sources.ts";
 import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
+import { Visuals } from "./visuals.ts";
 import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
 import { Writer } from "./writer.ts";
@@ -226,11 +229,15 @@ function bubble(turn: Exchange) {
   talk.append(math("div.me", turn.question));
   if (turn.answer) talk.append(reply(turn));
 }
+const shelf = (id: string) =>
+  Courses.all()
+    .flatMap((c) => c.pages)
+    .find((p) => p.id === id);
 function reply(turn: Exchange) {
   const box = h(
     "div",
-    Sources.number(Blocks.prose(turn.answer!), turn.sources),
-    Sources.list(turn.sources),
+    Sources.number(Blocks.prose(turn.answer!), turn.sources, shelf),
+    Sources.list(turn.sources, shelf),
   );
   (box.firstChild as HTMLElement).classList.add("prose");
   box.append(
@@ -246,7 +253,7 @@ function reply(turn: Exchange) {
               "\n" +
               turn.answer!.replace(/⁅(\d+)⁆/g, " [$1]") +
               (turn.sources || [])
-                .map((p, i) => `\n[${i + 1}] ${p.title} ${p.url}`)
+                .map((p, i) => `\n[${i + 1}] ${p.title} ${p.url}`.trimEnd())
                 .join("");
           if (area.value.length + text.length > area.maxLength)
             return App.toast("Your field notes are full.");
@@ -261,14 +268,14 @@ function reply(turn: Exchange) {
   return box;
 }
 // Answers grow while they arrive. Redrawing on every word would flicker.
-function grow(host: HTMLElement) {
+function grow(host: HTMLElement, numbered: boolean) {
   let text = "",
     timer: number | null;
   const draw = () => {
     timer = null;
     const near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
     // An unfinished formula stays plain text until its closing dollar arrives.
-    const seen = Sources.growing(text),
+    const seen = Sources.growing(text, numbered),
       odd = (seen.match(/(?<!\\)\$/g) || []).length % 2;
     const shown = odd ? seen.slice(0, seen.lastIndexOf("$")) : seen;
     const next = Blocks.prose(shown);
@@ -295,6 +302,36 @@ function grow(host: HTMLElement) {
     },
   };
 }
+// The places of the course material that fit the question, and a picture of the first
+// one if it is about something that text does not show.
+const SEEN =
+  /figure|diagram|graph|chart|plot|table|picture|image|drawing|curve|axis|arrow|formula|equation|slide|page|shown|abbildung|bild|diagramm|grafik|tabelle|skizze|zeichnung|kurve|achse|pfeil|formel|gleichung|folie|seite|gezeigt/i;
+async function own(ctx: Context, question: string) {
+  const c = ctx && Courses.get(ctx.course),
+    none = { places: [] as Place[], picture: "", image: "" };
+  if (!ctx || !c?.pages.length) return none;
+  try {
+    const lesson = ctx.lesson && Courses.find(c, ctx.lesson.id)?.lesson,
+      { named, places } = await Material.search(
+        c.pages,
+        [question, quote && quote.text].filter(Boolean).join("\n"),
+        lesson?.from,
+      ),
+      first = places[0],
+      number = named || first?.number;
+    // Not every model of another service takes pictures.
+    if (!number || !Tutor.searches() || !SEEN.test(question))
+      return { ...none, places };
+    const image = await Visuals.picture(first.page, number).catch(() => "");
+    return {
+      places,
+      image,
+      picture: image && first.where.replace(/(Page|Slide) .*/, `$1 ${number}`),
+    };
+  } catch {
+    return none;
+  }
+}
 async function submit(question: string) {
   question = question.trim();
   if (!question || running) return;
@@ -316,36 +353,58 @@ async function submit(question: string) {
     h("button", { onclick: () => running?.abort() }, "Stop"),
   );
   const c = ctx && Courses.get(ctx.course),
-    request = Prompts.chat({
-      course: c?.name,
-      lesson: ctx?.lesson?.name,
-      seen: ctx ? compact(ctx.seen) : undefined,
-      open: ctx?.open,
-      work: ctx?.work,
-      wrong: ctx?.wrong,
-      about: c?.target?.background,
-      turns: mine.turns.slice(-6).map(({ question, answer }) => ({
-        learner: question,
-        pip: Sources.plain(answer!),
-      })),
-      question,
-      research: Tutor.searches(),
-      asked: about(ctx).filter((t) => asks(t.answer)).length,
-      quote: quote
-        ? { text: quote.text, from: quote.around || undefined }
-        : undefined,
-    });
+    ask = (places: Place[] = [], picture?: string) =>
+      Prompts.chat({
+        material: places,
+        picture,
+        course: c?.name,
+        lesson: ctx?.lesson?.name,
+        seen: ctx ? compact(ctx.seen) : undefined,
+        open: ctx?.open,
+        work: ctx?.work,
+        wrong: ctx?.wrong,
+        about: c?.target?.background,
+        turns: mine.turns.slice(-6).map(({ question, answer }) => ({
+          learner: question,
+          pip: Sources.plain(answer!),
+        })),
+        question,
+        research: Tutor.searches(),
+        asked: about(ctx).filter((t) => asks(t.answer)).length,
+        quote: quote
+          ? { text: quote.text, from: quote.around || undefined }
+          : undefined,
+      });
+  let request = ask();
   running = new AbortController();
   const mineRun = running;
   try {
-    const { answer, pages } = await Tutor.ask({
-      ...request,
-      ...grow(host),
-      research: true,
-      signal: running.signal,
-      title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
+    const { places, picture, image } = await own(ctx, question);
+    const send = (image: string) => {
+      if (places.length) request = ask(places, image && picture);
+      return Tutor.ask({
+        ...request,
+        ...grow(host, places.length > 0),
+        ...(image ? { image } : {}),
+        research: true,
+        signal: mineRun.signal,
+        title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
+      });
+    };
+    // An old Claude Code takes no pictures. The question matters more.
+    const { answer, pages } = await send(image).catch((e) => {
+      if (image && e.code === "failed") return send("");
+      throw e;
     });
-    const found = Sources.cite(answer, pages);
+    const found = Sources.cite(
+      answer,
+      pages,
+      places.map(({ page, i, where }) => ({
+        url: "",
+        title: where,
+        own: [page, i],
+      })),
+    );
     turn.answer = found.text;
     if (found.sources.length) turn.sources = found.sources;
     mine.turns.push(turn);

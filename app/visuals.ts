@@ -1,9 +1,9 @@
 // Where a lesson comes from: the slide, the page or the minute of the video.
 import { Deadlines } from "./deadlines.ts";
-import { h } from "./dom.ts";
+import { h, icon } from "./dom.ts";
 import { Material } from "./material.ts";
 import { tr } from "./words.ts";
-import type { Course, LessonData } from "./types.ts";
+import type { Course, LessonData, Page } from "./types.ts";
 
 function videoId(text: string) {
   try {
@@ -131,4 +131,49 @@ function media(box: HTMLElement, t: LessonData, c: Course) {
   };
   row.append(open);
 }
-export const Visuals = { videoId, media, page };
+// One place of the material: the page itself if it is on this device, else its text.
+async function open(source: Page, i: number) {
+  const place = (await Material.places(source).catch(() => []))[i],
+    body = h("div.sourceText", { tabIndex: 0 }, place?.text || "Loading…"),
+    dialog: HTMLDialogElement = h(
+      "dialog#sourceReader",
+      { "aria-label": place?.where || source.name },
+      h(
+        "div.row",
+        h("h2", place?.where || source.name),
+        h(
+          "button.quiet.icon",
+          { "aria-label": "Close", onclick: () => dialog.close() },
+          icon("close"),
+        ),
+      ),
+      body,
+    );
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  if (!place)
+    body.textContent = tr(
+      "This is stored on another device. Connect the same Any space, or import the file again.",
+    );
+  const canvas =
+    place?.number &&
+    (await page(source.id, place.number, body.clientWidth || 700).catch(
+      () => null,
+    ));
+  if (canvas) {
+    canvas.setAttribute("aria-label", place.where);
+    body.replaceChildren(canvas);
+  }
+}
+// A page as a picture for the tutor, base64 without its header.
+async function picture(id: string, number: number) {
+  const canvas = await page(
+      id,
+      number,
+      1200 / Math.min(2, devicePixelRatio || 1),
+    ),
+    data = canvas?.toDataURL("image/png").split(",")[1] || "";
+  return data.length < 7e6 ? data : "";
+}
+export const Visuals = { videoId, media, page, open, picture };

@@ -242,6 +242,8 @@ Words.add("de", {
   "Continue with ChatGPT": "Weiter mit ChatGPT",
   "Signed in as {}.": "Angemeldet als {}.",
   "Manage usage": "Nutzung verwalten",
+  "This is stored on another device. Connect the same Any space, or import the file again.":
+    "Das liegt auf einem anderen Gerät. Verbinde denselben Any-Space oder importiere die Datei noch einmal.",
   "Looking up “{}”": "Sucht nach „{}“",
   "Looking it up": "Schlägt nach",
   "Looking things up": "Schlägt nach",

@@ -3,13 +3,17 @@
 // others leave nothing but their words.
 import { h } from "./dom.ts";
 import type { Child } from "./dom.ts";
+import { Visuals } from "./visuals.ts";
 import { tr } from "./words.ts";
-import type { WebPage } from "./types.ts";
+import type { Page, WebPage } from "./types.ts";
 
+// ⁅⁆ stands for a link that leaves nothing.
 const MARK = /⁅(\d+)⁆/g,
+  OWN = /[ \t]*\[\[([\d,;\s]+)\]\]/g,
   // An address may contain pairs of round brackets.
   LINK =
     /\[((?:[^[\]]|\[[^\]]*\])*)\]\((https?:\/\/(?:[^\s()]|\([^\s()]*\))+)(?:\s+"[^"]*")?\)/g,
+  BOTH = RegExp(OWN.source + "|" + LINK.source, "g"),
   // "Sources:" and a list, which some tutors add at the end.
   TAIL =
     /\n+[#*_ ]*(?:Sources?|Quellen?|References)[*_: ]*\n(?:\s*(?:[-*]|\d+[.)])?\s*.*https?:\/\/.*\n?)+\s*$/i;
@@ -24,8 +28,16 @@ const same = (address: string) =>
 const host = (address: string) =>
   new URL(address).hostname.replace(/^www\./, "");
 
+// Brackets inside code are code.
+const prose = (text: string, change: (part: string) => string) =>
+  text
+    .split(/(```[^]*?(?:```|$)|`[^`\n]*`)/)
+    .map((part, i) => (i % 2 ? part : change(part)))
+    .join("");
+
 // The text with a mark such as ⁅1⁆ instead of each link, and the pages behind them.
-export function cite(text: string, pages: WebPage[] = []) {
+// The tutor names a passage of the learner's material by its number, as [[2]].
+export function cite(text: string, pages: WebPage[] = [], own: WebPage[] = []) {
   const known = new Map(
       pages
         .filter((p) => URL.canParse(p.url))
@@ -40,30 +52,63 @@ export function cite(text: string, pages: WebPage[] = []) {
       used.set(key, { url: clean(page.url), title: page.title });
     return [...used.keys()].indexOf(key) + 1;
   };
+  const mine = (n: number) => {
+    if (!own[n - 1]) return "";
+    if (!used.has("own " + n)) used.set("own " + n, own[n - 1]);
+    return `⁅${[...used.keys()].indexOf("own " + n) + 1}⁆`;
+  };
   const tail = text.match(TAIL)?.[0] || "";
-  text = text
-    .slice(0, text.length - tail.length)
-    .replace(LINK, (_, label: string, address: string) => {
-      const n = place(address),
-        // "github.com" or "1" says nothing next to the number.
-        empty = /^(?:\d+|(?:[\w-]+\.)+[a-z]{2,}|source|quelle)$/i.test(
-          label.trim(),
-        );
-      return (empty ? "" : label) + (n ? `⁅${n}⁆` : "");
-    })
-    .replace(/\((?:\s|[,;]|⁅\d+⁆)*\)/g, (m) => (m.match(MARK) || []).join(""))
-    .replace(/[ \t]+(?=⁅|[.,;:!?](?:\s|$))/g, "")
-    .replace(/(⁅\d+⁆)\1+/g, "$1")
-    .trim();
+  text = prose(text.slice(0, text.length - tail.length), (part) =>
+    part
+      // Both in one go, so the numbers follow the order of reading.
+      .replace(
+        BOTH,
+        (all, numbers?: string, label?: string, address?: string) => {
+          if (numbers)
+            return own.length
+              ? numbers.split(/\D+/).map(Number).map(mine).join("") || "⁅⁆"
+              : all;
+          const n = place(address!),
+            // "github.com" or "1" says nothing next to the number.
+            empty = /^(?:\d+|(?:[\w-]+\.)+[a-z]{2,}|source|quelle)$/i.test(
+              label!.trim(),
+            );
+          return (empty ? "" : label) + (n ? `⁅${n}⁆` : empty ? "⁅⁆" : "");
+        },
+      )
+      .replace(
+        /\((?:\s|[,;])*(?:⁅\d*⁆(?:\s|[,;])*)+\)/g,
+        (m) => (m.match(MARK) || []).join("") || "⁅⁆",
+      )
+      .replace(/[ \t]+(?=⁅)|⁅⁆/g, "")
+      .replace(/(⁅\d+⁆)\1+/g, "$1"),
+  ).trim();
   for (const [, , address] of tail.matchAll(LINK)) place(address);
   return { text, sources: [...used.values()].slice(0, 12) };
 }
-// A text that is still arriving. An unfinished link stays hidden.
-const growing = (text: string) =>
-  cite(text.replace(/\(?\[[^\]\n]*(?:\](?:\([^)\s]*)?)?$/, "")).text;
+// A text that is still arriving. An unfinished link stays hidden, and so do the
+// numbers of the learner's material.
+const growing = (text: string, own = false) =>
+  prose(
+    cite(text.replace(/\(?\[{1,2}[^\]\n]*(?:\](?:\([^)\s]*)?)?$/, "")).text,
+    (part) => (own ? part.replace(OWN, "") : part),
+  );
 const plain = (text: string) => text.replace(MARK, "");
-const link = (page: WebPage, ...inside: Child[]) =>
-  h(
+// Finds the source of a passage again. It is gone if somebody removed it.
+type Shelf = (id: string) => Page | undefined;
+const link = (page: WebPage, inside: Child, shelf?: Shelf) => {
+  if (page.own) {
+    const [id, i] = page.own,
+      source = shelf?.(id);
+    return source
+      ? h(
+          "button.link",
+          { title: page.title, onclick: () => Visuals.open(source, i) },
+          inside,
+        )
+      : h("span", { title: page.title }, inside);
+  }
+  return h(
     "a",
     {
       href: page.url,
@@ -73,10 +118,13 @@ const link = (page: WebPage, ...inside: Child[]) =>
     },
     inside,
   );
+};
 const safe = (pages: WebPage[] = []) =>
-  pages.filter((p) => /^https?:\/\//.test(p?.url) && URL.canParse(p.url));
+  pages.filter(
+    (p) => p?.own || (/^https?:\/\//.test(p?.url) && URL.canParse(p.url)),
+  );
 // Turns the marks in a drawn text into links.
-function number(box: HTMLElement, pages: WebPage[] = []) {
+function number(box: HTMLElement, pages: WebPage[] = [], shelf?: Shelf) {
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT),
     nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);
@@ -86,13 +134,17 @@ function number(box: HTMLElement, pages: WebPage[] = []) {
       ...node.data.split(/(⁅\d+⁆)/).map((part) => {
         const n = +(part.match(/^⁅(\d+)⁆$/)?.[1] || 0),
           page = safe(pages.slice(n - 1, n))[0];
-        return n ? (page ? h("sup.cite", link(page, String(n))) : "") : part;
+        return n
+          ? page
+            ? h("sup.cite", link(page, String(n), shelf))
+            : ""
+          : part;
       }),
     );
   }
   return box;
 }
-function list(pages?: WebPage[]) {
+function list(pages?: WebPage[], shelf?: Shelf) {
   const found = safe(pages);
   return found.length
     ? h(
@@ -101,9 +153,8 @@ function list(pages?: WebPage[]) {
         found.map((p) =>
           h(
             "li",
-            link(p, p.title || host(p.url)),
-            " ",
-            h("small", host(p.url)),
+            link(p, p.title || host(p.url), shelf),
+            !p.own && [" ", h("small", host(p.url))],
           ),
         ),
       )

@@ -35,6 +35,7 @@ A course can end with a project of your own. Pip suggests three that fit your go
 - **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.
 - **A** opens Pip, the tutor. You can also select text and press **Alt + Enter**. While a question is open, Pip helps with hints and keeps the answer to itself. Pip asks back once at most, and **Got it, back to the question** ends the talk.
 - Pip searches the web when an answer hangs on something that changes or is easy to remember wrongly. Small numbers lead to the pages. An address that the search did not return never becomes a link.
+- If the course has material, Pip gets the passages that fit your question and links the page or the minute it used. When you ask about a figure, a table or a formula, it also gets a picture of that page. Lemmahop finds the passages on your device and sends only those, at most 9,000 characters.
 - In courses about programming you write Python, JavaScript or Rust right in the lesson. You see one example. **Shift + Enter** runs your code against that and several hidden tests, and all of them have to pass. When one fails, you see the first case that goes wrong, or the line where your code stopped and what that usually means. Pip sees your code when you ask and helps you to repair it, without writing it for you. Every generated task was solved by running it before you see it.
 - Some subjects need an **add-on**. Pip suggests it with the plan of such a course: a compiler for Rust, or PyTorch for neural networks. The desktop app sets PyTorch up with one button. It gets its own folder, and its code can neither use the internet nor read your files. All add-ons are in the settings, and [you can write one](addons.md).
 - **Too easy** jumps to the hardest question of the lesson. Get it right and only the question from memory is left. Get it wrong and the lesson goes on where it was. After two right answers in a row the app offers this by itself.
@@ -173,7 +174,7 @@ Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file rem
 
 With **Automatic** Claude uses Opus to plan and write lessons, and Sonnet for conversation, grading and checking.
 
-Searching the web works with Claude, ChatGPT and Codex. The search runs at the provider, and Lemmahop gets the answer with the addresses. With OpenRouter, your own server or a local model Pip answers from memory.
+Searching the web works with Claude, ChatGPT and Codex. The search runs at the provider, and Lemmahop gets the answer with the addresses. With OpenRouter, your own server or a local model Pip answers from memory and from your material.
 
 The page **Connect an AI** covers most cases. `core/src/connect.rs` asks `claude auth status --json` and `codex login status` who is signed in, starts `claude auth login` or `codex login`, and runs the official installers from claude.ai and chatgpt.com after a click. For OpenRouter it uses the documented browser flow with PKCE: a listener on this computer receives a code, the Rust core exchanges it for a key and saves it in the keyring. The key is requested with the label “Lemmahop” and a suggested limit of 10 dollars, which you can change on the page of OpenRouter. Everything below is in the settings.
 

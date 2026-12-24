@@ -12,7 +12,7 @@ import { Transcripts } from "./transcripts.ts";
 import { Visuals } from "./visuals.ts";
 import { tr } from "./words.ts";
 import { Workspace } from "./workspace.ts";
-import type { Course, Page, Report } from "./types.ts";
+import type { Course, Page, Passage, Report } from "./types.ts";
 
 // Text to be kept, with the file it came from.
 export interface Source {
@@ -408,7 +408,113 @@ async function passagesOf(pages: Page[]) {
   }
   return out;
 }
+// --- finding the place for a question ----------------------------------------------
+// Only the beginning of a word counts, so "storing" finds "stored".
+const stems = (text: string) =>
+  (text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).map((w) =>
+    w.slice(0, 5),
+  );
+// The rows that fit best. Rare words count more, long rows less (BM25). Words that
+// stand almost everywhere say nothing.
+function rank<T extends { text: string }>(
+  rows: T[],
+  question: string,
+  many = 5,
+) {
+  const words = new Set(stems(question)),
+    counts = rows.map((r) => {
+      const found = new Map<string, number>(),
+        all = stems(r.text);
+      for (const w of all)
+        if (words.has(w)) found.set(w, (found.get(w) || 0) + 1);
+      return { found, size: all.length };
+    }),
+    mean = counts.reduce((n, c) => n + c.size, 0) / (rows.length || 1) || 1;
+  const worth = new Map(
+    [...words].map((w) => {
+      const n = counts.filter((c) => c.found.has(w)).length;
+      return [
+        w,
+        rows.length > 8 && n > rows.length / 4
+          ? 0
+          : Math.log(1 + (rows.length - n + 0.5) / (n + 0.5)),
+      ];
+    }),
+  );
+  return counts
+    .map(({ found, size }, i) => ({
+      row: rows[i],
+      score: [...found].reduce(
+        (sum, [w, n]) =>
+          sum +
+          (worth.get(w)! * n * 2.2) / (n + 1.2 * (0.25 + (0.75 * size) / mean)),
+        0,
+      ),
+    }))
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, many)
+    .map((x) => x.row);
+}
+export interface Place {
+  page: string;
+  i: number;
+  where: string;
+  text: string;
+  // The number of the slide or of the page.
+  number?: number;
+}
+const kept = new Map<string, Place[]>();
+async function places(page: Page) {
+  if (!kept.has(page.id)) {
+    if (kept.size > 40) kept.clear();
+    kept.set(
+      page.id,
+      passages(await read(page)).map(({ i, label, text }) => ({
+        page: page.id,
+        i,
+        where: page.name + " · " + label,
+        text,
+        number: Number(label.match(/^(?:Slide|Page) (\d+)/)?.[1]) || undefined,
+      })),
+    );
+  }
+  return kept.get(page.id)!;
+}
+// What the material of a course says about a question. The page somebody names comes
+// first, then what fits, then what the open lesson was written from.
+async function search(pages: Page[], question: string, lesson: Passage[] = []) {
+  const all = (
+      await Promise.all(pages.map((p) => places(p).catch(() => [])))
+    ).flat(),
+    named = Number(
+      question.match(/\b(?:page|slide|seite|folie)\s+(\d+)/i)?.[1],
+    ),
+    // Short pages share a passage with the ones before them.
+    asked = named
+      ? pages.flatMap(
+          (p) =>
+            all.findLast(
+              (x) => x.page === p.id && x.number && x.number <= named,
+            ) || [],
+        )
+      : [],
+    own = lesson
+      .slice(0, 3)
+      .flatMap(([id, i]) => all.find((x) => x.page === id && x.i === i) || []);
+  const found = [
+    ...new Set([...asked.slice(0, 3), ...rank(all, question), ...own]),
+  ];
+  let room = 9000;
+  return {
+    named: asked.length ? named : undefined,
+    places: found.filter((x) => (room -= x.text.length) > 0).slice(0, 8),
+  };
+}
 export const Material = {
+  rank,
+  search,
+  places,
   save,
   read,
   original,

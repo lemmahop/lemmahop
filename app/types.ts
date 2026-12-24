@@ -503,10 +503,12 @@ export type RequestKind = "chat" | "write" | "background";
 export interface Usage {
   [count: string]: any;
 }
-// A page that a web search returned.
+// Where something comes from: a page that a web search returned, or a passage of
+// the learner's own material, which has no address.
 export interface WebPage {
   url: string;
   title: string;
+  own?: Passage;
 }
 export interface TutorReply {
   answer: string;

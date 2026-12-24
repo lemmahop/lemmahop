@@ -2464,7 +2464,7 @@ main > #lesson.calculating {
   align-items: center;
   gap: 10px;
 }
-.cite a {
+.cite :is(a, button) {
   padding: 1px 5px;
   border-radius: 6px;
   background: var(--violet-soft);

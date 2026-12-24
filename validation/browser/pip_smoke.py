@@ -1,6 +1,7 @@
 """Pip answers beside the lesson and stops when the learner has got it."""
 import english
 import shelf
+import base64
 import json
 import os
 import shutil
@@ -35,6 +36,20 @@ LESSON = {"id": "a", "name": "Means", "can": "find a mean", "steps": [
     {"type": "check", "kind": "number", "prompt": "What is the mean of 1 and 9?", "answer": 5, "why": "10 shared by 2.", "hint": "Add them."},
     {"type": "check", "kind": "explain", "prompt": "Say what a mean is.", "points": ["The sum shared equally"], "answer": "The sum shared equally.", "why": "That is all."}], "cards": []}
 DONE = "#dock .starters .done"
+
+
+def pdf(message):
+    commands = f"BT /F1 10 Tf 12 200 Td ({message}) Tj ET\n"
+    raw, offsets = b"%PDF-1.4\n", []
+    objects = ["<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Kids[3 0 R]/Count 1>>",
+               "<</Type/Page/Parent 2 0 R/MediaBox[0 0 400 300]/Resources<</Font<</F1 5 0 R>>>>/Contents 4 0 R>>",
+               f"<</Length {len(commands)}>>\nstream\n{commands}endstream", "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>"]
+    for i, obj in enumerate(objects, 1):
+        offsets.append(len(raw))
+        raw += f"{i} 0 obj\n{obj}\nendobj\n".encode()
+    pos = len(raw)
+    raw += b"xref\n0 6\n0000000000 65535 f \n" + b"".join(f"{o:010} 00000 n \n".encode() for o in offsets)
+    return raw + f"trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n{pos}\n%%EOF".encode()
 
 
 def ask(p, text, reply):
@@ -112,6 +127,28 @@ with sync_playwright() as pw:
         assert sent["conversation"][-1]["pip"] == "It is 44.6 years. A report agrees."
         p.locator("#talk button:text-is('Keep in my notes')").nth(-2).click()
         assert "44.6 years [1]" in p.input_value("#notes textarea") and "[1] Ages <b> https://example.org/age" in p.input_value("#notes textarea")
+        # The course has a script. Pip gets the passages that fit and names the place.
+        p.evaluate("""async (raw) => {
+          const bytes = Uint8Array.from(atob(raw), (x) => x.charCodeAt(0)),
+            text = '[Page 1] ' + 'A sum adds numbers up. '.repeat(30) + '\\n[Page 2] ' + 'The balance point of a seesaw is the mean. '.repeat(20);
+          Courses.get('learning').pages = [await Material.save({ name: 'Script.pdf', text, original: new File([bytes], 'Script.pdf') })] }""", base64.b64encode(pdf("A seesaw in balance")).decode())
+        sent, _ = ask(p, "Is a mean like a seesaw?", "Yes, it is the balance point [[1]].")
+        assert sent["from_their_material"][0]["where"] == "Script.pdf · Page 2" and "picture_shows" not in sent, sent
+        assert p.evaluate("calls.at(-1).system.includes('THEIR OWN MATERIAL') && !calls.at(-1).image")
+        last = p.locator("#talk > div").last
+        assert "balance point1." in last.inner_text() and last.locator(".sources").inner_text() == "Script.pdf · Page 2", last.inner_text()
+        # A question about a drawing takes a picture of the page along.
+        sent, _ = ask(p, "What does the figure with the seesaw show?", "A seesaw [[1]].")
+        assert sent["picture_shows"] == "Script.pdf · Page 2" and p.evaluate("atob(calls.at(-1).image).slice(1, 4)") == "PNG"
+        p.locator("#talk .cite button").last.click()
+        p.wait_for_selector("#sourceReader canvas[aria-label='Script.pdf · Page 2']")
+        if os.environ.get("SHOTS"):
+            p.screenshot(path=f"{os.environ['SHOTS']}/place-{options['viewport']['width']}.png")
+        p.click("#sourceReader [aria-label='Close']")
+        # The material was removed. The answer stays, its place leads nowhere.
+        p.evaluate("Courses.get('learning').pages = []")
+        sent, _ = ask(p, "And now?", "Nothing else.")
+        assert "from_their_material" not in sent
         assert not errors, errors
     browser.close()
 print("Pip passed")
