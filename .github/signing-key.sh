@@ -5,8 +5,18 @@
 # If the app knows a key already, the script asks for it. --replace makes a new one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# The program that signs comes from the development shell or from npm. NixOS cannot
+# start the one from npm. Find out now, before anybody has typed a key.
+tauri=(cargo-tauri)
+command -v cargo-tauri >/dev/null || tauri=(pnpm dlx @tauri-apps/cli@2.13.0)
+if ! "${tauri[@]}" --version </dev/null >/dev/null 2>&1; then
+  if [[ ! ${IN_NIX_SHELL:-} ]] && command -v nix >/dev/null; then
+    exec nix develop --command .github/signing-key.sh "$@"
+  fi
+  echo "The program that signs does not start: ${tauri[*]}"
+  exit 1
+fi
 config=src-tauri/tauri.bundle.json repo=lemmahop/lemmahop replace=
-tauri=(pnpm dlx @tauri-apps/cli@2.13.0)
 for arg; do
   case $arg in
     --replace) replace=yes ;;
