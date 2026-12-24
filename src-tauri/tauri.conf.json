@@ -5,8 +5,21 @@
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "Lemmahop", "width": 1280, "height": 860, "minWidth": 380, "minHeight": 560 }]
+    "windows": [
+      {
+        "title": "Lemmahop",
+        "width": 1280,
+        "height": 860,
+        "minWidth": 380,
+        "minHeight": 560,
+        "center": true,
+        "preventOverflow": true
+      }
+    ]
   },
   "plugins": { "updater": { "pubkey": "", "requireSignedVersion": true } },
-  "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"] }
+  "bundle": {
+    "active": false,
+    "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"]
+  }
 }
