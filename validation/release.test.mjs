@@ -1,7 +1,10 @@
 // What GitHub publishes is what the installed app looks for.
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import fs from "node:fs";
 import test from "node:test";
 import { changes, release } from "../.github/manifest.mjs";
+import { verify } from "../.github/verify.mjs";
 import { LANGUAGES, page } from "../site/page.mjs";
 
 const built = (v) => [
@@ -73,6 +76,60 @@ test("nothing is published if a file or a signature is missing", () => {
   assert.throws(() => make("0.2.0", all.slice(1)), /one file for Windows/);
   assert.throws(() => make("0.2.0", [...all, all[0]]), /got 2/);
   assert.throws(() => make("0.2.0", all, { read: () => "" }), /not signed/);
+});
+test("a file only counts as signed with the key the app knows", () => {
+  const text = (...bytes) =>
+      Buffer.from(
+        `untrusted comment: x\n${Buffer.concat(bytes).toString("base64")}\n`,
+      ).toString("base64"),
+    make = (number) => {
+      const { publicKey, privateKey } = crypto.generateKeyPairSync("ed25519"),
+        id = Buffer.alloc(8, number);
+      return {
+        known: text(
+          Buffer.from("Ed"),
+          id,
+          Buffer.from(publicKey.export({ format: "jwk" }).x, "base64url"),
+        ),
+        sign: (data) =>
+          text(
+            Buffer.from("ED"),
+            id,
+            crypto.sign(
+              null,
+              crypto.createHash("blake2b512").update(data).digest(),
+              privateKey,
+            ),
+          ),
+      };
+    },
+    ours = make(1),
+    // Another key can claim the number of ours.
+    other = make(2),
+    posing = make(1),
+    app = Buffer.from("app");
+  assert.ok(verify(app, ours.sign(app), ours.known));
+  assert.ok(!verify(Buffer.from("changed"), ours.sign(app), ours.known));
+  assert.ok(!verify(app, other.sign(app), ours.known));
+  assert.ok(!verify(app, posing.sign(app), ours.known));
+});
+test("only the job that signs can reach the key", () => {
+  const folder = new URL("../.github/workflows/", import.meta.url);
+  for (const name of fs.readdirSync(folder)) {
+    const text = fs.readFileSync(new URL(name, folder), "utf8"),
+      // Jobs start with two spaces and a name.
+      jobs = text.split(/^(?=  [a-z-]+:$)/m),
+      reach = jobs.filter((job) => /\bsecrets\b/.test(job));
+    // These run a pull request from outside with the rights of the project.
+    assert.doesNotMatch(text, /pull_request_target|workflow_run/, name);
+    if (name !== "release.yml") assert.deepEqual(reach, [], name);
+    else {
+      assert.equal(reach.length, 1);
+      assert.match(reach[0], /^  publish:\n/);
+      assert.match(reach[0], /^    environment: release$/m);
+      assert.doesNotMatch(reach[0], /pnpm|cargo|npm (ci|install)/);
+    }
+  }
 });
 test("changes carry the number of their commit and only say what people notice", () => {
   const log = [

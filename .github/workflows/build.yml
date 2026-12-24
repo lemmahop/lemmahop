@@ -31,7 +31,6 @@ jobs:
       runner: windows-2025
       bundles: nsis
       publish: ${{ inputs.publish || false }}
-    secrets: inherit
 
   macos:
     if: inputs.system == 'all' || inputs.system == 'macos'
@@ -43,7 +42,6 @@ jobs:
       # One app for Apple and Intel processors.
       target: universal-apple-darwin
       publish: ${{ inputs.publish || false }}
-    secrets: inherit
 
   linux:
     if: inputs.system == 'all' || inputs.system == 'linux'
@@ -62,4 +60,3 @@ jobs:
       runner: ${{ matrix.runner }}
       bundles: deb,rpm,appimage
       publish: ${{ inputs.publish || false }}
-    secrets: inherit

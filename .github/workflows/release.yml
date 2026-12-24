@@ -28,10 +28,13 @@ jobs:
     uses: ./.github/workflows/build.yml
     with:
       publish: true
-    secrets: inherit
 
+  # Only this job can reach the key for updates. It belongs to the environment
+  # "release", which GitHub opens for main and version tags and nothing else. Apart
+  # from GitHub's own steps and the program that signs, no foreign code runs here.
   publish:
     needs: [test, build]
+    environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -50,6 +53,12 @@ jobs:
         with:
           pattern: Lemmahop for *
           path: builds
+      - name: Sign
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: .github/sign.sh builds
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

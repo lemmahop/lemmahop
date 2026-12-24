@@ -7,7 +7,7 @@ on:
       runner: { type: string, required: true }
       bundles: { type: string, required: true }
       target: { type: string, default: "" }
-      # Sign the files as updates for installed apps. Needs .github/signing-key.sh.
+      # Also pack the files as updates for installed apps. release.yml signs them.
       publish: { type: boolean, default: false }
 
 permissions:
@@ -57,12 +57,13 @@ jobs:
           # The app looks for updates where it was built.
           LEMMAHOP_RELEASES: ${{ github.server_url }}/${{ github.repository }}/releases
           LEMMAHOP_BUILD: ${{ steps.version.outputs.build }}
-          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.publish && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.publish && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+        # Code of many other projects runs here while it is built, so the real key must
+        # never be in reach. Tauri packs updates only with one, and gets a throwaway.
         run: |
-          if [[ $PUBLISH == true && -z $TAURI_SIGNING_PRIVATE_KEY ]]; then
-            echo "::error::There is no key to sign updates. Run .github/signing-key.sh once, see docs/releases.md."
-            exit 1
+          if [[ $PUBLISH == true ]]; then
+            pnpm dlx @tauri-apps/cli@2.13.0 signer generate --ci --password "" --write-keys "$RUNNER_TEMP/throwaway" >/dev/null
+            TAURI_SIGNING_PRIVATE_KEY=$(<"$RUNNER_TEMP/throwaway")
+            export TAURI_SIGNING_PRIVATE_KEY TAURI_SIGNING_PRIVATE_KEY_PASSWORD=
           fi
           pnpm dlx @tauri-apps/cli@2.13.0 build --ci --verbose \
             --config src-tauri/tauri.bundle.json \
