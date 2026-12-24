@@ -1,7 +1,7 @@
 {
   "productName": "Lemmahop",
   "version": "0.1.0",
-  "identifier": "dev.lemmahop.lab",
+  "identifier": "com.devsaur.lemmahop",
   "build": { "frontendDist": "../ui" },
   "app": {
     "withGlobalTauri": true,

@@ -156,7 +156,8 @@ fn managed() {
     assert_eq!(any(info.clone()).unwrap()["progress"], info["progress"]);
     assert!(device == std::fs::read(dir.join("device.key")).unwrap());
     stop();
-    let entry = keyring::Entry::new("dev.lemmahop.lab", &format!("any-account-{account}")).unwrap();
+    let entry =
+        keyring::Entry::new("com.devsaur.lemmahop", &format!("any-account-{account}")).unwrap();
     entry.delete_credential().unwrap();
     assert!(identity("start").is_err());
     assert!(!dir.join("wallet.key").exists());

@@ -1,4 +1,6 @@
 #[cfg(desktop)]
+mod moved;
+#[cfg(desktop)]
 mod update;
 use serde_json::Value;
 #[tauri::command]
@@ -171,6 +173,8 @@ fn stop_all() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    #[cfg(desktop)]
+    moved::data();
     let app = tauri::Builder::default();
     #[cfg(desktop)]
     let app = update::add(app);

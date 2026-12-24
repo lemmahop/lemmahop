@@ -2028,6 +2028,7 @@ dependencies = [
 name = "lemmahop"
 version = "0.1.0"
 dependencies = [
+ "dirs",
  "lemmahop-core",
  "serde_json",
  "tauri",
