@@ -25,7 +25,7 @@ Previews are only built for a public repository. In a private one nobody could d
     git tag v0.2.0
     git push origin v0.2.0
 
-The workflow tests everything, builds all installers and publishes them together. The list of changes comes from the first lines of the commits since the last release. You can edit the text on GitHub afterwards. If one system fails, nothing is published. Repair it, then delete the tag and set it again.
+The workflow tests everything, builds all installers and publishes them together. The list of changes comes from the titles of the commits since the last release: `feat`, `fix` and `perf`, without the prefix. You can edit the text on GitHub afterwards. If one system fails, nothing is published. Repair it, then delete the tag and set it again.
 
 ## How it fits together
 

@@ -61,12 +61,20 @@ export function release({ files, read, version, build, base, changes, date }) {
   };
 }
 
-// The first line of every commit with its number, newest first.
+// What people notice, with the number of its commit, newest first. Titles follow
+// Conventional Commits: "feat(lesson): add a calculator" becomes "Add a calculator",
+// and work behind the scenes such as "ci: …" is left out.
 export function changes(log, build) {
   return log
     .split("\n")
     .filter(Boolean)
-    .map((line, i) => [build - i, line]);
+    .flatMap((line, i) => {
+      const [, type, breaking, text] =
+        line.match(/^([a-z]+)(?:\([^)]*\))?(!?): (.+)$/) || [];
+      if (!type) return [[build - i, line]];
+      if (!breaking && !["feat", "fix", "perf"].includes(type)) return [];
+      return [[build - i, text[0].toUpperCase() + text.slice(1)]];
+    });
 }
 
 function main([from, to]) {
@@ -121,8 +129,7 @@ function main([from, to]) {
         ? "The newest state of the code, built after every change. It can have bugs that a release does not have."
         : "Download the file for your computer below. An installed app finds this version by itself.",
       "",
-      "## What is new",
-      "",
+      ...(list.length ? ["## What is new", ""] : []),
       ...list.slice(0, 40).map(([, text]) => "- " + text),
       "",
     ].join("\n"),

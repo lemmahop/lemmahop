@@ -74,9 +74,20 @@ test("nothing is published if a file or a signature is missing", () => {
   assert.throws(() => make("0.2.0", [...all, all[0]]), /got 2/);
   assert.throws(() => make("0.2.0", all, { read: () => "" }), /not signed/);
 });
-test("changes carry the number of their commit", () => {
-  assert.deepEqual(changes("Newest\nOlder\n", 312), [
-    [312, "Newest"],
-    [311, "Older"],
+test("changes carry the number of their commit and only say what people notice", () => {
+  const log = [
+    "feat(lesson): add a calculator",
+    "ci: build faster",
+    "fix: keep both answers",
+    "refactor(sync)!: store courses in one file",
+    "docs(site): explain the plan",
+    "Note: a title without a type",
+    "",
+  ].join("\n");
+  assert.deepEqual(changes(log, 312), [
+    [312, "Add a calculator"],
+    [310, "Keep both answers"],
+    [309, "Store courses in one file"],
+    [307, "Note: a title without a type"],
   ]);
 });
