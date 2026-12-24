@@ -77,6 +77,8 @@ struct Server {
     child: Child,
     port: u16,
     account: String,
+    #[cfg(unix)]
+    _guard: Option<Guard>,
     // Dropped after Drop::drop has stopped the child.
     _exe: Option<tempfile::TempPath>,
 }
@@ -112,6 +114,32 @@ fn stop_child(child: &mut Child) {
         }
         let _ = child.kill();
         let _ = child.wait();
+    }
+}
+
+// Whatever ends this app, its servers end with it. One that stays behind would lock the
+// account, and the app could not open it again. Here a shell waits for the end of a pipe
+// that only this app holds.
+#[cfg(unix)]
+struct Guard(Child);
+#[cfg(unix)]
+impl Guard {
+    fn new(pid: u32) -> Option<Self> {
+        crate::command("/bin/sh")
+            .args(["-c", r#"read _; kill -INT "$1""#, "sh", &pid.to_string()])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()
+            .map(Self)
+    }
+}
+#[cfg(unix)]
+impl Drop for Guard {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
     }
 }
 
@@ -250,6 +278,8 @@ fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
         child,
         port: 0,
         account: String::new(),
+        #[cfg(unix)]
+        _guard: Guard::new(pid),
         _exe: exe,
     })
 }
@@ -616,6 +646,25 @@ fn a_new_account_shows_its_words_until_they_are_stored() {
     stop();
     assert!(identity("start").unwrap().is_u64());
     stop();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_server_ends_with_the_app_and_not_before() {
+    let sleep = || crate::command("sleep").arg("30").spawn().unwrap();
+    let wait = |child: &mut Child| {
+        std::thread::sleep(Duration::from_millis(400));
+        child.try_wait().unwrap().is_some()
+    };
+    // The app has stopped it as usual, so the guard goes without doing anything.
+    let mut child = sleep();
+    drop(Guard::new(child.id()));
+    assert!(!wait(&mut child));
+    // The app is gone, and with it the other end of the pipe.
+    let mut guard = Guard::new(child.id()).unwrap();
+    assert!(!wait(&mut child));
+    drop(guard.0.stdin.take());
+    assert!(wait(&mut child));
 }
 
 #[test]
