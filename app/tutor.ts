@@ -204,7 +204,8 @@ function parse(text: string): Reply {
   throw new Problem("format", "The reply was not valid JSON");
 }
 // Reads the finished part of JSON that is still being written.
-function partial(text: string): Reply {
+// With `words` also a list or a text that is not complete yet.
+function partial(text: string, words = false): Reply {
   const start = text.indexOf("{");
   if (start < 0) return null;
   const s = text.slice(start),
@@ -225,14 +226,25 @@ function partial(text: string): Reply {
       open.pop();
       safe = i + 1;
       closers = [...open].reverse().join("");
+    } else if (words && c === ",") {
+      safe = i;
+      closers = [...open].reverse().join("");
     }
   }
-  if (!safe) return null;
-  try {
-    return mend(JSON.parse(s.slice(0, safe) + closers));
-  } catch {
-    return null;
-  }
+  const ends = [s.slice(0, safe) + closers];
+  if (words)
+    // Without half of an escaped character. A name without a value is no JSON
+    // and leaves the second way.
+    ends.unshift(
+      (quoted
+        ? s.replace(/(^|[^\\])((?:\\\\)*)\\(?:u[0-9a-f]{0,3})?$/i, "$1$2") + '"'
+        : s) + [...open].reverse().join(""),
+    );
+  for (const end of ends)
+    try {
+      return mend(JSON.parse(end));
+    } catch {}
+  return null;
 }
 
 // --- one request ---------------------------------------------------------------
@@ -489,7 +501,13 @@ export interface Judgement {
   feedback: string;
   misconception: string;
 }
-async function judge(step: ExplainCheck, said: string): Promise<Judgement> {
+// The marks and the words are handed over while they are written.
+async function judge(
+  step: ExplainCheck,
+  said: string,
+  onPart?: (part: Partial<Judgement>) => void,
+): Promise<Judgement> {
+  let raw = "";
   const r = await json(
     {
       ...Prompts.judge({
@@ -500,6 +518,11 @@ async function judge(step: ExplainCheck, said: string): Promise<Judgement> {
       }),
       kind: "chat",
       title: "Reading an answer",
+      onRepair: () => (raw = ""),
+      onJson(delta: string) {
+        const part = partial((raw += delta), true);
+        if (part) onPart?.(part);
+      },
     },
     (v) =>
       Array.isArray(v?.points) &&

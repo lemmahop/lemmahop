@@ -32,16 +32,19 @@ def rewrite(p):
 
 
 def late_verdict(p):
-    """'I don't know' wins against a verdict that arrives later."""
+    """What the learner chose wins against a verdict that arrives later."""
     p.evaluate("""()=>{Tutor.ready=()=>true;Tutor.judge=()=>new Promise(r=>window.release=()=>r({points:[true],grade:3,feedback:'late'}));
       const id=Courses.lessons(Courses.get('learning'))[0].id;Courses.update('learning',c=>({...c,done:[id]}));
       App.go('lesson',{recall:[{course:'learning',lesson:id}]})}""")
     p.fill("#lesson .check textarea", "my answer")
     p.keyboard.press("Enter")
-    p.click("#unsure")
+    p.click(".grades button:has-text('Forgot')")
+    p.wait_for_selector("#lesson .check textarea:enabled")
+    before = p.evaluate("JSON.stringify(Courses.get('learning'))")
     p.evaluate("release()")
     p.wait_for_timeout(100)
-    assert p.locator(".grades").count() == 1 and "late" not in p.inner_text("#lesson")
+    assert p.evaluate("JSON.stringify(Courses.get('learning'))") == before
+    assert p.locator("#deck button:has-text('Compare')").count() == 1 and "late" not in p.inner_text("#lesson")
 
 
 def stop_reading(p):

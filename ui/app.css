@@ -2173,6 +2173,26 @@ body:is(.docked, .noted) main > #lesson {
   font-size: 17px;
   animation: rise 0.25s var(--ease);
 }
+/* Pip's words come in piece by piece. Their place is kept, so that the buttons
+   below do not move under the finger. */
+.pipSays {
+  min-height: 98px;
+}
+.pipSays .feedback {
+  animation: none;
+}
+.pipSays .thinking {
+  margin-right: 12px;
+}
+@media (max-width: 620px) {
+  .pipSays {
+    min-height: 130px;
+  }
+}
+.pipSays svg {
+  width: 26px !important;
+  height: 26px !important;
+}
 /* Leaves for a right answer. */
 .cheer {
   position: fixed;
@@ -2239,6 +2259,16 @@ body:is(.docked, .noted) main > #lesson {
 .answerBox {
   display: grid;
   gap: 8px;
+}
+.answerBox.said > :not(textarea) {
+  display: none;
+}
+.answerBox.said textarea {
+  min-height: 0;
+  max-height: 40vh;
+  color: var(--text);
+  opacity: 1;
+  resize: none;
 }
 .answerBox textarea {
   min-height: 110px;

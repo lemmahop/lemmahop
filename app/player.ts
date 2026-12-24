@@ -74,6 +74,8 @@ interface Finished {
   // The learner grades a free answer, this one is suggested.
   suggested?: number;
   rate?: boolean;
+  // Called when Pip has read the answer. The learner may have gone on by then.
+  arrived?: () => void;
 }
 // What one stone of the line shows: a question, or a few things to read.
 interface Beat {
@@ -999,7 +1001,14 @@ const inputs: Makers = {
       ready: () => true,
       focus: () => area.focus({ preventScroll: true }),
       show() {},
-      lock: () => (area.disabled = true),
+      // Now it is there to be compared, so it takes only the room it needs.
+      lock() {
+        area.disabled = true;
+        box.classList.add("said");
+        area.style.transition = "none";
+        area.style.height = "0";
+        area.style.height = area.scrollHeight + 4 + "px";
+      },
     };
   },
 };
@@ -1410,85 +1419,84 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
   // Free text. The tutor compares it with the key points. Without a tutor the
   // learner does that, which is good practice as well.
   async function judge(answer: string) {
-    if (!answer) return reveal("");
-    busy = true;
-    update();
-    let verdict: Verdict | null = null;
-    if (Tutor.ready()) {
-      const thinking = h(
+    const pip = !!answer && Tutor.ready(),
+      { r, show } = reveal(answer, pip);
+    if (!pip) return;
+    let verdict: Verdict;
+    try {
+      verdict = await Tutor.judge(s as ExplainCheck, answer, show);
+    } catch (error) {
+      verdict = { failed: Tutor.explainError(error) };
+    }
+    show(verdict);
+    if (verdict.grade! >= 3) box.classList.add("won");
+    r.verdict = verdict;
+    r.suggested = verdict.grade || 0;
+    r.arrived?.();
+  }
+  // The complete answer is there at once. Comparing is worth more than waiting,
+  // and what Pip says about it comes in below.
+  function reveal(answer: string, reading = false) {
+    const r: Finished = {
+        result: "said",
+        answer,
+        suggested: answer ? 0 : 1,
+        rate: true,
+      },
+      marks = (s as ExplainCheck).points.map(() => h("span.mark", "•")),
+      pip = h("div.pipSays", { role: "status" });
+    const show = (part: Verdict) => {
+      part.points?.forEach((hit, i) => {
+        if (!marks[i]) return;
+        marks[i].textContent = hit ? "✓" : "○";
+        marks[i].setAttribute("aria-label", tr(hit ? "covered" : "missing"));
+        marks[i].parentElement!.dataset.hit = hit ? "yes" : "no";
+      });
+      if (part.feedback)
+        pip.replaceChildren(
+          feedback(part.grade! >= 3 ? "right" : "plain", "", part.feedback),
+        );
+      if (part.failed)
+        pip.replaceChildren(
+          h("div.notice", tr`${part.failed} Compare it yourself this time.`),
+        );
+    };
+    if (over) return { r, show };
+    over = true;
+    item.lock(true);
+    if (reading)
+      pip.append(
+        h(
+          "div.feedback.plain",
+          face("pip"),
+          h(
+            "div",
+            h("span.thinking", h("i"), h("i"), h("i")),
+            h("small", "Pip reads your answer. Compare it yourself meanwhile."),
+          ),
+        ),
+      );
+    notes.replaceChildren(
+      h(
         "div.feedback.plain",
         h("span.mark", "→"),
         h(
           "div",
-          h("span.thinking", h("i"), h("i"), h("i")),
-          h("span.visuallyHidden", "Pip is reading your answer"),
-        ),
-      );
-      notes.append(thinking);
-      try {
-        verdict = await Tutor.judge(s as ExplainCheck, answer);
-      } catch (error) {
-        verdict = { failed: Tutor.explainError(error) };
-      }
-      thinking.remove();
-      // "I don't know" may have answered in the meantime.
-      if (over || !box.isConnected) return;
-    }
-    busy = false;
-    reveal(answer, verdict);
-  }
-  function reveal(answer: string, verdict?: Verdict | null) {
-    if (over) return;
-    item.lock(true);
-    const points = h(
-      "ul.points",
-      (s as ExplainCheck).points.map((p, i) => {
-        const hit = verdict?.points?.[i];
-        return h(
-          "li",
-          { data: { hit: hit === undefined ? "" : hit ? "yes" : "no" } },
+          h("strong", "A complete answer"),
+          Blocks.prose((s as ExplainCheck).answer),
+          h("small", answer ? "What it needs" : "Key points"),
           h(
-            "span.mark",
-            {
-              "aria-label":
-                hit === undefined ? "" : hit ? "covered" : "missing",
-            },
-            hit === undefined ? "•" : hit ? "✓" : "○",
-          ),
-          math("span", p),
-        );
-      }),
-    );
-    notes.replaceChildren(
-      ...([
-        verdict?.feedback &&
-          feedback(
-            verdict.grade! >= 3 ? "right" : "plain",
-            "",
-            verdict.feedback,
-          ),
-        verdict?.failed &&
-          h("div.notice", tr`${verdict.failed} Compare it yourself this time.`),
-        h(
-          "div.feedback.plain",
-          h("span.mark", "→"),
-          h(
-            "div",
-            h("strong", "A complete answer"),
-            Blocks.prose((s as ExplainCheck).answer),
-            h("small", answer ? "What it needs" : "Key points"),
-            points,
+            "ul.points",
+            (s as ExplainCheck).points.map((p, i) =>
+              h("li", marks[i], math("span", p)),
+            ),
           ),
         ),
-      ].filter(Boolean) as Node[]),
+      ),
+      ...(reading ? [pip] : []),
     );
-    if (verdict?.grade! >= 3) {
-      box.classList.add("won");
-      cheer(notes.querySelector<HTMLElement>(".mark"));
-    }
-    const suggested = verdict?.grade || (answer ? 0 : 1);
-    over = true;
-    finish({ result: "said", answer, verdict, suggested, rate: true });
+    finish(r);
+    return { r, show };
   }
   function update() {
     if (over) return;
@@ -1867,7 +1875,7 @@ function rate(
   let chosen = false;
   const buttons = names.map((name, i) =>
     h(
-      `button${r.suggested === i + 1 ? ".suggested" : ""}`,
+      "button",
       { onclick: () => pick((i + 1) as Grade) },
       h("span", name),
       h(
@@ -1889,21 +1897,15 @@ function rate(
     ),
     row,
   );
-  // Long feedback must not push the four buttons below the edge.
-  const hidden = row.getBoundingClientRect().bottom + 110 - innerHeight;
-  if (hidden > 0) window.scrollBy({ top: hidden });
   run!.key = (n) => buttons[n - 1]?.click();
   run!.hint = null;
   function pick(g: Grade) {
     if (chosen) return;
     chosen = true;
-    buttons.forEach((b, i) => {
-      b.disabled = true;
-      b.classList.toggle("suggested", i + 1 === g);
-    });
+    for (const b of buttons) b.disabled = true;
+    mark(g);
     beat.result = g >= 3 ? "right" : "missed";
-    // The tutor's verdict has been cheered already.
-    if (g >= 3 && !(r.verdict?.grade! >= 3)) cheer(buttons[g - 1]);
+    if (g >= 3) cheer(buttons[g - 1]);
     if (run!.mode === "recall") {
       if (!beat.again) remember(beat, g, r);
       if (g === Memory.AGAIN && !beat.again && !beat.back)
@@ -1917,11 +1919,34 @@ function rate(
       });
     step();
   }
-  controls({
-    label: r.suggested ? names[r.suggested - 1] : "",
-    act: r.suggested ? () => pick(r.suggested as Grade) : null,
-  });
-  row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const mark = (g = 0) =>
+    buttons.forEach((b, i) => b.classList.toggle("suggested", i + 1 === g));
+  // The learner decides, with or without waiting for Pip.
+  function suggest() {
+    const g = r.suggested as Grade | 0;
+    mark(g);
+    controls({
+      label: g ? names[g - 1] : "",
+      act: g ? () => pick(g) : null,
+    });
+  }
+  const mode = run!.mode;
+  r.arrived = () => {
+    if (!chosen) return box.isConnected && suggest();
+    // Too late for this lesson, but not for the next ones.
+    if (r.verdict?.misconception && mode === "learn")
+      Courses.update(where.course, (c) =>
+        Journey.record(
+          c,
+          where.id,
+          false,
+          "quiz",
+          undefined,
+          r.verdict!.misconception,
+        ),
+      );
+  };
+  suggest();
 }
 function remember(beat: Beat, grade: Grade, r: Finished) {
   const { course, lesson } = beat.from!,

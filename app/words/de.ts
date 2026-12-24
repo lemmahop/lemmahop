@@ -795,7 +795,8 @@ Words.add("de", {
     "{}Vergleiche deinen Code mit der Lösung.",
   "This task needs {}.": "Diese Aufgabe braucht {}.",
   "The program ended too early": "Das Programm war zu früh zu Ende",
-  "Pip is reading your answer": "Pip liest deine Antwort",
+  "Pip reads your answer. Compare it yourself meanwhile.":
+    "Pip liest deine Antwort. Vergleich sie solange selbst.",
   "A complete answer": "Eine vollständige Antwort",
   "What it needs": "Was dazugehört",
   "Key points": "Das Wichtigste",
