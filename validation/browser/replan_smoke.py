@@ -101,8 +101,13 @@ with sync_playwright() as pw:
     p.click(".replan >> text=Change the plan")
     assert p.evaluate(PLAN) == ["Idea 4", "Two in pictures", "Idea 5", "Idea 6", "Idea 7"], p.evaluate(PLAN)
     assert not p.evaluate("Courses.get('x').plan.proposal") and "The plan is changed" in p.inner_text(".replan")
+    # The map beside it follows at once, and the keyboard stays where it was.
+    on_map = "[...document.querySelectorAll('#map .stop')].map((b) => b.innerText.trim())"
+    assert "Two in pictures" in p.evaluate(on_map), p.evaluate(on_map)
+    assert p.evaluate("document.activeElement.textContent") == "Undo"
     p.click(".replan >> text=Undo")
     assert p.evaluate(PLAN) == ["Idea 4", "Idea 5", "Idea 6", "Idea 7"]
+    assert "Two in pictures" not in p.evaluate(on_map), p.evaluate(on_map)
     # The same path is not looked at twice. Somebody can ask at any time.
     assert p.evaluate("Replan.due(Courses.get('x'))") == ""
     p.click("#courseTabs >> text=Contents")

@@ -961,7 +961,7 @@ function keys(e: KeyboardEvent) {
   return false;
 }
 App.register("course", { show: view, hide: () => clearTimeout(hop), keys });
-window.addEventListener("replanning", () => redraw());
+window.addEventListener("replanning", () => App.keepFocus(root, redraw));
 const redraw = () => App.view() === "course" && current() && view();
 Theme.onChange(redraw);
 let timer: number | undefined;

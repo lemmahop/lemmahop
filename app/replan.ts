@@ -391,6 +391,8 @@ function card(id: string) {
                 plan: { ...now.plan!, paths: last.before },
               }));
               draw();
+              // The map beside it shows the lessons as well.
+              tell();
             },
           },
           "Undo",
@@ -426,6 +428,7 @@ function card(id: string) {
           });
           draw();
           box.querySelector("button")?.focus({ preventScroll: true });
+          tell();
         },
       },
       "Change the plan",
