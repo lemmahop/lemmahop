@@ -1,0 +1,34 @@
+{
+  "$schema": "https://unpkg.com/release-it@21/schema/release-it.json",
+  "git": {
+    "requireBranch": "main",
+    "requireCommits": true,
+    "commit": false,
+    "tagName": "v${version}",
+    "tagMatch": "v[0-9]*",
+    "tagAnnotation": "Lemmahop ${version}",
+    "pushRepo": "git@github.com:lemmahop/lemmahop.git"
+  },
+  "npm": false,
+  "github": { "release": false },
+  "hooks": {
+    "before:init": [
+      "node -e \"if (!require('./src-tauri/tauri.bundle.json').plugins?.updater?.pubkey) { console.error('Run .github/signing-key.sh first. Without a key no app can install the release.'); process.exit(1) }\"",
+      "pnpm run check",
+      "node --test validation/*.test.mjs"
+    ],
+    "after:release": "echo \"GitHub now tests, builds and publishes ${version}: https://github.com/lemmahop/lemmahop/actions\""
+  },
+  "plugins": {
+    "@release-it/conventional-changelog": {
+      "preset": {
+        "name": "conventionalcommits",
+        "types": [
+          { "type": "feat", "section": "New" },
+          { "type": "fix", "section": "Fixed" },
+          { "type": "perf", "section": "Faster" }
+        ]
+      }
+    }
+  }
+}

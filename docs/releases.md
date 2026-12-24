@@ -22,8 +22,9 @@ Previews are only built for a public repository. In a private one nobody could d
 
 ## Make a release
 
-    git tag v0.2.0
-    git push origin v0.2.0
+    pnpm release
+
+[release-it](https://github.com/release-it/release-it) reads the commits since the last release and suggests the version: a new number at the end for `fix` and `perf`, in the middle for `feat`, and at the front for a change marked with `!`. It shows the list, asks, sets the tag and pushes it to `lemmahop/lemmahop`. `pnpm release 0.2.0` or `pnpm release minor` chooses the version yourself, and `pnpm release --dry-run` only shows what would happen. A fork changes `pushRepo` in `.release-it.json`.
 
 The workflow tests everything, builds all installers and publishes them together. The list of changes comes from the titles of the commits since the last release: `feat`, `fix` and `perf`, without the prefix. You can edit the text on GitHub afterwards. If one system fails, nothing is published. Repair it, then delete the tag and set it again.
 
@@ -31,6 +32,7 @@ The workflow tests everything, builds all installers and publishes them together
 
 | File                                                                                           | Purpose                                                     |
 | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`.release-it.json`](../.release-it.json)                                                      | Suggests the version, sets the tag and pushes it            |
 | [`.github/workflows/release.yml`](../.github/workflows/release.yml)                            | Tests, builds and publishes                                 |
 | [`.github/version.sh`](../.github/version.sh)                                                  | The version from the tag, or from the number of commits     |
 | [`.github/manifest.mjs`](../.github/manifest.mjs)                                              | Names of the files and `latest.json`, which the apps read   |
