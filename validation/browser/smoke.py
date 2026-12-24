@@ -331,11 +331,11 @@ def onboarding(p):
     p.click("#signIn")
     assert p.is_hidden("#port")
     p.fill("#words", "synthetic test input")
-    p.click("#restore h3")
+    p.click("#restore p")
     p.keyboard.press("Shift+b")
     assert p.is_hidden("#feedback")
     p.click("#linkAccount")
-    p.click("#use")
+    p.click("#spaces button")
     assert p.input_value("#words") == ""
     assert not p.evaluate("JSON.stringify(localStorage).includes('synthetic test input')")
     p.reload()
@@ -364,7 +364,7 @@ def onboarding(p):
     assert "Calculus" in p.inner_text("#openAccount")
     p.click("#openAccount")
     p.click("#signIn")
-    p.wait_for_selector("#use")
+    p.wait_for_selector("#spaces button")
     assert p.is_hidden("#words")
     p.click("#leave")
     # A key goes to the system keyring and nowhere else.

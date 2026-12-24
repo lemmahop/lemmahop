@@ -1366,6 +1366,96 @@ Words.add("de", {
   "Open the native app or select a web service in Settings.":
     "Öffne die App, oder wähle in den Einstellungen einen Dienst im Internet.",
   "Use HTTPS or HTTP on localhost.": "Verwende HTTPS, oder HTTP auf localhost.",
+  "Use your courses on several computers, and get them back if one breaks. Any syncs them end-to-end encrypted.":
+    "Nutze deine Kurse auf mehreren Computern, und hol sie zurück, wenn einer kaputtgeht. Any synchronisiert sie Ende-zu-Ende-verschlüsselt.",
+  "Use your courses on several computers, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.":
+    "Nutze deine Kurse auf mehreren Computern, und hol sie zurück, wenn einer kaputtgeht. Dafür braucht Lemmahop hier die App Any Desktop.",
+  "You use Any already": "Du nutzt Any schon",
+  "Sign in with the recovery words of your account. This computer becomes one more of your devices.":
+    "Melde dich mit den Wiederherstellungswörtern deines Kontos an. Dieser Computer kommt dann zu deinen Geräten dazu.",
+  "Your Any account": "Dein Any-Konto",
+  "You are signed in on this computer.":
+    "Du bist auf diesem Computer angemeldet.",
+  "New to Any": "Neu bei Any",
+  "Create an account here, without an email address. You get a few words that you have to keep safe.":
+    "Erstelle hier ein Konto, ohne E-Mail-Adresse. Du bekommst ein paar Wörter, die du sicher aufbewahren musst.",
+  "Create an account": "Konto erstellen",
+  "Your Lemmahop account": "Dein Lemmahop-Konto",
+  "You created it on this computer.":
+    "Du hast es auf diesem Computer erstellt.",
+  "Protect your Any account": "Schütze dein Any-Konto",
+  "Protect your Lemmahop account": "Schütze dein Lemmahop-Konto",
+  "Its key is still in a file that is not encrypted. Move it to the keyring of the system.":
+    "Sein Schlüssel liegt noch in einer Datei, die nicht verschlüsselt ist. Verschiebe ihn in den Schlüsselbund des Systems.",
+  "Protect it": "Schützen",
+  "Your Any account does not open?": "Dein Any-Konto öffnet sich nicht?",
+  "Your Lemmahop account does not open?":
+    "Dein Lemmahop-Konto öffnet sich nicht?",
+  "The keyring may have lost the sign-in. Enter your recovery words once more.":
+    "Vielleicht hat der Schlüsselbund die Anmeldung verloren. Gib deine Wiederherstellungswörter noch einmal ein.",
+  "Your courses and your progress are saved here and synced.":
+    "Deine Kurse und dein Fortschritt werden hier gespeichert und synchronisiert.",
+  "Synced through Any Desktop. Keep it open.":
+    "Synchronisiert über Any Desktop. Lass es offen.",
+  "Another space": "Anderer Bereich",
+  "Stop syncing": "Nicht mehr synchronisieren",
+  "If you stop, your courses stay on this computer.":
+    "Wenn du aufhörst, bleiben deine Kurse auf diesem Computer.",
+  "{} only on this computer": "{} nur auf diesem Computer",
+  "1 course is": "1 Kurs ist",
+  "{} courses are": "{} Kurse sind",
+  "What you did there is not in “{}” yet, so nothing protects it.":
+    "Was du dort gemacht hast, ist noch nicht in „{}“. Also schützt es nichts.",
+  "Take them along": "Mitnehmen",
+  "If it is open on this computer, Lemmahop can use its account without recovery words. It has to stay open to sync.":
+    "Wenn es auf diesem Computer offen ist, kann Lemmahop sein Konto ohne Wiederherstellungswörter nutzen. Zum Synchronisieren muss es offen bleiben.",
+  "Find it": "Suchen",
+  "Enter its address": "Adresse eingeben",
+  "The address from Settings → API in Any Desktop":
+    "Die Adresse aus Einstellungen → API in Any Desktop",
+  "More options": "Weitere Möglichkeiten",
+  "No running account found. Open Any Desktop first, or enter its address.":
+    "Kein laufendes Konto gefunden. Öffne zuerst Any Desktop, oder gib seine Adresse ein.",
+  "Your recovery words": "Deine Wiederherstellungs\u00ADwörter",
+  "These {} words are the key to your account. With them you sign in on your other computers, and get your courses back if this one breaks.":
+    "Diese {} Wörter sind der Schlüssel zu deinem Konto. Mit ihnen meldest du dich auf deinen anderen Computern an und bekommst deine Kurse zurück, wenn dieser kaputtgeht.",
+  "Copy them for my password manager": "Für meinen Passwortmanager kopieren",
+  "Copied. Paste them there right away.": "Kopiert. Füge sie dort gleich ein.",
+  "Keep them outside this computer.":
+    "Bewahre sie nicht nur auf diesem Computer auf.",
+  "A password manager on several devices is a good place, or a sheet of paper at home.":
+    "Ein guter Platz ist ein Passwortmanager auf mehreren Geräten oder ein Blatt Papier zu Hause.",
+  "Nobody can give them back to you.": "Niemand kann sie dir zurückgeben.",
+  "Neither Lemmahop nor Any knows them, and you see them only now.":
+    "Weder Lemmahop noch Any kennt sie, und du siehst sie nur jetzt.",
+  "Show them to nobody.": "Zeig sie niemandem.",
+  "Whoever has them can open your account.":
+    "Wer sie hat, kann dein Konto öffnen.",
+  "I have stored them": "Ich habe sie aufbewahrt",
+  "Look them up where you stored them. Then you know that they are safe.":
+    "Schau dort nach, wo du sie aufbewahrst. Dann weißt du, dass sie sicher sind.",
+  "Word {}": "Wort {}",
+  "Word {} is a different one. Look it up again where you stored them.":
+    "Wort {} ist ein anderes. Schau noch einmal dort nach, wo du sie aufbewahrst.",
+  "Show the words again": "Wörter noch einmal zeigen",
+  "Your courses are kept in a space. Only you can see your progress. Everyone in the space can read notes, images and study material.":
+    "Deine Kurse liegen in einem Bereich. Deinen Fortschritt siehst nur du. Notizen, Bilder und Lernmaterial können alle im Bereich lesen.",
+  "Your space": "Dein Bereich",
+  "Shared with you": "Mit dir geteilt",
+  "Take {} and my progress along": "{} und meinen Fortschritt mitnehmen",
+  "my course": "Meinen Kurs",
+  "my {} courses": "Meine {} Kurse",
+  "Take your notes along?": "Deine Notizen mitnehmen?",
+  "Everyone in “{}” can then read them. Otherwise they stay on this computer, and you see them again when you stop syncing.":
+    "Alle in „{}“ können sie dann lesen. Sonst bleiben sie auf diesem Computer, und du siehst sie wieder, wenn du nicht mehr synchronisierst.",
+  "Leave them here": "Hier lassen",
+  "Your courses are only on this computer now.":
+    "Deine Kurse sind jetzt nur noch auf diesem Computer.",
+  "Your courses are only on this computer. If it breaks, they are gone.":
+    "Deine Kurse sind nur auf diesem Computer. Geht er kaputt, sind sie weg.",
+  "Keep them safe": "Sichern",
+  "There is too little space to keep your courses on this device, so syncing stays on.":
+    "Hier ist zu wenig Platz, um deine Kurse auf diesem Gerät zu behalten. Deshalb wird weiter synchronisiert.",
   "Sync with Any": "Mit Any synchronisieren",
   "Connection log": "Protokoll der Verbindung",
   "No events yet.": "Noch keine Ereignisse.",
@@ -1384,25 +1474,10 @@ Words.add("de", {
     "In den Schlüsselbund verschieben und die alte Datei entfernen",
   "Restore sign-in": "Anmeldung wiederherstellen",
   "Sign in and sync": "Anmelden und synchronisieren",
-  "Connected to “{}” {}": "Verbunden mit „{}“ {}",
-  "with the built-in Any.": "über das eingebaute Any.",
-  "through Any Desktop. Keep it open to sync.":
-    "über Any Desktop. Lass es zum Synchronisieren offen.",
-  "Use your courses and progress on several devices. Any syncs them end-to-end encrypted. Your account is kept in the system keyring.":
-    "Nutze deine Kurse und deinen Fortschritt auf mehreren Geräten. Any synchronisiert sie Ende-zu-Ende-verschlüsselt. Dein Konto liegt im Schlüsselbund des Systems.",
-  "Open Any Desktop to use an existing account.":
-    "Öffne Any Desktop, um ein vorhandenes Konto zu nutzen.",
-  "Any account": "Any-Konto",
-  "Lemmahop identity": "Lemmahop-Identität",
-  "Open my Any account": "Mein Any-Konto öffnen",
-  "Create a new identity": "Neue Identität erstellen",
-  "Open my Lemmahop identity": "Meine Lemmahop-Identität öffnen",
   "The account changed. Find it again.":
     "Das Konto hat sich geändert. Such es noch einmal.",
   "No spaces yet. Refresh when Any has finished syncing.":
     "Noch keine Bereiche. Lade neu, wenn Any fertig synchronisiert hat.",
-  "No running account found. Paste the address below or sign in with Any.":
-    "Kein laufendes Konto gefunden. Füge die Adresse unten ein, oder melde dich mit Any an.",
   "Open {}": "{} öffnen",
   "Paste the local address from Any Desktop or enter its port.":
     "Füge die lokale Adresse aus Any Desktop ein, oder gib ihren Port an.",
@@ -1422,32 +1497,17 @@ Words.add("de", {
   "Saved as a page in “{}”.": "Als Seite in „{}“ gespeichert.",
   "“{}” in Any": "„{}“ in Any",
   "this device": "dieses Gerät",
-  "Keep everything on this device": "Alles auf diesem Gerät behalten",
-  "Connect through Any Desktop instead":
-    "Stattdessen über Any Desktop verbinden",
-  "Keep Any Desktop open on this computer. This uses its local connection and needs no recovery words.":
-    "Lass Any Desktop auf diesem Computer offen. Das nutzt seine lokale Verbindung und braucht keine Wiederherstellungswörter.",
-  "Find a running account": "Laufendes Konto suchen",
-  "Or paste the address from Settings → API in Any Desktop":
-    "Oder füge die Adresse aus Einstellungen → API in Any Desktop ein",
   Connect: "Verbinden",
   "Show the connection log": "Protokoll der Verbindung zeigen",
   "Use a computer you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.":
     "Nutze einen Computer, dem du vertraust. Lemmahop speichert deine Wiederherstellungswörter im Schlüsselbund des Systems. Any behält einen Geräteschlüssel und Lerndaten auf der Festplatte.",
   "Any recovery words": "Wiederherstellungswörter von Any",
-  "Write down your recovery words":
-    "Schreib deine Wiederherstellungswörter auf",
-  "Keep them private and in this order. You see them only once.":
-    "Halte sie geheim und in dieser Reihenfolge. Du siehst sie nur einmal.",
-  "I wrote them down": "Ich habe sie aufgeschrieben",
   "Choose a study space": "Lernbereich wählen",
   "Your spaces": "Deine Bereiche",
   "Use this space": "Diesen Bereich nutzen",
   "Refresh the list": "Liste neu laden",
   "New space": "Neuer Bereich",
   "Create and use": "Erstellen und nutzen",
-  "Your progress stays private. Everyone in the space can read notes, images and study material.":
-    "Dein Fortschritt bleibt privat. Alle im Bereich können Notizen, Bilder und Lernmaterial lesen.",
   "The last 100 events on this device since the app started, newest first.":
     "Die letzten 100 Ereignisse auf diesem Gerät seit dem Start der App, die neuesten zuerst.",
   Refresh: "Neu laden",
@@ -1727,8 +1787,6 @@ Words.add("de", {
   "{} · {}% used{}": "{} · {} % verbraucht{}",
   slide: "Folie",
   page: "Seite",
-  "Protect {} with the keyring": "{} mit dem Schlüsselbund schützen",
-  "Restore {} sign-in": "Anmeldung für {} wiederherstellen",
   "Identity {} · Network {}": "Identität {} · Netz {}",
   "Reading the material · {} of {} parts":
     "Das Material wird gelesen · {} von {} Teilen",

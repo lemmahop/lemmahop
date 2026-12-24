@@ -896,6 +896,139 @@ div.ideas {
   }
 }
 
+/* Sync with Any ------------------------------------------------------------- */
+#library {
+  width: min(660px, calc(100vw - 32px));
+}
+#library:focus {
+  outline: none;
+}
+#library .dialogHead h2 {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+#library .way h3 {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.way h3 .chip {
+  font-family: var(--sans, inherit);
+}
+#library .way p:last-child {
+  margin-bottom: 0;
+}
+#library .moreWays .link {
+  margin-top: 14px;
+}
+#library > output {
+  display: block;
+  margin-top: 14px;
+}
+#library > output:empty {
+  display: none;
+}
+#restore .actions,
+#backup .actions {
+  margin-top: 18px;
+}
+#restore small {
+  display: block;
+  margin-top: 10px;
+}
+.way .wide {
+  grid-column: 1 / -1;
+}
+.way .wide .actions {
+  display: flex;
+}
+.way .wide .actions:empty {
+  display: none;
+}
+.way .wide summary {
+  color: var(--dim);
+  font-size: 15px;
+}
+.way .wide label {
+  display: block;
+  margin: 10px 0 6px;
+}
+.way label + input {
+  margin-top: 6px;
+}
+/* The words are copied by hand, so each one has its number and room around it. */
+.phrase {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 10px;
+  padding: 0;
+  list-style: none;
+  counter-reset: word;
+}
+.phrase li {
+  counter-increment: word;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ground);
+  font-weight: 650;
+  user-select: text;
+}
+.phrase li::before {
+  content: counter(word);
+  min-width: 1.4em;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 400;
+}
+.advice {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding-left: 20px;
+  color: var(--dim);
+}
+.advice strong {
+  color: var(--text);
+}
+.asked {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.asked input {
+  margin-top: 6px;
+}
+.takeAlong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: var(--raised);
+}
+.takeAlong[hidden] {
+  display: none;
+}
+.under {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 18px;
+}
+@media (max-width: 620px) {
+  .phrase {
+    grid-template-columns: 1fr 1fr;
+  }
+  .asked {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* App bar ------------------------------------------------------------------ */
 #bar {
   position: sticky;

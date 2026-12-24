@@ -14,6 +14,7 @@ import { Session, type DayPlan } from "./session.ts";
 import { Theme } from "./theme.ts";
 import { Updates } from "./updates.ts";
 import { Words, tr } from "./words.ts";
+import { Workspace } from "./workspace.ts";
 import { Writer } from "./writer.ts";
 import type { Course } from "./types.ts";
 
@@ -551,6 +552,7 @@ function show() {
     ...[
       hero,
       Updates.notice(),
+      Workspace.notice(courses),
       Create.list(),
       askBox,
       h(

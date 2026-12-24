@@ -203,11 +203,15 @@ Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file rem
 
 Linux and macOS desktop builds include Any v0.7.3 and start it on loopback with a free port. Choose **⚙ → Sync with Any**.
 
-- **Sign in with Any** adds this computer as a separate device of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
-- **Create a new identity** makes an independent account and a new study space. Write down the recovery words privately.
-- **Connect through Any Desktop instead** uses an account that is already running. Keep Desktop open.
+- **You use Any already → Sign in with Any** adds this computer as a separate device of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
+- **New to Any → Create an account** makes an independent account and a study space called Lemmahop. The app shows the recovery words, explains where to keep them and asks for three of them. Until then it shows them again whenever you come back. On your next computer, use the same words under **Sign in with Any**.
+- **More options → Any Desktop** uses an account that is already running. Keep Desktop open. Windows builds have only this way.
 
-Local courses stay on this device when you connect.
+Your courses and progress come along into the space you choose, unless you untick that. This device keeps its copy until Any has confirmed the save. If a course is there already, the answers of both count. Notes come along by themselves only into a new space, because everyone in a space can read them. For any other space the app asks first. Exercise sheets, plans in the making and queued questions stay on this device and move with the courses.
+
+**Stop syncing** copies everything from the space back to this device, where you go on alone. The space keeps what it has. When you start again, only what changed since then is merged.
+
+If you have finished three lessons and do not sync yet, one line on the start page says that your courses are only on this computer. **Later** puts it off until there is a lot more to lose. It comes three times at most.
 
 ### Recovery
 
@@ -221,9 +225,9 @@ On macOS, unlock your login keychain and allow Lemmahop to save or read its sign
 
 On Linux, use an unlocked Secret Service provider in your desktop session. GNOME Keyring and KWallet with Secret Service integration are supported through the Rust keyring crate. On NixOS you can enable GNOME Keyring with `services.gnome.gnome-keyring.enable = true;` if you do not already have a provider. The development shell supplies the test tools. It does not configure your login session.
 
-New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.7.3/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. There is no plaintext fallback for new accounts. If the entry was lost, use **Restore sign-in** in the workspace picker with your backed-up recovery words.
+New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.7.3/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. There is no plaintext fallback for new accounts. If the entry was lost, use **More options → Restore sign-in** with your backed-up recovery words.
 
-**Existing standalone users** can continue opening the old wallet. To migrate, back up your recovery words, open the workspace picker and choose **Protect … with keyring**. Confirm with the same account’s recovery words. This restarts Any and may register a new device. Lemmahop checks the account ID and reopens the space list from the saved credential before removing the old unencrypted `wallet.key`. This does not erase backups of that file. A wrong phrase cannot replace the original account.
+**Existing standalone users** can continue opening the old wallet. To migrate, back up your recovery words, open **Sync with Any** and choose **Protect it**. Confirm with the same account’s recovery words. This restarts Any and may register a new device. Lemmahop checks the account ID and reopens the space list from the saved credential before removing the old unencrypted `wallet.key`. This does not erase backups of that file. A wrong phrase cannot replace the original account.
 
 Any remains in developer preview. Keep independent backups. The keyring protects credentials, while the device key, account ID, local database and app caches remain on disk. Built-in account data lives under `~/.local/share/lemmahop/any-linked` and `~/.local/share/lemmahop/any`. Feedback capture is disabled while entering or viewing recovery words. Protect local access to your computer, including loopback services. All members of a shared space can read its notes, images and course material.
 

@@ -100,11 +100,13 @@ function confirm({
   title,
   text,
   action,
+  other = "Cancel",
   danger,
 }: {
   title: string;
   text: string;
   action: string;
+  other?: string;
   danger?: boolean;
 }): Promise<boolean> {
   return new Promise((resolve) => {
@@ -123,7 +125,7 @@ function confirm({
         h(
           "button.quiet",
           { onclick: () => dialog.close(), autofocus: true },
-          "Cancel",
+          other,
         ),
       ),
     );
