@@ -76,6 +76,38 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     assert p.locator(".actions a").first.inner_text() == "Im Browser ausprobieren"
     assert p.evaluate("document.documentElement.scrollWidth") <= 360 and not p.problems, p.problems
 
+    # The first address opens in the language of the browser and keeps the rest of the address.
+    p = open_page("?a=1#download", locale="de-DE")
+    p.wait_for_selector("html[lang=de]")
+    assert p.url == URL + "de/?a=1#download", p.url
+    # Nothing is saved by that. The app in the next folder looks for itself.
+    assert p.evaluate("localStorage.length") == 0
+    # Whoever chooses English gets it, now and next time, and the app follows.
+    p.click("nav >> text=English")
+    p.wait_for_selector("html[lang=en]")
+    p.goto("about:blank")
+    p.goto(URL)
+    p.click(".brand")
+    assert p.url == URL and p.get_attribute("html", "lang") == "en"
+    p.goto(URL + "app/")
+    p.wait_for_selector("#today button:text-is('Start your first lesson')")
+    assert not p.problems, p.problems
+    # A link to the German page stays German for everybody, also for search engines.
+    p = open_page("de/", locale="en-US")
+    assert p.url == URL + "de/" and p.get_attribute("html", "lang") == "de"
+    # It works without a place to save the choice and without scripts, too.
+    p = open_page("de/", locale="de-DE")
+    p.add_init_script("Object.defineProperty(window, 'localStorage', { get() { throw Error('blocked') } })")
+    p.goto("about:blank")
+    p.goto(URL)
+    p.wait_for_selector("html[lang=de]")
+    p.click("nav >> text=English")
+    p.wait_for_selector("html[lang=en]")
+    p.click(".brand")
+    assert p.url == URL and p.get_attribute("html", "lang") == "en" and not p.problems, p.problems
+    p = open_page(locale="de-DE", java_script_enabled=False)
+    assert p.url == URL and p.locator("nav >> text=Deutsch").count() == 1
+
     # Somebody else's copy does not carry our imprint. Ours does, on the page and in the app, in both languages.
     assert "mprint" not in p.content() and not Path(folder, "fork/imprint").exists()
     env = {**os.environ, "LEMMAHOP_REPO": "lemmahop/lemmahop"}

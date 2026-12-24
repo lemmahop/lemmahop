@@ -61,8 +61,8 @@ export function legal({ language, root, site, source, operator: o }) {
     `Die Website und die Downloads liegen bei GitHub (GitHub B.V. in den Niederlanden und GitHub, Inc. in den USA). Wenn du eine Seite öffnest, speichert GitHub deine Internetadresse, um den Dienst sicher zu halten. Wir können diese Aufzeichnungen nicht sehen. Wie lange GitHub sie behält, steht in der ${link("https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement", "Datenschutzerklärung von GitHub")}. Ohne einen Anbieter, der sie ausliefert, gibt es keine Website. Das ist unser berechtigtes Interesse daran (Art. 6 Abs. 1 lit. f DSGVO). GitHub nimmt am EU-US-Datenschutzrahmen teil.`,
   )}</p>
 <p>${t(
-    "Fonts, pictures and scripts come from the same place. The page loads nothing from anybody else.",
-    "Schriften, Bilder und Skripte kommen vom selben Ort. Die Seite lädt nichts von anderen.",
+    "Fonts, pictures and scripts come from the same place. The page loads nothing from anybody else. It opens in the language of your browser. If you choose another one, your browser remembers that, and we do not learn about it.",
+    "Schriften, Bilder und Skripte kommen vom selben Ort. Die Seite lädt nichts von anderen. Sie öffnet sich in der Sprache deines Browsers. Wählst du eine andere, merkt sich das dein Browser, und wir erfahren nichts davon.",
   )}</p>
 
 <h3>${t("Lemmahop in the browser", "Lemmahop im Browser")}</h3>
@@ -148,7 +148,7 @@ ${[
     `You can also complain to a data protection authority, for example the one where you live or the one responsible for us: ${link("https://www.ldi.nrw.de", "Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen")}.`,
     `Du kannst dich auch bei einer Datenschutzbehörde beschweren, zum Beispiel bei der an deinem Wohnort oder bei der für uns zuständigen: ${link("https://www.ldi.nrw.de", "Landesbeauftragte für Datenschutz und Informationsfreiheit Nordrhein-Westfalen")}.`,
   )}</p>
-<p class="when">${t("As of 23 December 2026. The German version is the binding one.", "Stand: 23. Dezember 2026")}</p>
+<p class="when">${t("As of 24 December 2026. The German version is the binding one.", "Stand: 24. Dezember 2026")}</p>
 </main>
 </body>
 </html>

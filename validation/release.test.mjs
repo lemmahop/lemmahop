@@ -5,7 +5,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { changes, release } from "../.github/manifest.mjs";
 import { verify } from "../.github/verify.mjs";
-import { LANGUAGES, page } from "../site/page.mjs";
+import { LANGUAGES, page, wanted } from "../site/page.mjs";
 
 const built = (v) => [
     `builds/Lemmahop for Windows/nsis/Lemmahop_${v}_x64-setup.exe`,
@@ -65,6 +65,31 @@ test("every installed app finds its own file in a release", () => {
     latest.platforms["linux-aarch64-deb"].url,
     "https://example.org/v/Lemmahop-Linux-arm64.deb",
   );
+});
+test("the first address speaks the language of the visitor", () => {
+  const base = "https://a.github.io/lemmahop/",
+    ask = (browser, more) =>
+      wanted({
+        languages: LANGUAGES,
+        saved: null,
+        from: "",
+        base,
+        browser,
+        ...more,
+      });
+  assert.equal(ask(["de-AT", "en"]), "de");
+  assert.equal(ask(["en-GB", "de"]), "en");
+  assert.equal(ask(["fr", "DE"]), "de");
+  assert.equal(ask(["fr"]), "en");
+  assert.equal(ask([]), "en");
+  // A choice counts more than the browser, and a link to the other language is one.
+  assert.equal(ask(["de"], { saved: "en" }), "en");
+  assert.equal(ask(["en"], { saved: "de" }), "de");
+  assert.equal(ask(["de"], { saved: "fr" }), "de");
+  assert.equal(ask(["de"], { saved: "de", from: base + "de/" }), "en");
+  // Inside the page nothing changes by itself. The short address is not part of it.
+  assert.equal(ask(["de"], { from: base + "imprint/" }), "en");
+  assert.equal(ask(["de"], { from: "https://a.github.io/" }), "de");
 });
 test("a preview has new names every time", () => {
   const version = "0.2.1-preview.312",

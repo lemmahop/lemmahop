@@ -1,6 +1,37 @@
 // The words and the structure of the landing page, English and German side by side.
 export const LANGUAGES = ["en", "de"];
 
+// Which language somebody wants who opens the first address, the one without a language
+// in it. The same rule as in app/words.ts, and the browser version next to this page
+// shares what is saved. The other addresses never lead away: people pass them on, and
+// search engines have to find them.
+export function wanted({ languages, saved, from, base, browser }) {
+  const [first, ...others] = languages;
+  // Whoever comes here from the page in another language has just chosen this one.
+  if (others.some((l) => from.startsWith(base + l + "/"))) return first;
+  if (languages.includes(saved)) return saved;
+  if (from.startsWith(base)) return first;
+  return (
+    browser
+      .map((l) => l.slice(0, 2).toLowerCase())
+      .find((l) => languages.includes(l)) || first
+  );
+}
+// Runs before anything is painted, so nobody sees the wrong language first.
+const LEAD = `<script>{
+let saved = "";
+try { saved = localStorage.getItem("lemmahop-language") } catch {}
+const language = (${wanted})({
+  languages: ${JSON.stringify(LANGUAGES)},
+  saved,
+  from: document.referrer,
+  base: new URL(".", location).href,
+  browser: navigator.languages,
+});
+if (language !== "${LANGUAGES[0]}")
+  location.replace(language + "/" + location.search + location.hash);
+}</script>`;
+
 export function page({ language, repo, site, root, operator }) {
   const t = (en, de) => (language === "de" ? de : en),
     source = `https://github.com/${repo}`,
@@ -23,6 +54,7 @@ export function page({ language, repo, site, root, operator }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+${language === LANGUAGES[0] ? LEAD : ""}
 <title>${title}</title>
 <meta name="description" content="${about}">
 <meta property="og:title" content="${title}">
@@ -31,6 +63,7 @@ export function page({ language, repo, site, root, operator }) {
 <link rel="icon" href="${root}app/lemmahop.png">
 <link rel="alternate" hreflang="en" href="${site}">
 <link rel="alternate" hreflang="de" href="${site}de/">
+<link rel="alternate" hreflang="x-default" href="${site}">
 <link rel="stylesheet" href="${root}site.css">
 </head>
 <body>

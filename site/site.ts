@@ -256,6 +256,16 @@ range.oninput = draw;
 const resized = new ResizeObserver(draw);
 resized.observe(svg);
 
+// Remember a language somebody chooses, also for the browser version of the app.
+for (const link of document.querySelectorAll<HTMLAnchorElement>(
+  "nav [hreflang]",
+))
+  link.onclick = () => {
+    try {
+      localStorage.setItem("lemmahop-language", link.hreflang);
+    } catch {}
+  };
+
 // Offer the right file first. There is no app for phones yet.
 const agent = navigator.userAgent,
   phone =
