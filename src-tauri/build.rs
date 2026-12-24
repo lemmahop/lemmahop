@@ -1,10 +1,8 @@
 fn main() {
     for file in [
-        "board.js",
-        "code.js",
+        "bundle",
         "examples",
         "licenses",
-        "notices.cjs",
         "core/ANY-LICENSE",
         "package.json",
         "pnpm-lock.yaml",

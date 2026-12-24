@@ -14,7 +14,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file__).parent / "ui"))
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 # The stand-in for the tutor. "open" says how many parts it reads before it stalls.
 TUTOR = """(()=>{

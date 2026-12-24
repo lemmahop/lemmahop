@@ -9,7 +9,7 @@ Set the project up as in the [README](README.md#start-from-the-source-code). The
     pnpm run check    # formatting, `pnpm exec prettier --write <file>` repairs it
     pnpm test         # everything: page, core and the browser tests
 
-The browser tests need Python with Playwright and a `chromium` on the path, which `nix develop` brings along. One of them alone: `python3 pip_smoke.py`. They never ask a real AI, the answers are written into the tests.
+The browser tests need Python with Playwright and a `chromium` on the path, which `nix develop` brings along. They are in `validation/browser/`. One of them alone: `python3 validation/browser/pip_smoke.py`. They never ask a real AI, the answers are written into the tests.
 
 Please talk about larger changes in an issue first. A good pull request does one thing, says why, and comes with a test that fails without it.
 

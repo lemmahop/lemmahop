@@ -557,7 +557,7 @@ fn bundled_server_opens_and_reopens_a_disposable_account() {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join("config.yaml"),
-        include_bytes!("../../lab.yaml"),
+        include_bytes!("../lab.yaml"),
     )
     .unwrap();
     let (mut first, words) = authorize(dir.path(), None, None).unwrap();

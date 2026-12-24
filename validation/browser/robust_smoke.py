@@ -16,7 +16,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=Path(__file__).parent / "ui"))
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 PLANNED = """Courses.add(Writer.adopt({id:'c1',name:'C',pages:[],done:[]},{about:'a',paths:[{id:'p1',name:'P',biome:'alpine',
   lessons:[{id:'l1',name:'L1',can:'x',needs:[]},{id:'l2',name:'L2',can:'x',needs:[]}]}]},{}))"""

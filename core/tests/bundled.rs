@@ -13,7 +13,7 @@ fn managed() {
         for name in ["any", "any-linked"] {
             let dir = home.path().join(".local/share/lemmahop").join(name);
             std::fs::create_dir_all(&dir).unwrap();
-            std::fs::write(dir.join("config.yaml"), include_bytes!("../../lab.yaml")).unwrap();
+            std::fs::write(dir.join("config.yaml"), include_bytes!("../lab.yaml")).unwrap();
         }
         let unavailable = Command::new(std::env::current_exe().unwrap())
             .env_clear()
@@ -70,7 +70,7 @@ fn managed() {
     let data = base.join("any");
     assert_eq!(
         std::fs::read(data.join("config.yaml")).unwrap(),
-        include_bytes!("../../lab.yaml")
+        include_bytes!("../lab.yaml")
     );
     assert_eq!(identity("exists").unwrap(), false);
     let phrase = identity("init").unwrap().as_str().unwrap().to_owned();

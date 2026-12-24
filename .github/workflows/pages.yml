@@ -3,7 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
-    paths: [site/**, ui/**, examples/**, board.js, code.js, package.json, pnpm-lock.yaml, .github/workflows/pages.yml]
+    paths: [site/**, ui/**, examples/**, bundle/**, package.json, pnpm-lock.yaml, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:

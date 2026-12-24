@@ -10,7 +10,7 @@ from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
-HERE = Path(__file__).parent
+ROOT = Path(__file__).parents[2]
 GOAL = {"en": "I want to understand tides, for a sailing trip in May. I know school physics.",
         "de": "Ich möchte Gezeiten verstehen, für einen Segeltörn im Mai. Schulphysik kann ich."}
 
@@ -20,13 +20,13 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=HERE / "ui"))
+server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=ROOT / "ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 
 
 def tour(language, options):
     end = "" if language == "en" else "." + language
-    lessons = [t for name in ("steps", "own") for t in json.loads((HERE / f"examples/lemmahop/{name}{end}.json").read_text())["lessons"]]
+    lessons = [t for name in ("steps", "own") for t in json.loads((ROOT / f"examples/lemmahop/{name}{end}.json").read_text())["lessons"]]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         p = browser.new_context(locale=language, reduced_motion="reduce", **options).new_page()

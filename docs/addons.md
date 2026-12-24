@@ -68,6 +68,6 @@ New kinds of figures and exercises cannot come from an add-on yet.
 - Code that a model wrote runs without being asked. It must not reach the network, files or the page. Say so in the pull request, and say how you tried to break out.
 - Ask before anything leaves the device, and name who gets it.
 - Every generated task is solved by running it. If `run` cannot do that, the tasks are not safe to show.
-- Add a test to `validation/languages.test.mjs` or a smoke test.
+- Add a test to `validation/languages.test.mjs` or a browser test in `validation/browser/`.
 
 Add-ons are reviewed and ship with the app. It does not load any from elsewhere, because an add-on has the same rights as the app: your tutor account, your notes and your files.

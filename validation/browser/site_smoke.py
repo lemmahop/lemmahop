@@ -17,13 +17,13 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-HERE = Path(__file__).parent
+ROOT = Path(__file__).parents[2]
 WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36"
 IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
 with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     # GitHub Pages serves it from a folder with the name of the repository.
     env = {**os.environ, "LEMMAHOP_REPO": "someone/fork", "LEMMAHOP_SITE": "https://someone.github.io/fork"}
-    subprocess.run(["node", HERE / "site/build.mjs", f"{folder}/fork"], check=True, env=env, stdout=subprocess.DEVNULL)
+    subprocess.run(["node", ROOT / "site/build.mjs", f"{folder}/fork"], check=True, env=env, stdout=subprocess.DEVNULL)
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=folder))
     Thread(target=server.serve_forever, daemon=True).start()
     URL = f"http://127.0.0.1:{server.server_port}/fork/"
@@ -79,7 +79,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     # Somebody else's copy does not carry our imprint. Ours does, on the page and in the app, in both languages.
     assert "mprint" not in p.content() and not Path(folder, "fork/imprint").exists()
     env = {**os.environ, "LEMMAHOP_REPO": "lukas-mertens/lemmahop"}
-    subprocess.run(["node", HERE / "site/build.mjs", f"{folder}/fork/own"], check=True, env=env, stdout=subprocess.DEVNULL)
+    subprocess.run(["node", ROOT / "site/build.mjs", f"{folder}/fork/own"], check=True, env=env, stdout=subprocess.DEVNULL)
     p = open_page("own/", viewport={"width": 360, "height": 740})
     p.click("footer >> text=Privacy")
     assert p.url.endswith("own/imprint/#privacy") and "§ 5" in p.inner_text("main")

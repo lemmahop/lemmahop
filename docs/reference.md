@@ -201,8 +201,8 @@ For the optional external-server lab use Any v0.7.3 on PATH. This developer prev
 From the repo root in a clean shell, start a separate local server. Keep this terminal open.
 
     export ANY_DATA_DIR="$(mktemp -d)"
-    any init --config lab.yaml
-    any run --config lab.yaml --addr 127.0.0.1:21461
+    any init --config core/lab.yaml
+    any run --config core/lab.yaml --addr 127.0.0.1:21461
 
 From another terminal at the repo root, after LISTENING appears, create a lab space with curl and jq. Run the Rust integration test. The tests write a material page and create a disposable space for progress and attachment checks.
 

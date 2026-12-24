@@ -20,7 +20,7 @@ The language then appears in the settings, and new installations on a computer w
 
 ## Bundled course
 
-The courses that come with the app exist once per language: `examples/learning/course.de.json` and `learning.de.json`, for example. A test compares the answers in all of them. The lessons keep their ids, so progress stays when somebody changes the language. `board.js` picks the file. Without a translation the English course is shown.
+The courses that come with the app exist once per language: `examples/learning/course.de.json` and `learning.de.json`, for example. A test compares the answers in all of them. The lessons keep their ids, so progress stays when somebody changes the language. `bundle/board.js` picks the file. Without a translation the English course is shown.
 
 ## In the code
 

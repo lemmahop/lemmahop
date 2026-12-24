@@ -13,7 +13,7 @@ from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).parents[2]
 
 
 class Quiet(SimpleHTTPRequestHandler):

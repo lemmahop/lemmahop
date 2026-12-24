@@ -1,5 +1,5 @@
 Lemmahop for Linux includes Any v0.7.3 from https://github.com/anyproto/any.
-lab.yaml adapts internal/config/nodeconf-placeholder.yml from https://github.com/anyproto/any
+core/lab.yaml adapts internal/config/nodeconf-placeholder.yml from https://github.com/anyproto/any
 MIT License
 
 Copyright (c) 2026 Any Association

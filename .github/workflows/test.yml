@@ -34,7 +34,7 @@ jobs:
           ln -s "$(find ~/.cache/ms-playwright -path '*chromium-*' -name chrome -type f | head -1)" "$RUNNER_TEMP/bin/chromium"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/python/bin" >> "$GITHUB_PATH"
-      - run: python3 browser_tests.py
+      - run: python3 validation/browser/run.py
 
   core:
     runs-on: ubuntu-24.04

@@ -5,13 +5,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-files = sorted(p.name for p in Path(__file__).parent.glob("*smoke.py"))
+here = Path(__file__).parent
+files = sorted(p.name for p in here.glob("*smoke.py"))
 wanted = [f for f in files if not sys.argv[1:] or any(a in f for a in sys.argv[1:])]
 
 
 def run(name):
     start = time.time()
-    r = subprocess.run([sys.executable, name], cwd=Path(__file__).parent, capture_output=True, text=True)
+    r = subprocess.run([sys.executable, here / name], cwd=here.parents[1], capture_output=True, text=True)
     print(f"{'passed' if not r.returncode else 'FAILED'}  {name}  {time.time() - start:.0f} s", flush=True)
     return "" if not r.returncode else f"\n--- {name}\n{r.stdout}{r.stderr}"
 
