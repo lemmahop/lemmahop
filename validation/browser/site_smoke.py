@@ -127,10 +127,17 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     p.click("#legal")
     assert p.url.endswith("own/imprint/") and not p.problems, p.problems
 
-    # The app runs in its folder, with Python.
+    # The app runs in its folder, with its own fonts and with Python.
     p = open_page(user_agent=WINDOWS)
     p.click(".actions [data-app]")
     p.wait_for_selector("#today button:text-is('Start your first lesson')")
+    p.evaluate("document.fonts.ready.then(() => 0)")
+    fonts = p.evaluate("""() => {
+      const own = [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replaceAll('"', '')),
+        first = (el) => getComputedStyle(el).fontFamily.split(',')[0].replaceAll('"', '');
+      return [document.body, document.querySelector('#today h1, #today h2')].map((el) => [first(el), own.includes(first(el))]);
+    }""")
+    assert len({name for name, _ in fonts}) == 2 and all(there for _, there in fonts), fonts
     assert p.evaluate("""CodeTask.run({ kind: 'code', prompt: '', tests: [{ call: 'twice(4)', want: '8' }] }, 'def twice(x):\\n    return 2 * x').then((r) => r.passed)""")
     assert not p.problems, p.problems
     browser.close()

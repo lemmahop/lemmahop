@@ -1,5 +1,8 @@
 // Starts the app. Whatever adds itself to the page is loaded here, everything else
 // by the file that uses it.
+import "@fontsource/young-serif/latin.css";
+import "@fontsource/young-serif/latin-ext.css";
+import "@fontsource-variable/atkinson-hyperlegible-next/index.css";
 import "./translate.ts";
 import "./settings.ts";
 import "./plugins/pytorch.ts";
