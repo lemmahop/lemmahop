@@ -28,6 +28,7 @@ const SCHEMA_LIMIT: usize = 100_000; // Linux refuses single arguments above 128
 const REPLY_LIMIT: usize = 32_000_000;
 const LOG_LIMIT: usize = 64_000;
 pub(crate) const TICK: Duration = Duration::from_millis(20);
+#[cfg(unix)]
 const TERM_GRACE: Duration = Duration::from_millis(100);
 const EXIT_GRACE: Duration = Duration::from_secs(1);
 

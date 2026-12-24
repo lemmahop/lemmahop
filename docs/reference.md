@@ -201,11 +201,11 @@ Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file rem
 
 ## Sync with Any
 
-Linux and macOS desktop builds include Any v0.7.3 and start it on loopback with a free port. Choose **⚙ → Sync with Any**.
+The desktop app includes Any v0.7.3 on Linux, macOS and Windows and starts it on loopback with a free port. Choose **⚙ → Sync with Any**.
 
 - **You use Any already → Sign in with Any** adds this computer as a separate device of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
 - **New to Any → Create an account** makes an independent account and a study space called Lemmahop. The app shows the recovery words, explains where to keep them and asks for three of them. Until then it shows them again whenever you come back. On your next computer, use the same words under **Sign in with Any**.
-- **More options → Any Desktop** uses an account that is already running. Keep Desktop open. Windows builds have only this way.
+- **More options → Any Desktop** uses an account that is already running. Keep Desktop open.
 
 Your courses and progress come along into the space you choose, unless you untick that. This device keeps its copy until Any has confirmed the save. If a course is there already, the answers of both count. Notes come along by themselves only into a new space, because everyone in a space can read them. For any other space the app asks first. Exercise sheets, plans in the making and queued questions stay on this device and move with the courses.
 
@@ -225,11 +225,13 @@ On macOS, unlock your login keychain and allow Lemmahop to save or read its sign
 
 On Linux, use an unlocked Secret Service provider in your desktop session. GNOME Keyring and KWallet with Secret Service integration are supported through the Rust keyring crate. On NixOS you can enable GNOME Keyring with `services.gnome.gnome-keyring.enable = true;` if you do not already have a provider. The development shell supplies the test tools. It does not configure your login session.
 
-New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.7.3/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. There is no plaintext fallback for new accounts. If the entry was lost, use **More options → Restore sign-in** with your backed-up recovery words.
+New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.7.3/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. On Windows this is the Credential Manager. There is no plaintext fallback for new accounts. If the entry was lost, use **More options → Restore sign-in** with your backed-up recovery words.
+
+On Windows, devices sync only through Any’s servers and not directly in the same network. For that the server would have to listen there, and the firewall would ask about a program nobody knows. Uninstalling with **Delete the application data** leaves only the entry in the Credential Manager, so that nobody loses an account that way.
 
 **Existing standalone users** can continue opening the old wallet. To migrate, back up your recovery words, open **Sync with Any** and choose **Protect it**. Confirm with the same account’s recovery words. This restarts Any and may register a new device. Lemmahop checks the account ID and reopens the space list from the saved credential before removing the old unencrypted `wallet.key`. This does not erase backups of that file. A wrong phrase cannot replace the original account.
 
-Any remains in developer preview. Keep independent backups. The keyring protects credentials, while the device key, account ID, local database and app caches remain on disk. Built-in account data lives under `~/.local/share/lemmahop/any-linked` and `~/.local/share/lemmahop/any`. Feedback capture is disabled while entering or viewing recovery words. Protect local access to your computer, including loopback services. All members of a shared space can read its notes, images and course material.
+Any remains in developer preview. Keep independent backups. The keyring protects credentials, while the device key, account ID, local database and app caches remain on disk. Built-in account data lives under `~/.local/share/lemmahop/any-linked` and `~/.local/share/lemmahop/any`, on Windows in the same two folders under `%LOCALAPPDATA%\com.devsaur.lemmahop`. Feedback capture is disabled while entering or viewing recovery words. Protect local access to your computer, including loopback services. All members of a shared space can read its notes, images and course material.
 
 ### What is saved where
 
@@ -238,15 +240,15 @@ Any remains in developer preview. Keep independent backups. The keyring protects
 - The first note or attachment creates **Field notes**, an ordinary Any page in the selected space. All space members can read it. Use a private space for personal work. The editor uses Any Markdown. Stick to Markdown-compatible blocks when editing the same page in Any.
 - Paste a photo into the notes field or choose an image. Lemmahop converts it to PNG (up to 1800 pixels on the longest edge and 6 MiB), attaches it to the page and inserts a [native Any file link](https://github.com/anyproto/any/blob/v0.7.3/docs/19-links.md). Removing the link does not delete the file. The editor previews up to 20 of its attached PNGs. Field notes preview LaTeX as you type. Use `$...$` for inline math and `$$...$$` for a separate line. The original text stays editable.
 - Drafts are cached locally per account and space. Saves run after a short pause. Lemmahop checks for changes on focus and every 20 seconds while visible. Any keeps only one of two saves made on disconnected devices. Each save records which earlier saves it contains, so a device whose save was replaced notices this and adds its changes again. Independent changes merge by themselves. If both devices changed the same thing, copy anything you want to keep before choosing one version. A device keeps a few earlier states for this, up to 1.5 MB in device storage. If none of them fits, something deleted on one device can come back. Update Lemmahop on every device, because earlier versions do not restore a replaced save. “Saved in Any” means the local Any server accepted the update. Network replication is handled by Any.
-- The browser and local demo use device storage only, including IndexedDB for images. Previous local notes remain in the local demo. Connecting does not upload those notes or previous review snapshots.
+- The browser and local demo use device storage only, including IndexedDB for images.
 
 ## Any lab and desktop shell
 
-On macOS, run `pnpm dev` or `pnpm build` as usual. The first build downloads the official Any v0.7.3 archive for the Rust target (Apple Silicon or Intel), checks the archive and executable against pinned SHA-256 hashes, and caches the executable in Cargo’s build directory. The compiled app embeds it. For offline builds, point `LEMMAHOP_ANY_BIN` at the matching unmodified `any` executable from the [release](https://github.com/anyproto/any/releases/tag/v0.7.3).
+On macOS and Windows, run `pnpm dev` or `pnpm build` as usual. The first build downloads the official Any v0.7.3 archive for the Rust target (Apple Silicon, or Intel and AMD), checks the archive and executable against pinned SHA-256 hashes, and caches the executable in Cargo’s build directory. The compiled app embeds it. For offline builds, point `LEMMAHOP_ANY_BIN` at the matching unmodified `any` executable from the [release](https://github.com/anyproto/any/releases/tag/v0.7.3).
 
-On Linux, the Nix shell provides the pinned executable at build time. For other native Linux build environments, set `LEMMAHOP_ANY_BIN` to the absolute path of a trusted [Any v0.7.3](https://github.com/anyproto/any/releases/tag/v0.7.3) executable or install it on PATH before compiling. The Linux app embeds that executable, including its platform-specific dynamic loader references. No runtime CLI installation is needed for Any on a compatible system. Mobile and Windows builds do not yet include a server.
+On Linux, the Nix shell provides the pinned executable at build time. For other native Linux build environments, set `LEMMAHOP_ANY_BIN` to the absolute path of a trusted [Any v0.7.3](https://github.com/anyproto/any/releases/tag/v0.7.3) executable or install it on PATH before compiling. The Linux app embeds that executable, including its platform-specific dynamic loader references. No runtime CLI installation is needed for Any on a compatible system. Mobile builds do not yet include a server.
 
-On Linux or macOS, run `cargo test --manifest-path core/Cargo.toml --features bundled-any bundled_server_opens` to create and reopen a disposable account on the loopback fixture without touching saved credentials.
+Run `cargo test --manifest-path core/Cargo.toml --features bundled-any bundled_server_opens` to create and reopen a disposable account on the loopback fixture without touching saved credentials.
 
 On Linux, to test managed sign-in, wallet migration and API credentials with a temporary home, private D-Bus session and GNOME Keyring, run `cargo test --manifest-path core/Cargo.toml --features bundled-any --test bundled`.
 
@@ -268,13 +270,13 @@ Install [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and l
 
     pnpm dev
 
-Choose **Connect through Any Desktop instead** and connect to port 21461 and choose the lab space. Answer a question, type a note and attach a picture. Wait for “Saved in Any” and reopen the same space to check your work. Stop Any with Ctrl+C.
+Choose **More options → Any Desktop → Enter its address** and connect to port 21461 and choose the lab space. Answer a question, type a note and attach a picture. Wait for “Saved in Any” and reopen the same space to check your work. Stop Any with Ctrl+C.
 
 ### Installers for every computer
 
 GitHub builds them for every [release and preview](releases.md). To try a branch, use **Actions → Build the app → Run workflow** and choose Windows, macOS, Linux or all. The files are at the bottom of the finished run for 14 days. Windows gets an installer, macOS one app for Apple and Intel processors, Linux a deb, an rpm and an AppImage for x86 and ARM.
 
-The files are not signed by a company yet. Windows shows a blue notice (**More info → Run anyway**). On macOS open the app once, then allow it under **System Settings → Privacy & Security**. The Windows app does not include Any yet. It connects through Any Desktop.
+The files are not signed by a company yet. Windows shows a blue notice (**More info → Run anyway**). On macOS open the app once, then allow it under **System Settings → Privacy & Security**.
 
 ## Debug tutor replies
 

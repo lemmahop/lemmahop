@@ -77,6 +77,8 @@ struct Server {
     child: Child,
     port: u16,
     account: String,
+    // Only a managed server has one. It allows to stop it.
+    token: Option<Secret>,
     #[cfg(unix)]
     _guard: Option<Guard>,
     // Dropped after Drop::drop has stopped the child.
@@ -85,7 +87,77 @@ struct Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        #[cfg(not(unix))]
+        self.ask_to_stop();
         stop_child(&mut self.child)
+    }
+}
+
+#[cfg(not(unix))]
+impl Server {
+    // Windows has no signal for this. The server finishes what it is writing, and only
+    // if it does not end by itself is it ended.
+    fn ask_to_stop(&mut self) {
+        if let (Some(token), Ok(None)) = (&self.token, self.child.try_wait()) {
+            let _ = ureq::AgentBuilder::new()
+                .redirects(0)
+                .timeout(Duration::from_secs(2))
+                .build()
+                .post(&format!("http://127.0.0.1:{}/v1/shutdown", self.port))
+                .set("X-Any-Control-Token", token)
+                .call();
+        }
+    }
+}
+
+// Whatever ends this app, its servers end with it. One that stays behind would lock the
+// account, and the app could not open it again. Here a shell waits for the end of a pipe
+// that only this app holds.
+#[cfg(unix)]
+struct Guard(Child);
+#[cfg(unix)]
+impl Guard {
+    fn new(pid: u32) -> Option<Self> {
+        crate::command("/bin/sh")
+            .args(["-c", r#"read _; kill -INT "$1""#, "sh", &pid.to_string()])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .ok()
+            .map(Self)
+    }
+}
+#[cfg(unix)]
+impl Drop for Guard {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+// Windows does it by itself for everything in a job.
+#[cfg(windows)]
+fn end_with_app(child: &Child) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::System::JobObjects::*;
+    static JOB: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    // SAFETY: plain calls with owned values. The job stays open until the app ends.
+    unsafe {
+        let job = *JOB.get_or_init(|| {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                (&raw const limits).cast(),
+                size_of_val(&limits) as u32,
+            );
+            job as usize
+        });
+        if AssignProcessToJobObject(job as _, child.as_raw_handle()) == 0 {
+            log("Any could not be tied to the app");
+        }
     }
 }
 
@@ -117,41 +189,27 @@ fn stop_child(child: &mut Child) {
     }
 }
 
-// Whatever ends this app, its servers end with it. One that stays behind would lock the
-// account, and the app could not open it again. Here a shell waits for the end of a pipe
-// that only this app holds.
-#[cfg(unix)]
-struct Guard(Child);
-#[cfg(unix)]
-impl Guard {
-    fn new(pid: u32) -> Option<Self> {
-        crate::command("/bin/sh")
-            .args(["-c", r#"read _; kill -INT "$1""#, "sh", &pid.to_string()])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .ok()
-            .map(Self)
-    }
-}
-#[cfg(unix)]
-impl Drop for Guard {
-    fn drop(&mut self) {
-        let _ = self.0.kill();
-        let _ = self.0.wait();
-    }
+fn home() -> Result<PathBuf, String> {
+    std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+        .map(PathBuf::from)
+        .ok_or("Missing home directory".into())
 }
 
+// On Windows next to the other data of the app. The installer uses Local\Lemmahop, and
+// Windows does not tell that apart from Local\lemmahop.
 fn root() -> Result<PathBuf, String> {
-    let home = std::env::var_os("HOME").ok_or("Missing home directory")?;
-    Ok(PathBuf::from(home).join(".local/share/lemmahop/any"))
+    #[cfg(windows)]
+    let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing home directory")?)
+        .join("com.devsaur.lemmahop");
+    #[cfg(not(windows))]
+    let dir = home()?.join(".local/share/lemmahop");
+    Ok(dir.join("any"))
 }
 
 // The caller keeps the file until the child exits. macOS kills a process whose
 // executable is unlinked while it runs, because code pages are checked against
 // the signature as they load. Never reuse a cached executable.
-#[cfg(feature = "bundled-any")]
+#[cfg(all(feature = "bundled-any", unix))]
 fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
     use std::{io::Write, os::unix::fs::PermissionsExt};
     let dir = root()?.with_file_name("runtime");
@@ -165,6 +223,39 @@ fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
     };
     let path = unpack().map_err(|e| format!("Cannot prepare the included Any server. {e}"))?;
     Ok((crate::command(path.as_os_str()), Some(path)))
+}
+
+// Windows checks a program it has not seen before, and its firewall remembers programs
+// by their place. So there is one place, and the content is compared before each start.
+#[cfg(all(feature = "bundled-any", windows))]
+fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
+    const ANY: &[u8] = include_bytes!(env!("LEMMAHOP_ANY_BIN"));
+    // Both accounts may start at the same moment.
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap();
+    let dir = root()?.with_file_name("runtime");
+    let path = dir.join("any-0.7.3.exe");
+    let ready = || std::fs::read(&path).is_ok_and(|file| file == ANY);
+    let unpack = || -> std::io::Result<()> {
+        std::fs::create_dir_all(&dir)?;
+        // Those of earlier versions. One that still runs cannot be removed.
+        for old in std::fs::read_dir(&dir)?.flatten() {
+            let _ = std::fs::remove_file(old.path());
+        }
+        let mut file = tempfile::Builder::new().prefix("any-").tempfile_in(&dir)?;
+        file.write_all(ANY)?;
+        file.persist(&path)?;
+        Ok(())
+    };
+    if !ready() {
+        let result = unpack();
+        // Another window of the app may have been faster.
+        if !ready() {
+            let reason = result.err().map(|e| e.to_string()).unwrap_or_default();
+            return Err(format!("Cannot prepare the included Any server. {reason}"));
+        }
+    }
+    Ok((crate::command(&path), None))
 }
 
 fn cli(cmd: &str, dir: &std::path::Path) -> Result<(Command, Option<tempfile::TempPath>), String> {
@@ -183,9 +274,22 @@ fn cli(cmd: &str, dir: &std::path::Path) -> Result<(Command, Option<tempfile::Te
         .env("ANY_INDEX_EMBEDDER", "none")
         .env("XDG_CONFIG_HOME", dir.join("config"))
         .env("HOME", dir);
+    #[cfg(windows)]
+    c.env("USERPROFILE", dir)
+        .env("APPDATA", dir.join("config"))
+        .env("LOCALAPPDATA", dir.join("cache"));
     // Keep an unrelated ~/.config/any/config.yaml from overriding this device.
-    if dir.join("config.yaml").is_file() {
-        c.arg("--config").arg(dir.join("config.yaml"));
+    let config = dir.join("config.yaml");
+    if config.is_file() {
+        c.arg("--config").arg(config);
+    } else if cfg!(windows) {
+        // Any also listens for devices in the same network. The firewall would ask about
+        // that with the name of a program nobody knows. Its servers sync without it.
+        let config = dir.join("no-listener.yaml");
+        std::fs::create_dir_all(dir)
+            .and_then(|()| std::fs::write(&config, "p2p:\n  enabled: false\n"))
+            .map_err(|e| e.to_string())?;
+        c.arg("--config").arg(config);
     }
     Ok((c, path))
 }
@@ -202,8 +306,7 @@ fn read_port(file: &std::path::Path) -> Option<u16> {
 // Only inspect Any's own address hints. No wallet access or network scan.
 fn discover() -> Reply {
     let mut ports = std::collections::BTreeSet::from([2046u16]);
-    let home = std::env::var_os("HOME").ok_or("Missing home directory")?;
-    let mut roots = vec![PathBuf::from(home).join(".any")];
+    let mut roots = vec![home()?.join(".any")];
     if let Some(dir) = std::env::var_os("ANY_DATA_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
@@ -264,6 +367,8 @@ fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
         })?;
     let pid = child.id();
     log(format!("Started Any PID {pid}"));
+    #[cfg(windows)]
+    end_with_app(&child);
     if let Some(pipe) = child.stderr.take() {
         std::thread::spawn(move || {
             for line in BufReader::new(pipe).lines().map_while(Result::ok) {
@@ -278,6 +383,7 @@ fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
         child,
         port: 0,
         account: String::new(),
+        token: None,
         #[cfg(unix)]
         _guard: Guard::new(pid),
         _exe: exe,
@@ -331,6 +437,7 @@ fn authorize(
 ) -> Result<(Server, Option<Secret>), String> {
     let mut server = spawn(dir, true)?;
     let token = handshake(&mut server, true)?;
+    server.token = Some(token.clone());
     let url = format!("http://127.0.0.1:{}/v1/auth", server.port);
     let agent = ureq::AgentBuilder::new()
         .redirects(0)
@@ -602,7 +709,7 @@ fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
 #[cfg(all(
     test,
     feature = "bundled-any",
-    any(target_os = "linux", target_os = "macos")
+    any(target_os = "linux", target_os = "macos", windows)
 ))]
 #[test]
 fn bundled_server_opens_and_reopens_a_disposable_account() {
@@ -622,14 +729,15 @@ fn bundled_server_opens_and_reopens_a_disposable_account() {
     wait_ready(&mut reopened).unwrap();
 }
 
-// Needs an unlocked keyring, best an empty one in a session of its own, and HOME set to
-// an empty directory, so that it never touches an account of the developer.
-#[cfg(all(test, feature = "bundled-any", target_os = "linux"))]
+// Needs an unlocked keyring, best an empty one in a session of its own, and HOME (on
+// Windows LOCALAPPDATA) set to an empty directory, so that it never touches an account
+// of the developer.
+#[cfg(all(test, feature = "bundled-any", any(target_os = "linux", windows)))]
 #[test]
 #[ignore]
 fn a_new_account_shows_its_words_until_they_are_stored() {
     let dir = root().unwrap();
-    assert!(!dir.exists(), "HOME must be empty");
+    assert!(!dir.exists(), "The directory must be empty");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("config.yaml"), include_bytes!("../lab.yaml")).unwrap();
     assert_eq!(identity("unstored").unwrap(), Value::Null);

@@ -17,6 +17,9 @@ url="2"
 getrandom="0.2"
 ring="0.17"
 
+[build-dependencies]
+sha2="0.10"
+
 [features]
 bundled-any=[]
 
@@ -28,4 +31,5 @@ keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"]
 [target.'cfg(target_vendor = "apple")'.dependencies]
 keyring = { version = "3.6.3", features = ["apple-native"] }
 [target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading"] }
 keyring = { version = "3.6.3", features = ["windows-native"] }

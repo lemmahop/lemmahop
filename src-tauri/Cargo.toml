@@ -20,5 +20,5 @@ dirs= "7"
 tauri-plugin-updater= "2.14"
 [target.'cfg(target_os = "ios")'.dependencies]
 lemmahop-core= {path="../core",features= ["whisper-rs"] }
-[target.'cfg(any(target_os = "linux", target_os = "macos"))'.dependencies]
+[target.'cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))'.dependencies]
 lemmahop-core= {path="../core",features= ["bundled-any"] }

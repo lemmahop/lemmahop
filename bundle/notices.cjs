@@ -2,7 +2,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const notices = [
-  "Any v0.7.3 (Linux and macOS)\n" +
+  "Any v0.7.3 (Linux, macOS and Windows)\n" +
     fs.readFileSync("core/ANY-LICENSE", "utf8"),
 ];
 // Use the last node_modules segment so pnpm peer variants and scoped
