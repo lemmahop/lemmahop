@@ -171,6 +171,8 @@ def project(tmp):
         assert again["previous_plan"]["paths"][0]["lessons"][0]["name"] == "Follow a request"
         p.get_by_label("Course name").fill("Storage")
         p.get_by_role("button", name="Start learning").click()
+        p.wait_for_selector("#lesson:not([hidden])")
+        p.click("#back")
         p.wait_for_selector("#course:not([hidden])")
         p.wait_for_function("Courses.lessons(Courses.current()).length===1 && !Writer.busy(Courses.current().id)")
         fits(p)
@@ -235,6 +237,8 @@ def course(tmp):
         p.wait_for_selector("#outline .stick .primary")
         assert len(tutor.named("sort")) == 1
         p.get_by_role("button", name="Start learning").click()
+        p.wait_for_selector("#lesson:not([hidden])")
+        p.click("#back")
         p.wait_for_selector("#course:not([hidden])")
         p.wait_for_function("Courses.lessons(Courses.current()).length===1")
         saved = p.evaluate("""()=>{const c=Courses.current();return {tasks:c.assignments.map(a=>[a.name,a.files.map(f=>f.name).sort(),a.due]),data:c.datasets.map(d=>d.name),pages:c.pages.map(x=>x.name).sort()}}""")

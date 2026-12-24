@@ -280,7 +280,7 @@ def writing():
         for goal in ("Alpha", "Beta"):
             plan(goal)
             p.get_by_role("button", name="Start learning").click()
-            p.wait_for_selector("#course:not([hidden])")
+            p.wait_for_selector("#lesson:not([hidden]) .soon")
         wait(lambda: {"Alpha1"} < {n for n, _ in held}, "Two lessons in flight")
         assert len(held) == 2, "Two requests at once are the limit"
         state["hold"] = False

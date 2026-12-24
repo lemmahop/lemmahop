@@ -1596,6 +1596,32 @@ body:is(.docked, .noted) main > #lesson {
   margin-bottom: 24px;
   scroll-margin: 90px;
 }
+.soon {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  column-gap: 14px;
+  color: var(--dim);
+}
+.soon > svg {
+  grid-row: span 2;
+  width: 48px !important;
+  height: 48px !important;
+}
+.soon p {
+  margin: 0;
+}
+.soon .thinking {
+  margin-right: 12px;
+}
+.soon strong {
+  color: var(--text);
+}
+.corrected {
+  display: block;
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 3px solid var(--amber);
+}
 .step.enter {
   animation: rise 0.36s var(--ease);
 }
@@ -2725,6 +2751,17 @@ ul.slips {
 }
 
 /* Create ------------------------------------------------------------------- */
+/* The next step stays in sight below a long plan. */
+.actions.stick {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 26px 0 max(16px, env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(transparent, var(--ground) 26%);
+}
+.actions.extra {
+  margin: -10px 0 -6px -12px;
+}
 #create .page {
   max-width: 780px;
   display: grid;
@@ -3022,7 +3059,11 @@ dd {
   #deck .column:not(#calculator) {
     flex-wrap: wrap;
   }
+  #deck .column:not(#calculator) {
+    column-gap: 6px;
+  }
   #deck #unsure {
+    padding-inline: 10px;
     white-space: nowrap;
   }
   .askBox form {

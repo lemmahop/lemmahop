@@ -244,7 +244,7 @@ with sync_playwright() as pw:
     lesson = p.evaluate("asked.find((r) => r.system.startsWith('You write lessons'))")
     assert "torch" in json.loads(lesson["prompt"].split("\n")[1])["packages"] and "With torch use small tensors" in lesson["system"] and "edition 2021" not in lesson["system"]
     p.click("#outline >> text=Start learning")
-    p.wait_for_selector("#course:not([hidden])")
+    p.wait_for_selector("#lesson:not([hidden])")
     assert p.evaluate("Courses.all().find((c) => c.name === 'Tiny networks').plan.addons") == ["pytorch"]
     # On a device without it, the settings name the course that wants it.
     p.evaluate("(async () => { python = { supported: true, ready: false }; await LocalPython.open() })()")

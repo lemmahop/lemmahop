@@ -106,6 +106,8 @@ export interface Written {
   concept: string;
   aliases: string[];
   refresher?: Refresher;
+  // The first steps after the check, and null for one that is gone.
+  opening?: (Step | null)[];
   // What a drawing of it could show.
   cue: string;
   sources?: WebPage[];
@@ -114,15 +116,22 @@ export interface Written {
 interface Job {
   course: string;
   lesson: string;
-  steps: number;
-  note: string;
+  making: Making;
   control: AbortController;
   promise?: Promise<void>;
 }
-export interface Status {
+// How far a lesson is that is still being written.
+export interface Making {
+  note: string;
+  steps: number;
+  // The steps before the first question that counts. They are complete, so the
+  // learner can begin while the rest is written and checked.
+  opening: Step[];
+  // Another number when the lesson is written anew. Then the opening is another one.
+  round: number;
+}
+export interface Status extends Partial<Making> {
   state: "writing" | "failed" | "waiting" | "planned";
-  note?: string;
-  steps?: number;
 }
 
 const AHEAD = 2;
@@ -424,6 +433,23 @@ const stepsOf = (value: Reply, originals?: Found[]): any[] =>
         originals,
       )
     : [];
+// The beginning of a lesson whose last step may still be growing.
+function openingOf(raw: any[], originals?: Found[]): Step[] {
+  const whole = raw.slice(0, -1);
+  // A picture belongs to the text before it, so that text waits for what follows.
+  if (
+    whole.at(-1)?.type === "text" &&
+    !["text", "check", "example", "do"].includes(raw.at(-1)?.type)
+  )
+    whole.pop();
+  return beginning(stepsOf({ steps: whole }, originals));
+}
+function beginning(steps: Step[]) {
+  const end = steps.findIndex(
+    (s) => (s.type === "check" && !s.guess) || Lesson.problem(s),
+  );
+  return end < 0 ? steps : steps.slice(0, end);
+}
 const cardsOf = (value: Reply, originals?: Found[], steps?: Step[]): any[] =>
   Array.isArray(value?.cards)
     ? Figures.place(
@@ -648,9 +674,12 @@ async function research(input: LessonInput, { signal, report }: Work) {
     return none;
   }
 }
+// How many steps there are so far, and which of them can be read already. None
+// at all means that the lesson is written from the start again.
+type OnSteps = (steps: number, opening: Step[]) => unknown;
 async function compose(
   input: LessonInput,
-  work: Work & { onSteps?: (steps: number) => void },
+  work: Work & { onSteps?: OnSteps },
 ): Promise<Written> {
   try {
     return await written(input, work);
@@ -662,7 +691,7 @@ async function compose(
 }
 async function written(
   input: LessonInput,
-  { signal, report, onSteps }: Work & { onSteps?: (steps: number) => void },
+  { signal, report, onSteps }: Work & { onSteps?: OnSteps },
 ): Promise<Written> {
   const { originals, sheet } = input,
     image = sheet ? { image: sheet } : {};
@@ -671,6 +700,12 @@ async function written(
   report?.("Writing");
   let raw = "",
     count = 0;
+  const anew = () => {
+    raw = "";
+    count = 0;
+    onSteps?.(0, []);
+  };
+  anew();
   const value = await Tutor.json(
     {
       ...Prompts.lesson(input),
@@ -678,11 +713,13 @@ async function written(
       kind: "write",
       signal,
       title: "Writing “" + input.name + "”",
-      onRepair: () => ((raw = ""), (count = 0)),
+      onRepair: anew,
       onJson(delta: string) {
         raw += delta;
-        const n = Tutor.partial(raw)?.steps?.length || 0;
-        if (n > count) onSteps?.((count = n));
+        const soFar = Tutor.partial(raw)?.steps;
+        if (!Array.isArray(soFar) || soFar.length <= count) return;
+        count = soFar.length;
+        onSteps?.(count, openingOf(soFar, originals));
       },
     },
     (v) =>
@@ -692,6 +729,8 @@ async function written(
     cards: Check[] = cardsOf(value, originals, steps).filter(
       (s) => !Lesson.problem(s),
     );
+  // What the check makes of the steps that may have been read already.
+  let opening: (Step | null)[] = beginning(steps);
   const material = input.material;
   const shapeIssues = () => Lesson.issues(steps);
   // The format check knows step numbers, the reader does as well.
@@ -776,6 +815,7 @@ async function written(
     }
     for (const [i, s] of all.entries()) if (Lesson.problem(s)) drop.add(i);
     const keep = (s: Step, i: number) => !drop.has(i);
+    opening = opening.map((_, i) => (keep(all[i], i) ? all[i] : null));
     cards = all.filter((s, i) => i >= steps.length && keep(s, i)) as Check[];
     steps = all.filter((s, i) => i < steps.length && keep(s, i));
     audit.removed = drop.size;
@@ -797,6 +837,7 @@ async function written(
   return {
     steps,
     cards,
+    opening,
     audit,
     concept: words(value.concept, 90) || input.name,
     aliases: (Array.isArray(value.aliases) ? value.aliases : [])
@@ -1282,8 +1323,7 @@ function write(courseId: string, lessonId: string): Promise<void> {
   const job: Job = {
     course: courseId,
     lesson: lessonId,
-    steps: 0,
-    note: "Writing",
+    making: early.get(lessonId)?.making || begun(),
     control: new AbortController(),
   };
   const scope = Progress.scope();
@@ -1304,12 +1344,15 @@ function write(courseId: string, lessonId: string): Promise<void> {
         r ||
         compose(input, {
           signal: job.control.signal,
-          report: (note) => ((job.note = note), tell()),
-          onSteps: (n: number) => ((job.steps = n), tell()),
+          ...follow(job.making),
         }),
     );
     early.delete(lessonId);
     if (scope !== Progress.scope() || !Courses.get(courseId)) return;
+    openings.set(lessonId, {
+      round: job.making.round,
+      steps: reply.opening || [],
+    });
     try {
       Courses.update(courseId, (now) =>
         Courses.find(now, lessonId) ||
@@ -1327,6 +1370,7 @@ function write(courseId: string, lessonId: string): Promise<void> {
     } catch {
       // Nothing is written twice only because there was no room for it.
       early.set(lessonId, {
+        making: job.making,
         control: job.control,
         promise: Promise.resolve(reply),
       });
@@ -1371,8 +1415,28 @@ function write(courseId: string, lessonId: string): Promise<void> {
 // The first lesson can be written while the learner still looks at the plan.
 const early = new Map<
   string,
-  { control: AbortController; promise: Promise<Written> }
+  { making: Making; control: AbortController; promise: Promise<Written> }
 >();
+const begun = (): Making => ({
+  note: "Writing",
+  steps: 0,
+  opening: [],
+  round: 0,
+});
+let rounds = 0;
+const follow = (making: Making) => ({
+  report(note: string) {
+    making.note = note;
+    tell();
+  },
+  onSteps: ((steps, opening) => {
+    if (!steps) making.round = ++rounds;
+    Object.assign(making, { steps, opening });
+    tell();
+  }) as OnSteps,
+});
+// What became of the first steps, for whoever has begun with them already.
+const openings = new Map<string, { round: number; steps: (Step | null)[] }>();
 function headStart(
   course: Partial<Course> & { name: string },
   outline: Outline,
@@ -1387,12 +1451,14 @@ function headStart(
     ...course,
     plan: { paths: [...(course.plan?.paths || []), ...outline.paths] },
   } as Course;
-  const entry = {
-    control,
-    promise: brief(c, path, row).then(({ reference, ...input }) =>
-      compose(input, { signal: control.signal }),
-    ),
-  };
+  const making = begun(),
+    entry = {
+      making,
+      control,
+      promise: brief(c, path, row).then(({ reference, ...input }) =>
+        compose(input, { signal: control.signal, ...follow(making) }),
+      ),
+    };
   entry.promise.catch(() => {});
   early.set(row.id, entry);
   return () => {
@@ -1500,7 +1566,11 @@ async function rewrite(
       },
       wish,
     },
-    { signal, report, onSteps: (n: number) => report(tr`Writing · step ${n}`) },
+    {
+      signal,
+      report,
+      onSteps: (n: number) => n && report(tr`Writing · step ${n}`),
+    },
   );
   const next = {
     ...lesson,
@@ -1583,15 +1653,20 @@ function mode(courseId: string, write: WriteMode) {
       if (job.course === courseId) job.control.abort();
   pump();
 }
-// { state: "writing" | "failed" | "waiting" | "planned", note, steps }
 function status(courseId: string, lessonId: string): Status {
   const k = key(courseId, lessonId),
     job = jobs.get(k);
-  if (job) return { state: "writing", note: job.note, steps: job.steps };
+  if (job) return { state: "writing", ...job.making };
   const bad = trouble.get(k);
   if (bad?.count! >= 3) return { state: "failed", note: bad!.text };
   if (Date.now() < pausedUntil) return { state: "waiting", note: pauseReason };
-  return { state: "planned" };
+  // After one or two failures it is tried again by itself in a moment.
+  return { state: "planned", note: bad?.text };
+}
+// The next lesson, if Pip is writing it right now. It can be opened already.
+function coming(c: Course) {
+  const next = Placement.rows(c).find((t) => !t.done && !c.skipped?.[t.id]);
+  return next && jobs.has(key(c.id, next.id)) ? next : undefined;
 }
 window.addEventListener("online", () => {
   pausedUntil = 0;
@@ -1622,6 +1697,8 @@ export const Writer = {
   drop,
   mode,
   status,
+  opening: (lessonId: string) => openings.get(lessonId),
+  coming,
   missing,
   pump,
   compose,

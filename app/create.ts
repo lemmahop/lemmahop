@@ -47,6 +47,8 @@ interface Entry extends Omit<Item, "original"> {
 type Readable = Entry & Source;
 // What opens this page.
 interface Start {
+  // The form shows every way to add material right away.
+  ways?: boolean;
   goal?: string;
   files?: File[];
   // Ids of pages of the course to start with.
@@ -104,6 +106,8 @@ interface Run {
   outline?: Outline;
   out?: HTMLElement;
   change?: HTMLElement;
+  // Shows the part of the form for material.
+  unfold?: () => void;
   // The first lesson, written ahead, and its name and goal at that time.
   first?: string;
   cancelStart?: () => void;
@@ -216,12 +220,9 @@ function ask(mine: Run) {
     Material.native() &&
       way("mic", "Recording", "audio or video, on this device", recording),
   );
-  const more = h(
-    "div.fields",
-    h("label.field", "What do you already know about it?", mine.background),
+  const until =
     !course &&
-      h("label.field", "Is there an exam or a deadline?", mine.deadline),
-  );
+    h("label.field", "Is there an exam or a deadline?", mine.deadline);
   const strict = h(
       "label.strict",
       { hidden: true },
@@ -235,6 +236,49 @@ function ask(mine: Run) {
       "Let Pip sort the files and look for deadlines",
     );
   mine.options = { strict, sort };
+  const material = h(
+    "div.field",
+    h(
+      "span",
+      { style: "font-weight:600;font-size:15px" },
+      "Material to follow (optional)",
+    ),
+    ways,
+    (mine.paste = h("div")),
+    mine.list,
+    strict,
+    sort,
+  );
+  // Whoever comes with a question only says what they know. The rest is one click
+  // away, and files bring their part of the form with them.
+  const extra = h("div.actions.extra");
+  const fold = (part: HTMLElement | false, label: string) => {
+    if (!part) return;
+    const show = () => {
+        part.hidden = false;
+        add.remove();
+      },
+      add = h(
+        "button.quiet",
+        {
+          type: "button",
+          onclick() {
+            show();
+            part.querySelector<HTMLElement>("button,input")?.focus();
+          },
+        },
+        icon("plus"),
+        " ",
+        label,
+      );
+    part.hidden = true;
+    extra.append(add);
+    return show;
+  };
+  if (mine.start.goal && !course && !mine.start.ways && !mine.start.files) {
+    mine.unfold = fold(material, "Material to follow");
+    fold(until, "Exam or deadline");
+  }
   mine.box = h(
     "section.plan",
     h(
@@ -247,20 +291,13 @@ function ask(mine: Run) {
           : "What do you want to understand?",
       mine.goal,
     ),
+    material,
     h(
-      "div.field",
-      h(
-        "span",
-        { style: "font-weight:600;font-size:15px" },
-        "Material to follow (optional)",
-      ),
-      ways,
-      (mine.paste = h("div")),
-      mine.list,
-      strict,
-      sort,
+      "div.fields",
+      h("label.field", "What do you already know about it?", mine.background),
+      until,
     ),
-    more,
+    extra.childElementCount && extra,
     h("div.actions", mine.go, mine.keep),
     who(),
     mine.note,
@@ -270,6 +307,12 @@ function ask(mine: Run) {
   mine.go.onclick = () => plan();
   mine.goal.onkeydown = (e) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) plan();
+  };
+  // The last of the questions. A new line takes Shift, as in a chat.
+  mine.background.onkeydown = (e) => {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    plan();
   };
   return mine.box;
 }
@@ -295,6 +338,7 @@ function who() {
 function draw(mine = run!) {
   const { items, list, options } = mine,
     shown = mine.all ? items : items.slice(0, 12);
+  if (items.length) mine.unfold?.();
   list.replaceChildren(
     ...shown.map((item) => {
       const role: HTMLSelectElement | undefined =
@@ -1171,7 +1215,9 @@ async function finish(mine: Run, button: HTMLButtonElement, find?: boolean) {
     if (find) Placement.open(id);
     Writer.pump();
     if (find) App.go("lesson", { find: id });
-    else App.go("course", { id, at: first.id });
+    else if (mine.course) App.go("course", { id, at: first.id });
+    // Straight into it. The first steps are there before the lesson is finished.
+    else App.go("lesson", { course: id, lesson: first.id });
   } catch (e) {
     button.disabled = false;
     mine.change!.textContent = tr(String((e as Error).message || e));

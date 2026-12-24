@@ -335,6 +335,9 @@ def creation(p):
     assert p.input_value("#goalText") == "Make decisions under uncertainty"
     fits(p)
     p.fill("#create .fields textarea", "Basic algebra")
+    # Material and a deadline are asked for only when somebody wants them.
+    assert not p.is_visible("#create .ways") and not p.is_visible("#create input[type=date]")
+    p.click("#create .extra button:has-text('Exam or deadline')")
     p.fill("#create input[type=date]", "2030-10-12")
     p.click("#create button:text-is('Plan my course')")
     p.wait_for_selector("#outline .planLesson")
@@ -359,6 +362,8 @@ def creation(p):
     fits(p)
     assert not p.evaluate("Courses.all().some(c=>c.plan)"), "Nothing is saved before the learner agrees"
     p.click("#outline button:text-is('Start learning')")
+    p.wait_for_selector("#lesson:not([hidden]) h1:text-is('Counting chances')")
+    p.click("#back")
     p.wait_for_selector("#course:not([hidden]) .stop")
     assert p.locator("#map .stop").count() == 4 and "0 of 4 lessons" in p.inner_text("#where")
     # The first lesson had a wrong key. A second reader found it and it was repaired.

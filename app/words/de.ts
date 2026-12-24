@@ -1455,6 +1455,19 @@ Words.add("de", {
     "In diesem Material ist kein lesbarer Text.",
   "Planning the paths": "Die Abschnitte werden geplant",
   Writing: "Wird geschrieben",
+  "Begin while Pip writes": "Schon anfangen",
+  "You have read what is finished. Pip checks the rest, so that no wrong question reaches you.":
+    "Was fertig ist, hast du gelesen. Pip prüft den Rest, damit keine falsche Frage zu dir kommt.",
+  "The first steps appear here as soon as they are finished.":
+    "Die ersten Schritte erscheinen hier, sobald sie fertig sind.",
+  "Pip had to write this lesson again. It starts from the beginning.":
+    "Pip musste diese Lektion noch einmal schreiben. Sie beginnt von vorn.",
+  "Pip checked this step and corrected it.":
+    "Pip hat diesen Schritt geprüft und verbessert.",
+  "Pip checked this step and took it out, because it was not right.":
+    "Pip hat diesen Schritt geprüft und herausgenommen, weil er nicht stimmte.",
+  "Material to follow": "Material als Grundlage",
+  "Exam or deadline": "Prüfung oder Termin",
   "Checking every question": "Jede Frage wird geprüft",
   "Improving {}": "{} wird verbessert",
   "one step": "Ein Schritt",
@@ -1643,7 +1656,7 @@ Words.add("de", {
   "Step {} of {}": "Schritt {} von {}",
   "· {} in a row": "· {} in Folge",
   "{} right in a row.": "{} in Folge richtig.",
-  "I don’t know": "Ich weiß es nicht",
+  "I don’t know": "Weiß ich nicht",
   gives: "ergibt",
   "{} more tests are hidden.": "{} weitere Tests sind verborgen.",
   "{} stopped": "{} hat angehalten",

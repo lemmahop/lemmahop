@@ -69,7 +69,7 @@
               "why": "Eins zu viel. Fang bei 2 an und zähl zwei weiter: 3, 4."
             }
           ],
-          "why": "Lagst du daneben, hast du eine Antwort auf genau deinen Fehler bekommen. Eine verpasste Frage kommt außerdem vor dem Ende der Lektion noch einmal.",
+          "why": "Lagst du daneben, hast du eine Antwort auf genau deinen Fehler bekommen. Eine verpasste Frage kommt außerdem wieder, bevor die Lektion endet.",
           "hint": "Nimm eine, die nicht 4 ist."
         },
         {
@@ -157,7 +157,7 @@
           "correct": 0,
           "options": [
             {
-              "text": "Du drückst auf „Ich weiß es nicht“ und liest, wie es geht"
+              "text": "Du drückst auf „Weiß ich nicht“ und liest, wie es geht"
             },
             {
               "text": "Du nimmst schnell irgendetwas, um weiterzukommen",

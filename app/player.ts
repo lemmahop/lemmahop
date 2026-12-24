@@ -128,6 +128,15 @@ interface Run {
   steps?: Step[];
   base?: Beat[];
   more?: Extra[];
+  // Pip is still writing this lesson. The beats are what can be read so far.
+  writing?: {
+    path: string;
+    round: number;
+    steps: number;
+    // Where a step is on the page, in case the check changes it.
+    page: Map<Step, HTMLElement>;
+    note?: HTMLElement;
+  };
   redo?: boolean;
   then?: string;
   from?: string;
@@ -236,7 +245,8 @@ function stones() {
     pen.ellipse(left + i * gap, y, r, r * 0.68, 0, 0, Math.PI * 2);
     pen.fillStyle =
       beat.result === "missed"
-        ? tone("--berry")
+        ? // Saying so is honest and no mistake.
+          tone(beat.answer?.result === "unsure" ? "--amber" : "--berry")
         : beat.done
           ? tone(ask ? "--moss" : "--violet")
           : tone("--line");
@@ -364,7 +374,7 @@ const placeKey = (c: string, id: string) =>
 // The page can hold more than the lesson: a test, or smaller steps from Pip.
 // The bookmark always counts in the lesson itself.
 function bookmark(on = true) {
-  if (run?.mode !== "learn" || run!.redo) return;
+  if (run?.mode !== "learn" || run!.redo || run!.writing) return;
   const beat = run!.beats[run!.at],
     value = on && beat ? (beat.place ?? run!.base!.indexOf(beat)) : 0;
   try {
@@ -436,6 +446,7 @@ function pace() {
   row?.remove();
   row = null;
   const beat = run!.beats[run!.at];
+  if (run!.writing) return;
   if (run!.mode !== "learn" || !beat || beat.test || isFinal(beat)) return;
   const jump = ahead(),
     easy = jump && beat.answer && streak("right") >= 2 && jump.skips > 1,
@@ -1141,6 +1152,10 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
     over = false,
     busy = false;
   const prompt = item.prompt || h("div.prompt", Blocks.prose(s.prompt));
+  new MutationObserver(() => requestAnimationFrame(() => clear(notes))).observe(
+    notes,
+    { childList: true },
+  );
   box.append(
     h(
       "small.kind",
@@ -1524,6 +1539,22 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
   };
   return box;
 }
+// The bar at the bottom must not hide what was just said about an answer, nor the
+// offer below it. A long text starts at the top and is not pushed out there.
+function clear(notes: HTMLElement) {
+  if (!notes.childElementCount || !notes.isConnected) return;
+  const last = row?.isConnected ? row : notes.closest(".step") || notes,
+    hidden =
+      last.getBoundingClientRect().bottom -
+      deck.getBoundingClientRect().top -
+      4,
+    room = notes.getBoundingClientRect().top - 92;
+  if (Math.min(hidden, room) > 0)
+    window.scrollBy({
+      top: Math.min(hidden, room),
+      behavior: still() ? "auto" : "smooth",
+    });
+}
 const report = (s: Check, answer: Answer, result: Grading) => {
   // Missed on purpose, because the lesson asked for it.
   if (s.play) return;
@@ -1549,9 +1580,10 @@ function wrap(s: Step, content: Node | null) {
     courseMap.linkConcepts(content as HTMLElement, run!.lesson);
   return el;
 }
+const goesOn = () => run!.at + 1 < run!.beats.length || !!run!.writing;
 function showBeat() {
   const beat = run!.beats[run!.at];
-  if (!beat) return finish();
+  if (!beat) return run!.writing ? keepUp(true) : finish();
   const first: HTMLElement[] = [];
   let example: ReturnType<typeof Blocks.example> | undefined;
   for (const s of beat.steps) {
@@ -1568,6 +1600,7 @@ function showBeat() {
     el.classList.add("enter");
     list.append(el);
     first.push(el);
+    run!.writing?.page.set(s, el);
   }
   const next = () => {
     if (example?.left()) {
@@ -1583,11 +1616,7 @@ function showBeat() {
   };
   const label = () =>
     controls({
-      label: example?.left()
-        ? "Next line"
-        : run!.at + 1 < run!.beats.length
-          ? "Continue"
-          : "Finish",
+      label: example?.left() ? "Next line" : goesOn() ? "Continue" : "Finish",
       act: next,
     });
   label();
@@ -1768,12 +1797,11 @@ function answered(
     run!.asked++;
     if (r.result === "right") run!.right++;
   }
-  const label =
-    run!.at + 1 < run!.beats.length
-      ? "Continue"
-      : run!.mode === "recall"
-        ? "Finish"
-        : "Finish lesson";
+  const label = goesOn()
+    ? "Continue"
+    : run!.mode === "recall"
+      ? "Finish"
+      : "Finish lesson";
   if (r.rate) return rate(beat, s, r, box, label);
   if (run!.mode === "recall") {
     const grade =
@@ -1962,7 +1990,7 @@ function finish() {
       1,
       Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
     ),
-    upcoming = Courses.next(c),
+    upcoming = Courses.next(c) || Writer.coming(c),
     place = Courses.find(c, lesson.id),
     last = place && place.area.lessons.every((t) => Courses.done(c, t.id));
   const canvas = h("canvas", {
@@ -2563,6 +2591,7 @@ function header() {
   head.replaceChildren();
   if (run!.mode === "recall" || run!.mode === "find") return;
   const c = Courses.get(run!.course!)!,
+    writing = run!.writing,
     place = Courses.find(c, run!.lesson!.id)!;
   const more = h(
     "button.quiet.icon",
@@ -2576,15 +2605,17 @@ function header() {
       { style: "align-items:flex-start" },
       h(
         "div",
-        math("small", place.area.name),
+        math("small", writing?.path || place.area.name),
         math("h1", run!.lesson!.name),
-        h(
-          "small",
-          // Studying in order to teach is what makes teaching useful later.
-          tr`About ${Lesson.minutes(run!.lesson!)} minutes${run!.mode === "learn" ? " · You will explain this to Lemma" : ""}`,
-        ),
+        writing
+          ? math("small", run!.lesson!.can || "")
+          : h(
+              "small",
+              // Studying in order to teach is what makes teaching useful later.
+              tr`About ${Lesson.minutes(run!.lesson!)} minutes${run!.mode === "learn" ? " · You will explain this to Lemma" : ""}`,
+            ),
       ),
-      more,
+      !writing && more,
     ),
   );
 }
@@ -2697,7 +2728,9 @@ function show(data: any) {
   } else {
     Courses.select(data.course);
     const c = Courses.get(data.course)!,
-      t = Courses.find(c, data.lesson)!.lesson,
+      found = Courses.find(c, data.lesson);
+    if (!found) return join(c, data.lesson);
+    const t = found.lesson,
       read = data.read || (Courses.done(c, t.id) && !data.redo && !data.fresh);
     run = {
       ...base(read ? "read" : "learn"),
@@ -2771,6 +2804,152 @@ function show(data: any) {
   }
   return place();
 }
+
+// --- a lesson that is still being written ---------------------------------------
+// Its first steps are complete long before the rest is written and checked. The
+// learner begins with them instead of looking at a waiting sign.
+function join(c: Course, id: string) {
+  const path = c.plan?.paths.find((p) => p.lessons.some((t) => t.id === id)),
+    planned = path?.lessons.find((t) => t.id === id);
+  if (!planned) {
+    queueMicrotask(() => App.go("course", { id: c.id }));
+    return {};
+  }
+  run = {
+    ...base("learn"),
+    course: c.id,
+    lesson: { id, name: planned.name, can: planned.can, steps: [] },
+    steps: [],
+    base: [],
+    more: [],
+    writing: { path: path!.name, round: 0, steps: 0, page: new Map() },
+  };
+  line.hidden = deck.hidden = false;
+  header();
+  if (Writer.status(c.id, id).state === "planned")
+    void Writer.write(c.id, id).catch(() => {});
+  keepUp(true);
+  return place();
+}
+function keepUp(here = App.view() === "lesson") {
+  const w = run?.writing,
+    c = w && Courses.get(run!.course!);
+  if (!w || !c) return;
+  const id = run!.lesson!.id,
+    found = Courses.find(c, id);
+  if (found) return land(found.lesson, here);
+  const s = Writer.status(c.id, id),
+    ready = s.opening || [];
+  // While nothing was read, a new attempt simply takes the place of the old one.
+  if (ready.length && !run!.beats.length) w.round = s.round!;
+  if (s.round === w.round && ready.length > w.steps) {
+    const waited = run!.at >= run!.beats.length;
+    run!.beats.push(...beats(ready.slice(w.steps)));
+    w.steps = ready.length;
+    if (waited && here) {
+      w.note?.remove();
+      showBeat();
+    }
+    advance(run!.at);
+  }
+  if (here && run!.at >= run!.beats.length) wait(s);
+}
+function wait(s: ReturnType<typeof Writer.status>) {
+  const w = run!.writing!,
+    stopped = s.state !== "writing" && !!s.note;
+  w.note ??= h("div.step.enter.soon", { role: "status" });
+  w.note.replaceChildren(
+    face("pip"),
+    h(
+      "p",
+      !stopped && h("span.thinking", h("i"), h("i"), h("i")),
+      h("strong", s.note || "Writing"),
+      !stopped && !!s.steps && s.note === "Writing" && tr` · step ${s.steps}`,
+    ),
+    ...(stopped
+      ? []
+      : [
+          h(
+            "small",
+            run!.beats.length
+              ? "You have read what is finished. Pip checks the rest, so that no wrong question reaches you."
+              : "The first steps appear here as soon as they are finished.",
+          ),
+        ]),
+  );
+  if (!w.note.isConnected) {
+    list.append(w.note);
+    if (run!.at) reach(w.note, false);
+  }
+  controls(
+    stopped
+      ? {
+          label: "Try again",
+          act: () =>
+            void Writer.retry(run!.course!, run!.lesson!.id).catch(() => {}),
+        }
+      : { label: "Continue", act: null, busy: true },
+  );
+}
+// The whole lesson is there. It goes on where the learner is.
+function land(t: LessonData, here: boolean) {
+  const w = run!.writing!,
+    course = run!.course!,
+    waited = run!.at >= run!.beats.length,
+    { round, steps: now = [] } = Writer.opening(t.id) || {};
+  if (run!.beats.length && round !== w.round) {
+    run!.writing = undefined;
+    if (!here) return;
+    App.toast(
+      "Pip had to write this lesson again. It starts from the beginning.",
+    );
+    return App.go("lesson", { course, lesson: t.id, fresh: true });
+  }
+  run!.writing = undefined;
+  w.note?.remove();
+  const seen = run!.beats.slice(0, run!.at + 1),
+    old = seen.flatMap((b) => b.steps);
+  old.forEach((s, i) => {
+    const el = w.page.get(s),
+      next = now[i];
+    if (!el || JSON.stringify(next) === JSON.stringify(s)) return;
+    el.replaceChildren(
+      ...(next ? [Blocks.render(next)!] : []),
+      h(
+        "small.corrected",
+        next
+          ? "Pip checked this step and corrected it."
+          : "Pip checked this step and took it out, because it was not right.",
+      ),
+    );
+  });
+  run!.lesson = t;
+  run!.steps = Lesson.steps(t);
+  run!.base = beats(run!.steps);
+  CodeTask.warm(run!.steps);
+  // The first beat with something new, after the steps that are left of the old.
+  let n = 0;
+  const kept = now.slice(0, old.length).filter(Boolean).length,
+    next = run!.base.findIndex((b) => (n += b.steps.length) > kept);
+  seen.forEach((b, i) => (b.place = Math.min(i, next)));
+  run!.beats = [...seen, ...run!.base.slice(next)];
+  if (!Courses.get(course)!.started?.includes(t.id))
+    Courses.update(course, (x) => ({
+      ...x,
+      started: [...(x.started || []), t.id],
+    }));
+  header();
+  if (!here) return bookmark();
+  if (waited) showBeat();
+  else {
+    pace();
+    bookmark();
+  }
+  advance(run!.at);
+}
+window.addEventListener("writing", () => keepUp());
+Courses.onChange(() => keepUp());
+
 function place() {
   if (!run) return {};
   line.hidden = run!.mode === "read";

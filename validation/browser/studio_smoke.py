@@ -262,8 +262,7 @@ def courses():
         assert p.locator('#outline .planLesson').count() == 3
         assert not p.evaluate("Courses.all().some(c=>c.name==='Bayes grove')"), 'Nothing is stored before the learner says so'
         p.get_by_role('button', name='Start learning').click()
-        p.wait_for_function("Courses.current()?.name==='Bayes grove' && Courses.lessons(Courses.current()).length===2")
-        p.click('#stopCard .primary')
+        p.wait_for_function("(c=>c&&Courses.lessons(c).length===2)(Courses.all().find(c=>c.name==='Bayes grove'))")
         p.wait_for_selector('#lesson h1:text-is("Prior")')
         assert 'beliefs' in p.inner_text('#lesson') and p.locator('#lesson .katex').count() == 1
         learn(p)

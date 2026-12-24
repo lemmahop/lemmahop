@@ -356,12 +356,14 @@ function sketch(c: Course, t: PlannedLesson, path: PlannedPath) {
       h("div.actions", takeAnyway(c, t)),
     );
   const s = Writer.status(c.id, t.id),
-    busy = s.state === "writing";
+    busy = s.state === "writing",
+    begin = busy && !!s.opening?.length;
   const write: HTMLButtonElement = h(
-    `button${busy ? "" : ".primary"}`,
+    `button${busy && !begin ? "" : ".primary"}`,
     {
-      disabled: busy,
+      disabled: busy && !begin,
       onclick() {
+        if (begin) return App.go("lesson", { course: c.id, lesson: t.id });
         if (!Tutor.ready())
           return courseTutor.configure(() => Tutor.ready() && write.click());
         Writer.retry(c.id, t.id).catch(
@@ -371,7 +373,13 @@ function sketch(c: Course, t: PlannedLesson, path: PlannedPath) {
         select(t.id);
       },
     },
-    busy ? "Writing…" : s.state === "failed" ? "Try again" : "Write it now",
+    begin
+      ? "Begin while Pip writes"
+      : busy
+        ? "Writing…"
+        : s.state === "failed"
+          ? "Try again"
+          : "Write it now",
   );
   card.replaceChildren(
     ...[

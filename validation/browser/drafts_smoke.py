@@ -107,7 +107,7 @@ with sync_playwright() as pw:
     p.click(".draft .primary")
     assert p.input_value("[aria-label='Course name']") == "Long book" and p.input_value("input[aria-label='Lesson'] >> nth=1") == "Step 2"
     p.click("text=Start learning")
-    p.wait_for_selector("#course:not([hidden])")
+    p.wait_for_selector("#lesson:not([hidden]) h1:text-is('Step 1')")
     c = p.evaluate("(() => { const c = Courses.all().find((c) => c.name === 'Long book'); return { pages: c.pages.length, from: c.plan.paths[0].lessons[0].from, id: c.pages[0].id, goal: c.target.goal } })()")
     assert c["pages"] == 1 and c["from"][0][0] == c["id"] and c["goal"] == "Read the book", c
     p.evaluate("App.go('today')")
