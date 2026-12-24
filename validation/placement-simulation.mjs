@@ -1,12 +1,10 @@
 // How well does the test for the starting point work? Simulated learners know the
 // beginning of a course with some gaps. They sometimes slip and sometimes guess.
 //   node validation/placement-simulation.mjs
-import fs from "node:fs";
-import vm from "node:vm";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 globalThis.state = {};
 globalThis.App = { redraw() {} };
-for (const name of [
+await load(
   "words",
   "journey",
   "memory",
@@ -14,10 +12,7 @@ for (const name of [
   "lesson",
   "courses",
   "placement",
-])
-  vm.runInThisContext(
-    fs.readFileSync(new URL(`../ui/${name}.js`, import.meta.url), "utf8"),
-  );
+);
 let seed = 7;
 const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647,
   RUNS = 1500;

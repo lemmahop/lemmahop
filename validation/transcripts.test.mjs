@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.window = globalThis;
-await import("../ui/transcripts.js");
+import { load } from "./page.mjs";
+await load("transcripts");
 const file = (name, text) => ({
   name,
   size: text.length,

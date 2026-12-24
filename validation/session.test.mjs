@@ -1,12 +1,12 @@
 // The plan of a day, and the weekly rhythm.
 import assert from "node:assert/strict";
 import test from "node:test";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 globalThis.state = { step: 0 };
 globalThis.persist = () => {};
 globalThis.App = { redraw() {}, go() {} };
-window.bundledCourses = [];
-for (const name of [
+globalThis.bundledCourses = [];
+await load(
   "words",
   "formula",
   "lesson",
@@ -14,8 +14,7 @@ for (const name of [
   "memory",
   "courses",
   "session",
-])
-  await import(`../ui/${name}.js`);
+);
 
 const DAY = 86400000;
 const lesson = (id, more) => ({

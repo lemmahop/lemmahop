@@ -1,0 +1,514 @@
+// One way to talk to the tutor, whichever model answers. Streams text, returns
+// structured data, repairs small format errors and explains failures.
+import { App } from "./app.ts";
+import { Connect } from "./connect.ts";
+import { tutorHistory } from "./history.ts";
+import type { Trace } from "./history.ts";
+import { Prompts } from "./prompts.ts";
+import { courseTutor } from "./studio.ts";
+import { Travel } from "./travel.ts";
+import { tutorUsage } from "./usage.ts";
+import { Words } from "./words.ts";
+import type {
+  ExplainCheck,
+  Grade,
+  Provider,
+  Reply,
+  RequestKind,
+  TutorConfig,
+  TutorReply,
+  TutorRequest,
+} from "./types.ts";
+
+const native = () => window.__TAURI__?.core;
+export interface Account {
+  installed?: boolean;
+  // null when the program does not say.
+  signed?: boolean | null;
+  email?: string | null;
+  plan?: string | null;
+}
+export interface Tools {
+  claude?: boolean;
+  codex?: boolean;
+  accounts?: Record<string, Account>;
+}
+// Which command line tutors are installed. Unknown until the app has looked.
+let tools: Tools | null = null,
+  looking = !!native();
+async function look() {
+  if (!native()) return;
+  try {
+    tools = await native()!.invoke<Tools>("tutor_tools");
+  } catch {
+    tools = null;
+  }
+}
+const signed = (provider: string) => tools?.accounts?.[provider]?.signed;
+const looked = (async () => {
+  if (!native()) return;
+  await look();
+  // The settings load after this file.
+  if (document.readyState === "loading")
+    await new Promise((done) =>
+      document.addEventListener("DOMContentLoaded", done, { once: true }),
+    );
+  looking = false;
+  courseTutor.suggest?.(tools);
+  window.dispatchEvent(new Event("tutorChanged"));
+})();
+const config = (): TutorConfig => courseTutor.config() || { provider: "" };
+// Ready means: a request has a chance.
+function ready() {
+  const c = config();
+  if (["claude", "codex"].includes(c.provider))
+    return (
+      !!native() &&
+      (tools
+        ? !!tools[c.provider as "claude" | "codex"] &&
+          signed(c.provider) !== false
+        : true)
+    );
+  if (!c.model && c.provider === "router") return false;
+  if (c.provider === "api")
+    return !!c.url && (Travel.local(c.url) || !!c.key || !!c.useSaved);
+  return c.provider === "router" && (!!c.key || !!c.useSaved);
+}
+const names: Record<string, string> = {
+  claude: "Claude",
+  codex: "ChatGPT",
+  router: "OpenRouter",
+  api: "your own tutor",
+};
+const name = () => names[config().provider] || "a tutor";
+// Quick answers should be quick. Writing a lesson deserves the strongest model.
+function model(c: TutorConfig, kind?: RequestKind) {
+  if (c.model || c.provider !== "claude") return c.model;
+  return kind === "write" ? "opus" : "sonnet";
+}
+
+class Problem extends Error {
+  declare code: string;
+  // A reply that stayed wrong, and what was wrong with it.
+  declare value?: Reply;
+  declare problems?: string[];
+  constructor(code: string, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+export type { Problem };
+// Anything can be thrown.
+const asProblem = (e: any): Problem => {
+  if (e instanceof Problem) return e;
+  const text = String(e?.message || e);
+  // Browser exceptions carry an old number as their code, so names go first.
+  if (e?.name === "AbortError") return new Problem("cancelled", "");
+  if (e?.name === "TimeoutError") return new Problem("timeout", text);
+  if (e?.code && typeof e.code === "string")
+    return new Problem(e.code, e.message || "");
+  if (/HTTP (401|403)/.test(text)) return new Problem("login", text);
+  if (/HTTP (402|429)/.test(text)) return new Problem("limit", text);
+  if (/HTTP 404/.test(text)) return new Problem("model", text);
+  if (/timed? ?out|timeout/i.test(text)) return new Problem("timeout", text);
+  if (Travel.transient(text)) return new Problem("offline", text);
+  return new Problem("failed", text);
+};
+function explainError(error: unknown): string {
+  const e = asProblem(error),
+    who = name();
+  return (
+    (
+      {
+        missing: `${who} is not installed on this computer.`,
+        login: `${who} is not signed in, or the key was rejected.`,
+        limit: `${who} has reached its usage limit for now.`,
+        offline: "No connection to the tutor.",
+        timeout: "The tutor took too long.",
+        cancelled: "Stopped.",
+        model:
+          "This model is not available. Choose another one in the settings.",
+        format: "The tutor’s reply was not usable.",
+      } as Record<string, string>
+    )[e.code] ||
+    (e.message && e.message.length < 160
+      ? e.message
+      : "The tutor could not answer.")
+  );
+}
+
+// --- structured replies -------------------------------------------------------
+// Models write LaTeX inside JSON and forget to double the backslash. JSON then
+// reads \frac as a form feed followed by "rac". Undo that inside formulas.
+const lost: Record<string, RegExp> = {
+  "\n": /^(?:abla|atural|earrow|eg|eq|e|exists|geq|i|leq|mid|ot|otin|u|parallel)(?![a-z])/,
+  "\r": /^(?:angle|brace|ceil|floor|ho|ight|ightarrow|m|oot)(?![a-z])/,
+  "\t": /^(?:an|anh|au|ext|extbf|extit|extrm|frac|heta|herefore|ilde|imes|o|op|riangle)(?![a-z])/,
+};
+function mend(value: any): any {
+  if (typeof value === "string")
+    return value
+      .replace(/[\b\f](?=[a-z])/g, (c) => (c === "\b" ? "\\b" : "\\f"))
+      .replace(/\$[^$]+\$/g, (m) =>
+        m.replace(/[\n\r\t](?=[a-z])/g, (c, at) =>
+          lost[c].test(m.slice(at + 1))
+            ? (
+                { "\n": "\\n", "\r": "\\r", "\t": "\\t" } as Record<
+                  string,
+                  string
+                >
+              )[c]
+            : c,
+        ),
+      );
+  if (Array.isArray(value)) return value.map(mend);
+  if (value && typeof value === "object")
+    return Object.fromEntries(
+      Object.entries(value).map(([k, v]) => [k, mend(v)]),
+    );
+  return value;
+}
+function parse(text: string): Reply {
+  let s = String(text).trim();
+  const fence = s.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence && /^[[{]/.test(fence[1].trim())) s = fence[1].trim();
+  const start = s.search(/[[{]/),
+    end = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]"));
+  if (start < 0 || end < start)
+    throw new Problem("format", "No JSON in the reply");
+  s = s.slice(start, end + 1);
+  for (const attempt of [
+    (x: string) => x,
+    // A single backslash before anything JSON does not know.
+    (x: string) =>
+      x.replace(/(^|[^\\])((?:\\\\)*)\\(?!["\\/bfnrtu])/g, "$1$2\\\\"),
+    (x: string) =>
+      x
+        .replace(/(^|[^\\])((?:\\\\)*)\\(?!["\\/bfnrtu])/g, "$1$2\\\\")
+        .replace(/\\u(?![0-9a-f]{4})/gi, "\\\\u")
+        .replace(/,\s*([\]}])/g, "$1"),
+  ])
+    try {
+      return mend(JSON.parse(attempt(s)));
+    } catch {}
+  throw new Problem("format", "The reply was not valid JSON");
+}
+// Reads the finished part of JSON that is still being written.
+function partial(text: string): Reply {
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  const s = text.slice(start),
+    open: string[] = [];
+  let quoted = false,
+    safe = 0,
+    closers = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === "\\") i++;
+      else if (c === '"') quoted = false;
+      continue;
+    }
+    if (c === '"') quoted = true;
+    else if (c === "{" || c === "[") open.push(c === "{" ? "}" : "]");
+    else if (c === "}" || c === "]") {
+      open.pop();
+      safe = i + 1;
+      closers = [...open].reverse().join("");
+    }
+  }
+  if (!safe) return null;
+  try {
+    return mend(JSON.parse(s.slice(0, safe) + closers));
+  } catch {
+    return null;
+  }
+}
+
+// --- one request ---------------------------------------------------------------
+// What the desktop app or the service is sent.
+interface Call {
+  id: string;
+  provider: Provider;
+  model?: string;
+  url?: string;
+  key?: string;
+  useSaved?: boolean;
+  system: string;
+  prompt: string;
+  image?: string;
+  schema?: object;
+  stream: boolean;
+}
+type Listeners = Pick<TutorRequest, "onText" | "signal">;
+const describe = (schema: object) =>
+  "\n\nReturn only one JSON object that matches this JSON Schema. No code fence, no other text. Double every backslash.\n" +
+  JSON.stringify(schema);
+async function send({
+  system = "",
+  prompt,
+  image,
+  schema,
+  kind = "chat",
+  onText,
+  onJson,
+  signal,
+}: TutorRequest): Promise<TutorReply> {
+  const c = config();
+  if (!c.provider) throw new Problem("missing", "");
+  const claude = c.provider === "claude",
+    request: Call = {
+      id: crypto.randomUUID(),
+      provider: c.provider,
+      model: model(c, kind),
+      url: c.url,
+      key: c.key,
+      useSaved: c.useSaved,
+      system,
+      prompt: schema && !claude ? prompt + describe(schema) : prompt,
+      image,
+      ...(schema && claude ? { schema } : {}),
+      stream: !!(onText || onJson),
+    };
+  if (signal?.aborted) throw new Problem("cancelled", "");
+  if (native()) {
+    const { invoke, Channel } = native()!;
+    const channel = new Channel<{ text?: string; json?: string }>();
+    channel.onmessage = (event) => {
+      if (signal?.aborted) return;
+      if (event.text) onText?.(event.text);
+      if (event.json || (schema && event.text))
+        onJson?.((event.json || event.text)!);
+    };
+    const stop = () =>
+      invoke("tutor_cancel", { id: request.id }).catch(() => {});
+    signal?.addEventListener("abort", stop, { once: true });
+    try {
+      const reply = await invoke<TutorReply>("tutor", {
+        request,
+        onEvent: channel,
+      });
+      tutorUsage.record(c.provider, reply.usage);
+      return reply;
+    } finally {
+      signal?.removeEventListener("abort", stop);
+    }
+  }
+  if (claude || c.provider === "codex") throw new Problem("missing", "");
+  return http(request, { onText: schema ? onJson : onText, signal });
+}
+// The browser version talks to OpenAI compatible services directly.
+async function http(r: Call, { onText, signal }: Listeners) {
+  const url = new URL(
+    r.provider === "router"
+      ? "https://openrouter.ai/api/v1/chat/completions"
+      : r.url!,
+  );
+  if (
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !(url.protocol === "https:" || Travel.local(url.href))
+  )
+    throw new Problem("input", "Use HTTPS, or HTTP on this computer.");
+  const content = r.image
+    ? [
+        { type: "text", text: r.prompt },
+        {
+          type: "image_url",
+          image_url: { url: "data:image/png;base64," + r.image },
+        },
+      ]
+    : r.prompt;
+  const limit = AbortSignal.timeout(300000);
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(r.key ? { Authorization: "Bearer " + r.key } : {}),
+    },
+    body: JSON.stringify({
+      model: r.model,
+      messages: [
+        ...(r.system ? [{ role: "system", content: r.system }] : []),
+        { role: "user", content },
+      ],
+      ...(r.stream
+        ? { stream: true, stream_options: { include_usage: true } }
+        : {}),
+    }),
+    redirect: "error",
+    credentials: "omit",
+    signal: signal ? AbortSignal.any([signal, limit]) : limit,
+  });
+  if (!response.ok) throw Error("Service returned HTTP " + response.status);
+  let answer = "",
+    usage = null;
+  if (!(response.headers.get("content-type") || "").includes("event-stream")) {
+    const body = await response.json();
+    answer = body.choices?.[0]?.message?.content || "";
+    usage = body.usage;
+    if (answer) onText?.(answer);
+  } else {
+    const reader = response
+      .body!.pipeThrough(new TextDecoderStream())
+      .getReader();
+    let rest = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const lines = (rest + value).split(/\r?\n/);
+      rest = lines.pop()!;
+      for (const line of lines) {
+        if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+        let event;
+        try {
+          event = JSON.parse(line.slice(5));
+        } catch {
+          continue;
+        }
+        if (event.error)
+          throw Error(
+            String(event.error.message || "The service failed").slice(0, 160),
+          );
+        const delta = event.choices?.[0]?.delta?.content;
+        if (delta) {
+          answer += delta;
+          onText?.(delta);
+        }
+        usage = event.usage || usage;
+      }
+    }
+  }
+  if (!answer.trim()) throw new Problem("failed", "The reply was empty.");
+  tutorUsage.record(r.provider, usage);
+  return { answer, data: null, usage };
+}
+async function ask(
+  request: TutorRequest & { reply?: TutorReply },
+  trace: Trace = {},
+): Promise<TutorReply> {
+  request = { ...request, prompt: request.prompt + Words.wish };
+  trace.stage = request.title || "Pip";
+  const c = config(),
+    full = (request.system ? request.system + "\n\n" : "") + request.prompt;
+  try {
+    const run = () =>
+      tutorHistory.capture(
+        { ...c, model: model(c, request.kind), prompt: full },
+        trace,
+        () =>
+          send(request).then((r) => {
+            request.reply = r;
+            return r.answer;
+          }),
+      );
+    await Travel.limited(
+      run,
+      request.urgent ??
+        !(["write", "background"] as (RequestKind | undefined)[]).includes(
+          request.kind,
+        ),
+      request.soon,
+    );
+    return request.reply!;
+  } catch (e) {
+    const problem = asProblem(e);
+    if (["login", "missing"].includes(problem.code)) lostAccess(problem);
+    throw problem;
+  }
+}
+// Signed out in the meantime. One tap leads to the place that solves it.
+let told = -Infinity;
+function lostAccess(problem: Problem) {
+  if (Connect.isOpen() || performance.now() - told < 60000) return;
+  told = performance.now();
+  App.toast(explainError(problem), {
+    label: "Connect again",
+    run: () => courseTutor.configure(),
+  });
+}
+// Ask for data. `check` returns a list of problems. They go back once, in words.
+async function json(
+  request: TutorRequest,
+  check: (value: Reply) => string[] = () => [],
+): Promise<Reply> {
+  let note = "";
+  for (let round = 0; ; round++) {
+    const trace: Trace = {},
+      reply = await ask({ ...request, prompt: request.prompt + note }, trace);
+    let value: Reply, problems: string[];
+    try {
+      value = reply.data ? mend(reply.data) : parse(reply.answer);
+      problems = check(value);
+    } catch (e) {
+      problems = [(e as Error).message];
+    }
+    if (!problems.length) return value;
+    trace.issue?.(problems.slice(0, 12).join("\n"));
+    if (round >= (request.repairs ?? 1)) {
+      const e = new Problem("format", problems.slice(0, 3).join(" "));
+      e.value = value;
+      e.problems = problems;
+      throw e;
+    }
+    request.onRepair?.(problems);
+    note =
+      "\n\nYour previous reply had these problems. Return the complete corrected object.\n- " +
+      problems.slice(0, 12).join("\n- ") +
+      (value ? "\nPrevious reply:\n" + JSON.stringify(value) : "");
+  }
+}
+// What the tutor says about an answer in the learner's own words.
+export interface Judgement {
+  points: boolean[];
+  grade: Grade;
+  feedback: string;
+  misconception: string;
+}
+async function judge(step: ExplainCheck, said: string): Promise<Judgement> {
+  const r = await json(
+    {
+      ...Prompts.judge({
+        prompt: step.prompt,
+        answer: step.answer,
+        points: step.points,
+        said,
+      }),
+      kind: "chat",
+      title: "Reading an answer",
+    },
+    (v) =>
+      Array.isArray(v?.points) &&
+      v.points.length === step.points.length &&
+      [1, 2, 3, 4].includes(v.grade) &&
+      typeof v.feedback === "string"
+        ? []
+        : [
+            "Return one boolean per key point, a grade from 1 to 4 and the feedback.",
+          ],
+  );
+  return {
+    ...r,
+    misconception: /^thinks|^denkt/i.test(r.misconception || "")
+      ? r.misconception.slice(0, 160)
+      : "",
+  };
+}
+export const Tutor = {
+  ready,
+  name,
+  ask,
+  json,
+  judge,
+  parse,
+  partial,
+  mend,
+  explainError,
+  looked,
+  look,
+  settled: () => !looking,
+  tools: () => tools,
+  model: (kind: RequestKind) => model(config(), kind),
+};

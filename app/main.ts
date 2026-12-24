@@ -1,0 +1,33 @@
+// Starts the app. Whatever adds itself to the page is loaded here, everything else
+// by the file that uses it.
+import "./translate.ts";
+import "./settings.ts";
+import "./plugins/pytorch.ts";
+import "./plugins/rust.ts";
+import "./concepts.ts";
+import "./teach.ts";
+import "./passage.ts";
+import "./create.ts";
+import "./project.ts";
+import "./course.ts";
+import "./today.ts";
+import "./mind.ts";
+import "./notebook.ts";
+import "./assignments.ts";
+import "./feedback.ts";
+import "./parts.ts";
+import { App } from "./app.ts";
+import { $ } from "./dom.ts";
+import { persist, state } from "./state.ts";
+import { Workspace } from "./workspace.ts";
+import { Writer } from "./writer.ts";
+
+const notes = $<HTMLTextAreaElement>("#notes textarea");
+notes.oninput = () => {
+  state.note = notes.value;
+  persist();
+};
+// Loads the saved state, draws the page and starts syncing if connected.
+Workspace.refresh();
+App.go("today", undefined, { focus: false });
+Writer.pump();

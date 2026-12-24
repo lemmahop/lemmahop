@@ -1,5 +1,6 @@
 fn main() {
     for file in [
+        "app",
         "bundle",
         "examples",
         "licenses",

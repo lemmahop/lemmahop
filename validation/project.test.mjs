@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import vm from "node:vm";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 globalThis.addEventListener = () => {};
 globalThis.state = {};
 globalThis.persist = () => {};
@@ -43,7 +41,7 @@ function fake(science) {
   return k;
 }
 globalThis.pythonKernel = fake;
-for (const name of [
+await load(
   "words",
   "merge",
   "journey",
@@ -55,10 +53,7 @@ for (const name of [
   "courses",
   "task",
   "project",
-])
-  vm.runInThisContext(
-    fs.readFileSync(new URL(`../ui/${name}.js`, import.meta.url), "utf8"),
-  );
+);
 await CodeTask.looked;
 
 const idea = {

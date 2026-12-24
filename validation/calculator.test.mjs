@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.window = globalThis;
-await import("../ui/words.js");
-await import("../ui/formula.js");
-await import("../ui/calculator.js");
+import { load } from "./page.mjs";
+await load("words", "formula", "calculator");
 const rows = (text) =>
   Calculator.sheet(text).map((r) => r.shown ?? (r.problem ? "?" : ""));
 const one = (text) => rows(text)[0];

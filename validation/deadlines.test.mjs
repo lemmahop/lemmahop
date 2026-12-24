@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.window = globalThis;
-await import("../ui/words.js");
-await import("../ui/journey.js");
-await import("../ui/deadlines.js");
+import { load } from "./page.mjs";
+await load("words", "journey", "deadlines");
 const scan = (text) => Deadlines.candidates([{ text, location: "PDF" }]);
 const auto = (text) =>
   Deadlines.resolve(scan(text).filter((v) => v.automatic)).due;

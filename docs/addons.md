@@ -2,13 +2,16 @@
 
 Most learners need nothing but the app. Some subjects need more: a compiler, a Python with other packages. An add-on brings that. Pip learns about it from one sentence and suggests it with the plan of a course that fits. Nobody else is asked.
 
-An add-on is one file in `ui/plugins/` that calls `Plugins.add()`, and one line in `ui/index.html` that loads the file after `plugins.js`. No other file knows its name. [`rust.js`](../ui/plugins/rust.js) and [`pytorch.js`](../ui/plugins/pytorch.js) are the ones that come with the app.
+An add-on is one file in `app/plugins/` that calls `Plugins.add()`, and one line in `app/main.ts` that imports the file. No other file knows its name. [`rust.ts`](../app/plugins/rust.ts) and [`pytorch.ts`](../app/plugins/pytorch.ts) are the ones that come with the app.
 
 ## A small one
 
 This is a complete add-on. Learners write a search pattern, and the tests try it on short texts.
 
-```js
+```ts
+import { Languages } from "../languages.ts";
+import { Plugins } from "../plugins.ts";
+
 Plugins.add({
   id: "regex",
   name: "Regular expressions",
@@ -57,9 +60,9 @@ It needs no setup, so it is always `"on"` and has no `when` and no `open`.
 
 ## What it can bring
 
-**A programming language** in `languages`. `run(code, tests, { limit, signal })` runs the code of the learner with every test and returns `{ error, results: [{ right, got, want, error }], printed }`. Put the code of the learner first, so that line numbers in messages stay right. `words` explains error names in plain language. If the language needs a compiler, `CloudRun.run()` sends the code to Compiler Explorer, and `...CloudRun.consent("Go")` adds the question for permission. `rust.js` shows all of it.
+**A programming language** in `languages`. `run(code, tests, { limit, signal })` runs the code of the learner with every test and returns `{ error, results: [{ right, got, want, error }], printed }`. Put the code of the learner first, so that line numbers in messages stay right. `words` explains error names in plain language. If the language needs a compiler, `CloudRun.run()` sends the code to Compiler Explorer, and `...CloudRun.consent("Go")` adds the question for permission. `rust.ts` shows all of it.
 
-**A Python with more packages** in `python`: `brings` lists what it could offer, `packages()` what lessons may use right now, and `kernel()` starts it. `pytorch.js` shows it. The desktop app installs a fixed list of packages in `core/src/python.rs`, so another list needs a change there too.
+**A Python with more packages** in `python`: `brings` lists what it could offer, `packages()` what lessons may use right now, and `kernel()` starts it. `pytorch.ts` shows it. The desktop app installs a fixed list of packages in `core/src/python.rs`, so another list needs a change there too.
 
 New kinds of figures and exercises cannot come from an add-on yet.
 

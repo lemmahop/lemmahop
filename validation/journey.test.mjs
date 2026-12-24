@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.window = globalThis;
-await import("../ui/words.js");
-await import("../ui/journey.js");
-await import("../ui/merge.js");
+import { load } from "./page.mjs";
+await load("words", "journey", "merge");
 
 test("concepts carry evidence and prerequisites across courses", () => {
   const a = Journey.record({ id: "one", done: [] }, "x", false, "quiz", 1);

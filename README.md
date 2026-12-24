@@ -85,29 +85,30 @@ To look around in a browser, serve the folder `ui` after the build and open http
 
 ## How it is built
 
-The window is Tauri, the core is Rust, and the page is plain JavaScript without a framework.
+The window is Tauri, the core is Rust, and the page is TypeScript without a framework. esbuild puts the modules in `app/` together, and `ui/` is the folder that the window shows.
 
-| File                                           | Purpose                                              |
-| ---------------------------------------------- | ---------------------------------------------------- |
-| `ui/memory.js`                                 | FSRS-6 memory model                                  |
-| `ui/certificate.js`                            | Certificate and its seal                             |
-| `ui/calculator.js`                             | Calculator scratchpad                                |
-| `ui/task.js`, `ui/languages.js`                | Runs and proves coding tasks in each language        |
-| `ui/plugins.js`, `ui/plugins/`                 | Add-ons for one subject, such as Rust and PyTorch    |
-| `ui/cloud.js`                                  | Code on Compiler Explorer, once the learner agrees   |
-| `core/src/python.rs`                           | Python on this computer, behind a fence              |
-| `ui/session.js`                                | What is worth doing today                            |
-| `ui/lesson.js`, `ui/blocks.js`, `ui/player.js` | Lesson format, its checks and the page that plays it |
-| `ui/words.js`, `ui/words/`                     | The language of the app, one list for each           |
-| `ui/prompts.js`                                | Every instruction the app sends to a tutor           |
-| `ui/tutor.js`, `core/src/tutor.rs`             | Requests, streaming, cancelling, error messages      |
-| `ui/writer.js`                                 | From plan to checked lesson, resumable               |
-| `ui/replan.js`                                 | Suggests changes to the plan from the results        |
-| `ui/project.js`                                | The project at the end of a course                   |
-| `ui/atlas.js`, `ui/flora.js`, `ui/brook.js`    | The map and the drawings                             |
-| `ui/updates.js`, `src-tauri/src/update.rs`     | New versions from GitHub                             |
-| `site/`                                        | The landing page, with the app in a folder below it  |
-| `examples/`                                    | The bundled courses                                  |
+| File                                              | Purpose                                              |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| `app/memory.ts`                                   | FSRS-6 memory model                                  |
+| `app/certificate.ts`                              | Certificate and its seal                             |
+| `app/calculator.ts`                               | Calculator scratchpad                                |
+| `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language        |
+| `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch    |
+| `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees   |
+| `core/src/python.rs`                              | Python on this computer, behind a fence              |
+| `app/session.ts`                                  | What is worth doing today                            |
+| `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it |
+| `app/words.ts`, `app/words/`                      | The language of the app, one list for each           |
+| `app/prompts.ts`                                  | Every instruction the app sends to a tutor           |
+| `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages      |
+| `app/writer.ts`                                   | From plan to checked lesson, resumable               |
+| `app/replan.ts`                                   | Suggests changes to the plan from the results        |
+| `app/project.ts`                                  | The project at the end of a course                   |
+| `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                             |
+| `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                             |
+| `app/types.ts`                                    | What a course, a lesson and a step look like         |
+| `site/`                                           | The landing page, with the app in a folder below it  |
+| `examples/`                                       | The bundled courses                                  |
 
 `pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 

@@ -29,13 +29,13 @@ The workflow tests everything, builds all installers and publishes them together
 
 ## How it fits together
 
-| File                                                                                         | Purpose                                                     |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| [`.github/workflows/release.yml`](../.github/workflows/release.yml)                          | Tests, builds and publishes                                 |
-| [`.github/version.sh`](../.github/version.sh)                                                | The version from the tag, or from the number of commits     |
-| [`.github/manifest.mjs`](../.github/manifest.mjs)                                            | Names of the files and `latest.json`, which the apps read   |
-| [`.github/publish.sh`](../.github/publish.sh)                                                | Puts them on GitHub                                         |
-| [`src-tauri/src/update.rs`](../src-tauri/src/update.rs), [`ui/updates.js`](../ui/updates.js) | The app looks, downloads, checks the signature and restarts |
+| File                                                                                           | Purpose                                                     |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| [`.github/workflows/release.yml`](../.github/workflows/release.yml)                            | Tests, builds and publishes                                 |
+| [`.github/version.sh`](../.github/version.sh)                                                  | The version from the tag, or from the number of commits     |
+| [`.github/manifest.mjs`](../.github/manifest.mjs)                                              | Names of the files and `latest.json`, which the apps read   |
+| [`.github/publish.sh`](../.github/publish.sh)                                                  | Puts them on GitHub                                         |
+| [`src-tauri/src/update.rs`](../src-tauri/src/update.rs), [`app/updates.ts`](../app/updates.ts) | The app looks, downloads, checks the signature and restarts |
 
 The app learns at build time where it comes from (`LEMMAHOP_RELEASES`), so a fork updates from its own releases with its own key. The signature covers the file and its version number. A copy built from the source code has neither and says so.
 

@@ -1,13 +1,11 @@
-// The real progress.js and merge.js on simulated devices of one account. Every
+// The real progress.ts and merge.ts on simulated devices of one account. Every
 // device has its own Any. Two of them that saved the same settings key while
 // apart keep only one of the values, like the real one does.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const source = ["words.js", "merge.js", "progress.js"].map((name) =>
-  readFileSync(new URL("../ui/" + name, import.meta.url), "utf8"),
-);
+import { script } from "./page.mjs";
+const source = await script(["words", "merge", "state", "progress"]);
 const copy = (x) => JSON.parse(JSON.stringify(x));
 let clock = 0;
 
@@ -48,7 +46,10 @@ function device({ quota = Infinity, old = false } = {}) {
       setTimeout() {},
       clearTimeout() {},
       addEventListener() {},
-      state: {},
+      tutorHistory: { workspace() {} },
+      Travel: { sync() {}, connect() {} },
+      courseMap: { refresh() {} },
+      showMath() {},
       $: (name) => (elements[name] ??= node()),
       draftCodec: {
         encode: JSON.stringify,
@@ -74,7 +75,7 @@ function device({ quota = Infinity, old = false } = {}) {
       readyState: "complete",
     };
     vm.createContext(page);
-    for (const text of source) vm.runInContext(text, page);
+    vm.runInContext(source, page);
     page.resolve = page.$("#resolve");
     me.page = page;
     await me.connect(space);

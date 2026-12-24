@@ -1,13 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import vm from "node:vm";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 globalThis.codeEditor = globalThis.pythonKernel = () => {};
 globalThis.fetch = async () => ({ ok: false });
 // The learner's answer about the cloud, as the app stores it.
 globalThis.localStorage = { getItem: () => "", setItem() {} };
-for (const name of [
+await load(
   "words",
   "formula",
   "journey",
@@ -17,10 +15,7 @@ for (const name of [
   "plugins/rust",
   "task",
   "lesson",
-])
-  vm.runInThisContext(
-    fs.readFileSync(new URL(`../ui/${name}.js`, import.meta.url), "utf8"),
-  );
+);
 
 const code = "fn double(x: i32) -> i32 {\n    x * 2\n}\n",
   tests = [

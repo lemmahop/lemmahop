@@ -1,8 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import vm from "node:vm";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 globalThis.addEventListener = () => {};
 globalThis.dispatchEvent = () => {};
 globalThis.state = {};
@@ -17,7 +15,7 @@ globalThis.Writer = {
         .map((row) => ({ path, row })),
     ),
 };
-for (const name of [
+await load(
   "words",
   "merge",
   "journey",
@@ -27,10 +25,7 @@ for (const name of [
   "courses",
   "placement",
   "replan",
-])
-  vm.runInThisContext(
-    fs.readFileSync(new URL(`../ui/${name}.js`, import.meta.url), "utf8"),
-  );
+);
 
 // Two paths. Lessons 1 to 3 are written, 4 to 7 are only planned.
 const row = (n, ...needs) => ({

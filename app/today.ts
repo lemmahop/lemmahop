@@ -1,0 +1,662 @@
+// The start page: today's plan as a brook to cross, then the courses.
+import { App, type MenuItem } from "./app.ts";
+import { Atlas } from "./atlas.ts";
+import { Brook } from "./brook.ts";
+import { Certificate } from "./certificate.ts";
+import { CourseMap } from "./course.ts";
+import { Courses } from "./courses.ts";
+import { Create } from "./create.ts";
+import { $, h, icon, math, type Child } from "./dom.ts";
+import { Journey } from "./journey.ts";
+import { languageChoice } from "./language.ts";
+import { Memory } from "./memory.ts";
+import { Session, type DayPlan } from "./session.ts";
+import { Theme } from "./theme.ts";
+import { Updates } from "./updates.ts";
+import { Words, tr } from "./words.ts";
+import { Writer } from "./writer.ts";
+import type { Course } from "./types.ts";
+
+const page = h("div.page"),
+  root = $("#today");
+root.append(page);
+const minutesKey = "lemmahop-minutes",
+  goalKey = "lemmahop-days",
+  setting = (key: string, fallback: number) => {
+    try {
+      return Number(localStorage.getItem(key)) || fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  keep = (key: string, value: string | number) => {
+    try {
+      localStorage.setItem(key, String(value));
+    } catch {}
+  };
+
+// --- the plan of the day ------------------------------------------------------------
+const canvas = h("canvas", { role: "img" }),
+  text = h("div.heroText"),
+  speaks = h("label.speaks", "Language", languageChoice()),
+  hero = h("div.hero", canvas, text, speaks);
+let brook: ReturnType<typeof Brook.create>,
+  seen: number | null = null;
+const count = (n: number, one: string, many?: string) =>
+  n + " " + tr(n === 1 ? one : many || one + "s");
+function start(plan: Pick<DayPlan, "recalls"> & Partial<DayPlan>) {
+  if (plan.recalls.length)
+    App.go("lesson", {
+      recall: plan.recalls.map(({ course, lesson }) => ({ course, lesson })),
+      then: plan.lesson,
+    });
+  else App.go("lesson", { ...(plan.lesson || plan.more), then: "today" });
+}
+function headline(plan: DayPlan, courses: Course[]) {
+  const n = plan.recalls.length,
+    target = plan.lesson || plan.more,
+    c = target && Courses.get(target.course),
+    t = c && Courses.find(c, target.lesson)!.lesson,
+    writing = !t && courses.find((c) => c.plan && Writer.missing(c).length);
+  const box = [];
+  const open = (id: string) => () => App.go("course", { id });
+  if (plan.finished) {
+    const up = Session.upcoming(courses);
+    box.push(
+      h("h1", "Done for today"),
+      h(
+        "p",
+        [
+          plan.done.recalls ? count(plan.done.recalls, "recall") : "",
+          plan.done.lessons ? count(plan.done.lessons, "new lesson") : "",
+        ]
+          .filter(Boolean)
+          .join(tr(" and ")) +
+          "." +
+          (up
+            ? tr` The next ${up.count === 1 ? "recall is" : tr`${up.count} recalls are`} due ${Memory.distance(up.days)}.`
+            : ""),
+      ),
+      h(
+        "div.actions",
+        t &&
+          h(
+            "button.primary",
+            { onclick: () => start(plan) },
+            "One more lesson",
+          ),
+        plan.waiting > 0 &&
+          h(
+            "button",
+            {
+              onclick: () =>
+                start({
+                  recalls: Session.mix(Session.choose(Session.due(courses), 8)),
+                }),
+            },
+            tr`More recalls · ${plan.waiting}`,
+          ),
+      ),
+    );
+  } else if (n && plan.lesson) {
+    box.push(
+      h("h1", tr`${count(n, "recall")}, then a new lesson`),
+      h(
+        "p",
+        n === 1
+          ? "One idea is about to fade. Then: "
+          : "These ideas are about to fade. Then: ",
+        math("span", t!.name),
+        ".",
+      ),
+      h(
+        "div.actions",
+        h("button.primary", { onclick: () => start(plan) }, "Start"),
+        h("small", tr`About ${plan.minutes} minutes`),
+      ),
+    );
+  } else if (n) {
+    box.push(
+      h(
+        "h1",
+        tr`${count(n, "recall")} before ${n === 1 ? "it fades" : "they fade"}`,
+      ),
+      h("p", "Answer from memory. That is what makes it stay."),
+      h(
+        "div.actions",
+        h("button.primary", { onclick: () => start(plan) }, "Start"),
+        h("small", tr`About ${count(plan.minutes, "minute")}`),
+      ),
+    );
+  } else if (t) {
+    const first = !courses.some((c) => c.done.length);
+    box.push(
+      math("h1", t.name),
+      h(
+        "p",
+        first
+          ? tr`Your first lesson takes about ${plan.minutes} minutes. You learn by answering, and what you learned comes back before you forget it.`
+          : tr`The next lesson in ${c.name}.`,
+      ),
+      h(
+        "div.actions",
+        h(
+          "button.primary",
+          { onclick: () => start(plan) },
+          c.started?.includes(t.id)
+            ? "Continue"
+            : first
+              ? "Start your first lesson"
+              : "Start the lesson",
+        ),
+        !first && h("small", tr`About ${plan.minutes} minutes`),
+      ),
+    );
+  } else if (writing) {
+    box.push(
+      h("h1", "Pip is writing your next lesson"),
+      h("p", tr`${writing.name}. You can look at the map in the meantime.`),
+      h(
+        "div.actions",
+        h("button.primary", { onclick: open(writing.id) }, "Open the map"),
+      ),
+    );
+  } else
+    box.push(
+      h(
+        "h1",
+        courses.length
+          ? "Everything is learned"
+          : "What do you want to understand?",
+      ),
+      h(
+        "p",
+        courses.length
+          ? "Recalls appear here when they are due. Until then you could start something new."
+          : "Pip plans a course for you and teaches it in short lessons.",
+      ),
+      h(
+        "div.actions",
+        h("button.primary", { onclick: () => App.go("create") }, "New course"),
+      ),
+    );
+  // Whoever cannot read this page finds the languages without a menu.
+  speaks.hidden = courses.some((c) => c.done.length);
+  text.replaceChildren(...box);
+}
+
+// --- asking for something new ---------------------------------------------------------
+const wish = h("input", {
+    type: "text",
+    maxLength: 400,
+    placeholder: "For example: how vaccines train the immune system",
+    "aria-label": "What do you want to understand?",
+  }),
+  pick = h("input", {
+    type: "file",
+    multiple: true,
+    hidden: true,
+    accept: ".pdf,.txt,.md,.vtt,.srt,.json3,.ipynb,.html,.htm,.tex,.rst",
+  }),
+  ask = h(
+    "form",
+    wish,
+    h(
+      "button.quiet.icon",
+      {
+        type: "button",
+        "aria-label": "Add slides, notes or a book",
+        title: "Add slides, notes or a book",
+        onclick: () => pick.click(),
+      },
+      icon("file"),
+    ),
+    h("button.primary", { type: "submit" }, "Plan a course"),
+  );
+const askBox = h(
+  "div.askBox",
+  h("h2", "What do you want to understand?"),
+  ask,
+  h(
+    "small",
+    "A question, a topic, or material from your course. ",
+    h(
+      "button.link",
+      { onclick: () => App.go("create", { ways: true }) },
+      "Import a whole course folder or a video",
+    ),
+  ),
+  pick,
+);
+ask.onsubmit = (e) => {
+  e.preventDefault();
+  const goal = wish.value.trim();
+  wish.value = "";
+  App.go("create", { goal, plan: !!goal });
+};
+pick.onchange = () => {
+  const files = [...pick.files!];
+  pick.value = "";
+  const goal = wish.value.trim();
+  wish.value = "";
+  if (files.length) App.go("create", { goal, files });
+};
+for (const type of ["dragover", "dragleave", "drop"] as const)
+  askBox.addEventListener(type, (e) => {
+    if (!e.dataTransfer?.types.includes("Files")) return;
+    e.preventDefault();
+    askBox.classList.toggle("drop", type === "dragover");
+    if (type === "drop")
+      App.go("create", {
+        goal: wish.value.trim(),
+        files: [...e.dataTransfer.files],
+      });
+  });
+
+// --- courses ----------------------------------------------------------------------------
+// The picture on a card is the island somebody is working on.
+function island(c: Course) {
+  const next = Courses.next(c),
+    paths = CourseMap.model(c).paths;
+  return (
+    paths.find((p) => p.stops.some((s) => s.id === next?.id)) ||
+    paths.findLast((p) => p.stops.some((s) => s.stage > 0)) ||
+    paths[0]
+  );
+}
+function card(c: Course) {
+  const all = Courses.lessons(c),
+    left = Writer.missing(c).length,
+    total = all.length + left,
+    due = Courses.due(c).length,
+    canvas = h("canvas", { "aria-hidden": "true" }),
+    more = h(
+      "button.quiet.icon.more",
+      { "aria-label": tr`Options for ${c.name}` },
+      icon("more"),
+    );
+  more.onclick = () =>
+    App.menu(more, [
+      ["Rename", () => rename(c)],
+      ["Goal and pace", () => goal(c)],
+      ...(Certificate.has(c)
+        ? [["Certificate", () => Certificate.open(c.id)] as MenuItem]
+        : []),
+      ["Delete", () => remove(c), true],
+    ]);
+  const next = Courses.next(c),
+    line = !total
+      ? "No lessons yet"
+      : Certificate.complete(c)
+        ? tr`Completed · ${count(total, "lesson")}`
+        : c.done.length
+          ? tr`${Math.min(c.done.length, total)} of ${total} lessons`
+          : count(total, "lesson");
+  const el = h(
+    "article.courseCard",
+    canvas,
+    due > 0 && h("span.chip.due", tr`${due} due`),
+    Writer.busy(c.id) && !due && h("span.chip.next", "Writing…"),
+    h(
+      "button.open",
+      { onclick: () => App.go("course", { id: c.id }) },
+      h("strong", c.name),
+      h(
+        "span",
+        line,
+        next && c.done.length
+          ? h("span", " · Next: ", math("span", next.name))
+          : "",
+      ),
+    ),
+    more,
+  );
+  return Object.assign(el, {
+    paint: () => Atlas.preview(canvas, island(c), Theme.light()),
+  });
+}
+const newCard = () =>
+  h(
+    "article.courseCard.new",
+    h(
+      "button",
+      { onclick: () => App.go("create") },
+      icon("plus"),
+      " New course",
+    ),
+  );
+function rename(c: Course) {
+  const field = h("input", {
+      value: c.name,
+      maxLength: 80,
+      "aria-label": "Course name",
+    }),
+    dialog: HTMLDialogElement = h(
+      "dialog",
+      { "aria-label": "Rename the course" },
+      h("h2", "Rename the course"),
+      h(
+        "form",
+        {
+          method: "dialog",
+          onsubmit() {
+            const name = field.value.trim();
+            if (name && name !== c.name)
+              Courses.update(c.id, (x) => ({ ...x, name }));
+            show();
+          },
+        },
+        field,
+        h(
+          "div.actions",
+          { style: "margin-top:16px" },
+          h("button.primary", "Save"),
+          h(
+            "button.quiet",
+            { type: "button", onclick: () => dialog.close() },
+            "Cancel",
+          ),
+        ),
+      ),
+    );
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  field.select();
+}
+// The answers here shape every lesson that is written from now on.
+function goal(c: Course) {
+  const t = c.target || {},
+    f = {
+      goal: h("textarea", {
+        rows: 2,
+        maxLength: 1000,
+        value: t.goal || "",
+        placeholder: "What do you want to be able to do?",
+      }),
+      background: h("textarea", {
+        rows: 2,
+        maxLength: 1000,
+        value: t.background || "",
+        placeholder: "School maths, some Python, …",
+      }),
+      deadline: h("input", { type: "date", value: t.deadline || "" }),
+      recalls: h(
+        "select",
+        { "aria-describedby": "recallEffect", onchange: effect },
+        [
+          [0.85, "Fewer · remember about 85%"],
+          [0.9, "Balanced · remember about 90%"],
+          [0.95, "More · remember about 95%"],
+        ].map(([value, text]) => h("option", { value }, text)),
+      ),
+    },
+    result = h("small#recallEffect", { role: "status" });
+  f.recalls.value = String(Memory.target(c));
+  function effect() {
+    const wanted = Number(f.recalls.value),
+      due = Courses.due({ ...c, retention: wanted }).length;
+    result.textContent = tr`An idea you never forget comes back ${Memory.firstYear(wanted)} times in its first year.${c.done.length ? tr` Due in this course now: ${due}.` : ""}`;
+  }
+  effect();
+  const field = (label: string, ...el: Child[]) =>
+    h("label.field", label, ...el);
+  const dialog: HTMLDialogElement = h(
+    "dialog",
+    { "aria-label": "Goal and pace" },
+    h("h2", c.name),
+    h(
+      "p",
+      "Pip uses your goal for every lesson that is written from now on. Recalls change right away.",
+    ),
+    h(
+      "form.plan",
+      {
+        method: "dialog",
+        onsubmit() {
+          Courses.update(c.id, (x) => ({
+            ...x,
+            ...(Number(f.recalls.value) === Memory.target(x)
+              ? {}
+              : { retention: Number(f.recalls.value) }),
+            target: {
+              ...x.target,
+              goal: f.goal.value.trim(),
+              background: f.background.value.trim(),
+              deadline: f.deadline.value,
+            },
+          }));
+          show();
+        },
+      },
+      field("Goal", f.goal),
+      field("What you already know", f.background),
+      field("Exam or deadline (optional)", f.deadline),
+      field("Recalls", f.recalls, result),
+      h(
+        "div.actions",
+        h("button.primary", "Save"),
+        h(
+          "button.quiet",
+          { type: "button", onclick: () => dialog.close() },
+          "Cancel",
+        ),
+      ),
+    ),
+  );
+  dialog.onclose = () => dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+}
+async function remove(c: Course) {
+  const known = c.done.length ? " and what you learned in it" : "";
+  if (
+    await App.confirm({
+      title: tr`Delete “${c.name}”?`,
+      text: tr`This removes the course${known}. It cannot be undone.`,
+      action: "Delete",
+      danger: true,
+    })
+  ) {
+    Courses.remove(c.id);
+    show();
+  }
+}
+
+// --- the week -----------------------------------------------------------------------------
+function week(courses: Course[]) {
+  const goal = setting(goalKey, 4),
+    r = Session.rhythm(courses, goal),
+    left = goal - r.days;
+  const days = h(
+      "select",
+      {
+        "aria-label": "Days per week",
+        style: "width:auto",
+        onchange(e) {
+          keep(goalKey, e.target.value);
+          show();
+        },
+      },
+      [2, 3, 4, 5, 6, 7].map(
+        (n) =>
+          new Option(tr`${n} days a week`, String(n), n === goal, n === goal),
+      ),
+    ),
+    time = h(
+      "select",
+      {
+        "aria-label": "Minutes per day",
+        style: "width:auto",
+        onchange(e) {
+          keep(minutesKey, e.target.value);
+          show();
+        },
+      },
+      [5, 10, 15, 20, 30].map(
+        (n) =>
+          new Option(
+            tr`about ${n} minutes`,
+            String(n),
+            n === setting(minutesKey, 10),
+            n === setting(minutesKey, 10),
+          ),
+      ),
+    );
+  return h(
+    "div.rhythm",
+    h(
+      "div",
+      h("h2", r.weeks > 1 ? tr`${r.weeks} weeks in a row` : "This week"),
+      h(
+        "p",
+        { style: "color:var(--dim)" },
+        left > 0
+          ? tr`${(r.days ? tr`Learned on ${count(r.days, "day")}. ` : "") + count(left, "more day")} to your goal.`
+          : "You reached your goal for this week.",
+      ),
+    ),
+    h(
+      "ul.week",
+      { "aria-label": "Days with learning" },
+      r.week.map((d) =>
+        h(
+          "li" + (d.on ? ".on" : "") + (d.now ? ".now" : ""),
+          {
+            "aria-label":
+              d.date.toLocaleDateString(Words.locale, { weekday: "long" }) +
+              (d.on ? tr(", learned") : ""),
+          },
+          h("i"),
+          d.date
+            .toLocaleDateString(Words.locale, { weekday: "short" })
+            .slice(0, 2),
+        ),
+      ),
+    ),
+    h("div.actions", days, time),
+  );
+}
+
+function show() {
+  const courses = Courses.all().filter(
+      (c) => Courses.lessons(c).length || c.plan || c.pages.length || c.target,
+    ),
+    plan = Session.plan(courses, Date.now(), setting(minutesKey, 10));
+  headline(plan, courses);
+  const cards = courses.map(card),
+    examples = Courses.examples(),
+    done = plan.done.recalls + plan.done.lessons;
+  page.replaceChildren(
+    ...[
+      hero,
+      Updates.notice(),
+      Create.list(),
+      askBox,
+      h(
+        "section",
+        h("h2", { style: "margin-bottom:14px" }, "Your courses"),
+        h("div.cards", cards, newCard()),
+      ),
+      examples.length &&
+        h(
+          "section",
+          h("h2", { style: "margin-bottom:10px" }, "Ready to start"),
+          h(
+            "div.nextList",
+            examples.map((b) =>
+              h(
+                "button.lessonRow",
+                {
+                  onclick() {
+                    Courses.open(b.id);
+                    App.go("course", { id: b.id });
+                  },
+                },
+                h("span.dot", { data: { state: "planned" } }),
+                h(
+                  "span",
+                  h("strong", b.name),
+                  h("br"),
+                  h(
+                    "small",
+                    { style: "text-align:left" },
+                    b.about || b.credit || "",
+                  ),
+                ),
+                h(
+                  "small",
+                  count(b.areas.flatMap((a) => a.lessons).length, "lesson"),
+                ),
+              ),
+            ),
+          ),
+        ),
+      courses.some((c) => c.done.length) && week(courses),
+    ].filter(Boolean),
+  );
+  requestAnimationFrame(() => {
+    brook ??= Brook.create(canvas);
+    // A narrow brook has room for a few stones, so it shows the next ones.
+    const room = canvas.clientWidth < 600 ? 5 : 14,
+      skip = Math.max(0, Math.min(done - 2, plan.items.length - room)),
+      items = plan.items.slice(skip, skip + room);
+    brook.show(
+      {
+        items,
+        done: Math.min(done - skip, items.length),
+        theme: Theme.light(),
+      },
+      seen !== null && seen < done ? Math.max(0, seen - skip) : undefined,
+    );
+    seen = done;
+    canvas.setAttribute(
+      "aria-label",
+      tr(
+        items.length
+          ? tr`A brook with ${plan.items.length} stepping stones, one for each task today. ${done} crossed.`
+          : "A brook at dusk",
+      ),
+    );
+    for (const c of cards) c.paint();
+  });
+  return {};
+}
+function keys(e: KeyboardEvent) {
+  if (
+    (e.key === "Enter" || e.key === " ") &&
+    !(e.target as Element).closest("button,summary,a,select")
+  ) {
+    e.preventDefault();
+    text.querySelector<HTMLElement>(".primary")?.click();
+    return true;
+  }
+  return false;
+}
+App.register("today", { show, keys });
+const redraw = () =>
+  App.view() === "today" && !document.querySelector("dialog[open]") && show();
+Theme.onChange(redraw);
+let timer: number | undefined;
+function refresh() {
+  clearTimeout(timer);
+  // Somebody is typing a question. The page can wait.
+  if (
+    page.contains(document.activeElement) &&
+    ask.contains(document.activeElement)
+  )
+    timer = setTimeout(refresh, 1500);
+  else App.keepFocus(page, redraw);
+}
+window.addEventListener("writing", () => {
+  clearTimeout(timer);
+  timer = setTimeout(refresh, 600);
+});
+// A new day can begin while the app stays open.
+let day = Journey.day();
+setInterval(() => {
+  if (Journey.day() === day) return;
+  day = Journey.day();
+  seen = null;
+  redraw();
+}, 60000);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 const store = new Map(),
   line = {};
 globalThis.localStorage = {
@@ -10,8 +10,7 @@ globalThis.localStorage = {
 globalThis.document = {
   getElementById: (id) => (id === "lastUsage" ? line : null),
 };
-await import("../ui/words.js");
-await import("../ui/usage.js");
+await load("words", "usage");
 const totals = () => JSON.parse(store.get("lemmahop-usage-1"));
 test("Claude cache tokens are additional, Codex cached tokens are part of the input", () => {
   tutorUsage.record("claude", {

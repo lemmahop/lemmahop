@@ -206,9 +206,6 @@ export function page({ language, repo, site, root, operator }) {
   </footer>
 </section>
 </main>
-<script src="${root}app/flora.js"></script>
-<script src="${root}app/brook.js"></script>
-<script src="${root}app/memory.js"></script>
 <script src="${root}site.js"></script>
 </body>
 </html>

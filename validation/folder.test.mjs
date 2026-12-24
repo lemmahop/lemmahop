@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-globalThis.window = globalThis;
-await import("../ui/folder.js");
+import { load } from "./page.mjs";
+await load("folder");
 const file = (path, text) =>
   Object.assign(new Blob([text]), {
     name: path.split("/").at(-1),

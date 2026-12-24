@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-globalThis.window = globalThis;
+import { load, script } from "./page.mjs";
 globalThis.codeEditor = globalThis.pythonKernel = () => {};
 globalThis.localStorage = { getItem: () => "", setItem() {} };
-for (const name of [
+await load(
   "words",
   "formula",
   "journey",
@@ -14,8 +14,7 @@ for (const name of [
   "plugins",
   "task",
   "lesson",
-])
-  await import(`../ui/${name}.js`);
+);
 const f = (text, values = {}) =>
   Formula.compile(text, Object.keys(values))(values);
 
@@ -168,12 +167,11 @@ test("the bundled courses are the same in every language", () => {
       for (const need of l.requires) assert.ok(names.has(need), need);
   }
 });
-test("the course about the app calls every button by its name", () => {
+test("the course about the app calls every button by its name", async () => {
   let german;
-  vm.runInNewContext(
-    fs.readFileSync(new URL("../ui/words/de.js", import.meta.url), "utf8"),
-    { Words: { add: (_, list) => (german = list) } },
-  );
+  vm.runInNewContext(await script(["words/de"]), {
+    Words: { add: (_, list) => (german = list) },
+  });
   // Bold words that are no buttons.
   const ideas = [
     "wrong",

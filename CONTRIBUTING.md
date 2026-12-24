@@ -4,9 +4,9 @@ Something is confusing, wrong or missing? **⚙ → Report an issue** in the app
 
 ## Change something
 
-Set the project up as in the [README](README.md#start-from-the-source-code). The page in `ui/` is plain JavaScript. After a change, reload the window.
+Set the project up as in the [README](README.md#start-from-the-source-code). The page is TypeScript without a framework. Its modules are in `app/`, and `app/types.ts` shows the data they share. `pnpm run watch` builds the page after every change, then reload the window.
 
-    pnpm run check    # formatting, `pnpm exec prettier --write <file>` repairs it
+    pnpm run check    # types and formatting, `pnpm exec prettier --write <file>` repairs the latter
     pnpm test         # everything: page, core and the browser tests
 
 The browser tests need Python with Playwright and a `chromium` on the path, which `nix develop` brings along. They are in `validation/browser/`. One of them alone: `python3 validation/browser/pip_smoke.py`. They never ask a real AI, the answers are written into the tests.
@@ -23,7 +23,7 @@ Lemmahop is published under the [AGPL, version 3 or later](LICENSE), and so is w
 
 - **Another language:** one file with translations, see [languages](docs/languages.md).
 - **An add-on** for a subject that needs its own tools, see [add-ons](docs/addons.md).
-- **Better lessons:** the instructions for the tutor are all in `ui/prompts.js`. `node validation/tutor-trials.mjs` compares two versions with your own Claude login.
+- **Better lessons:** the instructions for the tutor are all in `app/prompts.ts`. `node validation/tutor-trials.mjs` compares two versions with your own Claude login.
 - **Courses that need no AI:** the format is that of the files in `examples/`.
 
 ## What Lemmahop wants to be

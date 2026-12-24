@@ -1,0 +1,1516 @@
+// Plans courses and writes their lessons.
+//
+// A plan is part of the course: paths with lesson names and what each lesson
+// enables. Lessons are written one by one, a little ahead of the learner, so a
+// new course can start within a minute and later lessons can use what is known
+// about the learner by then.
+//
+// Nobody proofreads a generated lesson before it is learned. So every question
+// is solved a second time by a reader who does not see the answer. Where the two
+// disagree the question is repaired, and if they still disagree it is removed.
+import { Courses } from "./courses.ts";
+import { Journey } from "./journey.ts";
+import { Languages } from "./languages.ts";
+import { Lesson } from "./lesson.ts";
+import { Material } from "./material.ts";
+import { Placement } from "./placement.ts";
+import { Plugins } from "./plugins.ts";
+import { Progress } from "./progress.ts";
+import { Prompts } from "./prompts.ts";
+import { Scenes } from "./scenes.ts";
+import { state } from "./state.ts";
+import { courseTutor } from "./studio.ts";
+import { CodeTask } from "./task.ts";
+import { Travel } from "./travel.ts";
+import { Tutor } from "./tutor.ts";
+import { tr } from "./words.ts";
+import type {
+  Area,
+  Check,
+  Course,
+  ExplainCheck,
+  LessonData,
+  Outline,
+  Page,
+  Passage,
+  PlacementQuestion,
+  PlannedLesson,
+  PlannedPath,
+  Refresher,
+  Reply,
+  Report,
+  Row,
+  Step,
+  Work,
+  WriteMode,
+} from "./types.ts";
+
+// A passage as Material.passagesOf() numbers them across all sources.
+interface Numbered {
+  n: number;
+  page: string;
+  source: string;
+  i: number;
+  label: string;
+  text: string;
+}
+// What a course is planned from.
+export interface PlanInput {
+  goal?: string;
+  background?: string;
+  minutes?: number;
+  deadline?: string;
+  course?: Course | null;
+  pages?: Page[];
+  strict?: boolean;
+  // An earlier suggestion and what should be different.
+  previous?: Outline;
+  wish?: string;
+  signal?: AbortSignal;
+  report?: Report;
+  // The plan as far as it has arrived.
+  onPlan?: (early: Outline) => void;
+}
+// What the tutor gets to write one lesson.
+export interface LessonInput {
+  course: string;
+  goal?: string;
+  packages: string[];
+  languages: string[];
+  path: { name: string; intro?: string };
+  name: string;
+  can?: string;
+  why?: string;
+  before: { name: string; can?: string; taught?: string }[];
+  after: string[];
+  learner: ReturnType<typeof learner>;
+  material: { where: string; text: string }[];
+  strict?: boolean;
+  previous?: { steps: Step[] };
+  wish?: string;
+}
+// A lesson that was written and checked.
+export interface Written {
+  steps: Step[];
+  cards: Check[];
+  audit: { found: number; repaired: number; removed: number };
+  concept: string;
+  aliases: string[];
+  refresher?: Refresher;
+  // What a drawing of it could show.
+  cue: string;
+}
+// A lesson that is being written now.
+interface Job {
+  course: string;
+  lesson: string;
+  steps: number;
+  note: string;
+  control: AbortController;
+  promise?: Promise<void>;
+}
+export interface Status {
+  state: "writing" | "failed" | "waiting" | "planned";
+  note?: string;
+  steps?: number;
+}
+
+const AHEAD = 2;
+const device = (() => {
+  try {
+    const saved =
+      localStorage.getItem("lemmahop-device") || crypto.randomUUID();
+    localStorage.setItem("lemmahop-device", saved);
+    return saved;
+  } catch {
+    return crypto.randomUUID();
+  }
+})();
+
+// --- planning --------------------------------------------------------------------
+const words = (s: unknown, max: number) =>
+  String(s || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+function checkPlan(plan: Reply, total: number) {
+  if (!Array.isArray(plan?.paths) || !plan.paths.length)
+    return ["Return at least one path with lessons."];
+  const found: string[] = [],
+    names = new Set<string>();
+  for (const p of plan.paths) {
+    if (!words(p.name, 1)) found.push("Every path needs a name.");
+    if (!Array.isArray(p.lessons) || !p.lessons.length)
+      found.push("The path “" + p.name + "” has no lessons.");
+    for (const t of p.lessons || []) {
+      const key = Journey.key(String(t.name || ""));
+      if (!words(t.name, 1) || !words(t.can, 1))
+        found.push("Every lesson needs a name and “can”.");
+      else if (names.has(key))
+        found.push("The lesson “" + t.name + "” appears twice.");
+      names.add(key);
+      if (
+        total &&
+        !(t.from || []).some(
+          (n: number) => Number.isInteger(n) && n >= 1 && n <= total,
+        )
+      )
+        found.push(
+          "“" +
+            t.name +
+            "” needs the numbers of the passages it is built on, from 1 to " +
+            total +
+            ".",
+        );
+    }
+  }
+  return [...new Set(found)];
+}
+// Long material is summarised in parts first, so nothing in it is skipped.
+// Counted in bytes, because a Chinese character costs a model more than a
+// Latin one.
+const WHOLE = 220000,
+  PART = 130000;
+// One slow or lost reply must not end the reading of a whole book.
+async function patient<T>(
+  signal: AbortSignal | undefined,
+  send: () => Promise<T>,
+) {
+  for (let round = 1; ; round++)
+    try {
+      return await send();
+    } catch (e) {
+      if (
+        round > 2 ||
+        signal?.aborted ||
+        !["timeout", "failed"].includes((e as { code: string }).code)
+      )
+        throw e;
+      await new Promise((done) => setTimeout(done, 3000 * round));
+      signal?.throwIfAborted();
+    }
+}
+async function digest(passages: Numbered[], { signal, report }: Work) {
+  const parts: Numbered[][] = [[]];
+  let size = 0;
+  for (const p of passages) {
+    const more = Material.bytes(p.text);
+    if (size + more > PART) {
+      parts.push([]);
+      size = 0;
+    }
+    parts.at(-1)!.push(p);
+    size += more;
+  }
+  let read = 0;
+  const tell = () =>
+    report?.(
+      tr`Reading the material · ${read} of ${parts.length} parts`,
+      read / parts.length,
+    );
+  tell();
+  const rows = await Promise.all(
+    parts.map(async (part) => {
+      const known = new Set(part.map((p) => p.n)),
+        prompt = Prompts.digest({
+          name: [...new Set(part.map((p) => p.source))].join(", "),
+          passages: part.map(({ n, label, text }) => ({ n, label, text })),
+        });
+      const ideas = await Material.remember(prompt.prompt, () =>
+        patient(signal, async () => {
+          const r = await Tutor.json(
+            {
+              ...prompt,
+              kind: "background",
+              soon: true,
+              signal,
+              title: "Reading the material",
+            },
+            (v) =>
+              Array.isArray(v?.ideas) && v.ideas.length
+                ? []
+                : ["List the ideas this part teaches."],
+          );
+          return r.ideas;
+        }),
+      );
+      read++;
+      tell();
+      return ideas
+        .map((x: any) => ({
+          ...x,
+          from: (x.from || []).filter((n: number) => known.has(n)),
+        }))
+        .filter((x: any) => x.from.length);
+    }),
+  );
+  return rows.flat();
+}
+// Returns { name, about, paths, gaps } with ids, ready to be edited and stored.
+async function plan({
+  goal,
+  background,
+  minutes,
+  deadline,
+  course,
+  pages = [],
+  strict,
+  previous,
+  wish,
+  signal,
+  report,
+  onPlan,
+}: PlanInput) {
+  let passages: Numbered[] = [];
+  if (pages.length) {
+    report?.("Reading the material");
+    passages = await Material.passagesOf(pages);
+    if (!passages.length)
+      throw Error("There is no readable text in this material.");
+  }
+  const size = passages.reduce((n, p) => n + Material.bytes(p.text), 0),
+    material = !size
+      ? []
+      : size <= WHOLE
+        ? passages.map(({ n, source, label, text }) => ({
+            n,
+            where: source + " · " + label,
+            text,
+          }))
+        : await digest(passages, { signal, report });
+  report?.("Planning the paths");
+  let raw = "";
+  const reply = await Tutor.json(
+    {
+      ...Prompts.outline({
+        runs: CodeTask.runs(),
+        addons: Plugins.catalog(),
+        goal,
+        background,
+        minutes,
+        deadline,
+        strict,
+        wish,
+        material,
+        previous: previous && strip(previous),
+        known: course
+          ? Courses.lessons(course)
+              .map((t) => t.name)
+              .slice(-120)
+          : [],
+      }),
+      kind: "write",
+      urgent: true,
+      signal,
+      title: "Planning a course",
+      onRepair: () => (raw = ""),
+      onJson(delta: string) {
+        raw += delta;
+        const early = Tutor.partial(raw);
+        if (early?.paths?.length) onPlan?.(shape(early, passages));
+      },
+    },
+    (v) => checkPlan(v, passages.length),
+  );
+  return shape(reply, passages);
+}
+const strip = (p: Outline) => ({
+  name: p.name,
+  about: p.about,
+  paths: p.paths.map(({ name, intro, lessons }) => ({
+    name,
+    intro,
+    lessons: lessons.map(({ name, can }) => ({ name, can })),
+  })),
+});
+const biomes = ["woodland", "alpine", "autumn", "marsh"];
+function shape(reply: Reply, passages: Numbered[]): Outline {
+  const at = (n: number): Passage | undefined =>
+    passages[n - 1] && [passages[n - 1].page, passages[n - 1].i];
+  return {
+    name: words(reply.name, 80),
+    about: words(reply.about, 240),
+    gaps: words(reply.gaps, 400),
+    ...addons(reply.addons),
+    paths: (reply.paths || [])
+      .filter((p: any) => p?.name && Array.isArray(p.lessons))
+      .slice(0, 8)
+      .map((p: any, i: number) => ({
+        id: crypto.randomUUID(),
+        name: words(p.name, 90),
+        intro: words(p.intro, 400),
+        biome: biomes.includes(p.biome) ? p.biome : biomes[i % 4],
+        lessons: p.lessons
+          .filter((t: any) => t?.name)
+          .slice(0, 10)
+          .map((t: any) => ({
+            id: crypto.randomUUID(),
+            name: words(t.name, 90),
+            can: words(t.can, 240),
+            needs: (Array.isArray(t.needs) ? t.needs : [])
+              .map((x: unknown) => words(x, 90))
+              .filter(Boolean)
+              .slice(0, 4),
+            ...(passages.length
+              ? {
+                  from: [
+                    ...new Set<number>((t.from || []).filter(Number.isInteger)),
+                  ]
+                    .map(at)
+                    .filter(Boolean)
+                    .slice(0, 14) as Passage[],
+                }
+              : {}),
+          })),
+      }))
+      .filter((p: PlannedPath) => p.lessons.length),
+  };
+}
+const addons = (...lists: unknown[]) => {
+  const ids = Plugins.known(
+    lists.flatMap((x) => (Array.isArray(x) ? x : [])),
+  ).map((p) => p.id);
+  return ids.length ? { addons: ids } : {};
+};
+// Puts a plan into a course. New paths continue where the course ends, or
+// branch off from the lesson somebody asked about.
+function adopt(
+  c: Course,
+  outline: Outline,
+  { parent = "", strict = false }: { parent?: string; strict?: boolean } = {},
+): Course {
+  const old = c.plan;
+  return {
+    ...c,
+    plan: {
+      ...old,
+      device,
+      write: old?.write || "ahead",
+      about: old?.about || outline.about,
+      ...addons(old?.addons, outline.addons),
+      paths: [
+        ...(old?.paths || []),
+        ...outline.paths.map((p, i) => ({
+          ...p,
+          ...(strict ? { strict } : {}),
+          ...(i === 0 && parent ? { parent } : {}),
+        })),
+      ],
+    },
+  };
+}
+
+// --- one lesson ---------------------------------------------------------------------
+const stepsOf = (value: Reply): any[] =>
+  Array.isArray(value?.steps)
+    ? value.steps.filter((s: any) => s && typeof s === "object").map(tidy)
+    : [];
+const cardsOf = (value: Reply): any[] =>
+  Array.isArray(value?.cards)
+    ? value.cards
+        .filter((s: any) => s?.kind)
+        .map((s: any) => tidy({ ...s, type: "check" }))
+    : [];
+// Small habits of models that would fail the format check for no good reason.
+function tidy(s: any): any {
+  const t = { ...s };
+  for (const k of Object.keys(t)) if (t[k] === null || t[k] === "") delete t[k];
+  if (t.type === "check") {
+    if (typeof t.answer === "string" && t.kind === "number") {
+      const n = Lesson.parseNumber(t.answer);
+      if (Number.isFinite(n)) t.answer = n;
+    }
+    if (t.kind === "sort" && Array.isArray(t.items))
+      t.items = t.items.map((x: any) =>
+        typeof x === "string" ? { text: x } : x,
+      );
+    if (t.kind === "order" && Array.isArray(t.items))
+      t.items = t.items.map((x: any) => (typeof x === "string" ? x : x?.text));
+    if (t.type === "check" && t.kind === "code") {
+      for (const k of ["starter", "solution"])
+        if (typeof t[k] === "string")
+          t[k] = t[k]
+            .replace(/^\s*```\w*\n|\n?```\s*$/g, "")
+            .replace(/[ \t]+$/gm, "")
+            .trimEnd();
+      if (t.lang) t.lang = Languages.id(t.lang);
+      if (Array.isArray(t.tests))
+        t.tests = t.tests.map((x: any) => ({
+          ...x,
+          want: typeof x?.want === "string" ? x.want : JSON.stringify(x?.want),
+        }));
+    }
+    if (t.traps && t.kind === "number")
+      t.traps = t.traps.filter(
+        (x: any) =>
+          Number.isFinite(x?.value) &&
+          Math.abs(x.value - t.answer) > (t.tolerance || 0) + 1e-9,
+      );
+  }
+  if (t.type === "figure" && Array.isArray(t.items))
+    t.items = t.items.map((x: any) => (typeof x === "string" ? x : x?.text));
+  if (t.type === "try") {
+    for (const row of [...(t.bars || []), ...(t.readouts || [])])
+      if (typeof row.value === "number") row.value = String(row.value);
+    for (const v of t.sliders || []) {
+      v.value = Math.min(v.max, Math.max(v.min, v.value));
+      if (v.stops)
+        v.stops = v.stops.filter((x: number) => x >= v.min && x <= v.max);
+      if (v.stops && !v.stops.length) delete v.stops;
+    }
+  }
+  return t;
+}
+// Compares the reader's answer with the key. Returns "" when they agree.
+function disagrees(s: Check, said: unknown) {
+  // Code is proved by running it.
+  if (s.guess || ["explain", "code"].includes(s.kind)) return "";
+  const p = Lesson.plain,
+    parts = String(said)
+      .split(/\s*[|\n]\s*/)
+      .map((x) => p(x.replace(/^\d+[.)]\s*/, ""))),
+    off =
+      "A careful reader answered “" +
+      words(said, 160) +
+      "”, but the key says “" +
+      words(Lesson.solution(s).replace(/\n/g, " | "), 200) +
+      "”.";
+  if (s.kind === "choice") {
+    const by = (f: (text: unknown) => string) =>
+        s.options.findIndex((o) => f(o.text) === f(said)),
+      chosen = by(Lesson.exact) >= 0 ? by(Lesson.exact) : by(p);
+    const loose =
+      chosen >= 0
+        ? chosen
+        : s.options.findIndex(
+            (o) => p(o.text).includes(p(said)) || p(said).includes(p(o.text)),
+          );
+    return loose === s.correct ? "" : off;
+  }
+  if (s.kind === "number") {
+    const n = Lesson.parseNumber(
+      String(said)
+        .replace(/[^\d.,/%eE+-]+/g, " ")
+        .trim()
+        .split(" ")[0],
+    );
+    return Number.isFinite(n) &&
+      Math.abs(n - s.answer) <=
+        Math.max(s.tolerance || 0, Math.abs(s.answer) * 0.011, 1e-9)
+      ? ""
+      : off;
+  }
+  if (s.kind === "gap") return Lesson.grade(s, said).right ? "" : off;
+  if (s.kind === "order")
+    return parts.length === s.items.length &&
+      parts.every((x, i) => x === p(s.items[i]))
+      ? ""
+      : off;
+  if (s.kind === "sort")
+    return parts.length === s.items.length &&
+      parts.every((x, i) => x === p(s.bins[s.items[i].bin]))
+      ? ""
+      : off;
+  return "";
+}
+async function reader(
+  name: string,
+  all: Step[],
+  {
+    signal,
+    later = Infinity,
+    alone,
+  }: { signal?: AbortSignal; later?: number; alone?: boolean },
+) {
+  const tasks = Promise.all(
+    all.map((s) =>
+      CodeTask.is(s) && !Lesson.problem(s) ? CodeTask.verify(s) : [],
+    ),
+  );
+  const report = await Tutor.json(
+    {
+      ...Prompts.solve({
+        name,
+        alone,
+        steps: Prompts.blind(all).map((s, i) =>
+          i >= later ? { ...s, later: true } : s,
+        ),
+      }),
+      kind: "background",
+      // Somebody is waiting for a question, nobody for a lesson.
+      urgent: alone || undefined,
+      signal,
+      title: alone ? "Solving a new question" : "Solving a new lesson",
+    },
+    (v) =>
+      Array.isArray(v?.checks) && Array.isArray(v?.errors)
+        ? []
+        : ["Return checks and errors."],
+  );
+  const found = new Map<number, string[]>();
+  const add = (n: number, text: string) =>
+    all[n - 1] && found.set(n, [...(found.get(n) || []), text]);
+  const wrong = new Set<number>();
+  for (const [i, problems] of (await tasks).entries())
+    for (const text of problems.slice(0, 3)) {
+      wrong.add(i + 1);
+      add(i + 1, text + ".");
+    }
+  for (const row of report.checks) {
+    const s = all[row.step - 1];
+    // A malformed check is repaired for that reason already.
+    if (s?.type !== "check" || Lesson.problem(s)) continue;
+    const off = disagrees(s, row.answer);
+    if (off) {
+      wrong.add(row.step);
+      add(row.step, off);
+    }
+    if (
+      words(row.doubt, 1) &&
+      !/^(none|no doubt|empty|n\/?a|-|—)\.?$/i.test(row.doubt.trim())
+    )
+      add(row.step, row.doubt.trim());
+  }
+  for (const e of report.errors)
+    if (words(e.problem, 1)) add(e.step, e.problem.trim());
+  return { found, wrong };
+}
+// Write, check, repair. Always returns a lesson that passes Lesson.issues.
+async function compose(
+  input: LessonInput,
+  { signal, report, onSteps }: Work & { onSteps?: (steps: number) => void },
+): Promise<Written> {
+  report?.("Writing");
+  let raw = "",
+    count = 0;
+  const value = await Tutor.json(
+    {
+      ...Prompts.lesson(input),
+      kind: "write",
+      signal,
+      title: "Writing “" + input.name + "”",
+      onRepair: () => ((raw = ""), (count = 0)),
+      onJson(delta: string) {
+        raw += delta;
+        const n = Tutor.partial(raw)?.steps?.length || 0;
+        if (n > count) onSteps?.((count = n));
+      },
+    },
+    (v) =>
+      stepsOf(v).length >= 5 ? [] : ["Return the lesson as a list of steps."],
+  );
+  let steps: Step[] = stepsOf(value),
+    cards: Check[] = cardsOf(value).filter((s) => !Lesson.problem(s));
+  const material = input.material;
+  const shapeIssues = () => Lesson.issues(steps);
+  // The format check knows step numbers, the reader does as well.
+  report?.("Checking every question");
+  let all: Step[] = [...steps, ...cards];
+  let { found, wrong } = await reader(input.name, all, {
+    signal,
+    later: steps.length,
+  });
+  const findings = [
+    ...shapeIssues(),
+    ...Lesson.leaks(all),
+    ...[...found].flatMap(([n, texts]) =>
+      texts.map((t) => "Step " + n + ": " + t),
+    ),
+  ];
+  const audit = { found: findings.length, repaired: 0, removed: 0 };
+  if (findings.length) {
+    report?.(
+      tr`Improving ${findings.length === 1 ? "one step" : tr`${findings.length} steps`}`,
+    );
+    const { changes } = await Tutor.json(
+      {
+        ...Prompts.fix({
+          name: input.name,
+          can: input.can,
+          steps: all.map((s, i) =>
+            i >= steps.length ? { ...s, later: true } : s,
+          ),
+          findings: findings.slice(0, 16),
+          material,
+        }),
+        kind: "write",
+        signal,
+        title: "Improving “" + input.name + "”",
+      },
+      (v) => (Array.isArray(v?.changes) ? [] : ["Return the list of changes."]),
+    );
+    const drop = new Set<number>(),
+      changed = new Set<number>();
+    for (const c of changes) {
+      const i = c.at - 1;
+      if (!all[i]) continue;
+      if (c.remove) drop.add(i);
+      else if (c.step) {
+        const { at, later, ...rest } = c.step,
+          next = tidy({
+            ...rest,
+            ...(i >= steps.length ? { type: "check" } : {}),
+          });
+        if (!Lesson.problem(next)) {
+          all[i] = next;
+          changed.add(i);
+        }
+      }
+    }
+    audit.repaired = changed.size;
+    for (const i of changed)
+      if (CodeTask.is(all[i]) && (await CodeTask.verify(all[i])).length)
+        drop.add(i);
+    // A question where key and reader disagreed is solved once more.
+    if ([...wrong].some((n) => !drop.has(n - 1))) {
+      const again = await reader(input.name, all, {
+        signal,
+        later: steps.length,
+      });
+      for (const n of again.wrong)
+        if (wrong.has(n) || changed.has(n - 1)) drop.add(n - 1);
+    }
+    for (const [i, s] of all.entries()) if (Lesson.problem(s)) drop.add(i);
+    const keep = (s: Step, i: number) => !drop.has(i);
+    cards = all.filter((s, i) => i >= steps.length && keep(s, i)) as Check[];
+    steps = all.filter((s, i) => i < steps.length && keep(s, i));
+    audit.removed = drop.size;
+  }
+  // Repairs cannot break the frame of a lesson.
+  if ((steps.at(-1) as Check | undefined)?.kind !== "explain") {
+    const at = steps.findLastIndex(
+        (s) => (s as Check).kind === "explain" && !(s as Check).guess,
+      ),
+      spare = cards.findIndex((s) => s.kind === "explain");
+    if (at >= 0) steps.push(...steps.splice(at, 1));
+    else if (spare >= 0) steps.push(...cards.splice(spare, 1));
+  }
+  const left = shapeIssues();
+  if (left.length)
+    throw Object.assign(Error(tr`The lesson still has problems. ${left[0]}`), {
+      code: "format",
+    });
+  return {
+    steps,
+    cards,
+    audit,
+    concept: words(value.concept, 90) || input.name,
+    aliases: (Array.isArray(value.aliases) ? value.aliases : [])
+      .map((x: unknown) => words(x, 60))
+      .filter(Boolean)
+      .slice(0, 3),
+    refresher:
+      words(value.refresher?.term, 1) && words(value.refresher?.meaning, 1)
+        ? {
+            term: words(value.refresher.term, 80),
+            meaning: words(value.refresher.meaning, 300),
+          }
+        : undefined,
+    cue: words(value.cue, 60),
+  };
+}
+
+// What the writer should know about this learner in this course.
+function learner(c: Course) {
+  const mistakes = Object.values(c.evidence || {})
+    .flat()
+    .filter((e) => e.confusion && !e.result)
+    .sort((a, b) => b.time - a.time)
+    .slice(0, 5)
+    .map((e) => e.confusion);
+  const t = c.target || {},
+    known = Placement.rows(c)
+      .filter((x) => c.skipped?.[x.id])
+      .map((x) => x.name)
+      .slice(-12);
+  // How the last lessons felt, from the buttons "Too easy" and "Too hard".
+  const felt = Object.values(c.evidence || {})
+      .flat()
+      .filter((e) => e.type === "quiz" && e.result)
+      .sort((a, b) => b.time - a.time)
+      .slice(0, 5),
+    easy = felt.filter((e) => e.p! > 0).length,
+    hard = felt.filter((e) => e.p! < 0).length;
+  return {
+    pace:
+      easy > hard
+        ? `Skipped ahead in ${easy} of the last ${felt.length} lessons, because they were too easy. Write 7 to 10 steps with 2 or 3 checks that count, and come to the hard part sooner.`
+        : hard > easy
+          ? `Asked for smaller steps in ${hard} of the last ${felt.length} lessons. Take smaller steps, solve one more example completely and make the first check really easy.`
+          : undefined,
+    goal: t.goal || c.plan?.about || undefined,
+    already_knows: t.background || undefined,
+    recent_mistakes: mistakes.length ? mistakes : undefined,
+    skipped_because_already_known: known.length ? known : undefined,
+  };
+}
+const idea = (t: LessonData) =>
+  Lesson.steps(t).findLast(
+    (s): s is ExplainCheck => (s as Check).kind === "explain",
+  )?.answer;
+async function brief(
+  c: Course,
+  path: Pick<PlannedPath, "name" | "intro" | "strict">,
+  row: PlannedLesson,
+): Promise<LessonInput & { reference: string }> {
+  const order = c.plan!.paths.flatMap((p) => p.lessons),
+    at = order.findIndex((t) => t.id === row.id),
+    written = new Map(Courses.lessons(c).map((t) => [t.id, t]));
+  const older = Courses.lessons(c).filter(
+    (t) => !order.some((o) => o.id === t.id),
+  );
+  const before = [
+    ...older.map((t) => ({ name: t.name })),
+    ...order.slice(0, at).map((t) => ({
+      name: t.name,
+      can: t.can,
+      taught:
+        (row.needs || []).some((n) => Journey.key(n) === Journey.key(t.name)) &&
+        written.has(t.id)
+          ? idea(written.get(t.id)!)
+          : undefined,
+    })),
+  ].slice(-24);
+  let material: LessonInput["material"] = [],
+    reference = "";
+  if (row.from?.length) {
+    const texts = new Map<
+      string,
+      { name: string; rows: ReturnType<typeof Material.passages> } | null
+    >();
+    for (const [page] of row.from)
+      if (!texts.has(page)) {
+        const p = c.pages.find((x) => x.id === page);
+        texts.set(
+          page,
+          p
+            ? {
+                name: p.name,
+                rows: Material.passages(await Material.read(p)),
+              }
+            : null,
+        );
+      }
+    material = row.from
+      .map(
+        ([page, i]) =>
+          texts.get(page) &&
+          texts.get(page)!.rows[i] && {
+            where:
+              texts.get(page)!.name + " · " + texts.get(page)!.rows[i].label,
+            text: texts.get(page)!.rows[i].text,
+          },
+      )
+      .filter(Boolean) as LessonInput["material"];
+    const first = texts.get(row.from[0][0]);
+    reference = first?.rows[row.from[0][1]]
+      ? first.rows[row.from[0][1]].label
+      : "";
+  }
+  await CodeTask.looked;
+  return {
+    course: c.name,
+    goal: c.target?.goal,
+    packages: CodeTask.packages(),
+    languages: CodeTask.languages(),
+    path: { name: path.name, intro: path.intro },
+    name: row.name,
+    can: row.can,
+    why: row.why,
+    before,
+    after: order.slice(at + 1, at + 6).map((t) => t.name),
+    learner: learner(c),
+    material,
+    strict: path.strict,
+    reference,
+  };
+}
+function build(
+  row: PlannedLesson,
+  reply: Written,
+  reference?: string,
+): LessonData {
+  return {
+    id: row.id,
+    name: row.name,
+    can: row.can,
+    ...Lesson.classic(reply.steps),
+    steps: reply.steps,
+    cards: reply.cards,
+    concept: reply.concept,
+    aliases: reply.aliases,
+    requires: row.needs || [],
+    ...(reply.refresher ? { refresher: reply.refresher } : {}),
+    ...(row.from?.length
+      ? { from: row.from, pageId: row.from[0][0], reference }
+      : {}),
+    ...(reply.audit.found ? { audit: reply.audit } : {}),
+  };
+}
+// Store a lesson at its place in the plan, whatever was written before it.
+function place(c: Course, path: PlannedPath, lesson: LessonData): Course {
+  const order = path.lessons.map((t) => t.id),
+    areas = c.areas || [],
+    old = areas.find((a) => a.source === path.id);
+  const lessons = [
+    ...(old?.lessons || []).filter((t) => t.id !== lesson.id),
+    lesson,
+  ].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  if (old)
+    return {
+      ...c,
+      areas: areas.map((a) => (a === old ? { ...a, lessons } : a)),
+    };
+  const all = c.plan!.paths,
+    at = all.findIndex((p) => p.id === path.id),
+    before = all
+      .slice(0, at)
+      .findLast((p) => areas.some((a) => a.source === p.id));
+  const parent =
+    path.parent ||
+    areas.find((a) => a.source === before?.id)?.lessons.at(-1)?.id ||
+    (at === 0 ? areas.at(-1)?.lessons.at(-1)?.id : "") ||
+    "";
+  const area = {
+    source: path.id,
+    planId: c.plan!.device,
+    pageId: lesson.pageId,
+    goal: c.target?.goal || path.name,
+    name: path.name,
+    intro: path.intro,
+    biome: path.biome,
+    parent,
+    lessons,
+  };
+  const rank = new Map(all.map((p, i) => [p.id, i]));
+  const mine = [...areas.filter((a) => rank.has(a.source)), area].sort(
+    (a, b) => rank.get(a.source)! - rank.get(b.source)!,
+  );
+  return {
+    ...c,
+    areas: [...areas.filter((a) => !rank.has(a.source)), ...mine],
+  };
+}
+
+// --- where to start -----------------------------------------------------------------
+// Hard to guess, so a right answer means something.
+const telling = (s: any): boolean =>
+  s?.type === "check" &&
+  !s.guess &&
+  ["number", "gap", "order", "sort"].includes(s.kind) &&
+  !Lesson.problem(s) &&
+  (!["order", "sort"].includes(s.kind) || s.items.length >= 4);
+// Three small requests at once are faster than a big one, and a broken reply
+// costs only its part. Every question is handed over as soon as a second reader
+// has solved it.
+interface Asking {
+  signal?: AbortSignal;
+  onQuestion: (q: PlacementQuestion) => void;
+}
+async function placement(
+  c: Course,
+  list: Row[],
+  { signal, onQuestion }: Asking,
+) {
+  const wantedLessons = Placement.targets(list),
+    groups = [0, 1, 2]
+      .map((g) => wantedLessons.filter((_, i) => i % 3 === g))
+      .filter((g) => g.length);
+  const results = await Promise.allSettled(
+    groups.map((about) => ask(c, list, about, { signal, onQuestion })),
+  );
+  if (results.every((r) => r.status === "rejected")) throw results[0].reason;
+}
+async function ask(
+  c: Course,
+  list: Row[],
+  about: number[],
+  { signal, onQuestion }: Asking,
+) {
+  let raw = "",
+    seen = 0;
+  const checks: Promise<void>[] = [];
+  const take = (rows: any[]) => {
+    for (const row of rows.slice(seen)) {
+      seen++;
+      const step = tidy({ ...row?.check, type: "check" });
+      delete step.hint;
+      if (!about.includes(row?.lesson) || !telling(step)) continue;
+      const uses = (Array.isArray(row.uses) ? row.uses : []).filter(
+        (n: number) => n !== row.lesson && list[n - 1],
+      );
+      checks.push(
+        reader(c.name, [step], { signal, alone: true }).then(({ found }) => {
+          if (!found.size) onQuestion({ lesson: row.lesson, uses, step });
+        }),
+      );
+    }
+  };
+  const value = await Tutor.json(
+    {
+      ...Prompts.placement({
+        goal: c.target?.goal || c.plan?.about,
+        background: c.target?.background,
+        about,
+        lessons: list.map(({ n, name, can, needs }) => ({
+          n,
+          name,
+          can: can || undefined,
+          needs: needs.length ? needs : undefined,
+        })),
+      }),
+      kind: "background",
+      urgent: true,
+      signal,
+      title: "Finding the starting point",
+      onRepair: () => (raw = ""),
+      onJson(delta: string) {
+        raw += delta;
+        // The last one may still be growing.
+        take((Tutor.partial(raw)?.questions || []).slice(0, -1));
+      },
+    },
+    (v) =>
+      Array.isArray(v?.questions) ? [] : ["Return the list of questions."],
+  );
+  take(value.questions);
+  const results = await Promise.allSettled(checks),
+    failed = results.find((r) => r.status === "rejected");
+  if (failed && results.every((r) => r.status === "rejected"))
+    throw failed.reason;
+}
+// Skipped lessons without an entry. They count as learned once it is there.
+const bare = (c: Course) =>
+  c.plan?.device !== device || c.plan.write === "paused"
+    ? []
+    : missing(c, true).filter(({ row }) => c.skipped?.[row.id]);
+const filling = new Set();
+async function fill(courseId: string) {
+  const c = Courses.get(courseId)!,
+    rows = bare(c).slice(0, 8),
+    scope = Progress.scope(),
+    k = key(courseId, "entries");
+  filling.add(courseId);
+  try {
+    if (!Courses.room()) throw full();
+    const reply = await Tutor.json(
+      {
+        ...Prompts.entries({
+          course: c.name,
+          goal: c.target?.goal,
+          lessons: rows.map(({ row }, i) => ({
+            n: i + 1,
+            name: row.name,
+            can: row.can,
+          })),
+        }),
+        kind: "write",
+        title: "Noting what you know",
+      },
+      (v) =>
+        Array.isArray(v?.entries) && v.entries.length
+          ? []
+          : ["Return the list of entries."],
+    );
+    const made = reply.entries
+      .map((e: any) => {
+        const steps = [
+            { type: "text", text: words(e.summary, 1400) },
+            tidy({
+              type: "check",
+              kind: "explain",
+              prompt: words(e.ask, 900),
+              answer: words(e.summary, 1200),
+              points: (e.points || []).slice(0, 4),
+            }),
+          ],
+          check = tidy({ ...e.check, type: "check" });
+        return {
+          ...rows[e.n - 1],
+          steps,
+          cards: telling(check) ? [check] : [],
+        };
+      })
+      .filter(
+        (e: { row?: PlannedLesson; steps: Step[] }) =>
+          e.row && !e.steps.some((s) => Lesson.problem(s)),
+      );
+    if (!made.length)
+      throw Object.assign(Error("No usable entry."), { code: "format" });
+    const all = made.flatMap((e: { cards: Check[] }) => e.cards),
+      { found } = all.length
+        ? await reader(c.name, all, { alone: true })
+        : { found: new Map<number, string[]>() };
+    const bad = new Set([...found.keys()].map((n) => all[n - 1]));
+    if (scope !== Progress.scope() || !Courses.get(courseId)) return;
+    Courses.update(courseId, (now) => {
+      for (const { path, row, steps, cards } of made)
+        if (now.skipped?.[row.id] && !Courses.find(now, row.id))
+          now = Placement.settle(
+            place(now, path, {
+              id: row.id,
+              name: row.name,
+              can: row.can,
+              brief: true,
+              ...Lesson.classic(steps),
+              steps,
+              cards: cards.filter((s: Check) => !bad.has(s)),
+              concept: row.name,
+              requires: row.needs || [],
+              ...(row.from?.length
+                ? { from: row.from, pageId: row.from[0][0] }
+                : {}),
+            }),
+            row.id,
+          );
+      return now;
+    });
+    trouble.delete(k);
+  } catch (error) {
+    const count = (trouble.get(k)?.count || 0) + 1;
+    trouble.set(k, { count, until: Date.now() + 20000 * 2 ** count });
+  } finally {
+    filling.delete(courseId);
+    tell();
+    clearTimeout(timer);
+    timer = setTimeout(pump, 300);
+  }
+}
+// Lessons in the making that nobody needs any more.
+function drop(courseId: string, ids: string[]) {
+  for (const job of jobs.values())
+    if (job.course === courseId && ids.includes(job.lesson))
+      job.control.abort();
+  for (const id of ids) early.get(id)?.control.abort();
+}
+
+// --- the queue ------------------------------------------------------------------------
+// Nothing about the queue is stored. What is missing follows from the plan, so
+// writing continues after a restart without any bookkeeping.
+const jobs = new Map<string, Job>(),
+  trouble = new Map<string, { count: number; until: number; text?: string }>();
+let pausedUntil = 0,
+  pauseReason = "",
+  timer: number | undefined;
+const key = (c: string, t: string) => c + "/" + t;
+const tell = () => window.dispatchEvent(new Event("writing"));
+function missing(c: Course, all = false) {
+  const have = new Set(Courses.lessons(c).map((t) => t.id));
+  return (c.plan?.paths || []).flatMap((path) =>
+    path.lessons
+      .filter((t) => !have.has(t.id) && (all || !c.skipped?.[t.id]))
+      .map((row) => ({ path, row })),
+  );
+}
+function wanted(c: Course) {
+  const open = missing(c);
+  if (!open.length || c.plan!.device !== device) return [];
+  if (c.plan!.write === "all" && !Placement.running(c.id)) return open;
+  if (c.plan!.write === "paused") return [];
+  // Until the starting point is known, most of the next lessons may be skipped.
+  const ahead = Placement.running(c.id) ? 1 : AHEAD,
+    near = new Set(
+      Placement.rows(c)
+        .filter((t) => !t.done)
+        .slice(0, ahead)
+        .map((t) => t.id),
+    );
+  // In the order of the course, so a lesson that has returned comes first.
+  return open.filter(({ row }) => near.has(row.id));
+}
+function pump() {
+  clearTimeout(timer);
+  if (!Progress || !state) return;
+  if (Date.now() < pausedUntil) {
+    timer = setTimeout(pump, pausedUntil - Date.now() + 500);
+    return;
+  }
+  if (!Tutor.settled()) return;
+  if (!Tutor.ready() || (!navigator.onLine && !courseTutor.offlineCapable()))
+    return;
+  let next = Infinity;
+  for (const c of Courses.all()) {
+    const bad = trouble.get(key(c.id, "entries"));
+    if (filling.has(c.id) || bad?.count! >= 3 || !bare(c).length) continue;
+    if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
+    else fill(c.id);
+  }
+  // One drawing request at a time, and not while the learner waits for a lesson.
+  for (const c of painting || jobs.size ? [] : Courses.all()) {
+    const bad = trouble.get(key(c.id, "pictures"));
+    if (bad?.count! >= 3 || !plain(c).length) continue;
+    if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
+    else {
+      decorate(c.id);
+      break;
+    }
+  }
+  for (const c of Courses.all())
+    for (const { row } of wanted(c)) {
+      if (jobs.size >= Travel.limit()) return;
+      const k = key(c.id, row.id),
+        bad = trouble.get(k);
+      if (jobs.has(k) || bad?.count! >= 3) continue;
+      if (bad && Date.now() < bad.until) {
+        next = Math.min(next, bad.until);
+        continue;
+      }
+      write(c.id, row.id).catch(() => {});
+    }
+  if (next < Infinity) timer = setTimeout(pump, next - Date.now() + 100);
+}
+const full = () =>
+  Object.assign(
+    Error("Your courses are full. Delete one you no longer need."),
+    { code: "full" },
+  );
+function write(courseId: string, lessonId: string): Promise<void> {
+  const k = key(courseId, lessonId);
+  if (jobs.has(k)) return jobs.get(k)!.promise!;
+  const job: Job = {
+    course: courseId,
+    lesson: lessonId,
+    steps: 0,
+    note: "Writing",
+    control: new AbortController(),
+  };
+  const scope = Progress.scope();
+  jobs.set(k, job);
+  job.promise = (async () => {
+    const c = Courses.get(courseId)!,
+      path = c.plan!.paths.find((p) =>
+        p.lessons.some((t) => t.id === lessonId),
+      )!,
+      row = path.lessons.find((t) => t.id === lessonId)!,
+      ready = early.get(lessonId);
+    if (!Courses.room()) throw full();
+    const { reference, ...input } = await brief(c, path, row);
+    const reply = await (
+      ready ? ready.promise.catch(() => null) : Promise.resolve(null)
+    ).then(
+      (r: Written | null) =>
+        r ||
+        compose(input, {
+          signal: job.control.signal,
+          report: (note) => ((job.note = note), tell()),
+          onSteps: (n: number) => ((job.steps = n), tell()),
+        }),
+    );
+    early.delete(lessonId);
+    if (scope !== Progress.scope() || !Courses.get(courseId)) return;
+    try {
+      Courses.update(courseId, (now) =>
+        Courses.find(now, lessonId) ||
+        !now.plan?.paths.some((p) => p.id === path.id)
+          ? now
+          : Placement.settle(
+              place(
+                now,
+                now.plan.paths.find((p) => p.id === path.id)!,
+                build(row, reply, reference),
+              ),
+              row.id,
+            ),
+      );
+    } catch {
+      // Nothing is written twice only because there was no room for it.
+      early.set(lessonId, {
+        control: job.control,
+        promise: Promise.resolve(reply),
+      });
+      throw full();
+    }
+    trouble.delete(k);
+    if (reply.cue) cues.set(lessonId, reply.cue);
+  })()
+    .catch((error) => {
+      if (error.code === "cancelled") throw error;
+      const wait = (
+        {
+          limit: 15,
+          offline: 0.5,
+          login: 60,
+          missing: 60,
+          full: 60,
+        } as Record<string, number>
+      )[error.code];
+      if (wait) {
+        pausedUntil = Date.now() + wait * 60000;
+        pauseReason = Tutor.explainError(error);
+      } else {
+        const bad = trouble.get(k) || { count: 0 };
+        trouble.set(k, {
+          count: bad.count + 1,
+          until: Date.now() + 20000 * 2 ** bad.count,
+          text: Tutor.explainError(error),
+        });
+      }
+      throw error;
+    })
+    .finally(() => {
+      jobs.delete(k);
+      tell();
+      clearTimeout(timer);
+      timer = setTimeout(pump, 300);
+    });
+  tell();
+  return job.promise!;
+}
+// The first lesson can be written while the learner still looks at the plan.
+const early = new Map<
+  string,
+  { control: AbortController; promise: Promise<Written> }
+>();
+function headStart(
+  course: Partial<Course> & { name: string },
+  outline: Outline,
+) {
+  const path = outline.paths[0],
+    row = path?.lessons[0];
+  if (!row || early.has(row.id)) return () => {};
+  const control = new AbortController();
+  const c = {
+    pages: [],
+    done: [],
+    ...course,
+    plan: { paths: [...(course.plan?.paths || []), ...outline.paths] },
+  } as Course;
+  const entry = {
+    control,
+    promise: brief(c, path, row).then(({ reference, ...input }) =>
+      compose(input, { signal: control.signal }),
+    ),
+  };
+  entry.promise.catch(() => {});
+  early.set(row.id, entry);
+  return () => {
+    control.abort();
+    early.delete(row.id);
+  };
+}
+function retry(courseId: string, lessonId: string) {
+  pausedUntil = 0;
+  pauseReason = "";
+  trouble.delete(key(courseId, lessonId));
+  return write(courseId, lessonId);
+}
+// Drawings are decoration. They come last and may fail without a word. A lesson
+// that has none yet, because it is old or the drawing failed, gets one later.
+const cues = new Map<string, string>();
+let painting = false;
+function plain(c: Course) {
+  if (c.plan?.write === "paused") return [];
+  const list = Courses.lessons(c).filter((t) => !Scenes.own(c, t)),
+    at = list.findIndex((t) => !Courses.done(c, t.id));
+  // What the learner sees next comes first.
+  return at > 0 ? [...list.slice(at), ...list.slice(0, at)] : list;
+}
+async function decorate(courseId: string) {
+  const rows = plain(Courses.get(courseId)!).slice(0, 8),
+    scope = Progress.scope(),
+    k = key(courseId, "pictures");
+  painting = true;
+  try {
+    const { pictures } = await Tutor.json(
+        {
+          ...Prompts.draw(
+            rows.map((t) => ({
+              name: t.name,
+              idea: t.body?.[0]?.slice(0, 400),
+              object: cues.get(t.id),
+            })),
+          ),
+          kind: "background",
+          title: "Drawing for the map",
+          repairs: 0,
+        },
+        (v) => (v?.pictures?.some?.(Scenes.valid) ? [] : ["No valid picture"]),
+      ),
+      made = rows
+        .map((t, i) => [t.id, pictures[i]])
+        .filter(([, scene]) => Scenes.valid(scene));
+    if (scope !== Progress.scope() || !Courses.get(courseId)) return;
+    Courses.update(courseId, (c) => ({
+      ...c,
+      scenery: { ...c.scenery, ...Object.fromEntries(made) },
+    }));
+    for (const [id] of made) cues.delete(id);
+    trouble.delete(k);
+  } catch {
+    const count = (trouble.get(k)?.count || 0) + 1;
+    trouble.set(k, { count, until: Date.now() + 20000 * 2 ** count });
+  } finally {
+    painting = false;
+    clearTimeout(timer);
+    timer = setTimeout(pump, 300);
+  }
+}
+
+// --- changing a finished lesson ---------------------------------------------------------
+async function rewrite(
+  courseId: string,
+  lessonId: string,
+  wish: string,
+  { signal, report }: { signal?: AbortSignal; report: Report },
+) {
+  const c = Courses.get(courseId)!,
+    { area, index, lesson } = Courses.find(c, lessonId)!;
+  let material: LessonInput["material"] = [];
+  if (lesson.from?.length)
+    material = (
+      await brief(
+        // A course with this one path. An area has what brief() reads of it.
+        {
+          ...c,
+          plan: { paths: [{ ...area, lessons: [lesson] }] },
+        } as unknown as Course,
+        area,
+        lesson,
+      ).catch(() => ({ material: [] }))
+    ).material;
+  const reply = await compose(
+    {
+      course: c.name,
+      packages: CodeTask.packages(),
+      languages: CodeTask.languages(),
+      goal: c.target?.goal,
+      path: { name: area.name },
+      name: lesson.name,
+      can: lesson.can || "explain and use the idea of this lesson",
+      before: area.lessons.slice(0, index).map((t) => ({ name: t.name })),
+      after: area.lessons.slice(index + 1, index + 5).map((t) => t.name),
+      learner: learner(c),
+      material,
+      previous: { steps: Lesson.steps(lesson) },
+      wish,
+    },
+    { signal, report, onSteps: (n: number) => report(tr`Writing · step ${n}`) },
+  );
+  const next = {
+    ...lesson,
+    ...Lesson.classic(reply.steps),
+    steps: reply.steps,
+    cards: reply.cards,
+    ...(reply.audit.found ? { audit: reply.audit } : {}),
+  };
+  // Bundled lessons are never read from the copy inside the course.
+  const bundled = Courses.bundled(courseId)?.areas.some((a) =>
+    a.lessons.some((t) => t.id === lessonId),
+  );
+  Courses.update(courseId, (now) =>
+    !bundled &&
+    (now.areas || []).some((a) => a.lessons.some((t) => t.id === lessonId))
+      ? {
+          ...now,
+          areas: now.areas!.map((a) => ({
+            ...a,
+            lessons: a.lessons.map((t) => (t.id === lessonId ? next : t)),
+          })),
+        }
+      : { ...now, rewrites: { ...now.rewrites, [lessonId]: next } },
+  );
+}
+// One or two smaller steps for somebody who is stuck in a lesson right now.
+// The question among them is solved a second time while the learner reads.
+async function smaller(
+  c: Course,
+  lesson: LessonData,
+  { seen, next, wrong }: { seen: Step[]; next: Step[]; wrong?: unknown[] },
+  { signal }: { signal: AbortSignal },
+) {
+  const usable = (v: Reply): Step[] => {
+    const steps = stepsOf(v).filter((s) => !Lesson.problem(s)),
+      at = steps.findIndex((s) => s.type === "check" && !s.guess);
+    return at < 0 ? steps.slice(0, 3) : steps.slice(0, Math.min(at, 3) + 1);
+  };
+  const value = await Tutor.json(
+      {
+        ...Prompts.smaller({
+          course: c.name,
+          lesson: { name: lesson.name, can: lesson.can },
+          learner: learner(c),
+          seen: seen.slice(-8),
+          next,
+          wrong,
+        }),
+        kind: "chat",
+        urgent: true,
+        signal,
+        title: "Finding a smaller step",
+      },
+      (v) =>
+        usable(v)[0] && usable(v)[0].type !== "check"
+          ? []
+          : ["Start with a text, figure or example step, then one check."],
+    ),
+    steps = usable(value),
+    test = steps.at(-1)!.type === "check" ? steps.at(-1) : null;
+  return {
+    steps,
+    checked: test
+      ? reader(lesson.name, steps, { signal }).then(
+          ({ found }) => !found.has(steps.length),
+          () => true,
+        )
+      : Promise.resolve(true),
+  };
+}
+function mode(courseId: string, write: WriteMode) {
+  pausedUntil = 0;
+  Courses.update(courseId, (c) => ({
+    ...c,
+    plan: { ...c.plan!, write, device },
+  }));
+  if (write === "paused")
+    for (const job of jobs.values())
+      if (job.course === courseId) job.control.abort();
+  pump();
+}
+// { state: "writing" | "failed" | "waiting" | "planned", note, steps }
+function status(courseId: string, lessonId: string): Status {
+  const k = key(courseId, lessonId),
+    job = jobs.get(k);
+  if (job) return { state: "writing", note: job.note, steps: job.steps };
+  const bad = trouble.get(k);
+  if (bad?.count! >= 3) return { state: "failed", note: bad!.text };
+  if (Date.now() < pausedUntil) return { state: "waiting", note: pauseReason };
+  return { state: "planned" };
+}
+window.addEventListener("online", () => {
+  pausedUntil = 0;
+  pump();
+});
+window.addEventListener("tutorChanged", () => {
+  pausedUntil = 0;
+  pump();
+});
+Courses.onChange(() => {
+  clearTimeout(timer);
+  // Deleting a course makes room again.
+  if (/ full\./.test(pauseReason) && Courses.room()) {
+    pausedUntil = 0;
+    pauseReason = "";
+  }
+  timer = setTimeout(pump, 400);
+});
+export const Writer = {
+  plan,
+  adopt,
+  write,
+  retry,
+  rewrite,
+  smaller,
+  headStart,
+  placement,
+  drop,
+  mode,
+  status,
+  missing,
+  pump,
+  compose,
+  disagrees,
+  checkPlan,
+  busy: (id: string) => [...jobs.values()].some((j) => j.course === id),
+  paused: () => (Date.now() < pausedUntil ? pauseReason : ""),
+  mine: (c: Course) => c.plan?.device === device,
+};

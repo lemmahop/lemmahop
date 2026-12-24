@@ -1,6 +1,7 @@
 // Builds the landing page and the browser version next to it:
 //   pnpm run build:ui && node site/build.mjs [folder]
 // LEMMAHOP_SITE is the public address, LEMMAHOP_REPO the repository with the releases.
+import { buildSync } from "esbuild";
 import {
   cpSync,
   mkdirSync,
@@ -47,8 +48,15 @@ for (const language of LANGUAGES) {
     }),
   );
 }
-for (const file of ["site.css", "site.js", "pictures"])
+for (const file of ["site.css", "pictures"])
   cpSync(join(here, file), join(out, file), { recursive: true });
+buildSync({
+  entryPoints: [join(here, "site.ts")],
+  outfile: join(out, "site.js"),
+  bundle: true,
+  minify: true,
+  logLevel: "warning",
+});
 for (const [name, file] of [
   ["@fontsource/young-serif", "young-serif-latin-400-normal.woff2"],
   [

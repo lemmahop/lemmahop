@@ -79,7 +79,7 @@ The app has no Rust compiler. It asks once whether Compiler Explorer, a free pub
 - Generated tasks in Rust are proved there as well, while their lesson is written.
 - Without permission, new lessons ask about Rust code and do not run it. A task that exists already shows its solution to compare with.
 - If the service cannot be reached, the task stays open and your code stays where it is. New tasks then appear without the proof.
-- `ui/cloud.js` is the only file that knows the service. Another one needs an address, a request and a way to read the answer. Another language is an [add-on](addons.md).
+- `app/cloud.ts` is the only file that knows the service. Another one needs an address, a request and a way to read the answer. Another language is an [add-on](addons.md).
 
 ## PyTorch on this computer
 

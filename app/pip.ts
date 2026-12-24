@@ -1,0 +1,607 @@
+// Pip answers questions next to the lesson. Lemma listens while the learner
+// explains. Both know which page is open and what was said before.
+import { App } from "./app.ts";
+import { Blocks } from "./blocks.ts";
+import { Courses } from "./courses.ts";
+import { $, h, icon, math } from "./dom.ts";
+import { Flora } from "./flora.ts";
+import { Lesson } from "./lesson.ts";
+import { Player } from "./player.ts";
+import { Progress } from "./progress.ts";
+import { Prompts } from "./prompts.ts";
+import { courseTutor } from "./studio.ts";
+import { Travel } from "./travel.ts";
+import { Tutor } from "./tutor.ts";
+import { voiceIO } from "./voice.ts";
+import { tr } from "./words.ts";
+import { Writer } from "./writer.ts";
+import type { Stop } from "./voice.ts";
+import type { ChoiceCheck, Step } from "./types.ts";
+
+// What Pip knows about the page.
+type Context = ReturnType<typeof Player.context>;
+// One question and what Pip answered.
+interface Exchange {
+  question: string;
+  quote?: string;
+  // The question of the lesson that was open.
+  about?: string;
+  answer?: string;
+}
+interface Chat {
+  key: string;
+  turns: Exchange[];
+}
+// Words that were marked in the lesson.
+interface Quote {
+  text: string;
+  around: string;
+}
+
+const dock = h("aside#dock", {
+    hidden: true,
+    "aria-label": "Pip, your tutor",
+  }),
+  talk = h("div#talk", { role: "log", "aria-live": "polite" }),
+  starters = h("div.starters"),
+  input = h("textarea", {
+    rows: 1,
+    maxLength: 4000,
+    placeholder: "Ask anything about this",
+    "aria-label": "Your question",
+  }),
+  send = h("button.primary.icon", { "aria-label": "Ask" }, icon("send")),
+  form = h("form#askForm", input, send);
+const portrait = (name: keyof typeof Flora.face, size = 34) => {
+  const box = h("span");
+  box.innerHTML = Flora.face[name];
+  (box.firstElementChild as SVGElement).style.cssText =
+    `width:${size}px;height:${size}px`;
+  return box.firstElementChild!;
+};
+dock.append(
+  h(
+    "header",
+    portrait("pip"),
+    h("strong", "Pip"),
+    h(
+      "button.quiet.icon",
+      {
+        "aria-label": "Start a new conversation",
+        title: "New conversation",
+        onclick: clear,
+      },
+      icon("refresh"),
+    ),
+    h(
+      "button.quiet.icon",
+      { "aria-label": "Close Pip", onclick: () => close(true) },
+      icon("close"),
+    ),
+  ),
+  talk,
+  starters,
+  form,
+);
+document.body.append(dock);
+const chats = new Map<string, Chat>();
+let chat: Chat | null = null,
+  quote: Quote | "" = "",
+  running: AbortController | null = null;
+const keyOf = (ctx: Context) =>
+  Progress.scope() +
+  "/" +
+  (ctx ? ctx.course + "/" + ctx.lesson?.id : App.view());
+
+function open({ marked = "", around = "", ask = "" } = {}) {
+  const ctx = Player.context(),
+    key = keyOf(ctx);
+  if (!chats.has(key)) chats.set(key, { key, turns: [] });
+  if (chat?.key !== key) {
+    running?.abort();
+    chat = chats.get(key)!;
+    talk.replaceChildren();
+    for (const t of chat.turns) bubble(t);
+  }
+  quote = marked ? { text: marked, around } : "";
+  App.notes(false);
+  dock.hidden = false;
+  document.body.classList.add("docked");
+  Player.did("pip");
+  if (quote)
+    talk.append(
+      math(
+        "div.quoted",
+        marked.length > 280 ? marked.slice(0, 280) + "…" : marked,
+      ),
+    );
+  talk.scrollTop = talk.scrollHeight;
+  suggest(ctx);
+  if (!Tutor.ready()) connect();
+  else input.focus({ preventScroll: true });
+  if (ask) submit(ask);
+}
+function close(focus?: boolean) {
+  if (dock.hidden) return;
+  running?.abort();
+  dock.hidden = true;
+  quote = "";
+  document.body.classList.remove("docked");
+  if (focus) $("#askPip")?.focus();
+}
+function clear() {
+  running?.abort();
+  if (chat) chat.turns = [];
+  talk.replaceChildren();
+  suggest(Player.context());
+}
+function connect() {
+  if (talk.querySelector(".connect")) return;
+  talk.append(
+    h(
+      "div.notice.connect",
+      h(
+        "p",
+        { style: "margin-bottom:10px" },
+        "Pip needs an AI to think with. Your Claude or ChatGPT plan is enough. Lessons and recalls also work without one.",
+      ),
+      h(
+        "button",
+        {
+          onclick: () =>
+            courseTutor.configure(() => {
+              if (!Tutor.ready()) return;
+              talk.querySelector(".connect")?.remove();
+              input.focus();
+            }),
+        },
+        "Connect an AI",
+      ),
+    ),
+  );
+}
+// What was said about the question that is open now. Earlier talk in the same
+// lesson was about something else.
+const about = (ctx: Context) =>
+  ctx?.open
+    ? (chat?.turns || []).filter((t) => t.about === ctx.open!.prompt)
+    : [];
+const asks = (text?: string) => /[?？؟]["'”’»)*_\s]*$/.test(text || "");
+function suggest(ctx: Context) {
+  const list = !ctx
+    ? []
+    : quote
+      ? ["Explain this", "Give me an example", "Why is that true?"]
+      : ctx.open?.kind === "code"
+        ? [
+            "What is wrong with my code?",
+            "Give me a hint",
+            "Show me a similar example",
+          ]
+        : ctx.open
+          ? [
+              "Give me a hint",
+              "What is the question asking?",
+              "Remind me of the idea",
+            ]
+          : ctx.last && ctx.last.result !== "right"
+            ? [
+                "Why was my answer wrong?",
+                "Explain it another way",
+                "Give me an example",
+              ]
+            : [
+                "Explain it another way",
+                "Give me an example",
+                "Where would I use this?",
+                "Quiz me on this",
+              ];
+  starters.replaceChildren(
+    // The learner decides when a talk is over.
+    ...(about(ctx).length
+      ? [
+          h(
+            "button.done",
+            {
+              onclick() {
+                close();
+                Player.resume();
+              },
+            },
+            ctx!.open!.kind === "code"
+              ? "Got it, back to my code"
+              : "Got it, back to the question",
+          ),
+        ]
+      : []),
+    ...list
+      .map(tr<string>)
+      .map((text) => h("button", { onclick: () => submit(text) }, text)),
+  );
+}
+function bubble(turn: Exchange) {
+  if (turn.quote) talk.append(math("div.quoted", turn.quote.slice(0, 280)));
+  talk.append(math("div.me", turn.question));
+  if (turn.answer) talk.append(reply(turn));
+}
+function reply(turn: Exchange) {
+  const box = h("div", Blocks.prose(turn.answer!));
+  (box.firstChild as HTMLElement).classList.add("prose");
+  box.append(
+    h(
+      "button.link",
+      {
+        style: "font-size:14px",
+        onclick(e) {
+          const area = $<HTMLTextAreaElement>("#notes textarea"),
+            text = "\n\n" + turn.question + "\n" + turn.answer;
+          if (area.value.length + text.length > area.maxLength)
+            return App.toast("Your field notes are full.");
+          area.value += text;
+          area.dispatchEvent(new Event("input"));
+          e.currentTarget.replaceWith(h("small", "In your field notes"));
+        },
+      },
+      "Keep in my notes",
+    ),
+  );
+  return box;
+}
+// Answers grow while they arrive. Redrawing on every word would flicker.
+function grow(host: HTMLElement) {
+  let text = "",
+    timer: number | null;
+  const draw = () => {
+    timer = null;
+    const near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
+    // An unfinished formula stays plain text until its closing dollar arrives.
+    const odd = (text.match(/(?<!\\)\$/g) || []).length % 2;
+    const shown = odd ? text.slice(0, text.lastIndexOf("$")) : text;
+    const next = Blocks.prose(shown);
+    next.classList.add("prose");
+    host.replaceChildren(next);
+    if (near) talk.scrollTop = talk.scrollHeight;
+  };
+  return (delta: string) => {
+    text += delta;
+    timer ??= setTimeout(draw, 70);
+  };
+}
+async function submit(question: string) {
+  question = question.trim();
+  if (!question || running) return;
+  if (!Tutor.ready()) return connect();
+  const ctx = Player.context(),
+    mine = chat!,
+    turn: Exchange = {
+      question,
+      quote: (quote as Quote | undefined)?.text,
+      about: ctx?.open?.prompt,
+    };
+  input.value = "";
+  input.style.height = "";
+  talk.append(math("div.me", question));
+  const host = h("div", h("span.thinking", h("i"), h("i"), h("i")));
+  talk.append(host);
+  talk.scrollTop = talk.scrollHeight;
+  starters.replaceChildren(
+    h("button", { onclick: () => running?.abort() }, "Stop"),
+  );
+  const c = ctx && Courses.get(ctx.course),
+    request = Prompts.chat({
+      course: c?.name,
+      lesson: ctx?.lesson?.name,
+      seen: ctx ? compact(ctx.seen) : undefined,
+      open: ctx?.open,
+      work: ctx?.work,
+      wrong: ctx?.wrong,
+      about: c?.target?.background,
+      turns: mine.turns
+        .slice(-6)
+        .map(({ question, answer }) => ({ learner: question, pip: answer })),
+      question,
+      asked: about(ctx).filter((t) => asks(t.answer)).length,
+      quote: quote
+        ? { text: quote.text, from: quote.around || undefined }
+        : undefined,
+    });
+  running = new AbortController();
+  const mineRun = running;
+  try {
+    const { answer } = await Tutor.ask({
+      ...request,
+      onText: grow(host),
+      signal: running.signal,
+      title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
+    });
+    turn.answer = answer;
+    mine.turns.push(turn);
+    if (chat === mine) host.replaceWith(reply(turn));
+  } catch (e: any) {
+    if (e.code === "cancelled") host.remove();
+    else {
+      const box = h(
+        "div.notice",
+        h("p", { style: "margin-bottom:8px" }, Tutor.explainError(e)),
+        h(
+          "div.actions",
+          h(
+            "button",
+            {
+              onclick() {
+                box.remove();
+                submit(question);
+              },
+            },
+            "Try again",
+          ),
+          e.code === "offline" &&
+            h(
+              "button",
+              {
+                onclick() {
+                  Travel.question(
+                    question,
+                    request.system + "\n\n" + request.prompt,
+                  ).catch(() => {});
+                  box.replaceWith(
+                    h(
+                      "small",
+                      "Saved. The answer will wait in “Saved work” when you are back online.",
+                    ),
+                  );
+                },
+              },
+              "Answer me later",
+            ),
+          ["login", "missing", "model", "limit"].includes(e.code) &&
+            h(
+              "button",
+              { onclick: () => courseTutor.configure(() => {}) },
+              "Tutor settings",
+            ),
+        ),
+      );
+      host.replaceWith(box);
+    }
+  } finally {
+    if (running === mineRun) running = null;
+    quote = "";
+    if (!dock.hidden) suggest(Player.context());
+    talk.scrollTop = talk.scrollHeight;
+  }
+}
+// Enough of the lesson to answer well, without pictures and drawing data.
+const compact = (steps: Step[]) =>
+  steps.slice(-24).map((s) => {
+    if (s.type === "text") return s.text;
+    if (s.type === "do") return s.done;
+    if (s.type === "example") return { example: s.steps.map((x) => x.text) };
+    if (s.type === "check")
+      return {
+        question: s.prompt,
+        options: (s as ChoiceCheck).options?.map((o) => o.text),
+        solution: Lesson.solution(s),
+        why: s.why,
+      };
+    const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
+    return { picture: rest };
+  });
+form.onsubmit = (e) => {
+  e.preventDefault();
+  submit(input.value);
+};
+input.onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    submit(input.value);
+  } else if (e.key === "Escape") {
+    e.stopPropagation();
+    close(true);
+  }
+};
+input.oninput = () => {
+  input.style.height = "";
+  input.style.height = Math.min(160, input.scrollHeight + 2) + "px";
+};
+
+// --- speaking instead of typing -------------------------------------------------
+function microphone(area: HTMLTextAreaElement, box: HTMLElement) {
+  const { possible } = courseTutor.speech?.() || {};
+  if (!possible) return;
+  const label = h("span", "Speak"),
+    button = h(
+      "button",
+      {
+        type: "button",
+        style: "justify-self:start",
+        title: "Speak your answer",
+      },
+      icon("mic"),
+      " ",
+      label,
+    );
+  let stop: Stop | null = null;
+  const note = h("div.notice", { role: "status", hidden: true });
+  const say = (text: string, ...actions: (HTMLElement | false)[]) => {
+    note.hidden = !text;
+    note.replaceChildren(
+      ...(text
+        ? [h("p", text), h("div.actions", actions.filter(Boolean))]
+        : []),
+    );
+  };
+  const settings = () =>
+    h(
+      "button",
+      { type: "button", onclick: () => courseTutor.configure(() => say("")) },
+      "Voice settings",
+    );
+  const download = () => {
+    const get = h("button.primary", { type: "button" }, "Download it (75 MB)");
+    get.onclick = async () => {
+      get.disabled = true;
+      get.textContent = tr("Downloading …");
+      try {
+        await voiceIO.send({ op: "download" });
+        say("Ready. Press Speak and talk.");
+      } catch (e: any) {
+        say(String(e.message || e), download(), settings());
+      }
+    };
+    return get;
+  };
+  async function write(sound: Awaited<ReturnType<Stop>>) {
+    button.disabled = true;
+    label.textContent = tr("Writing it down");
+    try {
+      const text = await voiceIO.send(
+        { ...courseTutor.speech().config, op: "voice" },
+        sound,
+      );
+      say("");
+      if (text && !area.disabled) {
+        area.value = (area.value + " " + text.trim()).trim();
+        area.dispatchEvent(new Event("input"));
+        area.focus();
+      }
+    } catch (e: any) {
+      // What was said is not lost. It can be sent again.
+      say(
+        tr`${String(e.message || e)} Your recording is still here.`,
+        h(
+          "button.primary",
+          { type: "button", onclick: () => write(sound) },
+          "Try again",
+        ),
+        settings(),
+      );
+    } finally {
+      label.textContent = tr("Speak");
+      button.disabled = false;
+    }
+  }
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      if (!stop) {
+        say("");
+        const lack = await voiceIO.lacks(courseTutor.speech().config);
+        if (lack)
+          return say(
+            lack.text,
+            lack.need === "model" && download(),
+            settings(),
+          );
+        stop = await voiceIO.start(courseTutor.speech().pulse);
+        button.setAttribute("aria-pressed", "true");
+        label.textContent = tr("Listening. Press to finish");
+        return;
+      }
+      const end = stop;
+      stop = null;
+      button.setAttribute("aria-pressed", "false");
+      await write(await end(false));
+    } catch (e: any) {
+      stop = null;
+      button.setAttribute("aria-pressed", "false");
+      label.textContent = tr("Speak");
+      App.toast(String(e.message || e));
+    } finally {
+      button.disabled = false;
+    }
+  };
+  box.append(button, note);
+}
+
+// --- a different version of a lesson ----------------------------------------------
+function rewrite(courseId: string, lessonId: string) {
+  const WRONG = "Something in it is wrong",
+    c = Courses.get(courseId)!,
+    { lesson } = Courses.find(c, lessonId)!,
+    wishes = [
+      "Simpler, with everyday words",
+      "More examples",
+      "More depth and the maths behind it",
+      "Shorter",
+      "Show it in code",
+      WRONG,
+    ],
+    field = h("textarea", {
+      rows: 3,
+      maxLength: 600,
+      placeholder:
+        "For example: I know statistics already, connect it to that.",
+      "aria-label": "What should change?",
+    }),
+    note = h("p", { role: "status" }),
+    go = h("button.primary", "Write it again");
+  const dialog: HTMLDialogElement = h(
+    "dialog",
+    { "aria-label": "Explain this lesson differently" },
+    h("h2", "Explain it differently"),
+    math(
+      "p",
+      tr`Pip writes “${lesson.name}” again. What you have learned stays.`,
+    ),
+    h(
+      "div.starters",
+      { style: "padding:0 0 12px" },
+      wishes.map(tr<string>).map((w) =>
+        h(
+          "button",
+          {
+            onclick: () => {
+              field.value = w + (w === tr(WRONG) ? ": " : "");
+              field.focus();
+            },
+          },
+          w,
+        ),
+      ),
+    ),
+    field,
+    note,
+    h(
+      "div.actions",
+      { style: "margin-top:14px" },
+      go,
+      h("button.quiet", { onclick: () => dialog.close() }, "Cancel"),
+    ),
+  );
+  let work: AbortController | null = null;
+  dialog.onclose = () => {
+    work?.abort();
+    dialog.remove();
+  };
+  go.onclick = async () => {
+    if (!field.value.trim()) return field.focus();
+    if (!Tutor.ready()) return courseTutor.configure(() => {});
+    go.disabled = field.disabled = true;
+    work = new AbortController();
+    try {
+      await Writer.rewrite(courseId, lessonId, field.value.trim(), {
+        signal: work.signal,
+        report: (t: string) => (note.textContent = tr(t)),
+      });
+      work = null;
+      dialog.close();
+      App.go("lesson", { course: courseId, lesson: lessonId, fresh: true });
+    } catch (e: any) {
+      if (e.code !== "cancelled") note.textContent = tr(Tutor.explainError(e));
+      go.disabled = field.disabled = false;
+    }
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+  field.focus();
+}
+export const Pip = {
+  open,
+  close,
+  microphone,
+  rewrite,
+  portrait,
+  teach: (course: string, path: string) => App.go("teach", { course, path }),
+  isOpen: () => !dock.hidden,
+};

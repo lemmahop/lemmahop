@@ -9,6 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { load } from "./page.mjs";
 globalThis.window = globalThis;
 globalThis.addEventListener ??= () => {};
 globalThis.dispatchEvent ??= () => {};
@@ -33,11 +34,18 @@ const goals = given.length
       "Know when to use ser and when to use estar in Spanish",
       "Understand why inflation got out of hand in Germany in 1923",
     ];
-const load = (root, file) => import(pathToFileURL(resolve(root, "ui", file)));
-await load(old, "scenes.js");
-await load(old, "author.js");
-for (const f of ["formula.js", "lesson.js", "tutor.js", "prompts.js"])
-  await load(".", f);
+// The older checkout still has plain scripts that put their parts on the window.
+for (const file of ["scenes.js", "author.js"])
+  await import(pathToFileURL(resolve(old, "ui", file)));
+await load(
+  "words",
+  "formula",
+  "languages",
+  "plugins",
+  "lesson",
+  "tutor",
+  "prompts",
+);
 mkdirSync(out, { recursive: true });
 
 function ask(model, prompt, system) {

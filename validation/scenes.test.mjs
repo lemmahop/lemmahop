@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-globalThis.window = globalThis;
-await import("../ui/scenes.js");
+import { load } from "./page.mjs";
+globalThis.Courses = { areas: () => [] };
+await load("scenes");
 test("every bundled lesson has its own valid drawing", () => {
   const cues = new Set();
   for (const file of [
@@ -77,7 +78,7 @@ test("lessons without a drawing get a picture that fits, and neighbours differ",
   }));
   globalThis.Courses = { areas: () => [{ source: "p", lessons: many }] };
   assert.ok(many.every((t) => Scenes.valid(Scenes.resolve(many, t))));
-  delete globalThis.Courses;
+  globalThis.Courses = { areas: () => [] };
 });
 test("known topics keep their diagram", () => {
   for (const name of [

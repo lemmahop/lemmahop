@@ -1,12 +1,13 @@
-// Every list in ui/words/ belongs to the texts that are really in the code.
+// Every list in app/words/ belongs to the texts that are really in the code.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import * as babel from "prettier/plugins/babel";
+import { script } from "./page.mjs";
 
-const ui = new URL("../ui/", import.meta.url),
-  read = (name) => fs.readFileSync(new URL(name, ui), "utf8"),
+const app = new URL("../app/", import.meta.url),
+  read = (name) => fs.readFileSync(new URL(name, app), "utf8"),
   flat = (text) => text.replace(/\s+/g, " ").replace(/&amp;/g, "&").trim(),
   said = new Set(), // every text in the code
   marked = new Map(); // tr`…` and tr("…"), which are certainly shown
@@ -40,22 +41,22 @@ function walk(x, file) {
     if (!["loc", "range", "tokens", "comments", "extra"].includes(key))
       walk(x[key], file);
 }
-html(read("index.html"));
-for (const file of fs.readdirSync(ui, { recursive: true }).map(String))
-  if (file.endsWith(".js") && !/^(build|vendor|words)[/\\]/.test(file))
-    walk(babel.parsers.babel.parse(read(file), {}).program, file);
+html(read("../ui/index.html"));
+for (const file of fs.readdirSync(app, { recursive: true }).map(String))
+  if (file.endsWith(".ts") && !/^words[/\\]/.test(file))
+    walk(babel.parsers["babel-ts"].parse(read(file), {}).program, file);
 // Messages of the desktop app.
 for (const dir of ["../core/src/", "../src-tauri/src/"])
-  for (const file of fs.readdirSync(new URL(dir, ui)))
+  for (const file of fs.readdirSync(new URL(dir, app)))
     if (file.endsWith(".rs"))
       for (const [, text] of read(dir + file).matchAll(/"((?:[^"\\]|\\.)+)"/g))
         said.add(text);
 
 const values = (text) => (text.match(/\{\d?\}/g) || []).length;
-for (const file of fs.readdirSync(new URL("words/", ui))) {
-  const language = file.replace(".js", "");
+for (const file of fs.readdirSync(new URL("words/", app))) {
+  const language = file.replace(".ts", "");
   let words;
-  vm.runInNewContext(read("words/" + file), {
+  vm.runInNewContext(await script(["words/" + language]), {
     Words: { add: (name, list) => (words = name === language && list) },
   });
   test(`${file} has the same values in every line`, () => {
@@ -78,7 +79,8 @@ for (const file of fs.readdirSync(new URL("words/", ui))) {
   });
 }
 
-test("a text without a line stays English, and values keep their place", () => {
+test("a text without a line stays English, and values keep their place", async () => {
+  const code = await script(["words"]);
   const page = (language) => {
     const window = {
       Intl,
@@ -86,7 +88,7 @@ test("a text without a line stays English, and values keep their place", () => {
     };
     window.window = window;
     vm.createContext(window);
-    vm.runInContext(read("words.js"), window);
+    vm.runInContext(code, window);
     vm.runInContext(
       `Words.add("de", { "Read {} of {}": "{2} hat {1}", "Go on": "Weiter" })`,
       window,

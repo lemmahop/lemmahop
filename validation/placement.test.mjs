@@ -1,12 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import vm from "node:vm";
-globalThis.window = globalThis;
+import { load } from "./page.mjs";
 globalThis.state = {};
 globalThis.persist = () => {};
 globalThis.App = { redraw() {} };
-for (const name of [
+await load(
   "words",
   "merge",
   "journey",
@@ -15,10 +13,7 @@ for (const name of [
   "lesson",
   "courses",
   "placement",
-])
-  vm.runInThisContext(
-    fs.readFileSync(new URL(`../ui/${name}.js`, import.meta.url), "utf8"),
-  );
+);
 
 // 1 ← 2 ← 3 ← 4 and 1 ← 5 ← 6
 const needs = [[], [1], [2], [3], [1], [5]],

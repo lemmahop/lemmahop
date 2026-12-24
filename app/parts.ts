@@ -1,0 +1,76 @@
+// The parts by name, for the browser tests and for trying something in the console.
+import { App } from "./app.ts";
+import { assignments } from "./assignments.ts";
+import { Blocks } from "./blocks.ts";
+import { Certificate } from "./certificate.ts";
+import { CloudRun } from "./cloud.ts";
+import { codeEditor } from "./code.ts";
+import { courseMap } from "./course-map.ts";
+import { CourseMap } from "./course.ts";
+import { Courses } from "./courses.ts";
+import { h, math } from "./dom.ts";
+import { tutorHistory } from "./history.ts";
+import { Journey } from "./journey.ts";
+import { Languages } from "./languages.ts";
+import { Lesson } from "./lesson.ts";
+import { Material } from "./material.ts";
+import { showMath } from "./math.ts";
+import { Memory } from "./memory.ts";
+import { openPythonNotebook } from "./notebook.ts";
+import { Pip } from "./pip.ts";
+import { Placement } from "./placement.ts";
+import { Player } from "./player.ts";
+import { Plugins } from "./plugins.ts";
+import { LocalPython } from "./plugins/pytorch.ts";
+import { Progress } from "./progress.ts";
+import { Replan } from "./replan.ts";
+import { courseTutor, studyPage } from "./studio.ts";
+import { CodeTask } from "./task.ts";
+import { Theme } from "./theme.ts";
+import { Travel } from "./travel.ts";
+import { Tutor } from "./tutor.ts";
+import { Updates } from "./updates.ts";
+import { voiceIO } from "./voice.ts";
+import { Words } from "./words.ts";
+import { Writer } from "./writer.ts";
+import { setState, state } from "./state.ts";
+
+Object.assign(window, {
+  App,
+  Blocks,
+  Certificate,
+  CloudRun,
+  CodeTask,
+  CourseMap,
+  Courses,
+  Journey,
+  Languages,
+  Lesson,
+  LocalPython,
+  Material,
+  Memory,
+  Pip,
+  Placement,
+  Player,
+  Plugins,
+  Progress,
+  Replan,
+  Theme,
+  Travel,
+  Tutor,
+  Updates,
+  Words,
+  Writer,
+  assignments,
+  codeEditor,
+  courseMap,
+  courseTutor,
+  h,
+  math,
+  openPythonNotebook,
+  showMath,
+  studyPage,
+  tutorHistory,
+  voiceIO,
+});
+Object.defineProperty(window, "state", { get: () => state, set: setState });

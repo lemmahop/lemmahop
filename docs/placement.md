@@ -1,6 +1,6 @@
 # Finding the starting point
 
-The rules are in `ui/placement.js` and work without a tutor. The tutor only writes the questions.
+The rules are in `app/placement.ts` and work without a tutor. The tutor only writes the questions.
 
 - **Hard first.** Somebody who solves a question from the end of the course probably masters what it is built on. One question can decide about many lessons.
 - **Easier after a miss.** The next question comes from at most 60 % of the way to the lowest missed one. After four misses in a row or eight questions the test ends.

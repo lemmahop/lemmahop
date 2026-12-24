@@ -313,7 +313,7 @@ with sync_playwright() as pw:
             p.click(".addonOffer >> text=Allow it")
             assert "You write and run Rust" in p.inner_text(".addonOffer") and p.evaluate("CodeTask.languages()") == ["python", "javascript", "rust"]
     # The example for authors of add-ons works as it is written there.
-    example = re.search(r"```js\n(.*?)```", Path("docs/addons.md").read_text(), re.S)[1]
+    example = re.search(r"```ts\n(?:import [^\n]*\n)*(.*?)```", Path("docs/addons.md").read_text(), re.S)[1]
     p.evaluate("(code) => { (0, eval)(code) }", example)
     found = p.evaluate("""(async () => { const task = { type: 'check', kind: 'code', lang: 'regex', prompt: 'Find all numbers.', starter: '/.../', solution: '/\\\\d+/g',
         tests: [{ call: "'a1b22'.match(pattern)", want: "['1', '22']" }, { call: "'none'.match(pattern)", want: 'null', why: 'No number, no match.' }], why: 'd is a digit.' };
