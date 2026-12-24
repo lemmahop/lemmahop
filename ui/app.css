@@ -2459,6 +2459,25 @@ main > #lesson.calculating {
   border-radius: 16px 16px 4px 16px;
   background: var(--violet-soft);
 }
+.looking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cite a {
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--violet-soft);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.sources {
+  margin: 4px 0 10px;
+  padding-left: 22px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 .prose {
   font-size: 17px;
   overflow-wrap: anywhere;

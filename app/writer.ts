@@ -18,6 +18,7 @@ import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
 import { Scenes } from "./scenes.ts";
+import { Sources } from "./sources.ts";
 import { state } from "./state.ts";
 import { courseTutor } from "./studio.ts";
 import { CodeTask } from "./task.ts";
@@ -41,6 +42,7 @@ import type {
   Report,
   Row,
   Step,
+  WebPage,
   Work,
   WriteMode,
 } from "./types.ts";
@@ -85,6 +87,8 @@ export interface LessonInput {
   after: string[];
   learner: ReturnType<typeof learner>;
   material: { where: string; text: string }[];
+  // Looked up for this lesson.
+  facts?: string[];
   strict?: boolean;
   previous?: { steps: Step[] };
   wish?: string;
@@ -99,6 +103,7 @@ export interface Written {
   refresher?: Refresher;
   // What a drawing of it could show.
   cue: string;
+  sources?: WebPage[];
 }
 // A lesson that is being written now.
 interface Job {
@@ -292,6 +297,7 @@ async function plan({
         strict,
         wish,
         material,
+        research: !material.length && Tutor.searches(),
         previous: previous && strip(previous),
         known: course
           ? Courses.lessons(course)
@@ -300,9 +306,14 @@ async function plan({
           : [],
       }),
       kind: "write",
+      research: !material.length,
       urgent: true,
       signal,
       title: "Planning a course",
+      onLooking: () => {
+        raw = "";
+        report?.("Looking things up");
+      },
       onRepair: () => (raw = ""),
       onJson(delta: string) {
         raw += delta;
@@ -576,10 +587,51 @@ async function reader(
   return { found, wrong };
 }
 // Write, check, repair. Always returns a lesson that passes Lesson.issues.
+// What the lesson will claim, from pages the tutor found just now. A line without
+// such a page is left out. Lessons from own material follow that instead.
+async function research(input: LessonInput, { signal, report }: Work) {
+  const none = { facts: [] as string[], sources: [] as WebPage[] };
+  if (input.material?.length || !Tutor.searches()) return none;
+  report?.("Looking things up");
+  try {
+    const { answer, pages } = await Tutor.ask({
+      ...Prompts.facts(input),
+      research: true,
+      kind: "background",
+      soon: true,
+      signal,
+      title: "Looking things up for “" + input.name + "”",
+    });
+    const { text, sources } = Sources.cite(answer, pages);
+    return {
+      facts: text
+        .split("\n")
+        .filter((line) => line.includes("⁅"))
+        .map((line) =>
+          // Without the bullet in front and the name of the page behind it.
+          words(
+            Sources.plain(
+              line.replace(/([.!?])[^.!?]*⁅\d+⁆\W*$/, "$1"),
+            ).replace(/^(?:[-*•]|\d+[.)])\s+/, ""),
+            500,
+          ),
+        )
+        .slice(0, 12),
+      sources: sources.slice(0, 8),
+    };
+  } catch (error: any) {
+    // Without these the lesson cannot be written either.
+    if (["cancelled", "limit", "login", "missing", "plan"].includes(error.code))
+      throw error;
+    return none;
+  }
+}
 async function compose(
   input: LessonInput,
   { signal, report, onSteps }: Work & { onSteps?: (steps: number) => void },
 ): Promise<Written> {
+  const { facts, sources } = await research(input, { signal, report });
+  if (facts.length) input = { ...input, facts };
   report?.("Writing");
   let raw = "",
     count = 0;
@@ -632,6 +684,7 @@ async function compose(
           ),
           findings: findings.slice(0, 16),
           material,
+          facts,
         }),
         kind: "write",
         signal,
@@ -707,6 +760,7 @@ async function compose(
           }
         : undefined,
     cue: words(value.cue, 60),
+    ...(facts.length ? { sources } : {}),
   };
 }
 
@@ -845,6 +899,7 @@ function build(
       ? { from: row.from, pageId: row.from[0][0], reference }
       : {}),
     ...(reply.audit.found ? { audit: reply.audit } : {}),
+    ...(reply.sources ? { sources: reply.sources } : {}),
   };
 }
 // Store a lesson at its place in the plan, whatever was written before it.
@@ -1392,6 +1447,7 @@ async function rewrite(
     steps: reply.steps,
     cards: reply.cards,
     ...(reply.audit.found ? { audit: reply.audit } : {}),
+    ...(reply.sources ? { sources: reply.sources } : {}),
   };
   // Bundled lessons are never read from the copy inside the course.
   const bundled = Courses.bundled(courseId)?.areas.some((a) =>

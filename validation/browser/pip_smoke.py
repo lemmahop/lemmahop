@@ -2,6 +2,7 @@
 import english
 import shelf
 import json
+import os
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -22,7 +23,10 @@ TUTOR = """(()=>{
   localStorage.setItem('lemmahop-studio-1',JSON.stringify({tutor:{provider:'claude'}}));
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
     if(cmd==='tutor_tools')return {claude:'1.0',codex:null};
-    if(cmd==='tutor'){calls.push(data.request);return {answer:say,data:null,usage:{input:1,output:1}}}
+    if(cmd==='tutor'){calls.push(data.request);
+      if(window.look){const send=(e)=>data.onEvent.onmessage(e);send({text:'Let me see.'});send({looking:look});
+        await new Promise((go)=>(window.go=go));look=null;return {answer:say,pages:window.pages,data:null,usage:{input:1,output:1}}}
+      return {answer:say,data:null,usage:{input:1,output:1}}}
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
 })()"""
@@ -86,6 +90,28 @@ with sync_playwright() as pw:
         assert p.locator(DONE).count() == 0
         sent, stop = ask(p, "Give me a hint", "Add them.")
         assert sent["questions_you_asked"] == 0 and not stop and p.locator(DONE).count() == 1
+        # Pip looks something up. Only a page that the search found becomes a link.
+        p.evaluate("""() => { look = 'mean age Germany'; pages = [{ url: 'https://example.org/age', title: 'Ages <b>' }, { url: 'https://example.org/unused', title: 'No' }];
+          say = 'It is 44.6 years ([example.org](https://example.org/age?utm_source=x)). A [report](https://example.org/invented) agrees.' }""")
+        p.fill("#askForm textarea", "How old are people?")
+        p.press("#askForm textarea", "Enter")
+        p.wait_for_selector("#talk .looking:has-text('Looking up “mean age Germany”')")
+        assert "Let me see" not in p.inner_text("#talk")
+        assert p.evaluate("calls.at(-1).research") is True and "search the web" in p.evaluate("calls.at(-1).system")
+        p.evaluate("go()")
+        p.wait_for_selector("#talk .sources")
+        last = p.locator("#talk > div").last
+        assert "It is 44.6 years1. A report agrees." in last.inner_text(), last.inner_text()
+        assert last.locator("a").evaluate_all("(all) => all.map((a) => a.href)") == ["https://example.org/age"] * 2
+        assert "Ages <b>" in last.inner_text() and "invented" not in last.inner_html()
+        if os.environ.get("SHOTS"):
+            p.screenshot(path=f"{os.environ['SHOTS']}/pip-{options['viewport']['width']}.png")
+        # The numbers mean nothing in the next question, and the notes keep the address.
+        p.evaluate("pages = null")
+        sent, _ = ask(p, "Ok", "Fine.")
+        assert sent["conversation"][-1]["pip"] == "It is 44.6 years. A report agrees."
+        p.locator("#talk button:text-is('Keep in my notes')").nth(-2).click()
+        assert "44.6 years [1]" in p.input_value("#notes textarea") and "[1] Ages <b> https://example.org/age" in p.input_value("#notes textarea")
         assert not errors, errors
     browser.close()
 print("Pip passed")

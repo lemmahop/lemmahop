@@ -26,6 +26,7 @@ import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
 import { Project } from "./project.ts";
 import { Replan } from "./replan.ts";
+import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
@@ -2054,6 +2055,7 @@ function finish() {
           ),
       ),
     again,
+    Sources.folded(lesson.sources),
   );
   list.append(end);
   grow();
@@ -2511,6 +2513,8 @@ function extras(c: Course, t: LessonData) {
     box.append(
       h("small", { style: "display:block" }, tr`Source · ${t.reference}`),
     );
+  const looked = Sources.folded(t.sources);
+  if (looked) box.append(looked);
   if (box.childElementCount) list.append(box);
 }
 const recallOne = (c: Course, t: LessonData) =>

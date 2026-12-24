@@ -30,6 +30,7 @@ SETUP = """(()=>{
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
     if(cmd==='tutor_tools')return {claude:'1.0',codex:null};
     if(cmd==='tutor'){calls.push(data.request);const value=reply(data.request);
+      if(value.pages)return value;
       return typeof value==='string'?{answer:value,data:null,usage:{input:1,output:1}}:{answer:JSON.stringify(value),data:value,usage:{input:1,output:1}}}
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
@@ -189,6 +190,20 @@ with sync_playwright() as pw:
       return { out, packages } }""")
     assert made["out"][0][0] is True and "The solution gives 3.0 for mean([1, 2, 6]), but the test wants 4" in made["out"][0][2] and "Step 3" not in made["out"][0][2], made
     assert made["out"][1][0] in (False, None) and made["packages"] == [False, False], made
+    # What a lesson will claim is looked up first. Only what a found page says gets in.
+    looked = p.evaluate("""async () => {
+      const page = { url: 'https://example.org/a', title: 'A study' };
+      reply = (r) => {
+        if (r.system.includes('look up what it will have to claim')) return { answer: '- Recall won with 61% to 40%. [A study](https://example.org/a)\\n- Everybody forgets 90%. [B](https://example.org/invented)', pages: [page] };
+        if (r.system.startsWith('You write lessons')) return { concept: 'Mean', steps: STEPS, cards: [] };
+        return { errors: [], checks: [] } };
+      const start = calls.length, run = (more) => Writer.compose({ name: 'Means', can: 'x', material: [], ...more }, {}),
+        l = await run({}), sent = calls.slice(start), before = calls.length;
+      await run({ material: [{ where: 'a.pdf', text: 'x' }] });
+      const find = (s) => sent.find((r) => r.system.includes(s));
+      return { sources: l.sources, research: !!find('look up what').research, prompt: find('You write lessons').prompt, own: calls.slice(before).some((r) => r.research) } }""")
+    assert looked["sources"] == [{"url": "https://example.org/a", "title": "A study"}] and looked["research"] and not looked["own"], looked
+    assert '"checked_facts":["Recall won with 61% to 40%."]' in looked["prompt"], looked["prompt"]
     assert not errors, errors
 
     # --- JavaScript runs in the page, in a corner of its own

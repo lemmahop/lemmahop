@@ -197,6 +197,8 @@ export interface LessonData {
   // A skipped lesson has a short entry instead of a whole lesson.
   brief?: boolean;
   audit?: { found: number; repaired: number; removed: number };
+  // Pages that were looked up for it.
+  sources?: WebPage[];
   // Lessons of the first versions, still written for them.
   body?: string[];
   question?: string;
@@ -501,8 +503,14 @@ export type RequestKind = "chat" | "write" | "background";
 export interface Usage {
   [count: string]: any;
 }
+// A page that a web search returned.
+export interface WebPage {
+  url: string;
+  title: string;
+}
 export interface TutorReply {
   answer: string;
+  pages?: WebPage[];
   data?: unknown;
   usage?: Usage | null;
 }
@@ -519,6 +527,10 @@ export interface TutorRequest extends TutorPrompt {
   // Somebody is waiting for it, or it should at least come before other work.
   urgent?: boolean;
   soon?: boolean;
+  // The tutor may search the web, if it can. It then says what it looks for, and
+  // whatever it wrote before that was only an announcement.
+  research?: boolean;
+  onLooking?: (query: string) => void;
   onText?: (delta: string) => void;
   onJson?: (delta: string) => void;
   // How often a reply with problems goes back, once if nothing is said.

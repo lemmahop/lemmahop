@@ -9,6 +9,7 @@ import { Lesson } from "./lesson.ts";
 import { Player } from "./player.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
+import { Sources } from "./sources.ts";
 import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
@@ -16,7 +17,7 @@ import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
 import { Writer } from "./writer.ts";
 import type { Stop } from "./voice.ts";
-import type { ChoiceCheck, Step } from "./types.ts";
+import type { ChoiceCheck, Step, WebPage } from "./types.ts";
 
 // What Pip knows about the page.
 type Context = ReturnType<typeof Player.context>;
@@ -27,6 +28,7 @@ interface Exchange {
   // The question of the lesson that was open.
   about?: string;
   answer?: string;
+  sources?: WebPage[];
 }
 interface Chat {
   key: string;
@@ -225,7 +227,11 @@ function bubble(turn: Exchange) {
   if (turn.answer) talk.append(reply(turn));
 }
 function reply(turn: Exchange) {
-  const box = h("div", Blocks.prose(turn.answer!));
+  const box = h(
+    "div",
+    Sources.number(Blocks.prose(turn.answer!), turn.sources),
+    Sources.list(turn.sources),
+  );
   (box.firstChild as HTMLElement).classList.add("prose");
   box.append(
     h(
@@ -234,7 +240,14 @@ function reply(turn: Exchange) {
         style: "font-size:14px",
         onclick(e) {
           const area = $<HTMLTextAreaElement>("#notes textarea"),
-            text = "\n\n" + turn.question + "\n" + turn.answer;
+            text =
+              "\n\n" +
+              turn.question +
+              "\n" +
+              turn.answer!.replace(/⁅(\d+)⁆/g, " [$1]") +
+              (turn.sources || [])
+                .map((p, i) => `\n[${i + 1}] ${p.title} ${p.url}`)
+                .join("");
           if (area.value.length + text.length > area.maxLength)
             return App.toast("Your field notes are full.");
           area.value += text;
@@ -255,16 +268,31 @@ function grow(host: HTMLElement) {
     timer = null;
     const near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
     // An unfinished formula stays plain text until its closing dollar arrives.
-    const odd = (text.match(/(?<!\\)\$/g) || []).length % 2;
-    const shown = odd ? text.slice(0, text.lastIndexOf("$")) : text;
+    const seen = Sources.growing(text),
+      odd = (seen.match(/(?<!\\)\$/g) || []).length % 2;
+    const shown = odd ? seen.slice(0, seen.lastIndexOf("$")) : seen;
     const next = Blocks.prose(shown);
     next.classList.add("prose");
     host.replaceChildren(next);
     if (near) talk.scrollTop = talk.scrollHeight;
   };
-  return (delta: string) => {
-    text += delta;
-    timer ??= setTimeout(draw, 70);
+  return {
+    onText(delta: string) {
+      text += delta;
+      timer ??= setTimeout(draw, 70);
+    },
+    onLooking(query: string) {
+      text = "";
+      clearTimeout(timer ?? undefined);
+      timer = null;
+      host.replaceChildren(
+        h(
+          "p.looking",
+          h("span.thinking", h("i"), h("i"), h("i")),
+          h("small", query ? tr`Looking up “${query}”` : "Looking it up"),
+        ),
+      );
+    },
   };
 }
 async function submit(question: string) {
@@ -296,10 +324,12 @@ async function submit(question: string) {
       work: ctx?.work,
       wrong: ctx?.wrong,
       about: c?.target?.background,
-      turns: mine.turns
-        .slice(-6)
-        .map(({ question, answer }) => ({ learner: question, pip: answer })),
+      turns: mine.turns.slice(-6).map(({ question, answer }) => ({
+        learner: question,
+        pip: Sources.plain(answer!),
+      })),
       question,
+      research: Tutor.searches(),
       asked: about(ctx).filter((t) => asks(t.answer)).length,
       quote: quote
         ? { text: quote.text, from: quote.around || undefined }
@@ -308,13 +338,16 @@ async function submit(question: string) {
   running = new AbortController();
   const mineRun = running;
   try {
-    const { answer } = await Tutor.ask({
+    const { answer, pages } = await Tutor.ask({
       ...request,
-      onText: grow(host),
+      ...grow(host),
+      research: true,
       signal: running.signal,
       title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
     });
-    turn.answer = answer;
+    const found = Sources.cite(answer, pages);
+    turn.answer = found.text;
+    if (found.sources.length) turn.sources = found.sources;
     mine.turns.push(turn);
     if (chat === mine) host.replaceWith(reply(turn));
   } catch (e: any) {

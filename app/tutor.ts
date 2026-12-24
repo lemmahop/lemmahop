@@ -77,6 +77,9 @@ function ready() {
     return !!c.url && (Travel.local(c.url) || !!c.key || !!c.useSaved);
   return c.provider === "router" && (!!c.key || !!c.useSaved);
 }
+// Tutors that search the web by themselves and name the pages they found.
+const searches = () =>
+  !!native() && ["claude", "chatgpt", "codex"].includes(config().provider);
 const names: Record<string, string> = {
   claude: "Claude",
   chatgpt: "ChatGPT",
@@ -243,6 +246,7 @@ interface Call {
   prompt: string;
   image?: string;
   schema?: object;
+  research?: boolean;
   stream: boolean;
 }
 type Listeners = Pick<TutorRequest, "onText" | "signal">;
@@ -255,8 +259,10 @@ async function send({
   image,
   schema,
   kind = "chat",
+  research,
   onText,
   onJson,
+  onLooking,
   signal,
 }: TutorRequest): Promise<TutorReply> {
   const c = config();
@@ -274,14 +280,20 @@ async function send({
       prompt: schema && !structured ? prompt + describe(schema) : prompt,
       image,
       ...(schema && structured ? { schema } : {}),
+      ...(research && searches() ? { research } : {}),
       stream: !!(onText || onJson),
     };
   if (signal?.aborted) throw new Problem("cancelled", "");
   if (native()) {
     const { invoke, Channel } = native()!;
-    const channel = new Channel<{ text?: string; json?: string }>();
+    const channel = new Channel<{
+      text?: string;
+      json?: string;
+      looking?: string;
+    }>();
     channel.onmessage = (event) => {
       if (signal?.aborted) return;
+      if (event.looking != null) onLooking?.(event.looking);
       if (event.text) onText?.(event.text);
       if (event.json || (schema && event.text))
         onJson?.((event.json || event.text)!);
@@ -506,6 +518,7 @@ async function judge(step: ExplainCheck, said: string): Promise<Judgement> {
 }
 export const Tutor = {
   ready,
+  searches,
   name,
   ask,
   json,

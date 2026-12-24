@@ -580,6 +580,7 @@ struct Ask<'a> {
     image: &'a str, // checked base64, may be empty
     schema: Option<&'a Value>,
     stream: bool,
+    research: bool, // may search the web
 }
 impl Ask<'_> {
     // For providers without a separate system prompt.
@@ -591,8 +592,36 @@ impl Ask<'_> {
     }
 }
 
+// What the web search of a tutor returned. The page makes links only from these, so
+// an invented address never becomes one.
+#[derive(Default)]
+struct Pages(Vec<Value>);
+impl Pages {
+    fn note(&mut self, page: &Value) {
+        let url = field(page, "url");
+        let web = url.starts_with("https://") || url.starts_with("http://");
+        let new = self.0.iter().all(|p| p["url"] != url);
+        if web && new && url.len() <= 2000 && self.0.len() < 200 {
+            let title: String = field(page, "title").chars().take(200).collect();
+            self.0.push(json!({"url":url,"title":title}));
+        }
+    }
+    fn all(&mut self, list: &Value) {
+        for page in list.as_array().into_iter().flatten() {
+            self.note(page);
+        }
+    }
+    fn add(self, mut reply: Value) -> Value {
+        if !self.0.is_empty() {
+            reply["pages"] = Value::Array(self.0);
+        }
+        reply
+    }
+}
+
 #[derive(Default)]
 struct Claude {
+    pages: Pages,
     text: String,
     structured: bool,
     resumed: bool,
@@ -639,7 +668,13 @@ impl Claude {
             }
             // The CLI asks for the rest after a lost connection or a length limit.
             // Its final result then holds only the last part.
-            "user" => self.resumed |= v["isSynthetic"] == true,
+            "user" => {
+                self.resumed |= v["isSynthetic"] == true;
+                let results = &v["tool_use_result"]["results"];
+                for part in results.as_array().into_iter().flatten() {
+                    self.pages.all(&part["content"]);
+                }
+            }
             "assistant" if v["error"].is_string() => {
                 self.failure = match (v["error"].as_str().unwrap(), v["api_error"].as_str()) {
                     ("authentication_failed" | "oauth_org_not_allowed", _) => Some(LOGIN),
@@ -648,6 +683,13 @@ impl Claude {
                     (_, Some("connection_failed")) => Some(OFFLINE),
                     _ => None,
                 };
+            }
+            "assistant" => {
+                for part in v["message"]["content"].as_array().into_iter().flatten() {
+                    if part["name"] == "WebSearch" {
+                        emit(json!({"looking":field(&part["input"], "query")}));
+                    }
+                }
             }
             // Waiting for a distant limit reset helps nobody.
             "system" if v["subtype"] == "api_retry" => {
@@ -700,7 +742,8 @@ impl Claude {
                 usage["context_window"] = models.values().next().unwrap()["contextWindow"].clone();
             }
         }
-        reply(&answer, data, &usage, result["total_cost_usd"].as_f64())
+        let cost = result["total_cost_usd"].as_f64();
+        Ok(self.pages.add(reply(&answer, data, &usage, cost)?))
     }
 }
 
@@ -767,7 +810,13 @@ fn claude(setup: &Setup, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Val
 }
 
 fn claude_input(cmd: &mut Command, dir: &Path, mode: Mode, ask: &Ask) -> Result<Vec<u8>, Fail> {
-    cmd.args(["-p", "--tools", "", "--no-session-persistence"]);
+    let tools = if ask.research && mode != Mode::Legacy {
+        cmd.args(["--allowedTools", "WebSearch"]);
+        "WebSearch"
+    } else {
+        ""
+    };
+    cmd.args(["-p", "--tools", tools, "--no-session-persistence"]);
     if mode == Mode::Legacy {
         if !ask.image.is_empty() {
             return Err(fail(
@@ -856,6 +905,12 @@ fn codex(
         "--ignore-user-config",
         "-c",
         "features.shell_tool=false",
+        "-c",
+        if ask.research {
+            "web_search=\"live\""
+        } else {
+            "web_search=\"disabled\""
+        },
         "--skip-git-repo-check",
         "--sandbox",
         "read-only",
@@ -865,6 +920,7 @@ fn codex(
     let mut usage = Value::Null;
     let mut text = String::new();
     let mut problem = String::new();
+    let mut pages = Pages::default();
     let ended = drive(
         cmd,
         dir.path(),
@@ -877,6 +933,10 @@ fn codex(
             match v["type"].as_str().unwrap_or("") {
                 "item.completed" if v["item"]["type"] == "agent_message" => {
                     text = field(&v["item"], "text").into()
+                }
+                "item.completed" if v["item"]["type"] == "web_search" => {
+                    pages.all(&v["item"]["results"]);
+                    emit(json!({"looking":field(&v["item"], "query")}));
                 }
                 "turn.completed" => {
                     usage = v["usage"].take();
@@ -914,7 +974,7 @@ fn codex(
             text = last.trim().into();
         }
     }
-    let result = reply(&text, &Value::Null, &usage, None)?;
+    let result = pages.add(reply(&text, &Value::Null, &usage, None)?);
     emit(json!({"text":result["answer"]}));
     Ok(result)
 }
@@ -1041,6 +1101,7 @@ struct Events {
     closed: bool,    // [DONE]
     aside: Vec<u64>, // messages of the Responses API that only say what comes next
     plan: bool,      // the events of the Responses API
+    pages: Pages,
 }
 impl Events {
     // Works on bytes and decodes whole lines, so split characters stay intact.
@@ -1110,6 +1171,20 @@ impl Events {
                 let text = v["delta"].as_str().unwrap_or("");
                 self.text.push_str(text);
                 emit(json!({"text":text}));
+            }
+            "response.output_item.added" if v["item"]["type"] == "web_search_call" => {
+                emit(json!({"looking":""}));
+            }
+            "response.output_item.done" if v["item"]["type"] == "web_search_call" => {
+                let action = &v["item"]["action"];
+                let query = action["query"].as_str().or(action["queries"][0].as_str());
+                emit(json!({"looking":query.unwrap_or("")}));
+            }
+            "response.output_text.annotation.added" => self.pages.note(&v["annotation"]),
+            "response.output_item.done" => {
+                for part in v["item"]["content"].as_array().into_iter().flatten() {
+                    self.pages.all(&part["annotations"]);
+                }
             }
             "response.completed" => {
                 self.usage = v["response"]["usage"].take();
@@ -1284,6 +1359,9 @@ fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, 
         body["text"] = json!({"format":
             {"type":"json_schema","name":"reply","strict":false,"schema":schema}});
     }
+    if ask.research {
+        body["tools"] = json!([{"type":"web_search"}]);
+    }
     let send = |body: &Value, token: &str| {
         let request = agent
             .post(&format!("{}/responses", plan.api))
@@ -1323,6 +1401,13 @@ fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, 
                 body["input"][0]["content"][0]["text"] = json!(words);
                 rx = send(&body, &token);
             }
+            // A model or a workspace without web search still answers.
+            Net::Status(400 | 403, text)
+                if text.contains("web_search") && body["tools"].is_array() =>
+            {
+                body.as_object_mut().unwrap().remove("tools");
+                rx = send(&body, &token);
+            }
             Net::Status(status, text) => return Err(crate::chatgpt::refusal(status, &text)),
             Net::Broken(error) => return Err(error),
             Net::Bytes(bytes) => {
@@ -1341,7 +1426,8 @@ fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, 
             }
         }
     }
-    reply(&events.text, &Value::Null, &events.usage, None)
+    let reply = reply(&events.text, &Value::Null, &events.usage, None)?;
+    Ok(events.pages.add(reply))
 }
 
 // ---- Entry ----
@@ -1416,6 +1502,7 @@ fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
         image,
         schema,
         stream: v["stream"] == true,
+        research: v["research"] == true,
     };
     let cancelled = ticket.0.clone();
     let mut emit = |event: Value| {
@@ -1621,6 +1708,30 @@ mod tests {
         let (result, events) = lab.ask(request("claude", json!({"stream":false,"system":""})));
         assert_eq!(result.unwrap()["answer"], "Hello Bäume");
         assert!(events.is_empty());
+    }
+
+    #[test]
+    fn claude_names_the_pages_it_found() {
+        let search = json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","name":"WebSearch","input":{"query":"Rust"}}]}});
+        let page = json!({"title":"A","url":"https://example.org/a"});
+        let found =
+            json!({"type":"user","tool_use_result":{"results":[{"content":[page,page]},"text"]}});
+        let lab = Lab::cli(
+            "claude",
+            &format!(
+                "cat > /dev/null\ncat <<'E'\n{}\n{search}\n{found}\n{}\n{}\n{RESULT}\nE\n",
+                delta("text_delta", "text", "Let me look."),
+                json!({"type":"stream_event","event":{"type":"message_start"}}),
+                delta("text_delta", "text", "Hello Bäume"),
+            ),
+        );
+        let (result, events) = lab.ask(request("claude", json!({"research":true})));
+        let result = result.unwrap();
+        assert_eq!(result["answer"], "Hello Bäume");
+        assert_eq!(result["pages"], json!([page]));
+        assert_eq!(events[1], json!({"looking":"Rust"}));
+        assert!(lab.read("args").contains("--allowedTools\nWebSearch\n"));
     }
 
     #[test]
@@ -1848,6 +1959,8 @@ mod tests {
                 "--ignore-user-config",
                 "-c",
                 "features.shell_tool=false",
+                "-c",
+                "web_search=\"disabled\"",
                 "--skip-git-repo-check",
                 "--sandbox",
                 "read-only",
@@ -1901,6 +2014,21 @@ mod tests {
 
     // Leaves a child in the group, notes both process ids, then hangs.
     const HANG: &str = "sleep 300 &\necho $! >> \"$LAB/pids\"\necho $$ >> \"$LAB/pids\"\n";
+
+    #[test]
+    fn codex_names_the_pages_it_found() {
+        let page = json!({"title":"A","url":"https://example.org/a"});
+        let item = json!({"type":"item.completed","item":{"type":"web_search","query":"Rust",
+            "results":[{"type":"text_result","title":"A","url":"https://example.org/a"},{"title":"Internal Error"}]}});
+        let lab = Lab::cli(
+            "codex",
+            &format!("cat > /dev/null\necho '{item}'\necho Yes > final.txt\n"),
+        );
+        let (result, events) = lab.ask(request("codex", json!({"research":true})));
+        assert_eq!(result.unwrap()["pages"], json!([page]));
+        assert_eq!(events[0], json!({"looking":"Rust"}));
+        assert!(lab.read("args").contains("web_search=\"live\""));
+    }
 
     #[test]
     fn cancel_during_a_call() {
@@ -2453,7 +2581,37 @@ mod tests {
         image: "",
         schema: None,
         stream: true,
+        research: false,
     };
+
+    #[test]
+    fn plan_names_the_pages_it_found() {
+        let search = json!({"type":"web_search_call","action":{"type":"search","query":"Rust"}});
+        let link = json!({"type":"url_citation","url":"https://example.org/a","title":"A"});
+        let bad = json!({"type":"url_citation","url":"javascript:alert(1)","title":"B"});
+        let events = stream(&[
+            json!({"type":"response.output_item.added","output_index":0,"item":search}),
+            json!({"type":"response.output_item.done","output_index":0,"item":search}),
+            word(1, "Yes ([a](https://example.org/a))"),
+            json!({"type":"response.output_text.annotation.added","output_index":1,"annotation":link}),
+            json!({"type":"response.output_item.done","output_index":1,
+                "item":{"type":"message","content":[{"type":"output_text","annotations":[link,bad]}]}}),
+            completed(),
+        ]);
+        let refused = r#"{"error":{"message":"web_search is not available"}}"#.into();
+        let ask = Ask {
+            research: true,
+            ..QUESTION
+        };
+        let (result, seen, sent) = with_plan(vec![(400, "application/json", refused), events], ask);
+        assert_eq!(
+            result.unwrap()["pages"],
+            json!([{"url":"https://example.org/a","title":"A"}])
+        );
+        assert_eq!(sent[0]["tools"], json!([{"type":"web_search"}]));
+        assert!(sent[1]["tools"].is_null());
+        assert_eq!(seen[1], json!({"looking":"Rust"}));
+    }
 
     #[test]
     fn plan_streams_text() {

@@ -87,8 +87,8 @@ ${[
   item(
     t("The AI behind Pip.", "Die KI hinter Pip."),
     t(
-      "The provider you connect, such as Anthropic, OpenAI or OpenRouter, gets your questions with the lesson they belong to, your answers, your goal and the material you add to a course. This runs through your own account there.",
-      "Der Anbieter, den du verbindest, zum Beispiel Anthropic, OpenAI oder OpenRouter, bekommt deine Fragen mit der Lektion, zu der sie gehören, deine Antworten, dein Ziel und das Material, das du einem Kurs gibst. Das läuft über dein eigenes Konto dort.",
+      "The provider you connect, such as Anthropic, OpenAI or OpenRouter, gets your questions with the lesson they belong to, your answers, your goal and the material you add to a course. It may search the web to answer. This runs through your own account there.",
+      "Der Anbieter, den du verbindest, zum Beispiel Anthropic, OpenAI oder OpenRouter, bekommt deine Fragen mit der Lektion, zu der sie gehören, deine Antworten, dein Ziel und das Material, das du einem Kurs gibst. Für die Antwort sucht er vielleicht im Web. Das läuft über dein eigenes Konto dort.",
     ),
   ),
   item(
