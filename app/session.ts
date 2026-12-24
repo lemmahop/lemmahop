@@ -8,8 +8,7 @@ import type { Course } from "./types.ts";
 
 const RECALL = 40,
   DAY = Memory.DAY;
-const today = (now: number) =>
-  Memory.morning(now, new Date(now).getHours() < 4 ? -1 : 0);
+const today = (now: number) => Memory.morning(now, 0);
 
 export interface Due {
   course: string;

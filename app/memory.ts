@@ -70,17 +70,18 @@ const interval = (s: number, wanted = TARGET) =>
 const stageOf = (s: number) =>
   s < 5 ? 1 : s < 15 ? 2 : s < 45 ? 3 : s < 120 ? 4 : 5;
 // Reviews become due at the start of a day, so an evening session does not
-// push tomorrow's recall into the night.
+// push tomorrow's recall into the night. A day starts at four: who learns after
+// midnight still learns in the evening before.
 function morning(time: number, days: number) {
   const date = new Date(time);
-  date.setDate(date.getDate() + days);
+  date.setDate(date.getDate() + days - (date.getHours() < 4 ? 1 : 0));
   date.setHours(4, 0, 0, 0);
   return +date;
 }
 // The model counts nights, not hours. An idea learned in the evening and
 // recalled at breakfast has been slept on, so that is one day.
 function dayNumber(time: number) {
-  const date = new Date(time - 4 * 3600000);
+  const date = new Date(morning(time, 0));
   return Math.round(
     Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY,
   );

@@ -84,6 +84,28 @@ test("a night of sleep counts as a day, however few hours it had", () => {
   assert.ok(next.s > same.s * 1.3, `${next.s} after a night, ${same.s} before`);
   assert.equal(same.s, Memory.advance(learned, Memory.GOOD, evening + 60000).s);
 });
+test("who learns after midnight is asked on the same day as the evening before", () => {
+  const evening = +new Date(2026, 4, 13, 23, 30),
+    night = +new Date(2026, 4, 14, 0, 30);
+  for (const grade of [Memory.AGAIN, Memory.HARD, Memory.GOOD, Memory.EASY])
+    assert.equal(
+      Memory.advance(null, grade, night).due,
+      Memory.advance(null, grade, evening).due,
+    );
+  // The day also starts at four when the clocks change that night.
+  for (const [month, day] of [
+    [2, 29],
+    [9, 25],
+  ]) {
+    const four = +new Date(2026, month, day, 4);
+    assert.equal(Memory.morning(four, 0), four);
+    assert.equal(
+      Memory.morning(four - 1, 0),
+      +new Date(2026, month, day - 1, 4),
+    );
+  }
+});
+
 test("courses from the earlier version keep their schedule", () => {
   const c = {
     done: ["a", "b"],
