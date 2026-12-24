@@ -176,6 +176,15 @@ pub fn run() {
     #[cfg(desktop)]
     moved::data();
     let app = tauri::Builder::default();
+    // The icon clicked again shows the window that is open. A second one could not open the
+    // same account. macOS does this by itself.
+    #[cfg(windows)]
+    let app = app.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        for window in tauri::Manager::webview_windows(app).values() {
+            let _ = window.unminimize();
+            let _ = window.set_focus();
+        }
+    }));
     #[cfg(desktop)]
     let app = update::add(app);
     app

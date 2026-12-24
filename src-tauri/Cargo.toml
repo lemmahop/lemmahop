@@ -22,3 +22,5 @@ tauri-plugin-updater= "2.14"
 lemmahop-core= {path="../core",features= ["whisper-rs"] }
 [target.'cfg(any(target_os = "linux", target_os = "macos", all(windows, target_arch = "x86_64")))'.dependencies]
 lemmahop-core= {path="../core",features= ["bundled-any"] }
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance= "2.5"
