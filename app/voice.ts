@@ -164,7 +164,10 @@ async function send(
     tutorUsage.record(provider!, usage);
     return answer;
   }
-  if (["local", "codex", "claude"].includes(provider!) || op === "download")
+  if (
+    ["local", "chatgpt", "codex", "claude"].includes(provider!) ||
+    op === "download"
+  )
     throw Error("Open the native app or select a web service in Settings.");
   const router = provider === "router";
   const url = new URL(

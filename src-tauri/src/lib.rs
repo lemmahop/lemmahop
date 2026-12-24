@@ -104,6 +104,11 @@ async fn tutor_connect(
     .await
     .unwrap_or_else(|_| Err(serde_json::json!({"code":"failed","message":"That did not work."})))
 }
+// The browser of the computer shows web pages, never the window of the app.
+#[tauri::command]
+fn open_link(url: String) -> Result<(), String> {
+    lemmahop_core::connect::open_link(&url)
+}
 // A Python with PyTorch in the folder of the app. The setup ends with tutor_cancel.
 #[tauri::command]
 async fn python_local(
@@ -186,6 +191,7 @@ pub fn run() {
             tutor_cancel,
             tutor_tools,
             tutor_connect,
+            open_link,
             python_local,
             #[cfg(desktop)]
             update::app_version,

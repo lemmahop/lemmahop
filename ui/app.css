@@ -853,6 +853,14 @@ main > #project {
   margin-top: 6px;
   overflow-wrap: anywhere;
 }
+.way .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+.way .links .link {
+  font: inherit;
+}
 .selectable {
   user-select: all;
 }

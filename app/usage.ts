@@ -4,6 +4,7 @@ import type { Usage } from "./types.ts";
 
 const key = "lemmahop-usage-1";
 const names: Record<string, string> = {
+  chatgpt: "ChatGPT",
   codex: "Codex",
   claude: "Claude",
   router: "OpenRouter",

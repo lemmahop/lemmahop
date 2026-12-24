@@ -2,6 +2,7 @@
 // structured data, repairs small format errors and explains failures.
 import { App } from "./app.ts";
 import { Connect } from "./connect.ts";
+import { openLink } from "./links.ts";
 import { tutorHistory } from "./history.ts";
 import type { Trace } from "./history.ts";
 import { Prompts } from "./prompts.ts";
@@ -61,6 +62,8 @@ const config = (): TutorConfig => courseTutor.config() || { provider: "" };
 // Ready means: a request has a chance.
 function ready() {
   const c = config();
+  if (c.provider === "chatgpt")
+    return !!native() && signed("chatgpt") !== false;
   if (["claude", "codex"].includes(c.provider))
     return (
       !!native() &&
@@ -76,6 +79,7 @@ function ready() {
 }
 const names: Record<string, string> = {
   claude: "Claude",
+  chatgpt: "ChatGPT",
   codex: "ChatGPT",
   router: "OpenRouter",
   api: "your own tutor",
@@ -123,6 +127,7 @@ function explainError(error: unknown): string {
         missing: `${who} is not installed on this computer.`,
         login: `${who} is not signed in, or the key was rejected.`,
         limit: `${who} has reached its usage limit for now.`,
+        plan: "OpenAI does not let Lemmahop use this ChatGPT account. It takes a personal plan such as Plus or Pro.",
         offline: "No connection to the tutor.",
         timeout: "The tutor took too long.",
         cancelled: "Stopped.",
@@ -256,7 +261,8 @@ async function send({
 }: TutorRequest): Promise<TutorReply> {
   const c = config();
   if (!c.provider) throw new Problem("missing", "");
-  const claude = c.provider === "claude",
+  // These two take a schema as such. The others read it in the prompt.
+  const structured = ["claude", "chatgpt"].includes(c.provider),
     request: Call = {
       id: crypto.randomUUID(),
       provider: c.provider,
@@ -265,9 +271,9 @@ async function send({
       key: c.key,
       useSaved: c.useSaved,
       system,
-      prompt: schema && !claude ? prompt + describe(schema) : prompt,
+      prompt: schema && !structured ? prompt + describe(schema) : prompt,
       image,
-      ...(schema && claude ? { schema } : {}),
+      ...(schema && structured ? { schema } : {}),
       stream: !!(onText || onJson),
     };
   if (signal?.aborted) throw new Problem("cancelled", "");
@@ -294,7 +300,7 @@ async function send({
       signal?.removeEventListener("abort", stop);
     }
   }
-  if (claude || c.provider === "codex") throw new Problem("missing", "");
+  if (structured || c.provider === "codex") throw new Problem("missing", "");
   return http(request, { onText: schema ? onJson : onText, signal });
 }
 // The browser version talks to OpenAI compatible services directly.
@@ -415,19 +421,21 @@ async function ask(
     return request.reply!;
   } catch (e) {
     const problem = asProblem(e);
-    if (["login", "missing"].includes(problem.code)) lostAccess(problem);
+    if (["login", "missing", "plan"].includes(problem.code))
+      tell(problem, "Connect again", () => courseTutor.configure());
+    if (problem.code === "limit" && c.provider === "chatgpt")
+      tell(problem, "Manage usage", () => openLink(USAGE));
     throw problem;
   }
 }
-// Signed out in the meantime. One tap leads to the place that solves it.
+// Where OpenAI shows what the plan has used, and sets limits for this app.
+export const USAGE = "https://chatgpt.com/settings/usage";
+// Signed out in the meantime, or used up. One tap leads to the place that solves it.
 let told = -Infinity;
-function lostAccess(problem: Problem) {
+function tell(problem: Problem, label: string, run: () => unknown) {
   if (Connect.isOpen() || performance.now() - told < 60000) return;
   told = performance.now();
-  App.toast(explainError(problem), {
-    label: "Connect again",
-    run: () => courseTutor.configure(),
-  });
+  App.toast(explainError(problem), { label, run });
 }
 // Ask for data. `check` returns a list of problems. They go back once, in words.
 async function json(

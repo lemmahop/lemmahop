@@ -28,10 +28,11 @@ d.innerHTML = `
 <div class="fields">
 <div><strong>Tutor</strong>
 <button id="connectAI" hidden>Connect an AI step by step</button>
-<label>Ask with<select id="tutor"><option value="codex">ChatGPT · Codex CLI</option><option value="claude">Claude Code CLI</option><option value="router">OpenRouter</option><option value="api">OpenAI compatible</option></select></label>
+<label>Ask with<select id="tutor"><option value="chatgpt">ChatGPT</option><option value="codex">ChatGPT · Codex CLI</option><option value="claude">Claude Code CLI</option><option value="router">OpenRouter</option><option value="api">OpenAI compatible</option></select></label>
 <div id="loginBox">
 <div role="status" id="cliAccount" style="overflow-wrap:anywhere"></div>
 <div id="accountQuota"></div><div id="codexLogin"><small>Signing in changes your desktop Codex account.</small><div class="strip"><button id="login">Sign in with ChatGPT</button></div></div>
+<p id="planUsage"><small>Using your ChatGPT plan.</small> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a></p>
 <button id="checkLogin">Refresh account and models</button>
 <label>Tutor model<select id="cliChoice"></select></label>
 </div>
@@ -147,6 +148,7 @@ const defaults: Record<"speech" | "tutor", Record<string, string[]>> = {
     local: ["", ""],
   },
   tutor: {
+    chatgpt: ["", ""],
     codex: ["", ""],
     claude: ["", ""],
     router: ["", "anthropic/claude-sonnet-5.6"],
@@ -161,7 +163,8 @@ const ios =
     (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 if (ios)
   for (const option of el<HTMLSelectElement>("tutor").options)
-    if (["claude", "codex"].includes(option.value)) option.disabled = true;
+    if (["claude", "chatgpt", "codex"].includes(option.value))
+      option.disabled = true;
 const linux =
   native &&
   /Linux/.test(navigator.userAgent) &&
@@ -172,7 +175,10 @@ let lookup = 0;
 const cliChoice = el<HTMLSelectElement>("cliChoice"),
   tutorModel = el<HTMLInputElement>("tutorModel");
 function modelChoices(models: string[]) {
-  cliChoice.replaceChildren(new Option(tr("CLI default"), ""));
+  const plan = el<HTMLSelectElement>("tutor").value === "chatgpt";
+  cliChoice.replaceChildren(
+    new Option(tr(plan ? "Automatic" : "CLI default"), ""),
+  );
   for (const name of models) cliChoice.add(new Option(name, name));
   cliChoice.add(new Option(tr("Custom model…"), "*"));
   cliChoice.value =
@@ -189,11 +195,12 @@ cliChoice.onchange = () => {
 async function refreshCLI() {
   const provider = el<HTMLSelectElement>("tutor").value,
     request = ++lookup;
-  const cli = ["codex", "claude"].includes(provider);
+  const cli = ["chatgpt", "codex", "claude"].includes(provider);
   el("loginBox").hidden = !cli;
   tutorModel.parentElement!.hidden = cli;
   if (!cli) return;
   el("codexLogin").hidden = provider !== "codex";
+  el("planUsage").hidden = provider !== "chatgpt";
   el("accountQuota").textContent = "";
   const account = el("cliAccount");
   account.textContent = tr(
@@ -543,13 +550,15 @@ export const courseTutor = {
         tools[name] && tools.accounts?.[name]?.signed !== false,
       best = here("claude")
         ? "claude"
-        : here("codex")
-          ? "codex"
-          : tools.claude
-            ? "claude"
-            : tools.codex
-              ? "codex"
-              : "router";
+        : tools.accounts?.chatgpt?.signed
+          ? "chatgpt"
+          : here("codex")
+            ? "codex"
+            : tools.claude
+              ? "claude"
+              : tools.codex
+                ? "codex"
+                : "router";
     if (best === "codex") return;
     el<HTMLSelectElement>("tutor").value = best;
     (el<HTMLSelectElement>("tutor").onchange as () => void)();

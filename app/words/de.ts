@@ -235,8 +235,28 @@ Words.add("de", {
   "Read full lesson": "Ganze Lektion lesen",
   "For a Claude plan such as Pro or Max. Lessons count toward the limits of your plan.":
     "Für ein Abo von Claude wie Pro oder Max. Lektionen zählen zu den Limits deines Abos.",
-  "For a ChatGPT plan such as Plus or Pro. Lessons count toward the limits of your plan.":
-    "Für ein Abo von ChatGPT wie Plus oder Pro. Lektionen zählen zu den Limits deines Abos.",
+  "For a personal ChatGPT plan such as Plus or Pro. Lessons count toward the limits of your plan.":
+    "Für ein persönliches Abo von ChatGPT wie Plus oder Pro. Lektionen zählen zu den Limits deines Abos.",
+  "Nothing to install. You sign in at OpenAI in your browser.":
+    "Nichts zu installieren. Du meldest dich im Browser bei OpenAI an.",
+  "Continue with ChatGPT": "Weiter mit ChatGPT",
+  "Signed in as {}.": "Angemeldet als {}.",
+  "Manage usage": "Nutzung verwalten",
+  "Another account": "Anderes Konto",
+  "Sign out": "Abmelden",
+  "Signing out.": "Du wirst abgemeldet.",
+  "Signed out on this computer. OpenAI could not be reached, so it may still list Lemmahop.":
+    "Auf diesem Computer abgemeldet. OpenAI war nicht erreichbar und führt Lemmahop vielleicht noch auf.",
+  "OpenAI asks once more in the same tab. Confirm it there.":
+    "OpenAI fragt im selben Tab noch einmal nach. Bestätige es dort.",
+  "Lemmahop uses your ChatGPT plan now.":
+    "Lemmahop nutzt jetzt dein Abo von ChatGPT.",
+  "Using your ChatGPT plan.": "Nutzt dein Abo von ChatGPT.",
+  "ChatGPT through Codex": "ChatGPT über Codex",
+  "For ChatGPT accounts that OpenAI does not let you connect directly, such as some from a company or a school.":
+    "Für Konten von ChatGPT, die OpenAI nicht direkt verbinden lässt, zum Beispiel manche von Firmen oder Schulen.",
+  "OpenAI does not let Lemmahop use this ChatGPT account. It takes a personal plan such as Plus or Pro.":
+    "OpenAI lässt Lemmahop dieses Konto von ChatGPT nicht nutzen. Es braucht ein persönliches Abo wie Plus oder Pro.",
   "Connect an AI": "KI verbinden",
   "Pip plans your courses, writes your lessons and answers your questions with it. Take the one you already have.":
     "Damit plant Pip deine Kurse, schreibt deine Lektionen und beantwortet deine Fragen. Nimm die, die du schon hast.",

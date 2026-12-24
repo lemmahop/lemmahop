@@ -1,3 +1,4 @@
+mod chatgpt;
 pub mod connect;
 pub mod feedback;
 #[cfg(target_os = "linux")]

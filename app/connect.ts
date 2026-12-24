@@ -4,7 +4,7 @@
 import { h, icon } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { courseTutor } from "./studio.ts";
-import { Tutor } from "./tutor.ts";
+import { Tutor, USAGE } from "./tutor.ts";
 import type { Account, Problem } from "./tutor.ts";
 import { tr } from "./words.ts";
 import type { Provider, TutorConfig } from "./types.ts";
@@ -47,8 +47,8 @@ const programs: Record<string, Program> = {
     page: "https://code.claude.com/docs/en/setup",
   },
   codex: {
-    name: "ChatGPT",
-    text: "For a ChatGPT plan such as Plus or Pro. Lessons count toward the limits of your plan.",
+    name: "ChatGPT through Codex",
+    text: "For ChatGPT accounts that OpenAI does not let you connect directly, such as some from a company or a school.",
     program: "Codex",
     from: "chatgpt.com",
     page: "https://learn.chatgpt.com/docs/codex/cli",
@@ -59,7 +59,9 @@ let dialog: HTMLDialogElement | null = null,
   after: (() => unknown) | null = null,
   models: Model[] = [],
   job: string | null = null,
-  asking: AbortController | null = null;
+  asking: AbortController | null = null,
+  // The way through Codex shows up once somebody tried the direct one.
+  through = false;
 // { row, text, url, failed, stop } of what is going on right now
 let state: Going = {};
 
@@ -183,10 +185,10 @@ function draw() {
     // The shortest way gets the strong button.
     best =
       using ||
-      ["claude", "codex"].find((p) => accounts[p]?.signed) ||
-      ["claude", "codex"].find((p) => accounts[p]?.installed) ||
-      "";
-  const rows = Object.entries(programs).map(([id, p]) => {
+      ["claude", "chatgpt", "codex"].find((p) => accounts[p]?.signed) ||
+      (accounts.claude?.installed ? "claude" : "chatgpt");
+  const program = (id: string) => {
+    const p = programs[id];
     const a: Account = accounts[id] || {
         installed: !!Tutor.tools()?.[id as "claude" | "codex"],
       },
@@ -212,7 +214,10 @@ function draw() {
               best === id,
             ),
     });
-  });
+  };
+  const rows = [program("claude"), plan(accounts.chatgpt, using, best)];
+  if (through || using === "codex" || accounts.codex?.signed)
+    rows.push(program("codex"));
   rows.push(
     way({
       id: "router",
@@ -254,17 +259,88 @@ function draw() {
   }
   list.replaceChildren(...rows);
 }
+// The learner's own ChatGPT plan, with nothing to install.
+function plan(account: Account | undefined, using: string, best: string) {
+  const id = "chatgpt",
+    signed = account?.signed;
+  return way({
+    id,
+    name: "ChatGPT",
+    text: "For a personal ChatGPT plan such as Plus or Pro. Lessons count toward the limits of your plan.",
+    note: signed
+      ? [
+          account.email ? tr`Signed in as ${account.email}. ` : "",
+          h(
+            "span.links",
+            h(
+              "a",
+              { href: USAGE, target: "_blank", rel: "noreferrer" },
+              "Manage usage",
+            ),
+            h(
+              "button.link",
+              { onclick: () => connect(true) },
+              "Another account",
+            ),
+            h("button.link", { onclick: leave }, "Sign out"),
+          ),
+        ]
+      : "Nothing to install. You sign in at OpenAI in your browser.",
+    actions: signed
+      ? button(
+          using === id ? "Try it" : tr`Use ${"ChatGPT"}`,
+          () => use(id, { provider: id }),
+          best === id,
+        )
+      : button("Continue with ChatGPT", () => connect(), best === id),
+  });
+}
+async function connect(other = false) {
+  const id = "chatgpt";
+  through = true;
+  show(id, "Your browser opens. Sign in there, then come back.");
+  const who = await step(id, "login", id, other);
+  if (!who) return;
+  await Tutor.look();
+  use(
+    id,
+    { provider: id },
+    who.saved
+      ? " Lemmahop uses your ChatGPT plan now."
+      : " This computer has no keyring, so it lasts until you close the app.",
+  );
+}
+async function leave() {
+  show("chatgpt", "Signing out.");
+  const reply = await step("chatgpt", "logout", "chatgpt");
+  if (!reply) return;
+  await Tutor.look();
+  // The page hears that nobody may be connected any more.
+  window.dispatchEvent(new Event("tutorChanged"));
+  if (reply.confirmed) {
+    state = {};
+    draw();
+  } else
+    show(
+      "chatgpt",
+      "Signed out on this computer. OpenAI could not be reached, so it may still list Lemmahop.",
+      { failed: true },
+    );
+}
 function show(row: string, text: string, more: Partial<Going> = {}) {
   state = { row, text, ...more };
   draw();
 }
 // One step of the desktop app. Returns null when it was stopped.
-async function step(row: string, op: string, provider?: string) {
+async function step(row: string, op: string, provider?: string, other = false) {
   const id = (job = crypto.randomUUID()),
     { invoke, Channel } = native()!,
-    channel = new Channel<{ url?: string }>();
+    channel = new Channel<{ url?: string; again?: boolean }>();
   channel.onmessage = (e) => {
-    if (job !== id || !e.url) return;
+    if (job !== id) return;
+    if (e.again)
+      show(row, "OpenAI asks once more in the same tab. Confirm it there.");
+    if (!e.url) return;
     state.link = {
       text: "Nothing opened? Copy this address into your browser:",
       url: e.url,
@@ -276,8 +352,9 @@ async function step(row: string, op: string, provider?: string) {
       signed?: boolean | null;
       saved?: boolean;
       key?: string;
+      confirmed?: boolean;
     }>("tutor_connect", {
-      request: { id, op, provider },
+      request: { id, op, provider, ...(other ? { other } : {}) },
       onEvent: channel,
     });
     return job === id ? reply : null;
@@ -288,7 +365,7 @@ async function step(row: string, op: string, provider?: string) {
       row,
       e?.code === "cancelled"
         ? e.message
-        : op === "login"
+        : op === "login" && p
           ? tr`The sign-in did not work. Try again, or type “${provider}” into a terminal, sign in there and come back.`
           : e?.message || "That did not work. Try again.",
       {

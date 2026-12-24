@@ -1,6 +1,8 @@
 // Getting a tutor without a terminal and without copying a key: find the CLIs and
 // who is signed in, start their own sign-in, run their official installer, or let
-// OpenRouter create a key in the browser. Every step begins with a click.
+// OpenRouter create a key in the browser. Every step begins with a click. The direct
+// sign-in with ChatGPT is in chatgpt.rs.
+use crate::chatgpt::PLAN_OF_LEARNER;
 use crate::studio::{field, key_name, service_url};
 use crate::tutor::{fail, Fail, Setup, Ticket, CANCELLED, DISK, OFFLINE, TICK, TIMEOUT};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
@@ -34,18 +36,19 @@ const INSTALLER: Fail = fail(
 /// Which CLIs are installed and who is signed in. "signed" is null when the CLI
 /// does not say.
 pub fn tools() -> Value {
-    look(&Setup::system())
+    look(&Setup::system(), || PLAN_OF_LEARNER.who())
 }
 
-fn look(setup: &Setup) -> Value {
+fn look(setup: &Setup, plan: impl FnOnce() -> Value + Send) -> Value {
     std::thread::scope(|s| {
         let claude = s.spawn(|| account(setup, "claude"));
         let codex = s.spawn(|| account(setup, "codex"));
-        let [claude, codex] = [claude, codex].map(|t| t.join().unwrap_or_default());
+        let [claude, codex, chatgpt] =
+            [claude, codex, s.spawn(plan)].map(|t| t.join().unwrap_or_default());
         json!({
             "claude": claude["installed"] == true,
             "codex": codex["installed"] == true,
-            "accounts": {"claude": claude, "codex": codex},
+            "accounts": {"claude": claude, "codex": codex, "chatgpt": chatgpt},
         })
     })
 }
@@ -182,6 +185,9 @@ pub fn run(request: Value, mut emit: impl FnMut(Value)) -> Result<Value, Value> 
     let provider = field(&request, "provider");
     match field(&request, "op") {
         "local" => Ok(local()),
+        op if provider == "chatgpt" => {
+            crate::chatgpt::step(op, request["other"] == true, &ticket.0, &mut emit)
+        }
         "login" => login(&setup, provider, &ticket.0, &mut emit),
         "install" => install(&setup, provider, &ticket.0, script_url(provider)),
         "router" => router(
@@ -376,7 +382,7 @@ pub(crate) fn end(child: &mut std::process::Child) {
 
 // ---- Pay per use: OpenRouter creates a key after a click in the browser (PKCE) ----
 
-fn random() -> Result<String, Fail> {
+pub(crate) fn random() -> Result<String, Fail> {
     let mut bytes = [0; 32];
     getrandom::getrandom(&mut bytes).map_err(|_| DISK)?;
     Ok(URL_SAFE_NO_PAD.encode(bytes))
@@ -468,17 +474,8 @@ enum Visit {
     Other,
 }
 // One request from the browser. Anything but our own callback is turned away.
-fn visitor(mut stream: TcpStream, state: &str) -> Visit {
-    let _ = stream.set_nonblocking(false);
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-    let mut line = String::new();
-    let _ = BufReader::new((&stream).take(8192)).read_line(&mut line);
-    let path = line.split(' ').nth(1).unwrap_or("");
-    let url = url::Url::parse("http://localhost")
-        .unwrap()
-        .join(path)
-        .ok()
-        .filter(|u| line.starts_with("GET ") && u.path() == "/callback");
+fn visitor(stream: TcpStream, state: &str) -> Visit {
+    let url = door(&stream).filter(|u| u.path() == "/callback");
     let get = |name: &str| {
         url.as_ref()?
             .query_pairs()
@@ -497,11 +494,38 @@ fn visitor(mut stream: TcpStream, state: &str) -> Visit {
         ),
         _ => (Visit::Other, "Nothing here."),
     };
-    let body = format!("<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>Lemmahop</title><body style=\"font:20px system-ui;display:grid;place-content:center;min-height:90vh;margin:0 20px;background:#101817;color:#ecf1e8\"><p>{text}");
-    let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nReferrer-Policy: no-referrer\r\n\r\n{body}", body.len());
+    tell(&stream, text);
     visit
 }
+// Reads which page the browser wants. Its host is of no interest.
+pub(crate) fn door(stream: &TcpStream) -> Option<url::Url> {
+    let _ = stream.set_nonblocking(false);
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
+    let mut line = String::new();
+    let _ = BufReader::new(stream.take(8192)).read_line(&mut line);
+    let path = line.strip_prefix("GET ")?.split(' ').next()?;
+    url::Url::parse("http://localhost").unwrap().join(path).ok()
+}
+pub(crate) fn tell(mut stream: &TcpStream, text: &str) {
+    let body = format!("<!doctype html><meta charset=utf-8><meta name=viewport content=\"width=device-width\"><title>Lemmahop</title><body style=\"font:20px system-ui;display:grid;place-content:center;min-height:90vh;margin:0 20px;background:#101817;color:#ecf1e8\"><p>{text}");
+    let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\nReferrer-Policy: no-referrer\r\n\r\n{body}", body.len());
+}
 
+/// Opens a link that the learner clicked. Only real web addresses.
+pub fn open_link(link: &str) -> Result<(), String> {
+    let url = web(link).ok_or("This is not a web address.")?;
+    open_page(url.as_str());
+    Ok(())
+}
+fn web(link: &str) -> Option<url::Url> {
+    let url = url::Url::parse(link).ok()?;
+    (matches!(url.scheme(), "https" | "http")
+        && url.has_host()
+        && url.username().is_empty()
+        && url.password().is_none()
+        && link.len() <= 4000)
+        .then_some(url)
+}
 pub(crate) fn open_page(url: &str) {
     let mut cmd = if cfg!(target_os = "macos") {
         Command::new("open")
@@ -578,12 +602,12 @@ mod tests {
     #[test]
     fn accounts_are_recognised() {
         let lab = Lab::new();
-        let nobody = look(&lab.setup);
+        let nobody = look(&lab.setup, || Value::Null);
         assert_eq!(nobody["claude"], false);
         assert_eq!(nobody["accounts"]["codex"]["signed"], false);
         lab.file("claude", r#"[ "$*" = "auth status --json" ] && echo '{"loggedIn":true,"email":"a@example.org","subscriptionType":"max"}'"#);
         lab.file("codex", "echo 'Not logged in' >&2; exit 1");
-        let v = look(&lab.setup);
+        let v = look(&lab.setup, || Value::Null);
         assert_eq!(v["claude"], true);
         assert_eq!(
             v["accounts"]["claude"],
@@ -595,13 +619,13 @@ mod tests {
         );
         lab.file("codex", "echo 'Logged in using ChatGPT'");
         lab.file("claude", "echo '{\"loggedIn\":false}'; exit 1");
-        let v = look(&lab.setup);
+        let v = look(&lab.setup, || Value::Null);
         assert_eq!(v["accounts"]["codex"]["signed"], true);
         assert_eq!(v["accounts"]["claude"]["signed"], false);
         // An old version that does not know the question is not "signed out".
         lab.file("claude", "echo 'unknown command'; exit 1");
         assert_eq!(
-            look(&lab.setup)["accounts"]["claude"]["signed"],
+            look(&lab.setup, || Value::Null)["accounts"]["claude"]["signed"],
             Value::Null
         );
     }
@@ -814,5 +838,22 @@ mod tests {
         let v = served("Ollama", port).unwrap();
         assert_eq!(v["models"], json!(["llama3.2"]));
         assert_eq!(served("Ollama", 1), None);
+    }
+
+    #[test]
+    fn only_web_addresses_open() {
+        for good in ["https://example.org/a?b=c#d", "http://example.org"] {
+            assert!(web(good).is_some(), "{good}");
+        }
+        for bad in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "https://user:word@example.org",
+            "-a",
+            "",
+        ] {
+            assert!(web(bad).is_none(), "{bad}");
+        }
+        assert!(web(&format!("https://example.org/{}", "a".repeat(4000))).is_none());
     }
 }

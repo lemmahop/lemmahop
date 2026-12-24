@@ -26,13 +26,16 @@ DESKTOP = """(accounts=>{
     if(cmd==='tutor_connect'){
       const {op,provider,id}=data.request;
       if(op==='local')return local;
-      steps.push(op+' '+(provider||''));
+      steps.push(op+' '+(provider||'')+(data.request.other?' other':''));
       if(fail[op]==='wait')return new Promise((_,no)=>{held[id]=no;data.onEvent.onmessage({url:'https://auth.openai.com/oauth?x=1'})});
       if(fail[op])throw {code:'failed',message:fail[op]};
       if(op==='router')return {saved:true};
+      if(op==='logout'){accounts.chatgpt={signed:false};return {confirmed:window.reached!==false}}
+      if(provider==='chatgpt'){accounts.chatgpt={signed:true,email:'b@example.org'};return {signed:true,saved:true}}
       accounts[provider]={installed:true,signed:op==='login',plan:'plus'};
       return accounts[provider]}
     if(cmd==='tutor'){asked.push(data.request);if(fail.tutor)throw fail.tutor;return {answer:'Hello!',usage:{input:1,output:1}}}
+    if(cmd==='open_link'){(window.opened??=[]).push(data.url);return null}
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
 })"""
@@ -62,7 +65,9 @@ with sync_playwright() as pw:
     assert p.evaluate("Tutor.ready()") and p.evaluate(config)[0] == "claude" and p.locator("#connectAIs").count() == 0
     p.evaluate("courseTutor.configure()")
     assert "Signed in with your Max plan as a@example.org" in p.inner_text("[data-way=claude]")
-    assert "In use" in p.inner_text("[data-way=claude]") and "only need to sign in" in p.inner_text("[data-way=codex]")
+    assert "In use" in p.inner_text("[data-way=claude]")
+    # The way through Codex is only for those who need it.
+    assert p.locator("[data-way=codex]").count() == 0 and "Nothing to install" in p.inner_text("[data-way=chatgpt]")
     shot(p, "signed")
     # A failed attempt with another one leaves the first in use.
     p.evaluate("fail.tutor = {code:'limit',message:''}")
@@ -70,10 +75,49 @@ with sync_playwright() as pw:
     p.wait_for_selector("[data-way=router] .state.failed")
     assert p.evaluate("Tutor.ready()") and p.evaluate(config)[0] == "claude"
 
-    # Only ChatGPT is signed in: that one is taken.
+    # Only ChatGPT is signed in through Codex: that one is taken.
     p = page("{claude:{installed:true,signed:false},codex:{installed:true,signed:true}}")
     p.wait_for_function("Tutor.settled()")
     assert p.evaluate(config)[0] == "codex" and p.evaluate("Tutor.ready()")
+
+    # A ChatGPT plan, with nothing on this computer. The browser asks, then it works.
+    p = page(NONE, viewport={"width": 1000, "height": 820})
+    p.wait_for_function("Tutor.settled()")
+    p.evaluate("fail.login = 'wait'; courseTutor.configure()")
+    assert "primary" in p.get_attribute("[data-way=chatgpt] button", "class")
+    p.click("text=Continue with ChatGPT")
+    p.wait_for_selector("text=Nothing opened?")
+    # Whoever gets no further finds the other way right below.
+    assert "through Codex" in p.inner_text("[data-way=codex]")
+    shot(p, "chatgpt-waiting")
+    p.click("[data-way=chatgpt] button:text-is('Stop')")
+    p.evaluate("""fail.login = 'OpenAI does not let Lemmahop use this account.'""")
+    p.click("text=Continue with ChatGPT")
+    p.wait_for_selector("[data-way=chatgpt] .state.failed:has-text('does not let')")
+    p.evaluate("delete fail.login")
+    p.click("text=Continue with ChatGPT")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate("Tutor.ready()") and p.evaluate(config) == ["chatgpt", "", "", False]
+    assert "b@example.org" in p.inner_text(".way.done") and "your ChatGPT plan" in p.inner_text(".way.done")
+    shot(p, "chatgpt")
+    # The page of OpenAI opens in the browser and never in the window of the app.
+    p.click("#connectAIs a:text-is('Manage usage')")
+    assert p.evaluate("opened") == ["https://chatgpt.com/settings/usage"] and len(p.context.pages) == 1
+    # Replies with data get the schema as such, and a full plan leads to its page.
+    p.evaluate("Tutor.ask({prompt:'x', schema:{type:'object'}})")
+    assert p.evaluate("asked.at(-1).schema") == {"type": "object"} and "Schema" not in p.evaluate("asked.at(-1).prompt")
+    p.click(".way.done .primary")
+    p.evaluate("fail.tutor = {code:'limit',message:''}; Tutor.ask({prompt:'x'}).catch(() => {})")
+    p.click("#toasts button:text-is('Manage usage')")
+    assert p.evaluate("opened.length") == 2
+    # Another account, and signing out.
+    p.evaluate("delete fail.tutor; courseTutor.configure()")
+    p.click("text=Another account")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate("steps.at(-1)") == "login chatgpt other"
+    p.click("text=Sign out")
+    p.wait_for_selector("text=Continue with ChatGPT")
+    assert not p.evaluate("Tutor.ready()") and p.locator("[data-way=chatgpt] .state").count() == 0
 
     # Nothing here. The first plan leads to the page, and afterwards the plan goes on.
     p = page(NONE, viewport={"width": 1000, "height": 820})
@@ -107,9 +151,12 @@ with sync_playwright() as pw:
     assert p.evaluate(config) == ["api", "http://127.0.0.1:11434/v1/chat/completions", "big", False]
     p.click(".way.done .primary")
 
-    # Stopping, a page that does not open, and an installer that fails.
+    # Stopping, a page that does not open, and an installer that fails. Codex is
+    # there for an account that could not be connected directly.
     p = page(NONE.replace("codex:{installed:false", "codex:{installed:true"), viewport={"width": 390, "height": 844})
-    p.evaluate("fail.login = 'wait'; courseTutor.configure()")
+    p.evaluate("fail.login = 'No.'; courseTutor.configure()")
+    p.click("text=Continue with ChatGPT")
+    p.evaluate("fail.login = 'wait'")
     p.click("[data-way=codex] button:text-is('Sign in')")
     p.wait_for_selector("text=Nothing opened?")
     shot(p, "waiting")

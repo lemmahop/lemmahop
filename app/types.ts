@@ -488,7 +488,8 @@ export interface State {
 export type Saves = Record<string, number>;
 
 // --- the tutor -------------------------------------------------------------------------
-export type Provider = "claude" | "codex" | "router" | "api";
+// "chatgpt" asks OpenAI directly, "codex" through the program of that name.
+export type Provider = "claude" | "chatgpt" | "codex" | "router" | "api";
 export interface TutorConfig {
   provider: Provider | "";
   url?: string;

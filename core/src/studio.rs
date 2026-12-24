@@ -208,6 +208,9 @@ fn cli_summary(provider: &str, account: &Value, models: &Value) -> Value {
 
 fn cli_info(provider: &str) -> Result<String, String> {
     use std::io::{BufRead, BufReader};
+    if provider == "chatgpt" {
+        return crate::chatgpt::info();
+    }
     let codex = provider == "codex";
     if !codex && provider != "claude" {
         return Err("Unknown CLI".into());
@@ -605,6 +608,14 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
         }
         Some(bytes)
     };
+    if op == "chat" && provider == "chatgpt" {
+        let reply = crate::tutor::once(field(&v, "model"), prompt, image)?;
+        return Ok(if v["includeUsage"] == true {
+            reply.to_string()
+        } else {
+            field(&reply, "answer").into()
+        });
+    }
     if op == "chat" && matches!(provider, "codex" | "claude") {
         return agent(
             v["includeUsage"] == true,

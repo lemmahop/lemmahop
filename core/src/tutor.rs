@@ -1,6 +1,8 @@
-// One tutor call: Claude Code CLI, Codex CLI, OpenRouter or an OpenAI-compatible server.
+// One tutor call: Claude Code CLI, a ChatGPT plan, Codex CLI, OpenRouter or an
+// OpenAI-compatible server.
 // Prompts travel through private files or HTTPS, never through command line arguments.
 // Provider output is only used to pick an error code. It never reaches an error message.
+use crate::chatgpt::{Plan, PLAN_OF_LEARNER};
 use crate::studio::{
     agent_network_error, cli_model, field, key_name, metered, service_url, validate_key,
 };
@@ -41,11 +43,11 @@ pub(crate) struct Fail {
 pub(crate) const fn fail(code: &'static str, message: &'static str) -> Fail {
     Fail { code, message }
 }
-const LOGIN: Fail = fail(
+pub(crate) const LOGIN: Fail = fail(
     "login",
     "The tutor did not accept your sign-in. Sign in again or check the key in Settings.",
 );
-const LIMIT: Fail = fail(
+pub(crate) const LIMIT: Fail = fail(
     "limit",
     "Your tutor's usage limit is reached. Wait a while or choose another tutor in Settings.",
 );
@@ -60,7 +62,7 @@ const MODEL: Fail = fail(
     "This model is not available. Choose another model in Settings.",
 );
 const FAILED: Fail = fail("failed", "The tutor could not answer. Try again.");
-const BUSY: Fail = fail(
+pub(crate) const BUSY: Fail = fail(
     "failed",
     "The tutor service is busy. Try again in a few minutes.",
 );
@@ -927,7 +929,7 @@ enum Net {
     Broken(Fail),
 }
 
-fn http_fail(status: u16, body: &str) -> Fail {
+pub(crate) fn http_fail(status: u16, body: &str) -> Fail {
     let known = classify(body);
     match status {
         401 | 403 => LOGIN,
@@ -1034,9 +1036,11 @@ struct Events {
     data: String,
     text: String,
     usage: Value,
-    seen: bool,     // at least one JSON event arrived
-    finished: bool, // the server named a reason for ending
-    closed: bool,   // [DONE]
+    seen: bool,      // at least one JSON event arrived
+    finished: bool,  // the server named a reason for ending
+    closed: bool,    // [DONE]
+    aside: Vec<u64>, // messages of the Responses API that only say what comes next
+    plan: bool,      // the events of the Responses API
 }
 impl Events {
     // Works on bytes and decodes whole lines, so split characters stay intact.
@@ -1078,6 +1082,9 @@ impl Events {
             return Ok(());
         };
         self.seen = true;
+        if self.plan {
+            return self.response(v, emit);
+        }
         if let Some(error) = embedded(&v) {
             return Err(error);
         }
@@ -1091,6 +1098,40 @@ impl Events {
             emit(json!({"text":text}));
         }
         self.finished |= choice["finish_reason"].is_string();
+        Ok(())
+    }
+    fn response(&mut self, mut v: Value, emit: Emit) -> Result<(), Fail> {
+        let place = v["output_index"].as_u64().unwrap_or(0);
+        match field(&v, "type") {
+            "response.output_item.added" if v["item"]["phase"] == "commentary" => {
+                self.aside.push(place)
+            }
+            "response.output_text.delta" if !self.aside.contains(&place) => {
+                let text = v["delta"].as_str().unwrap_or("");
+                self.text.push_str(text);
+                emit(json!({"text":text}));
+            }
+            "response.completed" => {
+                self.usage = v["response"]["usage"].take();
+                self.finished = true;
+            }
+            "response.failed" | "response.incomplete" | "error" => {
+                let error = [
+                    &v["response"]["error"],
+                    &v["response"]["incomplete_details"],
+                    &v["error"],
+                    &v,
+                ]
+                .into_iter()
+                .find(|e| !e.is_null())
+                .map(Value::to_string)
+                .unwrap_or_default();
+                return Err(crate::chatgpt::reason(&error)
+                    .or_else(|| classify(&error))
+                    .unwrap_or(FAILED));
+            }
+            _ => {}
+        }
         Ok(())
     }
     fn finish(&mut self, emit: Emit) -> Result<(), Fail> {
@@ -1214,12 +1255,113 @@ fn service(ask: &Ask, url: &str, key: &str, clock: &mut Clock, emit: Emit) -> Re
     Ok(result)
 }
 
+// ---- The learner's ChatGPT plan ----
+
+fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, Fail> {
+    let mut token = plan.access(None)?;
+    let model = match ask.model {
+        "" => plan.models()?.swap_remove(0),
+        name => name.to_owned(),
+    };
+    clock.check()?;
+    let agent = ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout_connect(Duration::from_secs(20).min(clock.limits.whole))
+        .timeout_write(clock.limits.idle)
+        .timeout_read(clock.limits.idle)
+        .build();
+    let mut content = vec![json!({"type":"input_text","text":ask.prompt})];
+    if !ask.image.is_empty() {
+        let url = format!("data:image/png;base64,{}", ask.image);
+        content.push(json!({"type":"input_image","image_url":url}));
+    }
+    let mut body = json!({"model":model,"store":false,"stream":true,
+        "input":[{"type":"message","role":"user","content":content}]});
+    if !ask.system.is_empty() {
+        body["instructions"] = json!(ask.system);
+    }
+    if let Some(schema) = ask.schema {
+        body["text"] = json!({"format":
+            {"type":"json_schema","name":"reply","strict":false,"schema":schema}});
+    }
+    let send = |body: &Value, token: &str| {
+        let request = agent
+            .post(&format!("{}/responses", plan.api))
+            .set("Authorization", &format!("Bearer {token}"));
+        post(request, body.clone())
+    };
+    clock.streaming = true;
+    let mut rx = send(&body, &token);
+    let mut events = Events {
+        plan: true,
+        ..Default::default()
+    };
+    let (mut total, mut renewed) = (0, false);
+    loop {
+        clock.check()?;
+        let message = match rx.recv_timeout(TICK) {
+            Ok(message) => message,
+            Err(RecvTimeoutError::Timeout) => continue,
+            Err(RecvTimeoutError::Disconnected) => return Err(FAILED),
+        };
+        clock.touch();
+        match message {
+            Net::Open => {}
+            Net::Status(401, _) if !renewed => {
+                renewed = true;
+                token = plan.access(Some(&token))?;
+                rx = send(&body, &token);
+            }
+            // A schema it does not take can still be described in words.
+            Net::Status(400, text) if text.contains("schema") && body["text"].is_object() => {
+                body.as_object_mut().unwrap().remove("text");
+                let words = format!(
+                    "{}\n\nAnswer only with JSON that matches this JSON Schema:\n{}",
+                    ask.prompt,
+                    ask.schema.unwrap_or(&Value::Null)
+                );
+                body["input"][0]["content"][0]["text"] = json!(words);
+                rx = send(&body, &token);
+            }
+            Net::Status(status, text) => return Err(crate::chatgpt::refusal(status, &text)),
+            Net::Broken(error) => return Err(error),
+            Net::Bytes(bytes) => {
+                total += bytes.len();
+                if total > REPLY_LIMIT {
+                    return Err(FAILED);
+                }
+                events.feed(&bytes, emit)?;
+                if events.finished {
+                    break;
+                }
+            }
+            Net::End => {
+                events.finish(emit)?;
+                break;
+            }
+        }
+    }
+    reply(&events.text, &Value::Null, &events.usage, None)
+}
+
 // ---- Entry ----
 
 /// Answers one request. Fails with `{"code","message"}`.
 pub fn run(request: Value, mut on_event: impl FnMut(Value)) -> Result<Value, Value> {
     call(&Setup::system(), &request, &mut on_event)
         .map_err(|e| json!({"code":e.code,"message":e.message}))
+}
+
+/// One answer from the ChatGPT plan in one piece, for the older commands.
+pub(crate) fn once(model: &str, prompt: &str, image: &str) -> Result<Value, String> {
+    static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let id = format!("once-{}", COUNT.fetch_add(1, Ordering::Relaxed));
+    let request = json!({"id":id,"provider":"chatgpt","model":model,"prompt":prompt,"image":image});
+    call(&Setup::system(), &request, &mut |_| {}).map_err(|e| match e.code {
+        // The page tries these again.
+        "offline" => "Offline. The tutor could not be reached.".into(),
+        _ => e.message.into(),
+    })
 }
 
 fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
@@ -1284,6 +1426,7 @@ fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
     let result = match field(v, "provider") {
         "claude" => claude(setup, &ask, &mut clock, &mut emit),
         "codex" => codex(setup, &ask, png.as_deref(), &mut clock, &mut emit),
+        "chatgpt" => plan(&PLAN_OF_LEARNER, &ask, &mut clock, &mut emit),
         provider @ ("router" | "api") => {
             let url = service_url("chat", provider, field(v, "url")).map_err(|_| ADDRESS)?;
             let mut key = crate::vault::Secret::new(field(v, "key").into());
@@ -2244,5 +2387,166 @@ mod tests {
         });
         println!("cancelled after {:?}", stopped.unwrap().elapsed());
         assert_eq!(result.unwrap_err()["code"], "cancelled");
+    }
+
+    // ---- The learner's ChatGPT plan ----
+
+    type Seen = Arc<Mutex<Vec<Value>>>;
+    // Gives the replies in order. Tokens are "a1", "a2", …
+    fn with_plan(
+        replies: Vec<(u16, &'static str, String)>,
+        ask: Ask,
+    ) -> (Result<Value, Fail>, Vec<Value>, Vec<Value>) {
+        let seen = Seen::default();
+        let (keep, mut replies, mut renewed) = (seen.clone(), replies.into_iter(), 0);
+        let base = crate::chatgpt::tests::openai(move |asked| match asked.line.as_str() {
+            "POST /api/accounts/oauth/token" => {
+                renewed += 1;
+                let v = json!({"access_token":format!("a{renewed}"),"expires_in":3600});
+                (200, "application/json", v.to_string())
+            }
+            "GET /v1/models" => (
+                200,
+                "application/json",
+                r#"{"models":[{"slug":"best","visibility":"list"}]}"#.into(),
+            ),
+            "POST /v1/responses" => {
+                assert!(asked.head.contains(&format!("Bearer a{renewed}")));
+                keep.lock()
+                    .unwrap()
+                    .push(serde_json::from_str(&asked.body).unwrap());
+                replies.next().unwrap()
+            }
+            other => panic!("{other}"),
+        });
+        let (learner, _) = crate::chatgpt::tests::signed_in(&base);
+        let mut clock = Clock {
+            cancelled: Arc::default(),
+            limits: Setup::system().limits,
+            streaming: false,
+            start: Instant::now(),
+            last: Instant::now(),
+        };
+        let mut events = vec![];
+        let result = plan(&learner, &ask, &mut clock, &mut |e| events.push(e));
+        let sent = seen.lock().unwrap().clone();
+        (result, events, sent)
+    }
+    fn stream(events: &[Value]) -> (u16, &'static str, String) {
+        let text = events
+            .iter()
+            .map(|e| format!("event: {}\ndata: {e}\n\n", field(e, "type")))
+            .collect();
+        (200, "text/event-stream", text)
+    }
+    fn word(place: u64, text: &str) -> Value {
+        json!({"type":"response.output_text.delta","output_index":place,"delta":text})
+    }
+    fn completed() -> Value {
+        json!({"type":"response.completed","response":{"usage":
+            {"input_tokens":5,"output_tokens":2,"input_tokens_details":{"cached_tokens":1}}}})
+    }
+    const QUESTION: Ask = Ask {
+        model: "",
+        system: "You are Pip.",
+        prompt: SECRET,
+        image: "",
+        schema: None,
+        stream: true,
+    };
+
+    #[test]
+    fn plan_streams_text() {
+        let aside = json!({"type":"response.output_item.added","output_index":0,
+            "item":{"type":"message","phase":"commentary"}});
+        let (result, events, sent) = with_plan(
+            vec![stream(&[
+                aside,
+                word(0, "Let me look."),
+                word(1, "Hello "),
+                word(1, "Bäume"),
+                completed(),
+            ])],
+            QUESTION,
+        );
+        let result = result.unwrap();
+        assert_eq!(result["answer"], "Hello Bäume");
+        assert_eq!(result["usage"]["input"], 5);
+        assert_eq!(result["usage"]["output"], 2);
+        assert_eq!(joined(&events, "text"), "Hello Bäume");
+        assert_eq!(sent[0]["model"], "best");
+        assert_eq!(sent[0]["store"], false);
+        assert_eq!(sent[0]["instructions"], "You are Pip.");
+        assert_eq!(
+            sent[0]["input"][0]["content"],
+            json!([{"type":"input_text","text":SECRET}])
+        );
+    }
+
+    #[test]
+    fn plan_takes_pictures_and_a_schema() {
+        let schema = json!({"type":"object"});
+        let ask = Ask {
+            model: "small",
+            image: "AAAA",
+            schema: Some(&schema),
+            ..QUESTION
+        };
+        let (result, _, sent) = with_plan(
+            vec![
+                (
+                    400,
+                    "application/json",
+                    r#"{"error":{"code":"invalid_json_schema"}}"#.into(),
+                ),
+                stream(&[word(0, "{}"), completed()]),
+            ],
+            ask,
+        );
+        assert_eq!(result.unwrap()["answer"], "{}");
+        assert_eq!(sent[0]["model"], "small");
+        assert_eq!(sent[0]["text"]["format"]["schema"], schema);
+        assert_eq!(
+            sent[0]["input"][0]["content"][1],
+            json!({"type":"input_image","image_url":"data:image/png;base64,AAAA"})
+        );
+        // A schema it does not take is described in words.
+        assert!(sent[1]["text"].is_null());
+        assert!(field(&sent[1]["input"][0]["content"][0], "text").contains("JSON Schema"));
+    }
+
+    #[test]
+    fn plan_failures() {
+        // A token that ended early is renewed once.
+        let refused = || (401, "application/json", String::from("{}"));
+        let (result, _, sent) = with_plan(
+            vec![refused(), stream(&[word(0, "Yes"), completed()])],
+            QUESTION,
+        );
+        assert_eq!(result.unwrap()["answer"], "Yes");
+        assert_eq!(sent.len(), 2);
+        let (result, _, _) = with_plan(vec![refused(), refused()], QUESTION);
+        assert_eq!(result.unwrap_err(), LOGIN);
+
+        let failed = |code: &str| {
+            stream(&[
+                word(0, "Half"),
+                json!({"type":"response.failed","response":{"error":{"code":code,"message":SECRET}}}),
+            ])
+        };
+        for (reply, expected) in [
+            (failed("subscription_sharing_usage_limit_exceeded"), LIMIT),
+            (
+                failed("subscription_sharing_user_not_eligible"),
+                crate::chatgpt::REFUSED,
+            ),
+            (failed("context_length_exceeded"), TOO_LONG),
+            (failed("server_error"), FAILED),
+            (stream(&[word(0, "Half")]), OFFLINE),
+            (stream(&[completed()]), EMPTY),
+        ] {
+            let (result, _, _) = with_plan(vec![reply], QUESTION);
+            assert_eq!(result.unwrap_err(), expected);
+        }
     }
 }
