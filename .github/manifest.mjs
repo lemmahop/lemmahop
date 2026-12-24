@@ -63,15 +63,16 @@ export function release({ files, read, version, build, base, changes, date }) {
 
 // What people notice, with the number of its commit, newest first. Titles follow
 // Conventional Commits: "feat(lesson): add a calculator" becomes "Add a calculator",
-// and work behind the scenes such as "ci: …" is left out.
+// and work behind the scenes such as "ci: …" is left out, like the landing page.
 export function changes(log, build) {
   return log
     .split("\n")
     .filter(Boolean)
     .flatMap((line, i) => {
-      const [, type, breaking, text] =
-        line.match(/^([a-z]+)(?:\([^)]*\))?(!?): (.+)$/) || [];
+      const [, type, scope, breaking, text] =
+        line.match(/^([a-z]+)(?:\(([^)]*)\))?(!?): (.+)$/) || [];
       if (!type) return [[build - i, line]];
+      if (scope === "site") return [];
       if (!breaking && !["feat", "fix", "perf"].includes(type)) return [];
       return [[build - i, text[0].toUpperCase() + text.slice(1)]];
     });
@@ -97,6 +98,7 @@ function main([from, to]) {
   // A release lists everything since the one before, a preview also what came
   // before the last release, because it can be installed over any older preview.
   const before = tag("HEAD^"),
+    first = !before && !VERSION.includes("-"),
     log = git(
       "log",
       "--first-parent",
@@ -127,10 +129,18 @@ function main([from, to]) {
     [
       VERSION.includes("-")
         ? "The newest state of the code, built after every change. It can have bugs that a release does not have."
-        : "Download the file for your computer below. An installed app finds this version by itself.",
+        : first
+          ? "The first release of Lemmahop. Say what you want to learn: an AI tutor turns it into five-minute lessons that make you think, and brings every idea back just before you forget it.\n\nDownload the file for your computer below. From now on the app finds new versions by itself."
+          : "Download the file for your computer below. An installed app finds this version by itself.",
       "",
-      ...(list.length ? ["## What is new", ""] : []),
-      ...list.slice(0, 40).map(([, text]) => "- " + text),
+      // Nobody has anything older than the first release to compare it with.
+      ...(list.length && !first
+        ? [
+            "## What is new",
+            "",
+            ...list.slice(0, 40).map(([, text]) => "- " + text),
+          ]
+        : []),
       "",
     ].join("\n"),
   );

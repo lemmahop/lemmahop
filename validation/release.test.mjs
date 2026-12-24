@@ -163,6 +163,7 @@ test("changes carry the number of their commit and only say what people notice",
     "fix: keep both answers",
     "refactor(sync)!: store courses in one file",
     "docs(site): explain the plan",
+    "feat(site): open in the visitor's language",
     "Note: a title without a type",
     "",
   ].join("\n");
@@ -170,6 +171,6 @@ test("changes carry the number of their commit and only say what people notice",
     [312, "Add a calculator"],
     [310, "Keep both answers"],
     [309, "Store courses in one file"],
-    [307, "Note: a title without a type"],
+    [306, "Note: a title without a type"],
   ]);
 });
