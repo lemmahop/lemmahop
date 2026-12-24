@@ -2,6 +2,44 @@
 
 Details that the [README](../README.md) leaves out.
 
+## Making a course
+
+Type what you want to understand on the start page. Add what you already know, a deadline or material if you have some: files (PDF, text, captions, notebooks), a whole course folder, a YouTube or web link, or pasted text.
+
+1. The tutor proposes a plan in a few seconds. Rename lessons, leave some out or say what should change.
+2. Choose **Start learning**. The first lessons are written first, the rest follow while you learn. Unwritten lessons are sketched on the map.
+3. Before you see a lesson, the app checks its format and a second model solves every question without seeing the answers. Mistakes go back for one repair. A question that stays in dispute is dropped. A check like this finds many errors, not all of them. If something looks wrong, ask Pip or have the lesson rewritten from its **⋯** menu.
+
+A long book takes some minutes. You can leave the page or close the app meanwhile. Today shows how far Pip is, and what was read once is not read again.
+
+With your own material, you decide whether lessons may go beyond it. Your material and goal go to the tutor you chose. Requests count against your plan or cost money.
+
+### Skip what you know
+
+After planning, choose “Skip what I know”, or start it later from the first lesson on the map. The app asks up to eight questions. They start hard, because solving one hard question can settle several lessons at once. After a miss they get clearly easier. In the end you see which lessons you can skip and why, and you can keep any of them.
+
+A skipped idea comes back as a recall within the next days. If you miss it, its lesson returns.
+
+### The plan learns from you
+
+At the end of a path Pip compares your answers with the lessons that are still a plan. If an idea keeps going wrong, a lesson from a new side can come before the next one needs it. If things were too easy, two lessons can become one. You see each change with its reason and decide with a tap. Finished lessons never change, and **Undo** brings the old plan back. **Contents → Does it still fit me?** asks at any time.
+
+### Make something with it
+
+A course can end with a project of your own. Pip suggests three that fit your goal and what you learned, or plans your idea. You get a few milestones and an empty notebook or page, and the decisions are yours. **Show it to Pip** runs your notebook, reads the work and says which milestones are there, what is wrong and what to do next, without writing it for you. A finished project can stand on your certificate. You find it at the end of **Contents**, also before the course is finished.
+
+## While learning
+
+- **Enter** goes on, **1 to 5** picks an answer, **H** gives a hint, **?** shows all shortcuts.
+- **A** opens Pip, the tutor. You can also select text and press **Alt + Enter**. While a question is open, Pip helps with hints and keeps the answer to itself. Pip asks back once at most, and **Got it, back to the question** ends the talk.
+- In courses about programming you write Python, JavaScript or Rust right in the lesson. You see one example. **Shift + Enter** runs your code against that and several hidden tests, and all of them have to pass. When one fails, you see the first case that goes wrong, or the line where your code stopped and what that usually means. Pip sees your code when you ask and helps you to repair it, without writing it for you. Every generated task was solved by running it before you see it.
+- Some subjects need an **add-on**. Pip suggests it with the plan of such a course: a compiler for Rust, or PyTorch for neural networks. The desktop app sets PyTorch up with one button. It gets its own folder, and its code can neither use the internet nor read your files. All add-ons are in the settings, and [you can write one](addons.md).
+- **Too easy** jumps to the hardest question of the lesson. Get it right and only the question from memory is left. Get it wrong and the lesson goes on where it was. After two right answers in a row the app offers this by itself.
+- **Too hard** asks Pip for one or two smaller steps and an easy question, which come before the hard step. Both buttons also set the pace of the lessons that are written next.
+- Dotted words show a short reminder and lead back to the lesson that explains them.
+- The **⋯** menu of a lesson has a Python notebook, the whiteboard, a way to dig deeper into a side topic and a different explanation.
+- **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.
+
 ## University assignments
 
 Open a course and choose **Assignments → Import folder**. **Add files** works when the device has no folder picker. Select up to 150 files and 150 MB per batch. For example, `ml-exercises01.pdf` and `ml-exercise01.ipynb` form one assignment. `ml-exercise02-A4.ipynb` and `ml-exercise02-A5.ipynb` join exercise 2. CSV files are available to all assignments in this course. File names must be unique. Check the groups before saving.
@@ -130,6 +168,8 @@ Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file rem
 
 ### Tutor providers
 
+With **Automatic** Claude uses Opus to plan and write lessons, and Sonnet for conversation, grading and checking.
+
 The page **Connect an AI** covers most cases. `core/src/connect.rs` asks `claude auth status --json` and `codex login status` who is signed in, starts `claude auth login` or `codex login`, and runs the official installers from claude.ai and chatgpt.com after a click. For OpenRouter it uses the documented browser flow with PKCE: a listener on this computer receives a code, the Rust core exchanges it for a key and saves it in the keyring. The key is requested with the label “Lemmahop” and a suggested limit of 10 dollars, which you can change on the page of OpenRouter. Everything below is in the settings.
 
 Open **⚙ → Tutor settings** from any course or the course list. On desktop choose **ChatGPT · Codex CLI**. Settings show the email when the CLI reports it. Use **Refresh account and models** after switching accounts. Choose a Codex model, a Claude alias, or enter a custom model ID. **CLI default** leaves the model flag unset. The choice applies to new tutor requests, including planning and deadline extraction. Check the account before using **Sign in with ChatGPT**, which launches the official `codex login` browser flow and changes the desktop CLI login. Lemmahop never imports OAuth tokens. Codex uses ephemeral read-only exec in a temporary directory, with user config ignored. Claude Code uses the installed signed-in `claude -p` with tools disabled and supports text here. Availability, limits and billing follow your CLI account and provider terms. Neither CLI supplies the transcription service. Use a vision-capable model for photos or sketches.
@@ -239,3 +279,40 @@ A report has no picture unless you tick **Add a picture of this page**. Only the
 If your GitHub CLI login (`gh auth login`) may write to the repository, the button says **Create GitHub issue** instead. The picture is then attached to the issue itself, which needs GitHub CLI 2.99 or newer. Nothing is stored in the repository.
 
 The browser test mocks the desktop command and the Rust test simulates GitHub. Neither sends a report.
+
+## How it is built
+
+The window is Tauri, the core is Rust, and the page is TypeScript without a framework. esbuild puts the modules in `app/` together, and `ui/` is the folder that the window shows.
+
+| File                                              | Purpose                                              |
+| ------------------------------------------------- | ---------------------------------------------------- |
+| `app/memory.ts`                                   | FSRS-6 memory model                                  |
+| `app/certificate.ts`                              | Certificate and its seal                             |
+| `app/calculator.ts`                               | Calculator scratchpad                                |
+| `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language        |
+| `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch    |
+| `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees   |
+| `core/src/python.rs`                              | Python on this computer, behind a fence              |
+| `app/session.ts`                                  | What is worth doing today                            |
+| `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it |
+| `app/words.ts`, `app/words/`                      | The language of the app, one list for each           |
+| `app/prompts.ts`                                  | Every instruction the app sends to a tutor           |
+| `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages      |
+| `app/writer.ts`                                   | From plan to checked lesson, resumable               |
+| `app/replan.ts`                                   | Suggests changes to the plan from the results        |
+| `app/project.ts`                                  | The project at the end of a course                   |
+| `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                             |
+| `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                             |
+| `app/types.ts`                                    | What a course, a lesson and a step look like         |
+| `site/`                                           | The landing page, with the app in a folder below it  |
+| `examples/`                                       | The bundled courses                                  |
+
+`pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
+
+### What Lemmahop wants to be
+
+- The learner does the thinking. Nothing makes a lesson easier by taking that away.
+- Claims about learning have a source in [research](research.md), and it says where the source ends.
+- No points for their own sake, no streaks that break, no rankings.
+- Text is short, friendly and without technical terms. It never blames the learner.
+- Courses and answers stay on the computer of the learner. New requests to other servers need their consent.
