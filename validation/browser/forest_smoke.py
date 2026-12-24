@@ -202,6 +202,49 @@ def travel(p):
     print("Map, zoom, drag, keys and contents passed")
 
 
+# --- dry land turns green -----------------------------------------------------------
+def growth(p):
+    """Around a stone the land is sand until its lesson is learned, and green from then on."""
+    def sand():
+        p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        return p.evaluate("""() => {
+          const c = document.querySelector("#map canvas"), g = c.getContext("2d"), k = c.width / c.clientWidth;
+          return [...document.querySelectorAll("#map .stop")].map((b) => {
+            const [x, y] = b.style.transform.match(/-?[\\d.]+/g).map(Number),
+              { data } = g.getImageData((x - 50) * k, (y - 90) * k, 100 * k, 110 * k);
+            let warm = 0;
+            for (let i = 0; i < data.length; i += 4) warm += data[i] > data[i + 1];
+            return warm / (data.length / 4) > 0.5;
+          });
+        }""")
+
+    learn = lambda i: p.evaluate(
+        "([c, id]) => Courses.update(c, (c) => Memory.rate({ ...c, done: [...c.done, id] }, id, 3))", [COURSE, lessons[0][i]["id"]])
+    n = len(lessons[0])
+    open_map(p)
+    p.click("#mapTools [aria-label='Show the whole map']")
+    p.wait_for_timeout(60)
+    assert sand()[:n] == [True] * n, sand()
+    for i in (0, 1):
+        learn(i)
+    p.evaluate("App.redraw()")
+    assert sand()[:n] == [False] * 2 + [True] * (n - 2), sand()
+    # Right after a lesson the green runs out from its stone. Later recalls leave the land as it is.
+    p.emulate_media(reduced_motion="no-preference")
+    learn(2)
+    p.evaluate("([id, celebrate]) => App.go('course', { id, celebrate })", [COURSE, lessons[0][2]["id"]])
+    p.wait_for_timeout(150)
+    assert sand()[2]
+    p.wait_for_function("id => document.querySelector(`.stop[data-stop='${id}']`).ariaPressed === 'true'", arg=lessons[0][3]["id"])
+    p.wait_for_timeout(900)
+    assert sand()[:n] == [False] * 3 + [True] * (n - 3), sand()
+    p.evaluate("([c, id]) => Courses.update(c, (c) => Memory.rate(c, id, 3))", [COURSE, lessons[0][2]["id"]])
+    p.evaluate("([id, celebrate]) => { App.go('today'); App.go('course', { id, celebrate }) }", [COURSE, lessons[0][2]["id"]])
+    p.wait_for_timeout(150)
+    assert not sand()[2]
+    print("Dry and green land passed")
+
+
 # --- words and formulas in a lesson ----------------------------------------------------
 def passages(p):
     asks = []
@@ -475,7 +518,7 @@ def restart(p, first, remote):
 with ThreadPoolExecutor(3) as pool:
     online = pool.submit(session, partial(study, n=0))
     offline = pool.submit(session, partial(study, n=1, other=online))
-    rest = [pool.submit(session, work) for work in (travel, passages)]
+    rest = [pool.submit(session, work) for work in (travel, passages, growth)]
     first, remote, storage = offline.result()
     session(partial(restart, first=first, remote=remote), storage=storage)
     for job in rest:

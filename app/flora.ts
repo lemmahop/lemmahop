@@ -48,11 +48,15 @@ const lights = {
       amber: ["#a4552c", "#dc8a3c", "#ffc766"],
     },
     ground: {
-      woodland: ["#2c5a49", "#3a7259", "#4c8a68"],
-      alpine: ["#45616c", "#5c7d84", "#83a3a3"],
-      autumn: ["#5b4a62", "#75607a", "#97809a"],
-      marsh: ["#2a5458", "#386f6d", "#52908a"],
+      woodland: ["#2a5f47", "#38795a", "#55a071"],
+      alpine: ["#33655c", "#458075", "#6fa895"],
+      autumn: ["#46683f", "#5c8350", "#86aa68"],
+      marsh: ["#24595a", "#30736f", "#4d9a8d"],
     },
+    // Land where nothing is learned yet, the same in every landscape.
+    dry: ["#4d4340", "#665a50", "#7d6f60"],
+    straw: "#9c8a6c",
+    bark: ["#a08d7c", "#77675c"],
     cliff: ["#4a3a46", "#33283a"],
   },
   day: {
@@ -76,11 +80,14 @@ const lights = {
       amber: ["#c9702f", "#ee9d44", "#ffd37a"],
     },
     ground: {
-      woodland: ["#79b886", "#94cb93", "#b4dca4"],
-      alpine: ["#9dbcc0", "#b9d2d1", "#d9e7e2"],
-      autumn: ["#c3a3bd", "#d6b9ce", "#e8d2e0"],
-      marsh: ["#73b5a8", "#8fc9ba", "#b3decd"],
+      woodland: ["#6fb57f", "#8acb8b", "#aedd9f"],
+      alpine: ["#7fbfa4", "#9dd3b7", "#c2e6cf"],
+      autumn: ["#9cbd72", "#b6d287", "#d4e6a9"],
+      marsh: ["#68b3a4", "#84c9b8", "#abdecb"],
     },
+    dry: ["#c4ad8c", "#dac6a4", "#e9dabd"],
+    straw: "#b59b70",
+    bark: ["#a3897a", "#836b5f"],
     cliff: ["#a98468", "#8b6756"],
   },
 };
@@ -328,6 +335,34 @@ function tree(
   else if (kind === "willow") willow(g, s, colours, trunk);
   else crown(g, s, kind, colours, trunk);
 }
+// The same tree before anything is learned around it: only the wood.
+const boughs = {
+  round: [
+    "M0 -24Q-3 -36 -15 -47M-7 -38Q-8 -47 -4 -56M0 -26Q5 -40 15 -48M7 -39Q8 -50 5 -60",
+    "M-15 -47L-24 -50M-15 -47L-16 -58M15 -48L25 -50M15 -48L17 -59M-4 -56L-9 -64M5 -60L10 -68M5 -60L1 -68",
+  ],
+  tall: [
+    "M0 -20Q-1 -44 0 -74M0 -30L-11 -40M0 -36L10 -47M0 -50L-9 -60M0 -56L7 -66",
+    "M-11 -40L-13 -48M10 -47L12 -56M-9 -60L-9 -67",
+  ],
+};
+function bare(
+  g: CanvasRenderingContext2D,
+  kind: string,
+  s: number,
+  [lit, dark]: Shades,
+) {
+  const [thick, thin] =
+    boughs[kind === "pine" || kind === "birch" ? "tall" : "round"];
+  at(g, 0, 0, s, () => {
+    oval(g, 4, 1, 15, 4, "#05111a30");
+    g.lineCap = "round";
+    shape(g, "M-6 2Q-2.6 -10 -2.4 -28L2.6 -28Q3 -10 6 2Q0 4 -6 2Z", lit);
+    shape(g, "M1.4 3Q1 -12 1 -28L2.6 -28Q3 -10 6 2Z", dark);
+    shape(g, thick, null, lit, 3.4);
+    shape(g, thin, null, lit, 1.9);
+  });
+}
 // Growth stage 1–5 mirrors how long an idea is expected to stay with you.
 // Amber foliage always and only means that it is time to recall it.
 function plant(
@@ -461,6 +496,73 @@ function bush(
       oval(g, a - 1, b - 0.5, r * 0.82, r * 0.66, colours[1]);
     }
     oval(g, -4, -14, 3.6, 2.4, colours[2], -0.4);
+  });
+}
+// A dry twig bush.
+function twigs(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  [lit]: Shades,
+) {
+  at(g, x, y, s, () => {
+    oval(g, 1, 1, 11, 3, "#05111a28");
+    g.lineCap = "round";
+    shape(
+      g,
+      "M0 1Q-4 -6 -11 -9M0 1Q-2 -8 -5 -15M0 1Q1 -9 3 -17M0 1Q4 -7 11 -11M-6 -6L-7 -11M5 -6L10 -6",
+      null,
+      lit,
+      1.8,
+    );
+  });
+}
+// A place where the ground has split in the sun.
+function crack(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  s: number,
+  turn: number,
+  colour: string,
+) {
+  g.save();
+  g.translate(x, y);
+  g.scale(s, s * 0.55);
+  g.rotate(turn);
+  g.lineJoin = g.lineCap = "round";
+  shape(
+    g,
+    "M0 0L9 -5L17 -3L25 -10M17 -3L22 5M0 0L-4 10L-13 14L-15 23M-13 14L-22 12M0 0L-9 -8L-8 -17L-15 -24",
+    null,
+    colour,
+    2.2,
+  );
+  g.restore();
+}
+// Lives only where a whole path is learned: fireflies at night, butterflies by day.
+function spark(
+  g: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  pick: number,
+  theme: Light,
+) {
+  if (theme !== "day") {
+    halo(g, x, y, 13, "#ffe08acc");
+    return oval(g, x, y, 2.1, 2.1, "#fff6cf");
+  }
+  const colour = ["#ff9dbd", "#fffaf0", "#a98bff", "#ffc45c"][
+    Math.floor(pick * 4)
+  ];
+  at(g, x, y, 1, () => {
+    g.rotate((pick - 0.5) * 0.9);
+    for (const side of [-1, 1]) {
+      oval(g, side * 4.4, -2.4, 4.6, 3.6, colour, side * -0.6);
+      oval(g, side * 3.2, 2.6, 3, 2.5, colour, side * 0.6);
+    }
+    oval(g, 0, 0, 1, 4.6, ink);
   });
 }
 function rock(
@@ -680,11 +782,15 @@ export const Flora = {
   speciesOf,
   leaves,
   tree,
+  bare,
   plant,
   tuft,
   flower,
   stone,
   bush,
+  twigs,
+  crack,
+  spark,
   rock,
   reeds,
   lemma,

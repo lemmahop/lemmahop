@@ -925,6 +925,7 @@ function view(data?: any) {
       at:
         data?.celebrate || data?.at || chosen || next || m.paths[0].stops[0].id,
       celebrate: data?.celebrate,
+      first: Memory.get(c, data?.celebrate)?.reps === 1,
     });
     // After the new plant has grown the rabbit hops on to the next stone.
     if (fresh && fresh !== data.celebrate)
