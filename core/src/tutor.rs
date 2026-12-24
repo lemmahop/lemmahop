@@ -2232,13 +2232,15 @@ mod tests {
         std::fs::write(bin.join("claude"), "").unwrap();
         assert_eq!(lab.setup.find("claude"), None, "not executable");
         // A Node script only runs when its own folder is on PATH.
-        lab.file("node", &format!("#!/bin/sh\necho '{RESULT}'\n"));
-        std::fs::copy(lab.dir.path().join("node"), bin.join("node")).unwrap();
-        std::fs::write(bin.join("claude"), "#!/usr/bin/env node\n").unwrap();
+        // A link, because a program that was just written may still count as busy when
+        // another test starts a process at that moment, and "env" does not try again.
+        std::os::unix::fs::symlink("/bin/sh", bin.join("node")).unwrap();
+        let script = format!("#!/usr/bin/env node\necho '{RESULT}'\n");
+        std::fs::write(bin.join("claude"), script).unwrap();
         std::fs::set_permissions(bin.join("claude"), std::fs::Permissions::from_mode(0o755))
             .unwrap();
         assert_eq!(lab.setup.find("claude"), Some(bin.join("claude")));
-        assert!(lab.ask(request("claude", json!({}))).0.is_ok());
+        lab.ask(request("claude", json!({}))).0.unwrap();
         let tools = crate::connect::tools();
         assert!(tools["claude"].is_boolean() && tools["codex"].is_boolean());
     }
