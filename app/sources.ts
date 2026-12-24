@@ -28,6 +28,16 @@ const same = (address: string) =>
   clean(address).replace(/#.*$/, "").replace(/\/$/, "");
 const host = (address: string) =>
   new URL(address).hostname.replace(/^www\./, "");
+// Some searches return no title, or only the name of the site. The address says more
+// then: "arxiv.org/pdf/2005.14165".
+function name(p: WebPage) {
+  if (p.own) return p.title;
+  const title = (p.title || "").trim(),
+    site = host(p.url);
+  if (title && title.replace(/^www\./, "") !== site) return title;
+  const all = site + new URL(p.url).pathname.replace(/\/$/, "");
+  return all.length > 60 ? all.slice(0, 59) + "…" : all;
+}
 
 // Brackets inside code are code.
 const prose = (text: string, change: (part: string) => string) =>
@@ -146,13 +156,15 @@ function list(pages?: WebPage[]) {
     ? h(
         "ol.sources",
         { "aria-label": "Sources" },
-        found.map((p) =>
-          h(
+        found.map((p) => {
+          const label = name(p);
+          return h(
             "li",
-            link(p, p.title || host(p.url)),
-            !p.own && [" ", h("small", host(p.url))],
-          ),
-        ),
+            link(p, label),
+            !p.own &&
+              !label.startsWith(host(p.url)) && [" ", h("small", host(p.url))],
+          );
+        }),
       )
     : null;
 }

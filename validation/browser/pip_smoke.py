@@ -119,6 +119,9 @@ with sync_playwright() as pw:
         assert "It is 44.6 years1. A report agrees." in last.inner_text(), last.inner_text()
         assert last.locator("a").evaluate_all("(all) => all.map((a) => a.href)") == ["https://example.org/age"] * 2
         assert "Ages <b>" in last.inner_text() and "invented" not in last.inner_html()
+        # A page without a title goes by its address, not by the site twice.
+        names = p.evaluate("(all) => [...Sources.list(all).children].map((li) => li.textContent)", [{"url": "https://www.arxiv.org/pdf/2005.14165", "title": t} for t in ("", "arxiv.org", "www.arxiv.org", "Few-shot learners")])
+        assert names == ["arxiv.org/pdf/2005.14165"] * 3 + ["Few-shot learners arxiv.org"], names
         if os.environ.get("SHOTS"):
             p.screenshot(path=f"{os.environ['SHOTS']}/pip-{options['viewport']['width']}.png")
         # The numbers mean nothing in the next question, and the notes keep the address.

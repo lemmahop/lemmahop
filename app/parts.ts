@@ -25,6 +25,7 @@ import { Plugins } from "./plugins.ts";
 import { LocalPython } from "./plugins/pytorch.ts";
 import { Progress } from "./progress.ts";
 import { Replan } from "./replan.ts";
+import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
@@ -57,6 +58,7 @@ Object.assign(window, {
   Plugins,
   Progress,
   Replan,
+  Sources,
   Theme,
   Travel,
   Tutor,
