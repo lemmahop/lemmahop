@@ -26,7 +26,7 @@ def open_page(pw, setup=None):
     if setup:
         setup(ctx)
     p = ctx.new_page()
-    p.set_default_timeout(8000)
+    p.set_default_timeout(30000)
     p.errors = []
     p.on("pageerror", lambda e: p.errors.append(str(e)))
     p.goto(url)

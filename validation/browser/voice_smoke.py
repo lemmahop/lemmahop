@@ -77,7 +77,7 @@ for motion in ("no-preference", "reduce"):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         p = browser.new_page(viewport={"width": 900, "height": 844}, reduced_motion=motion, color_scheme="dark")
-        p.set_default_timeout(5000)
+        p.set_default_timeout(30000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(APP)

@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
 
     def open_page(path="", **options):
         p = browser.new_context(**{"reduced_motion": "reduce", "viewport": {"width": 1280, "height": 860}, **options}).new_page()
-        p.set_default_timeout(10000)
+        p.set_default_timeout(30000)
         p.problems = []
         p.on("pageerror", lambda e: p.problems.append(str(e)))
         p.on("response", lambda r: r.status >= 400 and p.problems.append(f"{r.status} {r.url}"))

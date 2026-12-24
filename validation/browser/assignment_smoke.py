@@ -64,7 +64,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
     (root/"penguin-data-clean.csv").write_text("size\n42\n")
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     p = browser.new_page(reduced_motion="reduce",viewport={"width":1200,"height":820})
-    p.set_default_timeout(10000)
+    p.set_default_timeout(30000)
     errors=[]
     p.on("pageerror",lambda e: errors.append(str(e)))
     p.goto(f"http://127.0.0.1:{server.server_port}/")

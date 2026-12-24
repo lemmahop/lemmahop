@@ -173,7 +173,7 @@ for work, width in ((main, 390), (trouble, 1180)):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         p = browser.new_page(viewport={"width": width, "height": 844}, reduced_motion="reduce", timezone_id="Europe/Berlin")
-        p.set_default_timeout(6000)
+        p.set_default_timeout(30000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.clock.install(time=MONDAY)

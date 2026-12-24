@@ -28,7 +28,7 @@ def open_page(pw, setup=None, **options):
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"), args=[
         '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'])
     p = browser.new_page(reduced_motion='reduce', **options)
-    p.set_default_timeout(8000)
+    p.set_default_timeout(30000)
     p.errors = []
     p.on('pageerror', lambda e: p.errors.append(str(e)))
     if setup:

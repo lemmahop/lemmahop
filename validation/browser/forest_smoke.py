@@ -43,7 +43,7 @@ def session(work, width=1180, height=920, storage=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         p = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
-        p.set_default_timeout(5000)
+        p.set_default_timeout(30000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)

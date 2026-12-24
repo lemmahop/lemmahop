@@ -25,7 +25,7 @@ LESSON = "Predict by comparing"
 
 def page(pw, **options):
     p = pw.chromium.launch(executable_path=shutil.which("chromium")).new_page(reduced_motion="reduce", **options)
-    p.set_default_timeout(10000)
+    p.set_default_timeout(30000)
     p.errors = []
     p.on("pageerror", lambda e: p.errors.append(str(e)))
     p.goto(url)

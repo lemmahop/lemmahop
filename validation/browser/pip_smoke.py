@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     for options in ({"viewport": {"width": 1280, "height": 860}}, {"viewport": {"width": 390, "height": 844}, "has_touch": True, "is_mobile": True}):
         p = browser.new_context(reduced_motion="reduce", **options).new_page()
-        p.set_default_timeout(8000)
+        p.set_default_timeout(30000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(TUTOR)

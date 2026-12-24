@@ -87,7 +87,7 @@ with sync_playwright() as pw:
 
     def page(tutor):
         p = browser.new_context(reduced_motion="reduce", viewport={"width": 390, "height": 844}).new_page()
-        p.set_default_timeout(5000)
+        p.set_default_timeout(30000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         if tutor:

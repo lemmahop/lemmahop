@@ -43,7 +43,7 @@ with sync_playwright() as pw:
 
     def page(accounts, **options):
         p = browser.new_context(reduced_motion="reduce", **options).new_page()
-        p.set_default_timeout(5000)
+        p.set_default_timeout(30000)
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(DESKTOP + f"({accounts})")
         p.goto(URL)

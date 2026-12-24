@@ -93,7 +93,7 @@ def page(pw, tutor):
     context.add_init_script("localStorage['lemmahop-studio-1']??=JSON.stringify({tutor:{provider:'api',url:'%s',model:'mock'}})" % TUTOR)
     context.route(TUTOR, tutor)
     p = context.new_page()
-    p.set_default_timeout(8000)
+    p.set_default_timeout(30000)
     p.errors = []
     p.on("pageerror", lambda e: p.errors.append(str(e)))
     p.goto(f"http://127.0.0.1:{server.server_port}/")

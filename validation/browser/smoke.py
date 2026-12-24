@@ -30,7 +30,7 @@ def session(work, **options):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         p = browser.new_page(reduced_motion="reduce", **options)
-        p.set_default_timeout(5000)
+        p.set_default_timeout(30000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)

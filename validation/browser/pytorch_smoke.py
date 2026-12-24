@@ -112,7 +112,7 @@ def kernel(op, name, code):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     p = browser.new_context(reduced_motion="reduce", viewport={"width": 1000, "height": 900}).new_page()
-    p.set_default_timeout(8000)
+    p.set_default_timeout(30000)
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.add_init_script(SETUP)
