@@ -15,7 +15,7 @@ A version never goes back to an older one, because an older app might not unders
 
 ## Set it up once
 
-1. Run `.github/signing-key.sh`. It makes the key that signs every update. The secret half goes to the secrets of the GitHub repository, the public half into `src-tauri/tauri.bundle.json`. Keep the secret half and its password in your password manager: installed apps accept nothing else, and GitHub never shows it again.
+1. Run `.github/signing-key.sh`, in a fork with its name: `.github/signing-key.sh you/lemmahop`. It shows the repository and asks before it does anything. Then it makes the key that signs every update. The secret half goes to the secrets of the GitHub repository, the public half into `src-tauri/tauri.bundle.json`. Keep the secret half and its password in your password manager: installed apps accept nothing else, and GitHub never shows it again.
 2. Commit `src-tauri/tauri.bundle.json` and push.
 
 Previews are only built for a public repository. In a private one nobody could download them, and Windows and macOS minutes cost money there. **Actions → Release → Run workflow** builds one anyway.

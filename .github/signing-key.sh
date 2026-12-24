@@ -1,16 +1,28 @@
 #!/usr/bin/env bash
 # Run this once on your own computer. It makes the key that signs the updates, gives
 # the secret half to GitHub and writes the public half into the app.
+#   .github/signing-key.sh [--replace] [owner/name]   A fork names its own repository.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-config=src-tauri/tauri.bundle.json
-if [[ $(node -p "require('./$config').plugins?.updater?.pubkey || ''") && ${1:-} != --replace ]]; then
+config=src-tauri/tauri.bundle.json repo=lemmahop/lemmahop replace=
+for arg; do
+  case $arg in
+    --replace) replace=yes ;;
+    */*) repo=$arg ;;
+    *) echo "What is $arg?" && exit 1 ;;
+  esac
+done
+if [[ $(node -p "require('./$config').plugins?.updater?.pubkey || ''") && ! $replace ]]; then
   echo "There is a key already. Installed apps only take updates signed with it."
   echo "To make a new one anyway: $0 --replace"
   exit 1
 fi
-gh auth status >/dev/null
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
+if [[ $(gh api "repos/$repo" --jq .permissions.admin) != true ]]; then
+  echo "This account cannot change the secrets of $repo."
+  exit 1
+fi
+read -rp "Give the new key to github.com/$repo? [y/N] " yes
+[[ $yes == [yY]* ]] || { echo "Nothing was changed."; exit 1; }
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
 read -rsp "Choose a password for the key: " password && echo
