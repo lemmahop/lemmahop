@@ -2,7 +2,7 @@
 // key signs an update, see docs/releases.md. A copy built from source has neither.
 use serde_json::{json, Value};
 use std::sync::Mutex;
-use tauri::{ipc::Channel, utils::config::BundleType, utils::platform::bundle_type, Manager};
+use tauri::{ipc::Channel, utils::platform::bundle_type, Manager};
 use tauri_plugin_updater::{Error, Update, UpdaterExt};
 
 #[derive(Default)]
@@ -31,7 +31,9 @@ fn updates(app: &tauri::AppHandle) -> bool {
     let key = &app.config().plugins.0["updater"]["pubkey"];
     let installed = match bundle_type() {
         // An unpacked one would write the update over the wrong file.
-        Some(BundleType::AppImage) => app.env().appimage.is_some(),
+        // Tauri knows this field only on Linux.
+        #[cfg(target_os = "linux")]
+        Some(tauri::utils::config::BundleType::AppImage) => app.env().appimage.is_some(),
         other => other.is_some(),
     };
     source().is_some() && installed && key.as_str().is_some_and(|k| !k.is_empty())
