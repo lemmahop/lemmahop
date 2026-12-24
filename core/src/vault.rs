@@ -1,4 +1,5 @@
-// Accessed only from Tauri blocking workers. Never return credentials to the webview.
+// Accessed only from Tauri blocking workers. Never return credentials to the webview,
+// except the words of a new account until they are stored elsewhere (identity.rs).
 use zeroize::Zeroizing;
 pub type Secret = Zeroizing<String>;
 #[cfg(target_os = "macos")]

@@ -375,6 +375,12 @@ fn mark(dir: &Path, account: &str) -> Result<(), String> {
     Ok(())
 }
 
+// A new account's words are the only copy of its key. So the app can show them again
+// until the learner has said, and proved, that they are stored somewhere else.
+fn unstored(dir: &Path) -> PathBuf {
+    dir.join("words-unstored")
+}
+
 pub fn identity(action: &str) -> Reply {
     if action == "diagnostics" {
         return Ok(json!(&*EVENTS.lock().unwrap()));
@@ -444,6 +450,20 @@ fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
             } else {
                 "none"
             }))
+        }
+        "stored" => {
+            return match std::fs::remove_file(unstored(&dir)) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                    Err("Could not save that the words are stored.".into())
+                }
+                _ => Ok(Value::Null),
+            }
+        }
+        "unstored" => {
+            return match managed.filter(|_| unstored(&dir).is_file()) {
+                Some(id) => Ok(json!(vault::read(&credential(&id))?.map(|w| w.to_string()))),
+                None => Ok(Value::Null),
+            }
         }
         "init" if !linked && expected.is_none() => {}
         "link" if words.is_some() && linked && expected.is_none() => {}
@@ -532,6 +552,9 @@ fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
         wait_ready(&mut server)?;
     }
     if managed.is_none() {
+        if generated.is_some() {
+            std::fs::write(unstored(&dir), "").map_err(|_| "Could not save the Any account ID.")?;
+        }
         mark(&dir, &server.account)?
     }
     if action == "protect" && legacy.as_deref() == Some(server.account.as_str()) {
@@ -567,6 +590,32 @@ fn bundled_server_opens_and_reopens_a_disposable_account() {
     let words = words.unwrap();
     let (mut reopened, _) = authorize(dir.path(), Some(&words), Some(&account)).unwrap();
     wait_ready(&mut reopened).unwrap();
+}
+
+// Needs an unlocked keyring, best an empty one in a session of its own, and HOME set to
+// an empty directory, so that it never touches an account of the developer.
+#[cfg(all(test, feature = "bundled-any", target_os = "linux"))]
+#[test]
+#[ignore]
+fn a_new_account_shows_its_words_until_they_are_stored() {
+    let dir = root().unwrap();
+    assert!(!dir.exists(), "HOME must be empty");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("config.yaml"), include_bytes!("../lab.yaml")).unwrap();
+    assert_eq!(identity("unstored").unwrap(), Value::Null);
+    let words = identity("init").unwrap();
+    assert_eq!(words.as_str().unwrap().split_whitespace().count(), 12);
+    // Also after a restart of the app.
+    stop();
+    assert_eq!(identity("unstored").unwrap(), words);
+    assert!(identity("start").unwrap().is_u64());
+    identity("stored").unwrap();
+    assert_eq!(identity("unstored").unwrap(), Value::Null);
+    identity("stored").unwrap();
+    // The account still opens from the keyring.
+    stop();
+    assert!(identity("start").unwrap().is_u64());
+    stop();
 }
 
 #[test]
