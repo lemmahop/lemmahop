@@ -33,7 +33,7 @@
     "ios:build": "cargo tauri ios build",
     "tauri": "cargo tauri",
     "build:ui": "pnpm run bundle && node bundle/notices.cjs",
-    "check": "prettier --check README.md CONTRIBUTING.md SECURITY.md TODO.md docs/*.md bundle/* app tsconfig.json ui/*.css validation/*.mjs .github/*.mjs site/*.mjs site/*.ts site/*.css && tsc -p .",
+    "check": "prettier --check README.md CONTRIBUTING.md SECURITY.md TODO.md docs/*.md bundle/*.cjs app tsconfig.json ui/*.css validation/*.mjs .github/*.mjs site/*.mjs site/*.ts site/*.css && tsc -p .",
     "watch": "pnpm run bundle --watch --sourcemap=inline",
     "site": "node site/build.mjs",
     "release": "release-it",

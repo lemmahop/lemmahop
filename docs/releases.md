@@ -54,7 +54,7 @@ The app learns at build time where it comes from (`LEMMAHOP_RELEASES`), so a for
 
 - **Linux:** the AppImage replaces itself, also on NixOS with `programs.appimage.binfmt`. The deb and rpm packages ask for your password.
 - **macOS:** the app is not signed with an Apple certificate. After an update macOS may ask again whether Lemmahop can use the keychain.
-- **Windows:** the installer runs by itself and starts the app again.
+- **Windows:** the installer runs by itself and starts the app again. `python3 bundle/installer.py` takes its picture from the start page.
 
 ## The landing page
 
