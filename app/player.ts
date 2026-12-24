@@ -245,8 +245,12 @@ function stones() {
     pen.ellipse(left + i * gap, y, r, r * 0.68, 0, 0, Math.PI * 2);
     pen.fillStyle =
       beat.result === "missed"
-        ? // Saying so is honest and no mistake.
-          tone(beat.answer?.result === "unsure" ? "--amber" : "--berry")
+        ? // Not knowing something is no mistake. Only a wrong answer is.
+          tone(
+            ["unsure", "said", "seen"].includes(beat.answer?.result || "")
+              ? "--amber"
+              : "--berry",
+          )
         : beat.done
           ? tone(ask ? "--moss" : "--violet")
           : tone("--line");

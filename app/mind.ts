@@ -31,7 +31,11 @@ function ideas(now: number) {
             a,
             t,
             m,
-            recall: Memory.recall(m, now),
+            // Right after an answer everybody would know it. A day later says more.
+            recall: Memory.recall(
+              m,
+              Math.max(now, (m?.last || 0) + Memory.DAY),
+            ),
             due: Memory.due(m, now),
             stage: Memory.stage(m),
           };

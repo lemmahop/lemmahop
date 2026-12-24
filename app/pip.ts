@@ -158,6 +158,7 @@ function connect() {
             courseTutor.configure(() => {
               if (!Tutor.ready()) return;
               talk.querySelector(".connect")?.remove();
+              suggest(Player.context());
               input.focus();
             }),
         },
@@ -174,34 +175,35 @@ const about = (ctx: Context) =>
     : [];
 const asks = (text?: string) => /[?？؟]["'”’»)*_\s]*$/.test(text || "");
 function suggest(ctx: Context) {
-  const list = !ctx
-    ? []
-    : quote
-      ? ["Explain this", "Give me an example", "Why is that true?"]
-      : ctx.open?.kind === "code"
-        ? [
-            "What is wrong with my code?",
-            "Give me a hint",
-            "Show me a similar example",
-          ]
-        : ctx.open
+  const list =
+    !ctx || !Tutor.ready()
+      ? []
+      : quote
+        ? ["Explain this", "Give me an example", "Why is that true?"]
+        : ctx.open?.kind === "code"
           ? [
+              "What is wrong with my code?",
               "Give me a hint",
-              "What is the question asking?",
-              "Remind me of the idea",
+              "Show me a similar example",
             ]
-          : ctx.last && ctx.last.result !== "right"
+          : ctx.open
             ? [
-                "Why was my answer wrong?",
-                "Explain it another way",
-                "Give me an example",
+                "Give me a hint",
+                "What is the question asking?",
+                "Remind me of the idea",
               ]
-            : [
-                "Explain it another way",
-                "Give me an example",
-                "Where would I use this?",
-                "Quiz me on this",
-              ];
+            : ctx.last && ctx.last.result !== "right"
+              ? [
+                  "Why was my answer wrong?",
+                  "Explain it another way",
+                  "Give me an example",
+                ]
+              : [
+                  "Explain it another way",
+                  "Give me an example",
+                  "Where would I use this?",
+                  "Quiz me on this",
+                ];
   starters.replaceChildren(
     // The learner decides when a talk is over.
     ...(about(ctx).length

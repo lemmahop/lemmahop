@@ -680,7 +680,7 @@ main > #project {
 #project .lead {
   font-size: 19px;
 }
-.ideas {
+div.ideas {
   display: grid;
   gap: 16px;
 }
