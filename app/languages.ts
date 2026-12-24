@@ -84,6 +84,15 @@ const lines = (code: string) => code.trimEnd().split("\n").length;
 // --- JavaScript, in a page of its own without network and storage ------------------------
 // Runs in the worker behind the learner's code, so it may only use its own names.
 function judge(clip: (s: string) => string) {
+  // These keep their content where Object.keys() does not see it.
+  const inside = (x: unknown) =>
+    x instanceof ArrayBuffer
+      ? new Uint8Array(x)
+      : x instanceof DataView
+        ? new Uint8Array(x.buffer, x.byteOffset, x.byteLength)
+        : x instanceof RegExp
+          ? String(x)
+          : x;
   const show = (x: unknown, deep = 0): string => {
     if (typeof x === "string") return deep ? JSON.stringify(x) : x;
     if (typeof x === "function")
@@ -92,6 +101,7 @@ function judge(clip: (s: string) => string) {
     if (Object.is(x, -0)) return "0";
     if (x === null || typeof x !== "object") return String(x);
     if (x instanceof Error) return x.name + ": " + x.message;
+    if (inside(x) !== x) return show(inside(x));
     if (deep > 4) return "…";
     const list = (all: unknown[]) =>
       all.map((v) => show(v, deep + 1)).join(", ");
@@ -125,6 +135,7 @@ function judge(clip: (s: string) => string) {
     if (!a || !b || typeof a !== "object" || typeof b !== "object")
       return false;
     if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
+    if (inside(a) !== a) return same(inside(a), inside(b));
     if (a instanceof Date) return +a === +b;
     if (a instanceof Map || a instanceof Set)
       return a.size === b.size && same([...a], [...b]);

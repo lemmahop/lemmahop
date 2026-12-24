@@ -217,8 +217,13 @@ with sync_playwright() as pw:
     # Values are equal by what is in them.
     same = lambda call, want: p.evaluate("([call, want]) => Languages.all.javascript.run('', [{ call, want }], { limit: 1500 }).then((r) => r.results[0].right)", [call, want])
     for call, want, right in (("0.1 + 0.2", "0.3", True), ("({ b: 2, a: [1] })", "({ a: [1], b: 2 })", True), ("[1, 2]", "[2, 1]", False), ("new Set([1])", "new Set([1])", True),
-                              ("undefined", "null", False), ("'1'", "1", False), ("NaN", "NaN", True), ("Promise.resolve(4)", "4", True)):
+                              ("undefined", "null", False), ("'1'", "1", False), ("NaN", "NaN", True), ("Promise.resolve(4)", "4", True),
+                              ("/a/g", "/a/g", True), ("/a/", "/b/", False), ("new Uint8Array([1])", "new Uint8Array([2])", False),
+                              ("new Uint8Array([1]).buffer", "new Uint8Array([1]).buffer", True), ("new Uint8Array([1]).buffer", "new Uint8Array([2]).buffer", False),
+                              ("new DataView(new ArrayBuffer(2))", "new DataView(new ArrayBuffer(2))", True), ("new DataView(new ArrayBuffer(2))", "new DataView(new ArrayBuffer(3))", False)):
         assert same(call, want) is right, (call, want)
+    shown = probe("", "new DataView(new Uint8Array([7, 8]).buffer, 1)")["results"][0]
+    assert shown["got"] == "[8]" and not shown.get("error"), shown
 
     # --- Rust needs a compiler elsewhere, and the learner decides about that
     sent, down = [], []
