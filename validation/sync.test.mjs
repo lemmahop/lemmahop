@@ -16,8 +16,10 @@ function device({ quota = Infinity, old = false } = {}) {
   const any = (space) => (spaces[space] ??= { row: null, at: 0 });
   const call = (space) => async (op, data) => {
     const here = any(space);
+    if (me.offline) throw Error("Cannot reach Any on port 1.");
     if (op === "resume") return here.row && copy(here.row);
     assert.equal(op, "checkpoint");
+    if (me.full) throw Error("HTTP 413");
     assert.equal(data.version, here.row?.version ?? null);
     // The same fields that core/src/lib.rs accepts.
     const { step, score, k, missed, reviews, courses, saves } = data.progress;
@@ -80,11 +82,21 @@ function device({ quota = Infinity, old = false } = {}) {
     me.page = page;
     await me.connect(space);
   };
-  me.connect = async (space) => {
+  me.connect = async (space, moving) => {
     me.space = space;
-    const target = { network: "n", account: "a", space, name: space };
-    me.page.Progress.connect(target, call(space));
+    const target =
+      space && Object({ network: "n", account: "a", space, name: space });
+    me.page.Progress.connect(target, space && call(space), null, moving);
     await me.sync();
+  };
+  me.stop = async () => {
+    me.space = null;
+    await me.page.Progress.takeBack();
+  };
+  me.here = () => JSON.parse(disk.get("iris-v1") || "null");
+  me.note = (text) => {
+    me.page.state.note = text;
+    me.page.Progress.change();
   };
   me.sync = async () => {
     await new Promise((done) => setImmediate(done));
@@ -360,4 +372,185 @@ test("three devices in any order end up with every lesson", async () => {
     await settle(...devices);
     all(devices, expected.sort());
   }
+});
+
+// --- starting and stopping to sync --------------------------------------------------
+const TAKE = { notes: true },
+  LEAVE = { notes: false };
+// Someone who learned without an account.
+async function alone(...ids) {
+  const d = device();
+  await d.open(null);
+  await d.learn(...ids);
+  return d;
+}
+test("courses from this device come along into the space", async () => {
+  const d = await alone("a", "b");
+  d.edit(
+    (all) => void all.push({ id: "own", name: "Mine", done: [], plan: 1 }),
+  );
+  await d.connect("s", LEAVE);
+  all([d], ["a", "b"]);
+  assert.deepEqual(
+    d.any("s").row.progress.courses.map((c) => c.id),
+    ["c", "own"],
+  );
+  assert.equal(d.here(), null);
+  // Another computer of the same account has them, too.
+  const other = device();
+  meet(d, other);
+  await other.open();
+  all([other], ["a", "b"]);
+});
+test("nothing leaves this device before Any has saved it", async () => {
+  const d = await alone("a");
+  d.offline = true;
+  await d.connect("s", LEAVE);
+  assert.deepEqual(d.here().courses[0].done, ["a"]);
+  // The app is closed and opened again, and somebody learns before Any is back.
+  await d.open("s");
+  assert.deepEqual(d.here().courses[0].done, ["a"]);
+  d.offline = false;
+  await d.sync();
+  await d.learn("b");
+  all([d], ["a", "b"]);
+  assert.deepEqual(d.any("s").row.progress.courses[0].done, ["a", "b"]);
+  assert.equal(d.here(), null);
+});
+test("a course that is removed before the first save does not come back", async () => {
+  const d = await alone("a");
+  d.edit((all) => void all.push({ id: "own", done: ["x"] }));
+  d.full = true;
+  await d.connect("s", LEAVE);
+  assert.equal(d.page.state.courses.length, 2);
+  d.edit((all) => all.slice(0, 1));
+  await d.sync();
+  d.full = false;
+  await d.sync();
+  assert.equal(d.any("s").row.progress.courses.length, 1);
+  assert.equal(d.here(), null);
+});
+test("a space that has the same course already gets both", async () => {
+  const [phone, desktop] = await pair(),
+    d = await alone("d");
+  const memory = (c, last, words) => (c.memory = { idea: { last, words } });
+  phone.edit(([c]) => void memory(c, 5, "older"));
+  await phone.sync();
+  d.edit(([c]) => void memory(c, 9, "newer"));
+  meet(phone, d);
+  await d.connect("s", LEAVE);
+  await settle(phone, desktop, d);
+  all([phone, desktop, d], ["a", "d"]);
+  assert.equal(phone.page.state.courses[0].memory.idea.words, "newer");
+});
+test("who stops keeps everything, and who starts again loses nothing", async () => {
+  const [phone, desktop] = await pair();
+  await desktop.learn("d");
+  desktop.edit((all) => void all.push({ id: "own", done: ["x"], goal: "old" }));
+  await settle(phone, desktop);
+  await desktop.stop();
+  all([desktop], ["a", "d"]);
+  assert.equal(desktop.here().courses.length, 2);
+  // Both go on alone.
+  await phone.learn("p");
+  desktop.edit((all) => {
+    all[0].done.push("alone");
+    all[1].goal = "new";
+  });
+  all([desktop], ["a", "alone", "d"]);
+  assert.ok(!JSON.stringify(desktop.any("s").row).includes("alone"));
+  meet(phone, desktop);
+  await desktop.connect("s", LEAVE);
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "alone", "d", "p"]);
+  // What was changed or removed in the meantime counts, not the older version.
+  assert.equal(phone.page.state.courses[1].goal, "new");
+  assert.equal(desktop.here(), null);
+  await desktop.stop();
+  desktop.edit((all) => all.slice(0, 1));
+  await desktop.connect("s", LEAVE);
+  await settle(phone, desktop);
+  assert.equal(phone.page.state.courses.length, 1);
+});
+test("who stops without a connection keeps what was not sent", async () => {
+  const [phone, desktop] = await pair();
+  desktop.offline = true;
+  await desktop.learn("d");
+  await desktop.stop();
+  all([desktop], ["a", "d"]);
+  await phone.learn("p");
+  desktop.offline = false;
+  meet(phone, desktop);
+  await desktop.connect("s", LEAVE);
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "d", "p"]);
+});
+test("who starts again without taking anything along finds the space as it is", async () => {
+  const [phone, desktop] = await pair();
+  await desktop.stop();
+  await desktop.learn("alone");
+  await desktop.connect("s");
+  await settle(phone, desktop);
+  all([phone, desktop], ["a"]);
+  assert.deepEqual(desktop.here().courses[0].done, ["a", "alone"]);
+  // It can still come along later.
+  await desktop.connect("s", LEAVE);
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "alone"]);
+  assert.equal(desktop.here(), null);
+});
+test("choosing the other version does not lose what came along", async () => {
+  const [phone, desktop] = await pair();
+  desktop.offline = true;
+  desktop.edit(([c]) => void (c.name = "Desktop"));
+  desktop.disk.set(
+    "iris-v1",
+    JSON.stringify({ note: "", courses: [{ id: "own", done: ["x"] }] }),
+  );
+  await phone.edit(([c]) => void (c.name = "Phone"));
+  await phone.sync();
+  meet(phone, desktop, phone);
+  desktop.offline = false;
+  await desktop.connect("s", LEAVE);
+  assert.ok(desktop.asks());
+  assert.ok(desktop.here());
+  desktop.page.resolve.onclick({
+    target: { matches: () => true, id: "useRemote" },
+  });
+  await desktop.sync();
+  await settle(phone, desktop);
+  assert.deepEqual(
+    phone.page.state.courses.map((c) => c.name || c.id),
+    ["Phone", "own"],
+  );
+  assert.equal(desktop.here(), null);
+});
+test("notes only come along if the learner wants that", async () => {
+  const d = await alone("a");
+  d.note("Mine");
+  await d.connect("s", LEAVE);
+  assert.equal(d.any("s").row.note, "");
+  assert.equal(d.here().note, "Mine");
+  await d.stop();
+  assert.equal(d.page.state.note, "Mine");
+  all([d], ["a"]);
+  await d.connect("s", TAKE);
+  assert.equal(d.any("s").row.note, "Mine");
+  assert.equal(d.here(), null);
+  // The second time they are there already.
+  await d.stop();
+  await d.connect("s", TAKE);
+  assert.equal(d.any("s").row.note, "Mine");
+});
+test("too little space to stop changes nothing", async () => {
+  const d = await alone("a");
+  await d.connect("s", LEAVE);
+  // Room for one copy, not for two.
+  d.quota = [...d.disk]
+    .filter(([key]) => !key.endsWith(":past"))
+    .reduce((sum, [, text]) => sum + text.length, 40);
+  await assert.rejects(d.stop(), /too little space/);
+  d.quota = Infinity;
+  await d.learn("b");
+  assert.deepEqual(d.any("s").row.progress.courses[0].done, ["a", "b"]);
 });

@@ -158,6 +158,34 @@ dialog.onclose = () => {
   clear();
   courseMap.refresh();
 };
+const originals = () =>
+  (db ??= new Promise<IDBDatabase>((res, rej) => {
+    const req = indexedDB.open("lemmahop-originals", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("files");
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  }));
+Progress.onMove(async (from, to) => {
+  const store = (await originals())
+      .transaction("files", "readwrite")
+      .objectStore("files"),
+    keys = store.getAllKeys();
+  await new Promise((res, rej) => {
+    keys.onsuccess = () => {
+      for (const key of keys.result) {
+        const [space, ...rest] = JSON.parse(String(key));
+        if (space !== from) continue;
+        const file = store.get(key);
+        file.onsuccess = () => {
+          store.put(file.result, JSON.stringify([to, ...rest]));
+          store.delete(key);
+        };
+      }
+    };
+    store.transaction.oncomplete = res;
+    store.transaction.onabort = rej;
+  });
+});
 async function original(
   id: string,
   bytes?: ArrayBuffer,
@@ -165,13 +193,7 @@ async function original(
   owner = courseId,
 ) {
   const key = JSON.stringify([space, owner, id]);
-  db ??= new Promise<IDBDatabase>((res, rej) => {
-    const req = indexedDB.open("lemmahop-originals", 1);
-    req.onupgradeneeded = () => req.result.createObjectStore("files");
-    req.onsuccess = () => res(req.result);
-    req.onerror = () => rej(req.error);
-  });
-  const database = await db;
+  const database = await originals();
   return new Promise<ArrayBuffer | undefined>((res, rej) => {
     const tx = database.transaction("files", bytes ? "readwrite" : "readonly"),
       store = tx.objectStore("files");

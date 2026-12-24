@@ -452,6 +452,28 @@ function rememberTrail() {
   localStorage.setItem(trailKey, JSON.stringify(stops));
   drawTrail();
 }
+// The whiteboard stays the same one when syncing starts or stops. Only a space that had
+// its own before keeps that.
+const BOARD = "lemmahop-board:";
+function boardOf(key: string) {
+  const id = localStorage.getItem(BOARD + key) || key;
+  localStorage.setItem(BOARD + key, id);
+  return id;
+}
+Progress.onMove((from, to) => {
+  if (!localStorage.getItem(BOARD + to))
+    localStorage.setItem(BOARD + to, boardOf(from));
+  const trail = (key: string) =>
+    "study-map:" + JSON.stringify([key]).slice(0, -1) + ",";
+  for (const key of Object.keys(localStorage))
+    if (key.startsWith(trail(from))) {
+      localStorage.setItem(
+        trail(to) + key.slice(trail(from).length),
+        localStorage.getItem(key)!,
+      );
+      localStorage.removeItem(key);
+    }
+});
 function loadTrail(key: string) {
   trailKey = "study-map:" + JSON.stringify([key, topic, source.slice(0, 100)]);
   stops =
@@ -658,7 +680,7 @@ function openStudio(
     scope = key;
     board = makeBoard(
       el("boardHost"),
-      "lemmahop-" + encodeURIComponent(key),
+      "lemmahop-" + encodeURIComponent(boardOf(key)),
       Theme.light() === "day" ? "light" : "dark",
     );
     board.addEventListener("activeToolChange", (e) => {

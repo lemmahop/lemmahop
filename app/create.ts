@@ -821,6 +821,16 @@ function forget(mine: Run) {
   Material.drafts.drop(mine.id);
   tell();
 }
+// A plan that is not started yet belongs to the courses around it.
+Progress.onMove(async (from, to) => {
+  for (const draft of await Material.drafts.all())
+    if (draft.scope === from)
+      await Material.drafts.keep({ ...draft, scope: to });
+  for (const mine of runs.values()) if (mine.scope === from) mine.scope = to;
+  restored.delete(to);
+  restore().catch(() => {});
+  tell();
+});
 // Once for every space, because the app may connect to one after its start.
 const restored = new Set();
 async function restore() {

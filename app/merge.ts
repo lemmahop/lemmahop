@@ -1,6 +1,12 @@
 // Merge disjoint changes against the last acknowledged state. Conflicting
-// edits to the same content always use the existing explicit resolution UI.
-export const mergeProgress = (base: any, left: any, right: any): any => {
+// edits to the same content always use the existing explicit resolution UI, unless
+// somebody says how to settle them.
+export const mergeProgress = (
+  base: any,
+  left: any,
+  right: any,
+  settle?: (left: any, right: any) => any,
+): any => {
   if (!base) return null;
   const equal = (a: unknown, b: unknown) =>
     JSON.stringify(a) === JSON.stringify(b);
@@ -112,6 +118,7 @@ export const mergeProgress = (base: any, left: any, right: any): any => {
         );
       return result;
     }
+    if (settle) return settle(l, r);
     throw Error("Overlapping edits");
   }
   try {

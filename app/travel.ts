@@ -288,6 +288,12 @@ async function refresh() {
   lessonAnswers();
   draw();
 }
+// Waiting work belongs to the courses around it.
+async function move(from: string, to: string) {
+  for (const j of await store<Job[]>("list", from))
+    if (j.type !== "course") await store("put", { ...j, scope: to });
+  await refresh();
+}
 const remove = async (j: Job) => {
   await store("delete", j.id);
   await refresh();
@@ -562,6 +568,7 @@ export const Travel = {
   local,
   transient,
   connect,
+  move,
   remove,
   open: () => indicator.click(),
   sync: (text: string, connection = "") => {

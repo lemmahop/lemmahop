@@ -1,5 +1,5 @@
-// Device drafts are isolated per identity, network and space. Never upload an old
-// local demo note just because the user connects a different account.
+// What the learner did is kept per identity, network and space, and apart from what
+// is only on this device. It moves between them when somebody starts or stops syncing.
 import { draftCodec } from "./codec.ts";
 import { courseMap } from "./course-map.ts";
 import { $ } from "./dom.ts";
@@ -9,7 +9,7 @@ import { mergeProgress } from "./merge.ts";
 import { onPersist, setState, state } from "./state.ts";
 import { Travel } from "./travel.ts";
 import { tr } from "./words.ts";
-import type { Saves, State } from "./types.ts";
+import type { Course, Saves, State } from "./types.ts";
 import type { Connection } from "./workspace.ts";
 
 // How progress.ts reaches Any. workspace.ts hands it in.
@@ -23,6 +23,16 @@ interface Draft {
   saves: Saves;
   // Only while there are unsent changes.
   base?: { version: string | null; data: State };
+  // What is on this device still has to move into the space.
+  moving?: Moving;
+  // Syncing stopped here, and the learner went on with a copy of this.
+  left?: boolean;
+}
+// Everybody in the space can read the notes, so they only come along if asked for.
+export interface Moving {
+  notes: boolean;
+  // Everything is in the data of the space and only has to be saved.
+  taken?: boolean;
 }
 // A state that Any has confirmed, the n-th one.
 interface Past {
@@ -55,6 +65,8 @@ interface Delivery {
   link?: string;
 }
 let current: Session;
+// The names of these keys are old. Progress is stored under them.
+const HERE = "iris-v1";
 const status = document.querySelector<HTMLElement>("#sync")!,
   resolve = document.querySelector<HTMLElement>("#resolve")!;
 const fresh = () => ({ step: 0, k: 1, score: 0, missed: false, note: "" });
@@ -223,6 +235,7 @@ async function sync(session: Session) {
       remember(session);
       rememberPast(session);
     }
+    if (record.moving && !record.moving.taken) await bring(session);
     while (record.dirty && session === current) {
       const content = encode(record.data);
       const snapshot = structuredClone(record.data);
@@ -243,6 +256,7 @@ async function sync(session: Session) {
       remember(session);
       rememberPast(session);
     }
+    if (record.moving && session === current) await brought(session);
     if (session === current && session.afterSync) {
       session.afterSync();
       session.afterSync = null;
@@ -264,17 +278,153 @@ async function sync(session: Session) {
     session.busy = false;
   }
 }
+// --- moving between this device and a space -----------------------------------------
+// Whoever starts to sync wants to keep what they have, and whoever stops does, too.
+// Nothing is removed before the other place has it.
+type Mover = (from: string, to: string) => unknown;
+const movers = new Set<Mover>();
+const here = (): State | null => draftCodec.decode(localStorage.getItem(HERE));
+const together = (own: State, there: State): State => ({
+  ...there,
+  ...mergeProgress({}, own, there, (_, right) => right),
+});
+// Something the learner would miss. An untouched first course is nobody's loss.
+export const begun = (c: Course) =>
+  !!(
+    c.done.length ||
+    c.started?.length ||
+    c.areas?.length ||
+    c.plan ||
+    c.assignments?.length ||
+    c.datasets?.length
+  );
+const bothNotes = (own: string, there: string) =>
+  !own.trim() || there.includes(own)
+    ? there
+    : [there, own].filter((x) => x.trim()).join("\n\n");
+async function move(from: string, to: string) {
+  for (const key of Object.keys(localStorage))
+    if (/^lemmahop-(place|code):/.test(key) && key.includes(`:${from}:`)) {
+      const value = localStorage.getItem(key)!;
+      localStorage.removeItem(key);
+      localStorage.setItem(
+        key.replace(`:${from}:`, () => `:${to}:`),
+        value,
+      );
+    }
+  await Promise.allSettled(
+    [Travel.move, ...movers].map(async (fn) => fn(from, to)),
+  );
+}
+async function bring(session: Session) {
+  const { record } = session,
+    own = here();
+  if (!own) return;
+  if (record.moving!.notes) {
+    // Pictures in the notes are files on this device. In the space they need a new link.
+    for (const [link, space, id] of own.note.matchAll(PICTURES)) {
+      if (space === session.space) continue;
+      const png = await localFile(id).catch(() => null);
+      if (!png) continue;
+      const file = await session.call!("attach", { png: png.split(",")[1] });
+      if (session !== current) return;
+      own.note = own.note.replaceAll(link, () => file);
+      localStorage.setItem(HERE, draftCodec.encode(own));
+    }
+  }
+  const note = record.moving!.notes
+    ? bothNotes(own.note, record.data.note)
+    : record.data.note;
+  own.courses = own.courses?.filter(begun);
+  if (!own.courses?.length) delete own.courses;
+  const all = { ...together(own, record.data), note };
+  record.dirty ||= encode(all) !== encode(record.data);
+  record.data = all;
+  record.moving!.taken = true;
+  display(record.data);
+  remember(session);
+}
+// Any has confirmed the save, so the space has everything.
+async function brought(session: Session) {
+  const { key, record } = session;
+  await move(HERE, key);
+  // Syncing may have stopped in the meantime, and then this device keeps it.
+  if (session !== current || !record.moving) return;
+  const own = here(),
+    { notes } = record.moving;
+  delete record.moving;
+  remember(session);
+  if (own && !notes && !record.data.note.includes(own.note))
+    localStorage.setItem(
+      HERE,
+      draftCodec.encode({ ...fresh(), note: own.note }),
+    );
+  else localStorage.removeItem(HERE);
+  courseMap.refresh();
+}
+// Syncing stops, and everything goes on from here on this device alone.
+async function takeBack() {
+  const session = current,
+    { key, record, call } = session;
+  if (!call) return;
+  // The links in the notes stay as they are. Their pictures are now read from here.
+  await Promise.allSettled(
+    [...record.data.note.matchAll(PICTURES)].map(async ([, space, id]) => {
+      if (space !== session.space) return;
+      const png = await call("image", { file: id });
+      if (png?.startsWith("data:image/png;base64,")) await localFile(id, png);
+    }),
+  );
+  if (session !== current) return;
+  const own = here(),
+    data = own
+      ? {
+          ...together(own, record.data),
+          note: bothNotes(own.note, record.data.note),
+        }
+      : record.data,
+    save = () => localStorage.setItem(HERE, draftCodec.encode(data));
+  try {
+    save();
+  } catch {
+    // Too little storage. Older states matter least.
+    localStorage.removeItem(key + ":past");
+    try {
+      save();
+    } catch {
+      throw Error(
+        "There is too little space to keep your courses on this device, so syncing stays on.",
+      );
+    }
+  }
+  delete record.moving;
+  record.left = true;
+  try {
+    remember(session);
+  } catch {
+    // The copy counts. This one only helps to merge if syncing starts again.
+  }
+  connect(null);
+  await move(key, HERE);
+}
+const place = (target: Connection) =>
+  "iris-v2:" + JSON.stringify([target.network, target.account, target.space]);
+// Whether there are notes on this device that a space does not have yet.
+function ownNotes(target: Connection) {
+  const note = here()?.note.trim(),
+    cached: Draft | null = draftCodec.decode(
+      localStorage.getItem(place(target)),
+    );
+  return !!note && !cached?.data.note.includes(note);
+}
 function connect(
   target: Connection | null,
   call?: Call,
   afterSync?: () => unknown,
+  moving?: Moving | null,
 ) {
   if (current) clearTimeout(current.timer);
-  // The names of these keys are old. Progress is stored under them.
-  const id = target
-    ? "iris-v2:" +
-      JSON.stringify([target.network, target.account, target.space])
-    : "iris-v1";
+  const id = target ? place(target) : HERE;
   const cached = draftCodec.decode(localStorage.getItem(id));
   const record =
     target && cached
@@ -288,6 +438,7 @@ function connect(
   const start =
     record.base?.version === record.version ? record.base?.data : null;
   delete record.base;
+  if (moving) record.moving = { ...moving };
   record.device ||= crypto.randomUUID().slice(0, 8);
   tutorHistory.workspace(id);
   current = {
@@ -305,6 +456,19 @@ function connect(
   const confirmed = record.dirty ? start : record.data;
   record.saves ||= {};
   if (confirmed) confirm(current, confirmed, record.saves);
+  // The learner went on from a copy of this space. So what changed since then is like
+  // changes that were made without a connection.
+  const own = moving && record.left && here();
+  delete record.left;
+  if (own) {
+    record.data = {
+      ...own,
+      note: moving!.notes ? own.note : record.data.note,
+    };
+    record.dirty = true;
+  }
+  // It may take until after a restart.
+  if (moving) remember(current);
   resolve.hidden = true;
   $("#sharing").textContent = tr(
     target
@@ -321,7 +485,7 @@ function change() {
   const session = current;
   previews();
   if (!session?.call) {
-    localStorage.setItem("iris-v1", draftCodec.encode(state));
+    localStorage.setItem(HERE, draftCodec.encode(state));
     return;
   }
   session.record.data = { ...state };
@@ -341,6 +505,8 @@ resolve.onclick = (e) => {
   current.record.dirty = (e.target as HTMLElement).id !== "useRemote";
   if ((e.target as HTMLElement).id === "useRemote") {
     current.record.data = other;
+    // What comes from this device is not part of the choice.
+    if (current.record.moving) current.record.moving.taken = false;
     display(other);
   }
   current.conflict = null;
@@ -381,6 +547,8 @@ function localFile(id: string, data?: unknown) {
     };
   });
 }
+// Links to pictures in notes, with the space and the file.
+const PICTURES = /(?:any:\/\/f\/([\w.-]+)\/|local:\/\/)([\w-]+)(?=\))/g;
 function previews() {
   const math = $("#noteMath");
   if (showMath) math.hidden = !showMath(math, state.note);
@@ -393,9 +561,7 @@ function previews() {
     ),
   ];
   const links = matches
-    .filter((m) =>
-      session.space ? m[2] === session.space : m[1] === "local://",
-    )
+    .filter((m) => (session.space ? m[2] === session.space : true))
     .slice(0, 20);
   const signature = JSON.stringify(links.map((m) => m[0]));
   if (session.images === signature) return;
@@ -517,6 +683,11 @@ export const Progress = {
   addPicture,
   deliver,
   scope: () => current.key,
+  here,
+  ownNotes,
+  takeBack,
+  // For data that is stored under the name of its place.
+  onMove: (fn: Mover) => movers.add(fn),
   retry: () => sync(current),
 };
 onPersist(() => Progress.change());
