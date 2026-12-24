@@ -26,7 +26,9 @@ CONTRAST = """(e) => {
   const light = (color) => { c.clearRect(0, 0, 1, 1); c.fillStyle = color; c.fillRect(0, 0, 1, 1);
     const [r, g, b] = [...c.getImageData(0, 0, 1, 1).data].map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b };
-  const s = getComputedStyle(e), [a, b] = [light(s.color), light(s.backgroundColor)].sort((x, y) => y - x);
+  let back = e;
+  while (getComputedStyle(back).backgroundColor === "rgba(0, 0, 0, 0)") back = back.parentElement;
+  const [a, b] = [light(getComputedStyle(e).color), light(getComputedStyle(back).backgroundColor)].sort((x, y) => y - x);
   return (a + 0.05) / (b + 0.05) }"""
 
 with sync_playwright() as pw:
@@ -89,7 +91,7 @@ with sync_playwright() as pw:
         p.keyboard.press("Shift+B")
         p.wait_for_selector("#feedback[open]")
         p.fill("#feedback textarea", "Readable")
-        for field in ["#feedback textarea", "#feedback input", "#feedback"]:
+        for field in ["#feedback textarea", "#feedback input[required]", "#feedback #notice", "#feedback"]:
             ratio = p.locator(field).evaluate(CONTRAST)
             assert ratio >= 4.5, (theme, field, ratio)
         if theme == "dusk":
@@ -103,6 +105,8 @@ with sync_playwright() as pw:
         p.wait_for_timeout(300)
         p.keyboard.press("Shift+B")
         p.wait_for_selector("#feedback[open]")
+        p.check("#feedback [type=checkbox]")
+        p.wait_for_selector("#feedback canvas")
         p.click("#feedback #cancel")
         p.wait_for_selector("#feedback", state="hidden")
     assert not errors, errors

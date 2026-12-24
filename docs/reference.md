@@ -230,10 +230,12 @@ Recording is off by default. History stays in memory for this workspace until re
 
 ## Send feedback
 
-Press **Shift+B** outside text fields or choose **⚙ → Report an issue**. Drag on the preview or focus it and use the arrow keys to position the cursor, Enter to start and finish an arrow, use Undo to remove the last arrow, then enter a title and optional details. Escape cancels. The bundled html2canvas 1.4.1 renders the app viewport locally and masks textareas. Rendering can differ from the actual screen. Review the image for sensitive details.
+Press **Shift+B** outside text fields or choose **⚙ → Report an issue**, then enter a title and optional details. Escape cancels. Everybody can read a report on GitHub.
 
-**Open the draft** puts the picture into your downloads and opens a prefilled issue on GitHub. Drag the file into that draft before submitting. Everybody can read what you submit there.
+A report has no picture unless you tick **Add a picture of this page**. Only then does Lemmahop take one, and you see it before anything happens with it. Drag on it to draw an arrow, or focus it and use the arrow keys to position the cursor and Enter to start and finish an arrow. Undo removes the last arrow. The bundled html2canvas 1.4.1 renders the picture on your computer and masks textareas. It can differ from the actual screen. Look for anything private in it, because everybody will be able to see it. The next report starts without a picture again.
 
-If your GitHub CLI login (`gh auth login`) may write to the repository, the button says **Create GitHub issue** instead. It uploads the PNG to the feedback-images branch of lukas-mertens/lemmahop (created from main on first use), then files an issue linking the image. Images remain in Git history even if issue creation fails or the issue is deleted.
+**Open the draft** opens a prefilled issue on GitHub. If you added a picture, it goes into your downloads. Drag the file into the draft. Nothing is sent before you submit it there.
 
-The smoke test mocks the desktop command and the Rust test simulates GitHub. Neither sends a report.
+If your GitHub CLI login (`gh auth login`) may write to the repository, the button says **Create GitHub issue** instead. The picture is then attached to the issue itself, which needs GitHub CLI 2.99 or newer. Nothing is stored in the repository.
+
+The browser test mocks the desktop command and the Rust test simulates GitHub. Neither sends a report.

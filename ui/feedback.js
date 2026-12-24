@@ -1,24 +1,32 @@
 (() => {
   const dialog = document.createElement("dialog");
   dialog.id = "feedback";
-  dialog.setAttribute("aria-label", tr("Issue preview"));
+  dialog.setAttribute("aria-label", tr("Report an issue"));
+  // The picture shows the page behind this window.
+  dialog.setAttribute("data-html2canvas-ignore", "");
   dialog.innerHTML = `
  <style>
  #feedback{width:min(660px,96vw);padding:20px;border:0;border-radius:20px;color:var(--text);max-height:92dvh}
  #feedback::backdrop{background:#15163699}
  #feedback canvas{display:block;max-height:40vh;max-width:100%;margin:auto;cursor:crosshair;touch-action:none;outline:1px solid var(--line)}
- #feedback input{padding:10px;font:inherit;border:1px solid var(--line);margin-bottom:8px;border-radius:10px}
+ #feedback input[required]{padding:10px;font:inherit;border:1px solid var(--line);margin-bottom:8px;border-radius:10px}
  #feedback p{font-size:14px;margin:10px 0}
+ #feedback form>.row:first-child{margin-bottom:10px}
+ #feedback form>label{display:block;margin-top:12px}
+ #feedback .shot{margin-top:12px}
  #feedback output{overflow-wrap:anywhere}
  #feedback .row button{width:auto;padding:5px 12px}
  </style>
  <form>
  <div class="row"><strong>Report an issue</strong><button type="button" id="cancel">Close</button></div>
- <canvas tabindex="0" aria-label="Arrow annotation. Move with arrow keys. Press Enter to start and finish."></canvas>
- <div class="row"><p>Drag or use arrows and Enter.</p><button id="undo" type="button">Undo</button></div>
  <input required maxlength="120" placeholder="Issue title" aria-label="Issue title">
- <textarea rows="2" maxlength="5000" placeholder="What happened? What did you expect?" aria-label="Issue details"></textarea>
+ <textarea rows="3" maxlength="5000" placeholder="What happened? What did you expect?" aria-label="Issue details"></textarea>
+ <label><input type="checkbox"> Add a picture of this page</label>
  <p id="notice"></p>
+ <div class="shot" hidden>
+ <canvas tabindex="0" aria-label="Arrow annotation. Move with arrow keys. Press Enter to start and finish."></canvas>
+ <div class="row"><p>Draw an arrow to what you mean. Drag, or use the arrow keys and Enter.</p><button id="undo" type="button">Undo</button></div>
+ </div>
  <output></output>
  <button type="submit" class="primary"></button>
  </form>`;
@@ -28,6 +36,7 @@
   const canvas = el("canvas"),
     ctx = canvas.getContext("2d"),
     send = el("[type=submit]"),
+    tick = el("[type=checkbox]"),
     status = el("output");
   const desktop = !!window.__TAURI__?.core;
   const repo = "https://github.com/lukas-mertens/lemmahop";
@@ -35,25 +44,37 @@
   let direct = false,
     asked = null;
   function explain() {
-    el("#notice").textContent = tr(
-      direct
-        ? "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending."
-        : desktop
-          ? "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Nothing is sent before you submit it there, and then everybody can read it."
-          : "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.",
-    );
-    send.textContent = tr(
-      direct
-        ? "Create GitHub issue"
-        : desktop
-          ? "Open the draft"
-          : "Download PNG & open GitHub draft",
-    );
+    const shown = tick.checked && !!image;
+    el(".shot").hidden = !shown;
+    el("#notice").textContent = direct
+      ? shown
+        ? tr(
+            "Creates an issue on GitHub with this picture. Everybody can see both there, so look for anything private first.",
+          )
+        : tr("Creates an issue on GitHub. Everybody can read it there.")
+      : shown
+        ? tr(
+            "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Once you submit the draft, everybody can see the picture, so look for anything private first.",
+          )
+        : tr(
+            "Opens a draft on GitHub. Nothing is sent before you submit it there, and then everybody can read it.",
+          );
+    send.textContent = direct
+      ? shown
+        ? tr("Create GitHub issue with picture")
+        : tr("Create GitHub issue")
+      : tr("Open the draft");
   }
   let image,
     arrows = [],
     start,
     busy = false;
+  function lock(on) {
+    busy = on;
+    for (const control of dialog.querySelectorAll("button,input,textarea"))
+      control.disabled = on;
+    if (!on && image) paint();
+  }
   function paint(extra = []) {
     ctx.drawImage(image, 0, 0);
     ctx.lineCap = "round";
@@ -183,16 +204,35 @@
       }
     }
   }
-  async function capture() {
+  function open() {
     if (
       busy ||
       dialog.open ||
       document.querySelector("#backup:not([hidden]), #restore:not([hidden])")
     )
       return;
-    busy = true;
+    // A picture needs a new yes in every report.
+    image = null;
+    tick.checked = false;
+    status.textContent = "";
+    asked ??=
+      desktop &&
+      window.__TAURI__.core
+        .invoke("feedback_direct")
+        .catch(() => false)
+        .then((yes) => {
+          direct = yes === true;
+          explain();
+        });
+    explain();
+    dialog.showModal();
+    el("input").focus();
+  }
+  async function capture() {
+    lock(true);
+    status.textContent = tr("Taking the picture…");
     try {
-      image = await html2canvas(document.body, {
+      const page = await html2canvas(document.body, {
         scale: 1,
         x: scrollX,
         y: scrollY,
@@ -216,32 +256,24 @@
           plainColors(doc);
         },
       });
-      canvas.width = image.width;
-      canvas.height = image.height;
+      page.toDataURL();
+      canvas.width = page.width;
+      canvas.height = page.height;
       arrows = [];
       start = null;
-      paint();
-      canvas.toDataURL();
+      image = page;
       status.textContent = "";
-      asked ??=
-        desktop &&
-        window.__TAURI__.core
-          .invoke("feedback_direct")
-          .catch(() => false)
-          .then((yes) => {
-            direct = yes === true;
-            explain();
-          });
-      explain();
-      dialog.showModal();
-      el("input").focus();
     } catch (err) {
-      alert(tr`Could not capture the lesson. ${err}`);
+      tick.checked = false;
+      status.textContent = tr`Could not take the picture. ${err}`;
     } finally {
-      busy = false;
+      lock(false);
+      explain();
+      tick.focus();
     }
   }
-  document.querySelector("#report").onclick = capture;
+  tick.onchange = () => (tick.checked && !image ? capture() : explain());
+  document.querySelector("#report").onclick = open;
   document.addEventListener("keydown", (e) => {
     if (
       e.repeat ||
@@ -255,7 +287,7 @@
     )
       return;
     e.preventDefault();
-    capture();
+    open();
   });
   el("form").onsubmit = async (e) => {
     e.preventDefault();
@@ -263,13 +295,18 @@
       version = window.Updates?.version(),
       body = el("textarea").value + (version ? `\n\nLemmahop ${version}` : "");
     if (!title || busy) return;
-    paint();
-    const png = canvas.toDataURL();
+    let png = null;
+    if (tick.checked) {
+      paint();
+      png = canvas.toDataURL();
+    }
     if (!desktop) {
-      const link = document.createElement("a");
-      link.download = "lemmahop.png";
-      link.href = png;
-      link.click();
+      if (png) {
+        const link = document.createElement("a");
+        link.download = "lemmahop.png";
+        link.href = png;
+        link.click();
+      }
       window.open(
         repo + "/issues/new?" + new URLSearchParams({ title, body }),
         "_blank",
@@ -277,26 +314,25 @@
       );
       return;
     }
-    busy = true;
+    lock(true);
     status.textContent = tr("Sending…");
-    const controls = dialog.querySelectorAll("button,input,textarea");
-    controls.forEach((c) => (c.disabled = true));
     try {
       const reply = await window.__TAURI__.core.invoke(
         direct ? "feedback" : "feedback_draft",
-        { title, body, image: png.split(",")[1] },
+        { title, body, image: png && png.split(",")[1] },
       );
       if (direct) {
         el("form").reset();
         dialog.close();
         document.querySelector("#report").textContent = tr`Sent #${reply} · ⇧B`;
-      } else status.textContent = tr`The picture is here: ${reply}`;
+      } else
+        status.textContent = reply
+          ? tr`The picture is here: ${reply}`
+          : tr("The draft is open in your browser.");
     } catch (err) {
       status.textContent = tr(String(err));
     } finally {
-      busy = false;
-      controls.forEach((c) => (c.disabled = false));
-      paint();
+      lock(false);
     }
   };
 })();

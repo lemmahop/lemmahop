@@ -32,9 +32,9 @@ async fn extract(kind: String, source: String) -> Result<Value, String> {
         .map_err(|e| e.to_string())?
 }
 #[tauri::command]
-async fn feedback(title: String, body: String, image: String) -> Result<u64, String> {
+async fn feedback(title: String, body: String, image: Option<String>) -> Result<u64, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        lemmahop_core::feedback::submit(title, body, image)
+        lemmahop_core::feedback::submit(&title, &body, image.as_deref())
     })
     .await
     .map_err(|e| e.to_string())?
@@ -50,12 +50,12 @@ async fn feedback_draft(
     app: tauri::AppHandle,
     title: String,
     body: String,
-    image: String,
-) -> Result<String, String> {
+    image: Option<String>,
+) -> Result<Option<String>, String> {
     use tauri::Manager;
     let dir = app.path().download_dir().map_err(|e| e.to_string())?;
     tauri::async_runtime::spawn_blocking(move || {
-        lemmahop_core::feedback::draft(&dir, &title, &body, &image)
+        lemmahop_core::feedback::draft(&dir, &title, &body, image.as_deref())
     })
     .await
     .map_err(|e| e.to_string())?

@@ -6,6 +6,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from threading import Thread
 import json
+import os
 import shutil
 from playwright.sync_api import sync_playwright
 
@@ -142,7 +143,7 @@ def everyday(p, width):
     p.add_init_script("""window.__TAURI__={core:{invoke:async(cmd,data)=>{
       if(cmd==='feedback_direct')return !!window.maintainer;
       if(cmd==='feedback'){window.reportData=data;return 73}
-      if(cmd==='feedback_draft'){window.draftData=data;return '/home/me/Downloads/Lemmahop report.png'}
+      if(cmd==='feedback_draft'){window.draftData=data;return data.image?'/home/me/Downloads/Lemmahop report.png':null}
     }}}""")
     p.reload()
     assert p.get_attribute("html", "data-theme") == theme
@@ -151,9 +152,23 @@ def everyday(p, width):
     assert shown.count() == count - 1, "The unscored guess is left out, everything else is still there"
     assert p.input_value("#notes textarea") == note
     assert p.locator("#noteMath .katex").count() == 3
-    # Report an issue: draw with keys and mouse, undo, send exactly that picture.
+    # A report has no picture, and none is taken, until somebody asks for it.
+    title, send = "#feedback [aria-label='Issue title']", "#feedback button[type=submit]"
+    p.evaluate("() => { const real = html2canvas; window.shots = 0; html2canvas = (...a) => (shots++, real(...a)) }")
     p.keyboard.press("Shift+b")
+    p.wait_for_selector("#feedback[open]")
+    assert p.is_hidden("#feedback canvas") and not p.is_checked("#feedback [type=checkbox]")
+    p.fill(title, "Only words")
+    assert "Nothing is sent" in p.inner_text("#feedback")
+    p.click(send + ":text-is('Open the draft')")
+    p.wait_for_selector("#feedback output:has-text('open in your browser')")
+    assert p.evaluate("[draftData.title, draftData.image, shots]") == ["Only words", None, 0]
+    # With a picture: it shows the page and not this window. Draw with keys and mouse, undo.
+    p.check("#feedback [type=checkbox]")
     p.wait_for_selector("#feedback canvas")
+    assert "everybody can see the picture" in p.inner_text("#feedback")
+    if os.environ.get("SHOTS"):
+        p.screenshot(path=f"{os.environ['SHOTS']}/report-{p.viewport_size['width']}.png")
     pixels = "document.querySelector('#feedback canvas').toDataURL()"
     before = p.evaluate(pixels)
     assert len(before) > 10000
@@ -176,11 +191,16 @@ def everyday(p, width):
     assert p.evaluate(pixels) == before
     arrow()
     # Anybody gets a draft in the browser. Nothing is sent from the app.
-    p.fill("#feedback input", "Test report")
-    assert "Nothing is sent" in p.inner_text("#feedback")
-    p.click("#feedback button[type=submit]:text-is('Open the draft')")
+    p.fill(title, "Test report")
+    p.click(send + ":text-is('Open the draft')")
     p.wait_for_selector("#feedback output:has-text('Lemmahop report.png')")
     assert p.evaluate("draftData.title") == "Test report" and p.evaluate("window.reportData") is None
+    assert p.evaluate("draftData.image") == p.evaluate(pixels).split(",")[1]
+    # Taking the tick away again leaves the picture out.
+    p.uncheck("#feedback [type=checkbox]")
+    p.click(send)
+    p.wait_for_selector("#feedback output:has-text('open in your browser')")
+    assert p.evaluate("[draftData.image, shots]") == [None, 1]
     p.click("#feedback #cancel")
     # Whoever may write to the repository sends it directly.
     p.evaluate("window.maintainer = true")
@@ -188,14 +208,25 @@ def everyday(p, width):
     p.evaluate("window.maintainer = true")
     p.click("#today button:text-is('Continue')")
     p.keyboard.press("Shift+b")
-    p.wait_for_selector("#feedback button[type=submit]:text-is('Create GitHub issue')")
+    p.wait_for_selector(send + ":text-is('Create GitHub issue')")
+    p.check("#feedback [type=checkbox]")
+    p.wait_for_selector(send + ":text-is('Create GitHub issue with picture')")
     box = p.locator("#feedback canvas").bounding_box()
     arrow()
-    p.fill("#feedback input", "Test report")
-    p.click("#feedback button[type=submit]")
+    p.fill(title, "Test report")
+    p.click(send)
     p.wait_for_selector("#feedback", state="hidden")
     assert p.evaluate("reportData.title") == "Test report"
     assert p.evaluate("reportData.image") == p.evaluate(pixels).split(",")[1]
+    # The yes counts for one report only.
+    p.evaluate("document.activeElement.blur()")
+    p.keyboard.press("Shift+b")
+    p.wait_for_selector(send + ":text-is('Create GitHub issue')")
+    assert p.is_hidden("#feedback canvas") and not p.is_checked("#feedback [type=checkbox]")
+    p.fill(title, "Only words")
+    p.click(send)
+    p.wait_for_selector("#feedback", state="hidden")
+    assert p.evaluate("[reportData.title, reportData.image]") == ["Only words", None]
     # A pasted picture stays with the notes.
     p.click("#notesButton")
     assert p.input_value("#notes textarea").startswith("Majority matters")

@@ -461,18 +461,26 @@ Words.add("de", {
   "Invalid tutor response.": "Die Antwort des Tutors ist ungültig.",
   "Could not verify the tutor’s quote.":
     "Das Zitat des Tutors ließ sich nicht bestätigen.",
-  "Issue preview": "Vorschau der Meldung",
-  "Creates an issue in lukas-mertens/lemmahop. The image stays in the feedback-images branch history. Check for private details before sending.":
-    "Erstellt ein Issue in lukas-mertens/lemmahop. Das Bild bleibt im Verlauf des Zweigs feedback-images. Prüfe vor dem Senden, ob etwas Privates darauf ist.",
-  "Download the image and drag it into the GitHub draft that opens. Review it there before submitting.":
-    "Lade das Bild herunter und zieh es in den GitHub-Entwurf, der sich öffnet. Prüfe ihn dort vor dem Absenden.",
+  "Add a picture of this page": "Ein Bild dieser Seite hinzufügen",
+  "Taking the picture…": "Das Bild wird aufgenommen …",
+  "Creates an issue on GitHub. Everybody can read it there.":
+    "Erstellt ein Issue auf GitHub. Dort kann es jeder lesen.",
+  "Creates an issue on GitHub with this picture. Everybody can see both there, so look for anything private first.":
+    "Erstellt ein Issue auf GitHub mit diesem Bild. Dort kann jeder beides sehen, also schau vorher, ob etwas Privates darauf ist.",
+  "Opens a draft on GitHub. Nothing is sent before you submit it there, and then everybody can read it.":
+    "Öffnet einen Entwurf auf GitHub. Nichts wird gesendet, bevor du ihn dort abschickst, und dann kann ihn jeder lesen.",
+  "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Once you submit the draft, everybody can see the picture, so look for anything private first.":
+    "Öffnet einen Entwurf auf GitHub und legt das Bild in deine Downloads. Zieh es in den Entwurf. Sobald du ihn abschickst, kann jeder das Bild sehen, also schau vorher, ob etwas Privates darauf ist.",
   "Hidden for feedback": "Für die Meldung verborgen",
   "Create GitHub issue": "GitHub-Issue erstellen",
-  "Download PNG & open GitHub draft": "PNG laden und GitHub-Entwurf öffnen",
-  "Could not capture the lesson. {}":
-    "Die Lektion konnte nicht aufgenommen werden. {}",
+  "Create GitHub issue with picture": "GitHub-Issue mit Bild erstellen",
+  "Could not take the picture. {}":
+    "Das Bild konnte nicht aufgenommen werden. {}",
+  "The draft is open in your browser.":
+    "Der Entwurf ist in deinem Browser offen.",
   "Sending…": "Wird gesendet …",
-  "Drag or use arrows and Enter.": "Zieh oder nutze Pfeiltasten und Enter.",
+  "Draw an arrow to what you mean. Drag, or use the arrow keys and Enter.":
+    "Zeichne einen Pfeil auf das, was du meinst. Zieh, oder nutze Pfeiltasten und Enter.",
   Undo: "Rückgängig",
   "Arrow annotation. Move with arrow keys. Press Enter to start and finish.":
     "Pfeil zum Markieren. Bewege ihn mit den Pfeiltasten. Enter beginnt und beendet ihn.",
@@ -1791,8 +1799,6 @@ Words.add("de", {
     "Das Update braucht dein Passwort, um installiert zu werden.",
   "Look for updates first.": "Suche zuerst nach Updates.",
   "Open the draft": "Entwurf öffnen",
-  "Opens a draft on GitHub and puts the picture into your downloads. Drag it into the draft. Nothing is sent before you submit it there, and then everybody can read it.":
-    "Öffnet einen Entwurf auf GitHub und legt das Bild in deine Downloads. Zieh es in den Entwurf. Nichts wird gesendet, bevor du es dort abschickst, und dann können es alle lesen.",
   "The picture is here: {}": "Das Bild liegt hier: {}",
   "{} cannot compile this yet. Its message says where to look.":
     "{} kann das noch nicht übersetzen. Die Meldung sagt, wo du schauen musst.",

@@ -1,6 +1,6 @@
 # Contributing
 
-Something is confusing, wrong or missing? **⚙ → Report an issue** in the app takes a picture, lets you draw on it and opens a draft on GitHub. That helps as much as code.
+Something is confusing, wrong or missing? **⚙ → Report an issue** in the app opens a draft on GitHub, with a picture of the page if you add one. That helps as much as code.
 
 ## Change something
 
