@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
 
     # Somebody else's copy does not carry our imprint. Ours does, on the page and in the app, in both languages.
     assert "mprint" not in p.content() and not Path(folder, "fork/imprint").exists()
-    env = {**os.environ, "LEMMAHOP_REPO": "lukas-mertens/lemmahop"}
+    env = {**os.environ, "LEMMAHOP_REPO": "lemmahop/lemmahop"}
     subprocess.run(["node", ROOT / "site/build.mjs", f"{folder}/fork/own"], check=True, env=env, stdout=subprocess.DEVNULL)
     p = open_page("own/", viewport={"width": 360, "height": 740})
     p.click("footer >> text=Privacy")

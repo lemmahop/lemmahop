@@ -17,7 +17,7 @@ import { LANGUAGES, page } from "./page.mjs";
 const here = dirname(fileURLToPath(import.meta.url)),
   main = join(here, ".."),
   out = process.argv[2] || join(here, "out"),
-  repo = process.env.LEMMAHOP_REPO || "lukas-mertens/lemmahop",
+  repo = process.env.LEMMAHOP_REPO || "lemmahop/lemmahop",
   [owner, name] = repo.split("/"),
   site = (
     process.env.LEMMAHOP_SITE || `https://${owner}.github.io/${name}`

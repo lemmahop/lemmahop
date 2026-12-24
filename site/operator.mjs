@@ -1,7 +1,7 @@
 // Who runs the website. A copy in another account gets no imprint from here:
 // whoever publishes one has to name themselves.
 export const OPERATOR = {
-  account: "lukas-mertens",
+  account: "lemmahop",
   name: "devsaur UG (haftungsbeschränkt)",
   street: "Ostfeld 22",
   place: "59872 Meschede",

@@ -2,7 +2,7 @@
 use std::io::Write;
 use std::process::{Command, Stdio};
 
-const PLACE: &str = "lukas-mertens/lemmahop";
+const PLACE: &str = "lemmahop/lemmahop";
 
 // GitHub lets only those who may write to the repository attach a picture from a program.
 // They send a report from the app. Everybody else gets a draft in the browser.
@@ -140,7 +140,7 @@ fn a_report_has_a_picture_only_if_somebody_added_one() {
         });
         (seen, number)
     };
-    let page = Ok("https://github.com/lukas-mertens/lemmahop/issues/42\n");
+    let page = Ok("https://github.com/lemmahop/lemmahop/issues/42\n");
     let ((words, body, file), number) = sent(None, page);
     assert_eq!((body.as_str(), file, number), ("Steps", false, Ok(42)));
     assert!(words.contains(&"--title=--Test".into()) && !words.contains(&"--attach".into()));

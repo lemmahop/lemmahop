@@ -39,7 +39,7 @@
     tick = el("[type=checkbox]"),
     status = el("output");
   const desktop = !!window.__TAURI__?.core;
-  const repo = "https://github.com/lukas-mertens/lemmahop";
+  const repo = "https://github.com/lemmahop/lemmahop";
   // Whoever may write to the repository sends a report from the app itself.
   let direct = false,
     asked = null;
