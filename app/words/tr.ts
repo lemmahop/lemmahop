@@ -1960,4 +1960,95 @@ Words.add("tr", {
   "Finding the starting point": "Başlangıç noktası bulunuyor",
   "Noting what you know": "Bildiklerin not ediliyor",
   "Finding a smaller step": "Daha küçük bir adım bulunuyor",
+  "Signed in as {}": "{} olarak giriş yapıldı",
+  "Signed in · email unavailable": "Giriş yapıldı · e-posta bilinmiyor",
+  "Signed out": "Çıkış yapıldı",
+  "Using an API key": "API anahtarıyla",
+  "Switch account or sign in again": "Hesap değiştir veya yeniden giriş yap",
+  "{} refused the request: “{}”": "{} isteği reddetti: “{}”",
+  "{} refused the request.": "{} isteği reddetti.",
+  "Check the connection": "Bağlantıyı kontrol et",
+  "Use another AI": "Başka bir yapay zekâ kullan",
+  "The sign-in was not finished. Try again.":
+    "Giriş tamamlanmadı. Yeniden dene.",
+  "ChatGPT was not connected.": "ChatGPT bağlanmadı.",
+  "OpenRouter was not connected.": "OpenRouter bağlanmadı.",
+  "ChatGPT may not use your plan here. Sign in again and allow it.":
+    "Lemmahop’un ChatGPT planını kullanmasına henüz izin yok. Yeniden giriş yap ve izin ver.",
+  "OpenAI does not let Lemmahop use this account. It needs a personal plan such as Plus or Pro.":
+    "OpenAI, Lemmahop’un bu hesabı kullanmasına izin vermiyor. Plus veya Pro gibi kişisel bir plan gerekiyor.",
+  "The saved sign-in could not be read. Unlock your keyring or sign in again.":
+    "Kayıtlı giriş okunamadı. Anahtarlığının kilidini aç veya yeniden giriş yap.",
+  "The browser could not report back. Try again.":
+    "Tarayıcı uygulamaya geri dönemedi. Yeniden dene.",
+  "Lemmahop does not know this tutor.": "Lemmahop bu öğretmeni tanımıyor.",
+  "Lemmahop does not know this step.": "Lemmahop bu adımı tanımıyor.",
+  "The program is not installed.": "Program kurulu değil.",
+  "The installer did not finish. Its website shows other ways to install it.":
+    "Kurulum tamamlanmadı. Web sitesinde başka kurulum yolları var.",
+  "The installer could not be loaded. Check the connection and try again.":
+    "Kurulum programı indirilemedi. Bağlantıyı kontrol et ve yeniden dene.",
+  "PyTorch does not support this computer.":
+    "PyTorch bu bilgisayarı desteklemiyor.",
+  "PyTorch could not be loaded. Check the connection and the free space, then try again.":
+    "PyTorch indirilemedi. Bağlantıyı ve boş alanı kontrol et, sonra yeniden dene.",
+  "PyTorch is installed but does not start on this computer.":
+    "PyTorch kurulu ama bu bilgisayarda başlamıyor.",
+  "Python with PyTorch is not set up yet.":
+    "PyTorch’lu Python henüz kurulmadı.",
+  "The tutor did not accept your sign-in. Sign in again or check the key in Settings.":
+    "Öğretmen girişini kabul etmedi. Yeniden giriş yap veya Ayarlar’daki anahtarı kontrol et.",
+  "Your tutor's usage limit is reached. Wait a while or choose another tutor in Settings.":
+    "Öğretmeninin kullanım sınırı doldu. Biraz bekle veya Ayarlar’dan başka bir öğretmen seç.",
+  "The tutor could not be reached. Check your connection and try again.":
+    "Öğretmene ulaşılamadı. Bağlantını kontrol et ve yeniden dene.",
+  "The tutor took too long. Try again.":
+    "Öğretmen çok uzun sürdü. Yeniden dene.",
+  "This model is not available. Choose another model in Settings.":
+    "Bu model kullanılamıyor. Ayarlar’dan başka bir model seç.",
+  "The tutor service refused the request. Check the connection in Settings.":
+    "Öğretmenin hizmeti isteği reddetti. Ayarlar’dan bağlantıyı kontrol et.",
+  "The tutor could not answer. Try again.":
+    "Öğretmen yanıt veremedi. Yeniden dene.",
+  "The tutor service is busy. Try again in a few minutes.":
+    "Öğretmenin hizmeti şu an yoğun. Birkaç dakika sonra yeniden dene.",
+  "The tutor sent an empty answer. Try again.":
+    "Öğretmen boş bir yanıt gönderdi. Yeniden dene.",
+  "This is too long for the tutor. Shorten it.":
+    "Bu, öğretmen için çok uzun. Kısalt.",
+  "The tutor does not accept this answer format. Update Lemmahop and your tutor.":
+    "Öğretmen bu yanıt biçimini kabul etmiyor. Lemmahop’u ve öğretmenini güncelle.",
+  "Lemmahop could not write a temporary file. Check your free disk space.":
+    "Lemmahop geçici bir dosya yazamadı. Diskteki boş alanı kontrol et.",
+  "Lemmahop could not build this request. Update Lemmahop.":
+    "Lemmahop bu isteği hazırlayamadı. Lemmahop’u güncelle.",
+  "Install Claude Code and sign in, or choose another tutor in Settings.":
+    "Claude Code’u kur ve giriş yap veya Ayarlar’dan başka bir öğretmen seç.",
+  "Install Codex and sign in, or choose another tutor in Settings.":
+    "Codex’i kur ve giriş yap veya Ayarlar’dan başka bir öğretmen seç.",
+  "The tutor program needs Node.js. Install Node.js and try again.":
+    "Öğretmenin programı Node.js gerektiriyor. Node.js’i kur ve yeniden dene.",
+  "The tutor program could not be started. Install it again.":
+    "Öğretmenin programı başlatılamadı. Yeniden kur.",
+  "Update Claude Code to send pictures, or ask without one.":
+    "Resim göndermek için Claude Code’u güncelle veya resimsiz sor.",
+  "The tutor stopped before finishing. Try again.":
+    "Öğretmen bitirmeden durdu. Yeniden dene.",
+  "The tutor address was not found. Check it in Settings.":
+    "Öğretmenin adresi bulunamadı. Ayarlar’dan kontrol et.",
+  "The tutor address did not answer as expected. Check it in Settings.":
+    "Öğretmenin adresinden beklenmeyen bir yanıt geldi. Ayarlar’dan kontrol et.",
+  "Check the tutor address in Settings. Use https://, or http:// on this computer.":
+    "Ayarlar’dan öğretmenin adresini kontrol et. https:// kullan, bu bilgisayarda http:// de olur.",
+  "Enter a question first.": "Önce bir soru yaz.",
+  "Choose a smaller PNG picture.": "Daha küçük bir PNG resmi seç.",
+  "There is no saved key for this tutor. Enter one in Settings.":
+    "Bu öğretmen için kayıtlı bir anahtar yok. Ayarlar’dan bir tane gir.",
+  "The saved key could not be read. Unlock your keyring or enter the key again.":
+    "Kayıtlı anahtar okunamadı. Anahtarlığının kilidini aç veya anahtarı yeniden gir.",
+  "Unlock your login keychain and allow Lemmahop to access its saved sign-in. Then try again.":
+    "Giriş anahtar zincirinin kilidini aç ve Lemmahop’un kayıtlı girişe erişmesine izin ver. Sonra yeniden dene.",
+  "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.":
+    "Sisteminin anahtarlığının kilidini aç ve yeniden dene. Linux’ta GNOME Keyring veya KWallet gibi bir hizmet gerekir.",
+  "That did not work.": "Bu olmadı.",
 });

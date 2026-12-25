@@ -25,6 +25,7 @@ TUTOR = """(()=>{
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
     if(cmd==='tutor_tools')return {claude:'1.0',codex:null};
     if(cmd==='tutor'){calls.push(data.request);
+      if(window.fail)throw window.fail;
       if(window.look){const send=(e)=>data.onEvent.onmessage(e);send({text:'Let me see.'});send({looking:look});
         await new Promise((go)=>(window.go=go));look=null;return {answer:say,pages:window.pages,data:null,usage:{input:1,output:1}}}
       return {answer:say,data:null,usage:{input:1,output:1}}}
@@ -130,6 +131,20 @@ with sync_playwright() as pw:
         assert sent["conversation"][-1]["pip"] == "It is 44.6 years. A report agrees."
         p.locator("#talk button:text-is('Keep in my notes')").nth(-2).click()
         assert "44.6 years [1]" in p.input_value("#notes textarea") and "[1] Ages <b> https://example.org/age" in p.input_value("#notes textarea")
+        # The service says no. Pip names the reason, and once the connection works again
+        # the question goes out by itself.
+        p.evaluate("fail = {code:'refused',message:'x',said:'Not today. (400)'}")
+        p.fill("#askForm textarea", "Which one?")
+        p.press("#askForm textarea", "Enter")
+        p.wait_for_selector("#talk .notice:has-text('Claude refused the request: “Not today. (400)”')")
+        assert p.locator("#talk .notice button").all_inner_texts() == ["Check the connection", "Try again"]
+        assert p.locator("#toasts button").count() == 0
+        p.click("#talk .notice .primary")
+        p.evaluate("fail = null; say = 'The second.'")
+        p.click("[data-way=claude] button:text-is('Try it')")
+        p.click("[data-way=claude].done button:text-is('Go on')")
+        p.wait_for_selector("#talk > div:last-child:has-text('The second.')")
+        assert p.locator("#talk .me:has-text('Which one?')").count() == 1 and p.locator("#talk .notice").count() == 0
         # The course has a script. Pip gets the passages that fit and names the place.
         p.evaluate("""async (raw) => {
           const bytes = Uint8Array.from(atob(raw), (x) => x.charCodeAt(0)),

@@ -56,7 +56,7 @@ const programs: Record<string, Program> = {
 };
 let dialog: HTMLDialogElement | null = null,
   list: HTMLElement,
-  after: (() => unknown) | null = null,
+  after: ((worked?: boolean) => unknown) | null = null,
   models: Model[] = [],
   job: string | null = null,
   asking: AbortController | null = null,
@@ -97,10 +97,11 @@ function build() {
     list,
   );
   dialog.onclose = () => {
+    const done = after,
+      worked = !!state.done;
     stop();
-    const done = after;
     after = null;
-    done?.();
+    done?.(worked);
   };
   document.body.append(dialog);
 }
@@ -189,13 +190,15 @@ function draw() {
             : tr`${p.program} is installed.`,
       actions: !a.installed
         ? button("Install and sign in", () => install(id), best === id)
-        : a.signed === false
-          ? button("Sign in", () => login(id), best === id)
-          : button(
-              using === id ? "Try it" : tr`Use ${p.name}`,
-              () => use(id, { provider: id as Provider }),
-              best === id,
-            ),
+        : failed(id)
+          ? renew(id, () => login(id), { provider: id as Provider })
+          : a.signed === false
+            ? button("Sign in", () => login(id), best === id)
+            : button(
+                using === id ? "Try it" : tr`Use ${p.name}`,
+                () => use(id, { provider: id as Provider }),
+                best === id,
+              ),
     });
   };
   const rows = [plan(accounts.chatgpt, using, best)],
@@ -300,15 +303,23 @@ function plan(account: Account | undefined, using: string, best: string) {
           ),
         ]
       : "Nothing to install. You sign in at OpenAI in your browser.",
-    actions: signed
-      ? button(
-          using === id ? "Try it" : tr`Use ${"ChatGPT"}`,
-          () => use(id, { provider: id }),
-          best === id,
-        )
-      : button("Continue with ChatGPT", () => connect(), best === id),
+    actions: !signed
+      ? button("Continue with ChatGPT", () => connect(), best === id)
+      : failed(id)
+        ? renew(id, () => connect(), { provider: id })
+        : button(
+            using === id ? "Try it" : tr`Use ${"ChatGPT"}`,
+            () => use(id, { provider: id }),
+            best === id,
+          ),
   });
 }
+// A sign-in can look fine and still not count any more.
+const failed = (id: string) => state.row === id && !!state.failed;
+const renew = (id: string, again: () => unknown, choice: TutorConfig) => [
+  button("Sign in again", again, true),
+  button("Try it", () => use(id, choice)),
+];
 async function connect(other = false) {
   const id = "chatgpt";
   through = true;
@@ -454,7 +465,7 @@ async function use(row: string, choice: TutorConfig, note = "") {
     );
   }
 }
-async function open(callback?: (() => unknown) | null) {
+async function open(callback?: ((worked?: boolean) => unknown) | null) {
   if (!dialog) build();
   after = callback || null;
   state = {};

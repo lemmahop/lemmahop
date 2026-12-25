@@ -34,7 +34,8 @@ const EXIT_GRACE: Duration = Duration::from_secs(1);
 
 type Emit<'a> = &'a mut dyn FnMut(Value);
 
-// Messages are fixed text, so nothing from a provider can leak through them.
+// Messages are fixed text, so nothing from a provider can leak through them. What a
+// service said itself travels beside them, see said().
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Fail {
     pub(crate) code: &'static str,
@@ -61,6 +62,11 @@ pub(crate) const CANCELLED: Fail = fail("cancelled", "Stopped.");
 const MODEL: Fail = fail(
     "model",
     "This model is not available. Choose another model in Settings.",
+);
+// Nobody knows why, except perhaps the service.
+pub(crate) const REFUSED: Fail = fail(
+    "refused",
+    "The tutor service refused the request. Check the connection in Settings.",
 );
 const FAILED: Fail = fail("failed", "The tutor could not answer. Try again.");
 pub(crate) const BUSY: Fail = fail(
@@ -545,6 +551,14 @@ fn classify(log: &str) -> Option<Fail> {
         "unauthorized",
         "invalid api key",
         "incorrect api key",
+        "api key not valid",
+        "api key expired",
+        "api_key_invalid",
+        "token expired",
+        "token_expired",
+        "token has expired",
+        "session expired",
+        "session has expired",
         "invalid x-api-key",
         "authentication",
         "oauth token",
@@ -1001,16 +1015,57 @@ pub(crate) fn http_fail(status: u16, body: &str) -> Fail {
             "failed",
             "The tutor address was not found. Check it in Settings.",
         ),
-        400..=499 => known.unwrap_or(fail(
-            "failed",
-            "The tutor service refused the request. Check the model in Settings.",
-        )),
+        400..=499 => known.unwrap_or(REFUSED),
         500..=599 => BUSY,
         _ => fail(
             "failed",
             "The tutor address did not answer as expected. Check it in Settings.",
         ),
     }
+}
+
+// The words of the service for the learner, who can then see what is wrong. Anything
+// that could be a key or a token is left out.
+fn said(status: u16, body: &str) -> Value {
+    let v: Value = serde_json::from_str(body).unwrap_or_default();
+    let v = if v.is_array() { &v[0] } else { &v };
+    let error = [&v["error"], v].into_iter().find(|e| e.is_object());
+    let get = |name: &str| error.map_or("", |e| field(e, name));
+    let words = [get("message"), field(v, "detail"), field(v, "error")];
+    let words = match words.into_iter().find(|text| !text.trim().is_empty()) {
+        Some(text) => text,
+        // Not a whole web page.
+        None if v.is_null() && !body.trim_start().starts_with('<') => body,
+        None => "",
+    };
+    let secret = |word: &str| {
+        word.trim_start_matches(|c: char| !c.is_alphanumeric())
+            .starts_with("sk-")
+            || word.len() >= 40 && word.bytes().any(|b| b.is_ascii_digit()) && !word.contains("://")
+    };
+    let mut text = words
+        .split_whitespace()
+        .map(|word| if secret(word) { "…" } else { word })
+        .collect::<Vec<_>>()
+        .join(" ");
+    if text.chars().count() > 300 {
+        text = text.chars().take(299).chain(['…']).collect();
+    }
+    let status = if status == 0 {
+        String::new()
+    } else {
+        status.to_string()
+    };
+    let code = [status.as_str(), get("code"), get("param")]
+        .into_iter()
+        .filter(|part| !part.is_empty() && part.len() <= 80 && !secret(part))
+        .collect::<Vec<_>>()
+        .join(", ");
+    json!({"said": match (text.is_empty(), code.is_empty()) {
+        (true, _) => code,
+        (_, true) => text,
+        _ => format!("{text} ({code})"),
+    }})
 }
 
 fn transport(e: &ureq::Transport) -> Fail {
@@ -1148,6 +1203,7 @@ impl Events {
             return self.response(v, emit);
         }
         if let Some(error) = embedded(&v) {
+            emit(said(0, &data));
             return Err(error);
         }
         if v["usage"].is_object() {
@@ -1202,6 +1258,7 @@ impl Events {
                 .find(|e| !e.is_null())
                 .map(Value::to_string)
                 .unwrap_or_default();
+                emit(said(0, &error));
                 return Err(crate::chatgpt::reason(&error)
                     .or_else(|| classify(&error))
                     .unwrap_or(FAILED));
@@ -1285,7 +1342,10 @@ fn service(ask: &Ask, url: &str, key: &str, clock: &mut Clock, emit: Emit) -> Re
                 body.as_object_mut().unwrap().remove("stream_options");
                 rx = send(&body);
             }
-            Net::Status(status, text) => return Err(http_fail(status, &text)),
+            Net::Status(status, text) => {
+                emit(said(status, &text));
+                return Err(http_fail(status, &text));
+            }
             Net::Broken(error) => return Err(error),
             Net::Bytes(bytes) => {
                 total += bytes.len();
@@ -1323,6 +1383,7 @@ fn service(ask: &Ask, url: &str, key: &str, clock: &mut Clock, emit: Emit) -> Re
     }
     let v: Value = serde_json::from_slice(&start).map_err(|_| http_fail(0, ""))?;
     if let Some(error) = embedded(&v) {
+        emit(said(0, &v.to_string()));
         return Err(error);
     }
     let text = content(&v["choices"][0]["message"]["content"]);
@@ -1332,6 +1393,9 @@ fn service(ask: &Ask, url: &str, key: &str, clock: &mut Clock, emit: Emit) -> Re
 }
 
 // ---- The learner's ChatGPT plan ----
+
+const NO_SEARCH: &str =
+    "You cannot search the web this time. If the answer needs it, say so instead of guessing.";
 
 fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, Fail> {
     let mut token = plan.access(None)?;
@@ -1386,30 +1450,36 @@ fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, 
         clock.touch();
         match message {
             Net::Open => {}
-            Net::Status(401, _) if !renewed => {
-                renewed = true;
-                token = plan.access(Some(&token))?;
+            Net::Status(status, text) => {
+                let error = crate::chatgpt::refusal(status, &text);
+                let turned_down = matches!(status, 400 | 403);
+                let about = |word: &str| turned_down && text.contains(word);
+                // Without a clear reason it can be anything the request does not need.
+                let unclear = turned_down && error == REFUSED;
+                let (tools, format) = (body["tools"].is_array(), body["text"].is_object());
+                if tools && (about("web_search") || about("tools") || unclear && !about("schema")) {
+                    // A model or a workspace without web search still answers.
+                    body.as_object_mut().unwrap().remove("tools");
+                    body["instructions"] = json!(format!("{}\n\n{NO_SEARCH}", ask.system).trim());
+                } else if format && (about("schema") || unclear) {
+                    // A schema it does not take can still be described in words.
+                    body.as_object_mut().unwrap().remove("text");
+                    let words = format!(
+                        "{}\n\nAnswer only with JSON that matches this JSON Schema:\n{}",
+                        ask.prompt,
+                        ask.schema.unwrap_or(&Value::Null)
+                    );
+                    body["input"][0]["content"][0]["text"] = json!(words);
+                } else if !renewed && (error == LOGIN || unclear) {
+                    // Fails with LOGIN if the sign-in has ended.
+                    renewed = true;
+                    token = plan.access(Some(&token))?;
+                } else {
+                    emit(said(status, &text));
+                    return Err(error);
+                }
                 rx = send(&body, &token);
             }
-            // A schema it does not take can still be described in words.
-            Net::Status(400, text) if text.contains("schema") && body["text"].is_object() => {
-                body.as_object_mut().unwrap().remove("text");
-                let words = format!(
-                    "{}\n\nAnswer only with JSON that matches this JSON Schema:\n{}",
-                    ask.prompt,
-                    ask.schema.unwrap_or(&Value::Null)
-                );
-                body["input"][0]["content"][0]["text"] = json!(words);
-                rx = send(&body, &token);
-            }
-            // A model or a workspace without web search still answers.
-            Net::Status(400 | 403, text)
-                if text.contains("web_search") && body["tools"].is_array() =>
-            {
-                body.as_object_mut().unwrap().remove("tools");
-                rx = send(&body, &token);
-            }
-            Net::Status(status, text) => return Err(crate::chatgpt::refusal(status, &text)),
             Net::Broken(error) => return Err(error),
             Net::Bytes(bytes) => {
                 total += bytes.len();
@@ -1435,8 +1505,15 @@ fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, 
 
 /// Answers one request. Fails with `{"code","message"}`.
 pub fn run(request: Value, mut on_event: impl FnMut(Value)) -> Result<Value, Value> {
-    call(&Setup::system(), &request, &mut on_event)
-        .map_err(|e| json!({"code":e.code,"message":e.message}))
+    let mut words = Value::Null;
+    call(&Setup::system(), &request, &mut |event| {
+        if event["said"].is_string() {
+            words = event["said"].clone();
+        } else {
+            on_event(event)
+        }
+    })
+    .map_err(|e| json!({"code":e.code,"message":e.message,"said":words}))
 }
 
 /// One answer from the ChatGPT plan in one piece, for the older commands.
@@ -1444,9 +1521,14 @@ pub(crate) fn once(model: &str, prompt: &str, image: &str) -> Result<Value, Stri
     static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let id = format!("once-{}", COUNT.fetch_add(1, Ordering::Relaxed));
     let request = json!({"id":id,"provider":"chatgpt","model":model,"prompt":prompt,"image":image});
-    call(&Setup::system(), &request, &mut |_| {}).map_err(|e| match e.code {
+    let mut words = String::new();
+    call(&Setup::system(), &request, &mut |event| {
+        words = field(&event, "said").into()
+    })
+    .map_err(|e| match e.code {
         // The page tries these again.
         "offline" => "Offline. The tutor could not be reached.".into(),
+        "refused" if !words.is_empty() => format!("{} {words}", e.message),
         _ => e.message.into(),
     })
 }
@@ -1507,7 +1589,8 @@ fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
     };
     let cancelled = ticket.0.clone();
     let mut emit = |event: Value| {
-        if ask.stream && !cancelled.load(Ordering::SeqCst) {
+        let shown = ask.stream || event["said"].is_string();
+        if shown && !cancelled.load(Ordering::SeqCst) {
             on_event(event);
         }
     };
@@ -2413,7 +2496,14 @@ mod tests {
                 "400 Bad Request",
                 r#"{"error":{"code":"context_length_exceeded"}}"#,
             ),
-            ("failed", "400 Bad Request", SECRET),
+            ("refused", "400 Bad Request", SECRET),
+            ("refused", "422 Unprocessable Entity", ""),
+            // Gemini says it this way.
+            (
+                "login",
+                "400 Bad Request",
+                r#"[{"error":{"code":400,"message":"API key expired. Please renew the API key."}}]"#,
+            ),
             ("failed", "500 Internal Server Error", SECRET),
             ("failed", "302 Found\r\nLocation: http://127.0.0.1:1/", ""),
             ("failed", "200 OK", "<html>"),
@@ -2439,6 +2529,57 @@ mod tests {
         let v = server.request(json!({}));
         drop(server);
         assert_eq!(code(&Lab::new().ask(v).0), "offline");
+    }
+
+    #[test]
+    fn a_service_explains_itself_without_secrets() {
+        let key = format!("sk-{}", "a1".repeat(30));
+        for (status, body, expected) in [
+            (
+                400,
+                r#"{"error":{"message":"Bad  picture"}}"#.into(),
+                "Bad picture (400)",
+            ),
+            (403, r#"{"detail":"Not here"}"#.into(), "Not here (403)"),
+            (
+                400,
+                r#"{"error":"extra field"}"#.into(),
+                "extra field (400)",
+            ),
+            (400, "Too many cooks".into(), "Too many cooks (400)"),
+            (400, "<html>Sorry</html>".into(), "400"),
+            (
+                0,
+                r#"{"code":"server_error","message":"Oh"}"#.into(),
+                "Oh (server_error)",
+            ),
+            (
+                400,
+                format!("Key {key} and {} are wrong", &key[3..]),
+                "Key … and … are wrong (400)",
+            ),
+        ] {
+            assert_eq!(said(status, &body)["said"], expected);
+        }
+        let long = said(400, &"word ".repeat(200))["said"].to_string();
+        assert!(long.chars().count() < 320 && long.contains('…'));
+        // It reaches the page as part of the failure, also when nothing is streamed.
+        let server = Server::new();
+        let mut v = server.request(json!({"stream":false}));
+        v["id"] = json!("explains-itself");
+        let result = std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let (mut stream, ..) = server.next();
+                answer(
+                    &mut stream,
+                    "400 Bad Request",
+                    JSON,
+                    r#"{"error":{"message":"No."}}"#,
+                );
+            });
+            run(v, |_| panic!("nothing to show"))
+        });
+        assert_eq!(result.unwrap_err()["said"], "No. (400)");
     }
 
     #[test]
@@ -2695,6 +2836,33 @@ mod tests {
                 json!({"type":"response.failed","response":{"error":{"code":code,"message":SECRET}}}),
             ])
         };
+        // What a request does not need is left out before it fails. Then the sign-in is
+        // checked, and the learner reads what OpenAI said.
+        let schema = json!({"type":"object"});
+        let ask = || Ask {
+            research: true,
+            schema: Some(&schema),
+            ..QUESTION
+        };
+        let unclear = || {
+            let body = r#"{"error":{"code":"unsupported","param":"x","message":"Not for you."}}"#;
+            (400, "application/json", String::from(body))
+        };
+        let (result, _, sent) = with_plan(
+            vec![unclear(), unclear(), stream(&[word(0, "{}"), completed()])],
+            ask(),
+        );
+        assert_eq!(result.unwrap()["answer"], "{}");
+        assert!(sent[1]["tools"].is_null() && sent[1]["text"].is_object());
+        assert!(field(&sent[1], "instructions").contains("cannot search"));
+        assert!(sent[2]["text"].is_null());
+        let (result, events, sent) = with_plan((0..4).map(|_| unclear()).collect(), ask());
+        assert_eq!((result.unwrap_err(), sent.len()), (REFUSED, 4));
+        assert_eq!(
+            events,
+            [json!({"said":"Not for you. (400, unsupported, x)"})]
+        );
+
         for (reply, expected) in [
             (failed("subscription_sharing_usage_limit_exceeded"), LIMIT),
             (

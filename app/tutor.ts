@@ -101,6 +101,8 @@ class Problem extends Error {
   // A reply that stayed wrong, and what was wrong with it.
   declare value?: Reply;
   declare problems?: string[];
+  // Why the service refused, in its own words.
+  declare said?: string;
   constructor(code: string, message: string) {
     super(message);
     this.code = code;
@@ -114,11 +116,15 @@ const asProblem = (e: any): Problem => {
   // Browser exceptions carry an old number as their code, so names go first.
   if (e?.name === "AbortError") return new Problem("cancelled", "");
   if (e?.name === "TimeoutError") return new Problem("timeout", text);
-  if (e?.code && typeof e.code === "string")
-    return new Problem(e.code, e.message || "");
+  if (e?.code && typeof e.code === "string") {
+    const problem = new Problem(e.code, e.message || "");
+    if (e.said) problem.said = e.said;
+    return problem;
+  }
   if (/HTTP (401|403)/.test(text)) return new Problem("login", text);
   if (/HTTP (402|429)/.test(text)) return new Problem("limit", text);
   if (/HTTP 404/.test(text)) return new Problem("model", text);
+  if (/HTTP 4(?!08)/.test(text)) return new Problem("refused", text);
   if (/timed? ?out|timeout/i.test(text)) return new Problem("timeout", text);
   if (Travel.transient(text)) return new Problem("offline", text);
   return new Problem("failed", text);
@@ -132,6 +138,9 @@ function explainError(error: unknown): string {
         missing: tr`${who} is not installed on this computer.`,
         login: tr`${who} is not signed in, or the key was rejected.`,
         limit: tr`${who} has reached its usage limit for now.`,
+        refused: e.said
+          ? tr`${who} refused the request: “${e.said}”`
+          : tr`${who} refused the request.`,
         plan: "OpenAI does not let Lemmahop use this ChatGPT account. It takes a personal plan such as Plus or Pro.",
         offline: "No connection to the tutor.",
         timeout: "The tutor took too long.",
@@ -145,6 +154,25 @@ function explainError(error: unknown): string {
       ? e.message
       : "The tutor could not answer.")
   );
+}
+// What the learner can do about it. Nobody should have to look for the place.
+interface Remedy {
+  label: string;
+  // Whether an AI works afterwards.
+  run: (then?: (worked?: boolean) => unknown) => unknown;
+}
+function remedy(error: unknown): Remedy | null {
+  const label = (
+    {
+      login: "Connect again",
+      missing: "Connect again",
+      plan: "Connect again",
+      model: "Check the connection",
+      refused: "Check the connection",
+      limit: "Use another AI",
+    } as Record<string, string>
+  )[asProblem(error).code];
+  return label ? { label, run: (then) => courseTutor.configure(then) } : null;
 }
 
 // --- structured replies -------------------------------------------------------
@@ -374,7 +402,12 @@ async function http(r: Call, { onText, signal }: Listeners) {
     credentials: "omit",
     signal: signal ? AbortSignal.any([signal, limit]) : limit,
   });
-  if (!response.ok) throw Error("Service returned HTTP " + response.status);
+  if (!response.ok) {
+    const problem = asProblem(Error("HTTP " + response.status)),
+      words = await response.json().catch(() => null);
+    problem.said = String(words?.error?.message || "").slice(0, 300);
+    throw problem;
+  }
   let answer = "",
     usage = null;
   if (!(response.headers.get("content-type") || "").includes("event-stream")) {
@@ -447,10 +480,11 @@ async function ask(
     return request.reply!;
   } catch (e) {
     const problem = asProblem(e);
-    if (["login", "missing", "plan"].includes(problem.code))
-      tell(problem, "Connect again", () => courseTutor.configure());
-    if (problem.code === "limit" && c.provider === "chatgpt")
-      tell(problem, "Manage usage", () => openLink(USAGE));
+    const way = remedy(problem);
+    if (problem.code === "limit") {
+      if (c.provider === "chatgpt")
+        tell(problem, "Manage usage", () => openLink(USAGE));
+    } else if (way && !request.quiet) tell(problem, way.label, way.run);
     throw problem;
   }
 }
@@ -553,6 +587,7 @@ export const Tutor = {
   partial,
   mend,
   explainError,
+  remedy,
   looked,
   look,
   settled: () => !looking,

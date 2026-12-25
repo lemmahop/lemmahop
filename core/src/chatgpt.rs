@@ -517,7 +517,11 @@ pub(crate) fn reason(body: &str) -> Option<Fail> {
 }
 /// What a refused request means.
 pub(crate) fn refusal(status: u16, body: &str) -> Fail {
-    reason(body).unwrap_or_else(|| http_fail(status, body))
+    reason(body).unwrap_or_else(|| match http_fail(status, body) {
+        // A rule of OpenAI, such as one for the country. Signing in changes nothing.
+        LOGIN if status == 403 && !body.contains("chatpass_v2") => crate::tutor::REFUSED,
+        other => other,
+    })
 }
 
 // Waits for the page that belongs to this sign-in.
@@ -594,14 +598,13 @@ fn signed(token: &str, keys: &Value) -> Option<Value> {
 pub(crate) fn info() -> Result<String, String> {
     let plan = &*PLAN_OF_LEARNER;
     let who = plan.who();
-    let label = match (who["signed"].as_bool(), field(&who, "email")) {
-        (Some(true), "") => "Signed in · email unavailable".into(),
-        (Some(true), email) => format!("Signed in as {email}"),
-        _ => "Signed out".to_string(),
+    let label = match who["signed"].as_bool() {
+        Some(true) => "Signed in · email unavailable",
+        _ => "Signed out",
     };
     // Without a connection the model can still be typed.
     let models = plan.models().unwrap_or_default();
-    Ok(json!({"label": label, "models": models}).to_string())
+    Ok(json!({"label": label, "email": who["email"], "models": models}).to_string())
 }
 
 /// The steps of the page "Connect an AI".
@@ -1156,6 +1159,13 @@ pub(crate) mod tests {
             (429, "subscription_sharing_usage_limit_exceeded", "limit"),
             (503, "subscription_sharing_usage_unavailable", "failed"),
             (401, "", "login"),
+            (403, r#"{"detail":"Not in this country"}"#, "refused"),
+            (403, "chatpass_v2_scope_not_authorized", "login"),
+            (
+                400,
+                "subscription_sharing_unsupported_capability",
+                "refused",
+            ),
             (413, "", "input"),
         ] {
             assert_eq!(refusal(status, body).code, code, "{body}");

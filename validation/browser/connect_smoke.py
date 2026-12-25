@@ -134,6 +134,15 @@ with sync_playwright() as pw:
     p.evaluate("fail.tutor = {code:'limit',message:''}; Tutor.ask({prompt:'x'}).catch(() => {})")
     p.click("#toasts button:text-is('Manage usage')")
     assert p.evaluate("opened.length") == 2
+    # Signed in and still refused. The page says why and offers to sign in again.
+    p.evaluate("fail.tutor = {code:'refused',message:'x',said:'Not today. (400)'}; courseTutor.configure()")
+    p.click("[data-way=chatgpt] button:text-is('Try it')")
+    p.wait_for_selector("[data-way=chatgpt] .state.failed:has-text('ChatGPT refused the request: “Not today. (400)”')")
+    p.evaluate("delete fail.tutor")
+    p.click("[data-way=chatgpt] button:text-is('Sign in again')")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate("steps.at(-1)") == "login chatgpt"
+    p.click(".way.done .primary")
     # Another account, and signing out.
     p.evaluate("delete fail.tutor; courseTutor.configure()")
     p.click("text=Another account")

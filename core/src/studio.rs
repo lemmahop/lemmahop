@@ -182,15 +182,14 @@ pub(crate) fn cli_model(cmd: &mut Command, model: &str) -> Result<(), String> {
 
 // Only release display fields to the webview. Never return raw CLI output or stderr.
 fn cli_summary(provider: &str, account: &Value, models: &Value) -> Value {
-    let email = field(account, "email");
-    let label = if account.is_null() || account["loggedIn"] == false {
-        "Signed out".to_string()
-    } else if !email.is_empty() {
-        format!("Signed in as {email}")
+    let out = account.is_null() || account["loggedIn"] == false;
+    let email = if out { "" } else { field(account, "email") };
+    let label = if out {
+        "Signed out"
     } else if field(account, "type") == "apiKey" || field(account, "authMethod") == "api_key" {
-        "Using an API key".into()
+        "Using an API key"
     } else {
-        "Signed in · email unavailable".into()
+        "Signed in · email unavailable"
     };
     let choices: Vec<&str> = if provider == "claude" {
         vec!["sonnet", "opus", "haiku"]
@@ -203,7 +202,7 @@ fn cli_summary(provider: &str, account: &Value, models: &Value) -> Value {
             .filter_map(|v| v["model"].as_str())
             .collect()
     };
-    json!({"label":label,"models":choices})
+    json!({"label":label,"email":email,"models":choices})
 }
 
 fn cli_info(provider: &str) -> Result<String, String> {
@@ -739,7 +738,7 @@ mod tests {
         );
         assert_eq!(
             info,
-            json!({"label":"Signed in as a@example.org","models":["test-model"]})
+            json!({"label":"Signed in · email unavailable","email":"a@example.org","models":["test-model"]})
         );
     }
     #[test]

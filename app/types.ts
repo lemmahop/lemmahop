@@ -590,6 +590,8 @@ export interface TutorRequest extends TutorPrompt {
   // The tutor may search the web, if it can. It then says what it looks for, and
   // whatever it wrote before that was only an announcement.
   research?: boolean;
+  // Whoever asks shows the learner a way out, should it fail.
+  quiet?: boolean;
   onLooking?: (query: string) => void;
   onText?: (delta: string) => void;
   onJson?: (delta: string) => void;

@@ -347,7 +347,7 @@ def native():
           if(cmd==="tutor"){sent.push(args.request);return {answer:"Pip says hello",usage:{input:10,output:5}}}
           if(cmd!=="studio")return null
           const req=args.request
-          if(req.op==="cliInfo")return JSON.stringify({label:"Signed in as tutor@example.org",models:["sample","alternative"],limits:[{used:25,minutes:300}]})
+          if(req.op==="cliInfo")return JSON.stringify({email:"tutor@example.org",models:["sample","alternative"],limits:[{used:25,minutes:300}]})
           return JSON.stringify({answer:req.model,usage:{input:80,output:20}})
         }}}""")
 

@@ -48,9 +48,20 @@ for (const file of fs.readdirSync(app, { recursive: true }).map(String))
 // Messages of the desktop app.
 for (const dir of ["../core/src/", "../src-tauri/src/"])
   for (const file of fs.readdirSync(new URL(dir, app)))
-    if (file.endsWith(".rs"))
-      for (const [, text] of read(dir + file).matchAll(/"((?:[^"\\]|\\.)+)"/g))
+    if (file.endsWith(".rs")) {
+      const code = read(dir + file);
+      // Line by line, because a quotation mark in one must not turn the rest around.
+      for (const line of code.split("\n"))
+        for (const [, text] of line.matchAll(/"((?:[^"\\]|\\.)+)"/g))
+          said.add(text);
+      // Why something failed, which the learner always gets to see.
+      for (const [, text] of code.matchAll(
+        /fail\(\s*"\w+",\s*"((?:[^"\\]|\\.)+)"/g,
+      )) {
         said.add(text);
+        marked.set(text, file);
+      }
+    }
 
 const values = (text) => (text.match(/\{\d?\}/g) || []).length;
 const lists = {};

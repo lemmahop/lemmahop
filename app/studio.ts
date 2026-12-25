@@ -33,6 +33,7 @@ d.innerHTML = `
 <div role="status" id="cliAccount" style="overflow-wrap:anywhere"></div>
 <div id="accountQuota"></div><div id="codexLogin"><small>Signing in changes your desktop Codex account.</small><div class="strip"><button id="login">Sign in with ChatGPT</button></div></div>
 <p id="planUsage"><small>Using your ChatGPT plan.</small> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a></p>
+<button id="switchAccount">Switch account or sign in again</button>
 <button id="checkLogin">Refresh account and models</button>
 <label>Tutor model<select id="cliChoice"></select></label>
 </div>
@@ -211,7 +212,9 @@ async function refreshCLI() {
   try {
     const data = JSON.parse(await voiceIO.send({ op: "cliInfo", provider }));
     if (request !== lookup) return;
-    account.textContent = data.label;
+    account.textContent = data.email
+      ? tr`Signed in as ${data.email}`
+      : tr(data.label);
     el("accountQuota").textContent = tr(tutorUsage.limits(data.limits));
     modelChoices(data.models);
   } catch (e) {
@@ -219,12 +222,13 @@ async function refreshCLI() {
   }
 }
 click("checkLogin", refreshCLI);
-el("connectAI").hidden = !native || ios;
-click("connectAI", () => {
-  settings(false);
-  d.close();
-  Connect.open();
-});
+el("connectAI").hidden = el("switchAccount").hidden = !native || ios;
+for (const id of ["connectAI", "switchAccount"])
+  click(id, () => {
+    settings(false);
+    d.close();
+    Connect.open();
+  });
 // How an earlier visit left the settings of the tutor or of speech.
 interface Choice {
   provider: string;
@@ -610,7 +614,7 @@ export const courseTutor = {
     return (prompt: string, trace?: Trace) =>
       Travel.infer({ ...c, op: "chat", prompt }, meter, valid, trace);
   },
-  configure(callback?: (() => unknown) | null) {
+  configure(callback?: ((worked?: boolean) => unknown) | null) {
     if (native && !ios && Connect) Connect.open(callback);
     else courseTutor.settings(callback);
   },

@@ -1973,4 +1973,96 @@ Words.add("es", {
   "Finding the starting point": "Encontrar el punto de partida",
   "Noting what you know": "Anotar lo que sabes",
   "Finding a smaller step": "Encontrar un paso más pequeño",
+  "Signed in as {}": "Sesión iniciada como {}",
+  "Signed in · email unavailable": "Sesión iniciada · correo desconocido",
+  "Signed out": "Sesión cerrada",
+  "Using an API key": "Con una clave de API",
+  "Switch account or sign in again":
+    "Cambiar de cuenta o iniciar sesión otra vez",
+  "{} refused the request: “{}”": "{} rechazó la petición: «{}»",
+  "{} refused the request.": "{} rechazó la petición.",
+  "Check the connection": "Revisar la conexión",
+  "Use another AI": "Usar otra IA",
+  "The sign-in was not finished. Try again.":
+    "El inicio de sesión no se completó. Inténtalo otra vez.",
+  "ChatGPT was not connected.": "ChatGPT no se conectó.",
+  "OpenRouter was not connected.": "OpenRouter no se conectó.",
+  "ChatGPT may not use your plan here. Sign in again and allow it.":
+    "Lemmahop todavía no puede usar tu plan de ChatGPT. Inicia sesión otra vez y permítelo.",
+  "OpenAI does not let Lemmahop use this account. It needs a personal plan such as Plus or Pro.":
+    "OpenAI no permite que Lemmahop use esta cuenta. Hace falta un plan personal como Plus o Pro.",
+  "The saved sign-in could not be read. Unlock your keyring or sign in again.":
+    "No se pudo leer la sesión guardada. Desbloquea tu llavero o inicia sesión otra vez.",
+  "The browser could not report back. Try again.":
+    "El navegador no pudo responder a la app. Inténtalo otra vez.",
+  "Lemmahop does not know this tutor.": "Lemmahop no conoce este tutor.",
+  "Lemmahop does not know this step.": "Lemmahop no conoce este paso.",
+  "The program is not installed.": "El programa no está instalado.",
+  "The installer did not finish. Its website shows other ways to install it.":
+    "La instalación no terminó. En su página web hay otras formas de instalarlo.",
+  "The installer could not be loaded. Check the connection and try again.":
+    "No se pudo descargar el instalador. Revisa la conexión e inténtalo otra vez.",
+  "PyTorch does not support this computer.":
+    "PyTorch no funciona en este equipo.",
+  "PyTorch could not be loaded. Check the connection and the free space, then try again.":
+    "No se pudo descargar PyTorch. Revisa la conexión y el espacio libre, e inténtalo otra vez.",
+  "PyTorch is installed but does not start on this computer.":
+    "PyTorch está instalado, pero no arranca en este equipo.",
+  "Python with PyTorch is not set up yet.":
+    "Python con PyTorch todavía no está instalado.",
+  "The tutor did not accept your sign-in. Sign in again or check the key in Settings.":
+    "El tutor no aceptó tu sesión. Inicia sesión otra vez o revisa la clave en los ajustes.",
+  "Your tutor's usage limit is reached. Wait a while or choose another tutor in Settings.":
+    "Tu tutor alcanzó su límite de uso. Espera un rato o elige otro tutor en los ajustes.",
+  "The tutor could not be reached. Check your connection and try again.":
+    "No se pudo contactar con el tutor. Revisa tu conexión e inténtalo otra vez.",
+  "The tutor took too long. Try again.":
+    "El tutor tardó demasiado. Inténtalo otra vez.",
+  "This model is not available. Choose another model in Settings.":
+    "Este modelo no está disponible. Elige otro en los ajustes.",
+  "The tutor service refused the request. Check the connection in Settings.":
+    "El servicio del tutor rechazó la petición. Revisa la conexión en los ajustes.",
+  "The tutor could not answer. Try again.":
+    "El tutor no pudo responder. Inténtalo otra vez.",
+  "The tutor service is busy. Try again in a few minutes.":
+    "El servicio del tutor está saturado. Inténtalo otra vez en unos minutos.",
+  "The tutor sent an empty answer. Try again.":
+    "El tutor envió una respuesta vacía. Inténtalo otra vez.",
+  "This is too long for the tutor. Shorten it.":
+    "Es demasiado largo para el tutor. Acórtalo.",
+  "The tutor does not accept this answer format. Update Lemmahop and your tutor.":
+    "El tutor no acepta este formato de respuesta. Actualiza Lemmahop y tu tutor.",
+  "Lemmahop could not write a temporary file. Check your free disk space.":
+    "Lemmahop no pudo escribir un archivo temporal. Comprueba si queda espacio en el disco.",
+  "Lemmahop could not build this request. Update Lemmahop.":
+    "Lemmahop no pudo preparar esta petición. Actualiza Lemmahop.",
+  "Install Claude Code and sign in, or choose another tutor in Settings.":
+    "Instala Claude Code e inicia sesión, o elige otro tutor en los ajustes.",
+  "Install Codex and sign in, or choose another tutor in Settings.":
+    "Instala Codex e inicia sesión, o elige otro tutor en los ajustes.",
+  "The tutor program needs Node.js. Install Node.js and try again.":
+    "El programa del tutor necesita Node.js. Instálalo e inténtalo otra vez.",
+  "The tutor program could not be started. Install it again.":
+    "No se pudo abrir el programa del tutor. Instálalo otra vez.",
+  "Update Claude Code to send pictures, or ask without one.":
+    "Actualiza Claude Code para enviar imágenes, o pregunta sin imagen.",
+  "The tutor stopped before finishing. Try again.":
+    "El tutor se detuvo antes de terminar. Inténtalo otra vez.",
+  "The tutor address was not found. Check it in Settings.":
+    "No se encontró la dirección del tutor. Revísala en los ajustes.",
+  "The tutor address did not answer as expected. Check it in Settings.":
+    "La dirección del tutor respondió algo inesperado. Revísala en los ajustes.",
+  "Check the tutor address in Settings. Use https://, or http:// on this computer.":
+    "Revisa la dirección del tutor en los ajustes. Usa https://, o http:// en este equipo.",
+  "Enter a question first.": "Escribe primero una pregunta.",
+  "Choose a smaller PNG picture.": "Elige una imagen PNG más pequeña.",
+  "There is no saved key for this tutor. Enter one in Settings.":
+    "No hay ninguna clave guardada para este tutor. Escríbela en los ajustes.",
+  "The saved key could not be read. Unlock your keyring or enter the key again.":
+    "No se pudo leer la clave guardada. Desbloquea tu llavero o escribe la clave otra vez.",
+  "Unlock your login keychain and allow Lemmahop to access its saved sign-in. Then try again.":
+    "Desbloquea tu llavero de inicio de sesión y permite que Lemmahop lea la sesión guardada. Luego inténtalo otra vez.",
+  "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.":
+    "Desbloquea el llavero de tu sistema e inténtalo otra vez. En Linux necesitas un servicio como GNOME Keyring o KWallet.",
+  "That did not work.": "No ha funcionado.",
 });

@@ -444,7 +444,8 @@ async function submit(question: string) {
     };
   input.value = "";
   input.style.height = "";
-  talk.append(math("div.me", question));
+  const asked = math("div.me", question);
+  talk.append(asked);
   const host = h("div", h("span.thinking", h("i"), h("i"), h("i")));
   talk.append(host);
   talk.scrollTop = talk.scrollHeight;
@@ -487,13 +488,14 @@ async function submit(question: string) {
         ...grow(host, places.length > 0),
         ...(image ? { image } : {}),
         research: true,
+        quiet: true,
         signal: mineRun.signal,
         title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
       });
     };
     // An old Claude Code takes no pictures. The question matters more.
     const { answer, pages } = await send(image).catch((e) => {
-      if (image && e.code === "failed") return send("");
+      if (image && ["failed", "refused"].includes(e.code)) return send("");
       throw e;
     });
     const about = answer.includes(COURSE);
@@ -515,21 +517,28 @@ async function submit(question: string) {
   } catch (e: any) {
     if (e.code === "cancelled") host.remove();
     else {
-      const box = h(
+      const way = Tutor.remedy(e),
+        again = () => {
+          box.remove();
+          asked.remove();
+          submit(question);
+        };
+      const box: HTMLElement = h(
         "div.notice",
         h("p", { style: "margin-bottom:8px" }, Tutor.explainError(e)),
         h(
           "div.actions",
-          h(
-            "button",
-            {
-              onclick() {
-                box.remove();
-                submit(question);
+          // With a connection that works again the question goes out by itself.
+          way &&
+            h(
+              "button.primary",
+              {
+                onclick: () =>
+                  way.run((worked) => worked && box.isConnected && again()),
               },
-            },
-            "Try again",
-          ),
+              way.label,
+            ),
+          h("button", { onclick: again }, "Try again"),
           e.code === "offline" &&
             h(
               "button",
@@ -548,12 +557,6 @@ async function submit(question: string) {
                 },
               },
               "Answer me later",
-            ),
-          ["login", "missing", "model", "limit"].includes(e.code) &&
-            h(
-              "button",
-              { onclick: () => courseTutor.configure(() => {}) },
-              "Tutor settings",
             ),
         ),
       );
