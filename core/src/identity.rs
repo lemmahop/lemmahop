@@ -760,19 +760,24 @@ fn a_new_account_shows_its_words_until_they_are_stored() {
 #[test]
 fn a_server_ends_with_the_app_and_not_before() {
     let sleep = || crate::command("sleep").arg("30").spawn().unwrap();
-    let wait = |child: &mut Child| {
+    let lives = |child: &mut Child| {
         std::thread::sleep(Duration::from_millis(400));
-        child.try_wait().unwrap().is_some()
+        child.try_wait().unwrap().is_none()
     };
     // The app has stopped it as usual, so the guard goes without doing anything.
     let mut child = sleep();
     drop(Guard::new(child.id()));
-    assert!(!wait(&mut child));
+    assert!(lives(&mut child));
     // The app is gone, and with it the other end of the pipe.
     let mut guard = Guard::new(child.id()).unwrap();
-    assert!(!wait(&mut child));
+    assert!(lives(&mut child));
     drop(guard.0.stdin.take());
-    assert!(wait(&mut child));
+    // A busy computer may take a moment.
+    let end = Instant::now() + Duration::from_secs(10);
+    while child.try_wait().unwrap().is_none() {
+        assert!(Instant::now() < end, "the server is still there");
+        std::thread::sleep(Duration::from_millis(20));
+    }
 }
 
 #[test]
