@@ -212,11 +212,11 @@ ${language === LANGUAGES[0] ? LEAD : ""}
     <h2>${t("Start with five minutes", "Fang mit fünf Minuten an")}</h2>
     <p>${t("Free and open source (AGPL 3.0). The app updates itself when you say so.", "Kostenlos und quelloffen (AGPL 3.0). Die App aktualisiert sich, wenn du es sagst.")}</p>
     <ul class="systems">
-      <li data-system="windows"><h3>Windows</h3><a class="primary" href="${file("Windows.exe")}">${t("Download for Windows", "Für Windows laden")}</a>
+      <li data-system="windows"><h3>Windows</h3><a class="primary" href="${file("Windows.exe")}">${t("Download for Windows", "Für Windows herunterladen")}</a>
         <p>${t("Windows does not know the app yet: choose “More info”, then “Run anyway”.", "Windows kennt die App noch nicht: Wähl „Weitere Informationen“ und dann „Trotzdem ausführen“.")}</p></li>
-      <li data-system="mac"><h3>macOS</h3><a class="primary" href="${file("macOS.dmg")}">${t("Download for Mac", "Für den Mac laden")}</a>
+      <li data-system="mac"><h3>macOS</h3><a class="primary" href="${file("macOS.dmg")}">${t("Download for Mac", "Für den Mac herunterladen")}</a>
         <p>${t("For Apple and Intel. Open it once, then allow it under System Settings, Privacy & Security.", "Für Apple und Intel. Öffne sie einmal und erlaube sie dann in den Systemeinstellungen unter Datenschutz & Sicherheit.")}</p></li>
-      <li data-system="linux"><h3>Linux</h3><a class="primary" href="${file("Linux-x86_64.AppImage")}">${t("Download the AppImage", "AppImage laden")}</a>
+      <li data-system="linux"><h3>Linux</h3><a class="primary" href="${file("Linux-x86_64.AppImage")}">${t("Download the AppImage", "AppImage herunterladen")}</a>
         <p>${t("Or", "Oder")} <a href="${file("Linux-x86_64.deb")}">deb</a>, <a href="${file("Linux-x86_64.rpm")}">rpm</a>. ARM: <a href="${file("Linux-arm64.AppImage")}">AppImage</a>, <a href="${file("Linux-arm64.deb")}">deb</a>, <a href="${file("Linux-arm64.rpm")}">rpm</a>.</p></li>
     </ul>
     <p>${t(
