@@ -1742,8 +1742,10 @@ Words.add("de", {
     "Höchstens {} Fragen, und sie beginnen mit Absicht schwer. Niemand soll alle lösen.",
   "What you can already do is skipped, so you don’t have to sit through all {} lessons. If you don’t know something, say so. That helps more than a guess.":
     "Was du schon kannst, wird übersprungen. Du musst also nicht alle {} Lektionen absitzen. Wenn du etwas nicht weißt, sag es. Das hilft mehr als Raten.",
-  "{} You can try again or simply start with the first lesson.":
-    "{} Du kannst es noch einmal versuchen oder einfach mit der ersten Lektion beginnen.",
+  "{} You can try again or simply {}.":
+    "{} Du kannst es noch einmal versuchen oder einfach {}.",
+  "start with the first lesson": "mit der ersten Lektion anfangen",
+  "take the lessons": "die Lektionen machen",
   "That points to {} you can skip.":
     "Das spricht für {}, die du überspringen kannst.",
   "{} lessons": "{} Lektionen",
@@ -1930,4 +1932,42 @@ Words.add("de", {
   "Add a lesson about it": "Eine Lektion dazu einfügen",
   "No, thanks": "Nein, danke",
   "comes next.": "kommt als Nächstes.",
+  "Tell Pip how the course fits you": "Pip sagen, wie der Kurs zu dir passt",
+  "Tell Pip what should change": "Pip sagen, was sich ändern soll",
+  "How does the course fit you?": "Wie passt der Kurs zu dir?",
+  "How does the course fit you? Pip changes the lessons that come, and you decide what stays.":
+    "Wie passt der Kurs zu dir? Pip schlägt Änderungen an den nächsten Lektionen vor, und du entscheidest.",
+  "What should be different?": "Was soll anders werden?",
+  "This is too easy for me, except …": "Das ist mir zu leicht, außer …",
+  "I have forgotten a lot of …": "Ich habe viel vergessen von …",
+  "I want more practice with …": "Ich will mehr üben mit …",
+  "Less of …, and more of …": "Weniger …, dafür mehr …",
+  "Back to questions": "Zurück zu den Fragen",
+  "Pip thinks about what this changes in your course.":
+    "Pip überlegt, was das in deinem Kurs ändert.",
+  "Pip keeps that in mind": "Pip merkt sich das",
+  "Write again:": "Neu schreiben:",
+  "So that they fit what you said.":
+    "Damit sie zu dem passen, was du gesagt hast.",
+  "You may know this already:": "Das kannst du vielleicht schon:",
+  "Solve a hard question and you skip it.":
+    "Löse eine schwere Frage, und du überspringst es.",
+  "Solve a hard question for each and you skip them.":
+    "Löse zu jeder eine schwere Frage, und du überspringst sie.",
+  "Challenge me": "Stell mich auf die Probe",
+  "No, I take the lessons": "Nein, ich mache die Lektionen",
+  "Show that you know it": "Zeig, dass du es kannst",
+  "One hard question. Solve it, and you skip the lesson.":
+    "Eine schwere Frage. Löst du sie, überspringst du die Lektion.",
+  "Up to {} hard questions, one for each lesson. You skip what you solve.":
+    "Bis zu {} schwere Fragen, eine für jede Lektion. Was du löst, überspringst du.",
+  "If you don’t know something, say so. Then the lesson stays, and nothing is lost.":
+    "Wenn du etwas nicht weißt, sag es. Dann bleibt die Lektion, und nichts ist verloren.",
+  "You go on with": "Du machst weiter mit",
+  "Good to know. The lessons stay, and they address what you just missed.":
+    "Gut zu wissen. Die Lektionen bleiben und gehen auf das ein, was dir gerade gefehlt hat.",
+  "See what you skip": "Zeigen, was du überspringst",
+  "How Pip should teach you": "Wie Pip dich unterrichten soll",
+  "More examples, less theory. Show me the syntax again.":
+    "Mehr Beispiele, weniger Theorie. Zeig mir die Syntax noch einmal.",
 });

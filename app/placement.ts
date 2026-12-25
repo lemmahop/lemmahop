@@ -77,7 +77,11 @@ function below(list: Row[], n: number) {
 const above = (list: Row[], n: number) =>
   new Set(list.filter((t) => below(list, t.n).has(n)).map((t) => t.n));
 
-const begin = (list: Row[]): PlacementState => ({ list, asked: [] });
+const begin = (list: Row[], only?: string[]): PlacementState => ({
+  list,
+  asked: [],
+  ...(only ? { only } : {}),
+});
 // What the answers so far say about each lesson:
 //   shown    solved a question that needs it
 //   likely   something was solved that builds on it
@@ -129,7 +133,21 @@ function pick(
 ): PlacementQuestion | undefined {
   const { list, asked } = state,
     row = asked.length - 1 - asked.findLastIndex((a) => a.right);
-  if (asked.length >= MOST || row >= MISSES) return;
+  if (asked.length >= MOST) return;
+  // Somebody said that they know these lessons. Then each one gets its question,
+  // the hardest first, unless an earlier answer has settled it.
+  if (state.only) {
+    const now = verdict(state);
+    return questions
+      .filter(
+        (q) =>
+          state.only!.includes(list[q.lesson - 1].id) &&
+          !now.has(q.lesson) &&
+          !asked.some((a) => a.q.lesson === q.lesson),
+      )
+      .sort((a, b) => b.lesson - a.lesson)[0];
+  }
+  if (row >= MISSES) return;
   const right = asked.filter((a) => a.right).length,
     chance = (right + 1) / (asked.length + 2),
     now = verdict(state),
@@ -202,7 +220,11 @@ const answer = (
 const skippable = (state: PlacementState) => {
   const now = verdict(state);
   return state.list.filter(
-    (t) => !t.done && ["shown", "likely"].includes(now.get(t.n) ?? ""),
+    (t) =>
+      !t.done &&
+      // Nobody asked to leave out anything else.
+      (!state.only || state.only.includes(t.id)) &&
+      ["shown", "likely"].includes(now.get(t.n) ?? ""),
   );
 };
 
@@ -287,14 +309,17 @@ interface Run {
   onchange: (() => void) | null;
   control: AbortController | null;
 }
-const running = new Map<string, Run>();
-function open(id: string) {
+const running = new Map<string, Run>(),
+  same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+function open(id: string, only?: string[]) {
   const old = running.get(id);
-  if (old) return old;
+  // Without a choice of lessons it goes on where it was.
+  if (old && (!only || same(old.state.only, only))) return old;
+  old?.control?.abort();
   const list = rows(Courses.get(id)!),
     run: Run = {
       course: id,
-      state: begin(list),
+      state: begin(list, only),
       questions: [],
       writing: false,
       error: null,
@@ -312,6 +337,7 @@ async function prepare(run: Run) {
   try {
     await Writer.placement(Courses.get(run.course)!, run.state.list, {
       signal: run.control.signal,
+      only: run.state.only,
       onQuestion(q: PlacementQuestion) {
         run.questions.push(q);
         run.onchange?.();

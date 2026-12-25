@@ -12,6 +12,7 @@ import type { Place } from "./material.ts";
 import { Player } from "./player.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
+import { Replan } from "./replan.ts";
 import { Sources } from "./sources.ts";
 import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
@@ -93,13 +94,15 @@ document.body.append(dock);
 const chats = new Map<string, Chat>();
 let chat: Chat | null = null,
   quote: Quote | "" = "",
+  // The course they are telling something about, instead of asking.
+  telling = "",
   running: AbortController | null = null;
 const keyOf = (ctx: Context) =>
   Progress.scope() +
   "/" +
   (ctx ? ctx.course + "/" + ctx.lesson?.id : App.view());
 
-function open({ marked = "", around = "", ask = "" } = {}) {
+function open({ marked = "", around = "", ask = "", tell = "" } = {}) {
   const ctx = Player.context(),
     key = keyOf(ctx);
   if (!chats.has(key)) chats.set(key, { key, turns: [] });
@@ -122,6 +125,7 @@ function open({ marked = "", around = "", ask = "" } = {}) {
       ),
     );
   talk.scrollTop = talk.scrollHeight;
+  telling = tell;
   suggest(ctx);
   if (!Tutor.ready()) connect();
   else input.focus({ preventScroll: true });
@@ -131,7 +135,7 @@ function close(focus?: boolean) {
   if (dock.hidden) return;
   running?.abort();
   dock.hidden = true;
-  quote = "";
+  quote = telling = "";
   document.body.classList.remove("docked");
   if (focus) $("#askPip")?.focus();
 }
@@ -174,36 +178,85 @@ const about = (ctx: Context) =>
     ? (chat?.turns || []).filter((t) => t.about === ctx.open!.prompt)
     : [];
 const asks = (text?: string) => /[?？؟]["'”’»)*_\s]*$/.test(text || "");
+// Ways to begin. What the learner adds is worth more, so nothing is sent yet.
+const OPENINGS = [
+  "This is too easy for me, except …",
+  "I have forgotten a lot of …",
+  "I want more practice with …",
+  "Less of …, and more of …",
+];
 function suggest(ctx: Context) {
-  const list =
-    !ctx || !Tutor.ready()
-      ? []
-      : quote
-        ? ["Explain this", "Give me an example", "Why is that true?"]
-        : ctx.open?.kind === "code"
-          ? [
-              "What is wrong with my code?",
-              "Give me a hint",
-              "Show me a similar example",
-            ]
-          : ctx.open
+  input.placeholder = tr(
+    telling ? "What should be different?" : "Ask anything about this",
+  );
+  input.setAttribute(
+    "aria-label",
+    tr(telling ? "How does the course fit you?" : "Your question"),
+  );
+  dock.classList.toggle("telling", !!telling);
+  if (telling)
+    return starters.replaceChildren(
+      h(
+        "p",
+        "How does the course fit you? Pip changes the lessons that come, and you decide what stays.",
+      ),
+      ...OPENINGS.map(tr<string>).map((text) =>
+        h(
+          "button",
+          {
+            onclick() {
+              input.value = text;
+              input.dispatchEvent(new Event("input"));
+              input.focus();
+              const at = text.indexOf("…");
+              input.setSelectionRange(at, at + 1);
+            },
+          },
+          text,
+        ),
+      ),
+      h(
+        "button.done",
+        {
+          onclick() {
+            telling = "";
+            suggest(Player.context());
+            input.focus();
+          },
+        },
+        "Back to questions",
+      ),
+    );
+  const course = ctx?.course,
+    list =
+      !ctx || !Tutor.ready()
+        ? []
+        : quote
+          ? ["Explain this", "Give me an example", "Why is that true?"]
+          : ctx.open?.kind === "code"
             ? [
+                "What is wrong with my code?",
                 "Give me a hint",
-                "What is the question asking?",
-                "Remind me of the idea",
+                "Show me a similar example",
               ]
-            : ctx.last && ctx.last.result !== "right"
+            : ctx.open
               ? [
-                  "Why was my answer wrong?",
-                  "Explain it another way",
-                  "Give me an example",
+                  "Give me a hint",
+                  "What is the question asking?",
+                  "Remind me of the idea",
                 ]
-              : [
-                  "Explain it another way",
-                  "Give me an example",
-                  "Where would I use this?",
-                  "Quiz me on this",
-                ];
+              : ctx.last && ctx.last.result !== "right"
+                ? [
+                    "Why was my answer wrong?",
+                    "Explain it another way",
+                    "Give me an example",
+                  ]
+                : [
+                    "Explain it another way",
+                    "Give me an example",
+                    "Where would I use this?",
+                    "Quiz me on this",
+                  ];
   starters.replaceChildren(
     // The learner decides when a talk is over.
     ...(about(ctx).length
@@ -225,7 +278,35 @@ function suggest(ctx: Context) {
     ...list
       .map(tr<string>)
       .map((text) => h("button", { onclick: () => submit(text) }, text)),
+    ...(!quote && course && Replan.able(Courses.get(course))
+      ? [
+          h(
+            "button.steer",
+            {
+              onclick() {
+                telling = course;
+                suggest(Player.context());
+                input.focus();
+              },
+            },
+            "Tell Pip how the course fits you",
+          ),
+        ]
+      : []),
   );
+}
+// Pip answers with a suggestion for the plan. It is the same one that also waits
+// beside the map, so nothing is lost when the panel is closed.
+function pass(course: string, words: string) {
+  const card = Replan.card(course);
+  talk.append(card);
+  // On a phone the suggestion needs the room.
+  starters.replaceChildren();
+  talk.scrollTop = talk.scrollHeight;
+  Replan.tell(course, words).then(() => {
+    if (card.isConnected)
+      card.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
 }
 function bubble(turn: Exchange) {
   if (turn.quote) talk.append(math("div.quoted", turn.quote.slice(0, 280)));
@@ -266,6 +347,8 @@ function reply(turn: Exchange) {
   );
   return box;
 }
+// Pip's sign that this was about the course and not about the topic.
+const COURSE = "[[course]]";
 // Answers grow while they arrive. Redrawing on every word would flicker.
 function grow(host: HTMLElement, numbered: boolean) {
   let text = "",
@@ -274,7 +357,7 @@ function grow(host: HTMLElement, numbered: boolean) {
     timer = null;
     const near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
     // An unfinished formula stays plain text until its closing dollar arrives.
-    const seen = Sources.growing(text, numbered),
+    const seen = Sources.growing(text.replaceAll(COURSE, ""), numbered),
       odd = (seen.match(/(?<!\\)\$/g) || []).length % 2;
     const shown = odd ? seen.slice(0, seen.lastIndexOf("$")) : seen;
     const next = Blocks.prose(shown);
@@ -345,6 +428,13 @@ async function submit(question: string) {
   question = question.trim();
   if (!question || running) return;
   if (!Tutor.ready()) return connect();
+  if (telling) {
+    const course = telling;
+    telling = input.value = input.style.height = "";
+    talk.append(math("div.me", question));
+    suggest(Player.context());
+    return pass(course, question);
+  }
   const ctx = Player.context(),
     mine = chat!,
     turn: Exchange = {
@@ -364,6 +454,7 @@ async function submit(question: string) {
   const c = ctx && Courses.get(ctx.course),
     ask = (places: Place[] = [], picture?: string) =>
       Prompts.chat({
+        steer: Replan.able(c || undefined),
         material: places,
         picture,
         course: c?.name,
@@ -405,8 +496,9 @@ async function submit(question: string) {
       if (image && e.code === "failed") return send("");
       throw e;
     });
+    const about = answer.includes(COURSE);
     const found = Sources.cite(
-      answer,
+      answer.replaceAll(COURSE, "").trim(),
       pages,
       places.map(({ page, i, where }) => ({
         url: "",
@@ -418,6 +510,8 @@ async function submit(question: string) {
     if (found.sources.length) turn.sources = found.sources;
     mine.turns.push(turn);
     if (chat === mine) host.replaceWith(reply(turn));
+    // They did not ask, they said how the course should be.
+    if (about && c && Replan.able(Courses.get(c.id))) pass(c.id, question);
   } catch (e: any) {
     if (e.code === "cancelled") host.remove();
     else {

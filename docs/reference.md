@@ -28,6 +28,14 @@ A skipped idea comes back as a recall within the next days. If you miss it, its 
 
 At the end of a path Pip compares your answers with the lessons that are still a plan. If an idea keeps going wrong, a lesson from a new side can come before the next one needs it. If things were too easy, two lessons can become one. You see each change with its reason and decide with a tap. Finished lessons never change, and **Undo** brings the old plan back. **Contents → Does it still fit me?** asks at any time.
 
+### Tell Pip how the course fits you
+
+“Too easy” and “Too hard” cannot say that the ideas are easy and only the Python is long ago. **Tell Pip how the course fits you** takes it in your own words. You find it when you open Pip, in the **⋯** menu, at the end of a lesson and in **Contents**. If you just mention it while talking to Pip, that works too.
+
+- Pip answers with a suggestion: lessons to add, change or leave out, and whether the lessons that are written already but not begun should be written again. You decide about each one, and **Undo** brings everything back.
+- What Pip understood about you reaches the writer of every later lesson. You can read and change it with the goal of the course, under **How Pip should teach you**.
+- If you probably know some lessons already, **Challenge me** asks one hard question for each. You skip what you solve, and the others stay.
+
 ### Make something with it
 
 A course can end with a project of your own. Pip suggests three that fit your goal and what you learned, or plans your idea. You get a few milestones and an empty notebook or page, and the decisions are yours. **Show it to Pip** runs your notebook, reads the work and says which milestones are there, what is wrong and what to do next, without writing it for you. A finished project can stand on your certificate. You find it at the end of **Contents**, also before the course is finished.

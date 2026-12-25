@@ -113,6 +113,20 @@ test("somebody who knows nothing is not asked for long", () => {
   assert.ok(state.asked.length <= 4);
   assert.deepEqual(ids(state), []);
 });
+test("somebody who names lessons is asked about these and skips nothing else", () => {
+  const all = [q(2), q(4), q(6)],
+    begin = () => Placement.begin(list, ["t2", "t4"]);
+  let state = begin();
+  assert.equal(Placement.pick(state, all).lesson, 4);
+  // The harder one needs the other, so one answer is enough.
+  state = Placement.answer(state, q(4), true);
+  assert.equal(Placement.pick(state, all), undefined);
+  assert.deepEqual(ids(state), [2, 4]);
+  state = Placement.answer(begin(), q(4), false);
+  assert.equal(Placement.pick(state, all).lesson, 2);
+  state = Placement.answer(state, q(2), true);
+  assert.deepEqual(ids(state), [2]);
+});
 test("a skipped idea is recalled later and its lesson can return", () => {
   const c = course(),
     now = Date.now(),

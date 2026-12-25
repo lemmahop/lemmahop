@@ -250,6 +250,36 @@ test("a suggestion loses what was written in the meantime", () => {
   assert.equal(Replan.proposal(later), null);
   assert.equal(Replan.proposal(c), null);
 });
+test("what the learner says can change lessons that nobody has opened", () => {
+  const c = course({ started: [] }),
+    reply = {
+      changes: [
+        { do: "drop", lesson: 1, why: "x" },
+        { do: "change", lesson: 3, name: "Harder", can: "more", why: "x" },
+      ],
+    };
+  // Without their words, a lesson that is written stays.
+  assert.equal(Replan.read(reply, c).length, 0);
+  const changes = Replan.read(reply, c, true);
+  assert.deepEqual(
+    changes.map((x) => x.lesson),
+    ["t3"],
+  );
+  const next = Replan.apply(c, changes, []);
+  assert.equal(names(next)[1][0], "Harder");
+  assert.deepEqual(
+    Courses.lessons(next).map((t) => t.id),
+    ["t1", "t2"],
+  );
+  // Written again as it was planned. What is learned or begun is never touched.
+  assert.deepEqual(
+    Courses.lessons(Replan.apply(c, [], ["t2", "t3"])).map((t) => t.id),
+    ["t1", "t2"],
+  );
+  const begun = { ...c, started: ["t3"] };
+  assert.equal(Replan.read(reply, begun, true).length, 0);
+  assert.equal(Courses.lessons(Replan.apply(begun, [], ["t3"])).length, 3);
+});
 test("two devices keep the newer suggestion", () => {
   const plan = (proposal) => ({
       courses: [{ ...course(), plan: { device: "d", paths: [], proposal } }],

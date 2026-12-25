@@ -2,10 +2,13 @@
 // are answers to look at, so Pip checks whether the rest still fits and suggests
 // changes. Nothing changes without a tap, and only lessons that are not written yet.
 import { Courses } from "./courses.ts";
+import { App } from "./app.ts";
 import { h, math } from "./dom.ts";
+import type { Child } from "./dom.ts";
 import { Gaps } from "./gaps.ts";
 import { Journey } from "./journey.ts";
 import { Placement } from "./placement.ts";
+import { Player } from "./player.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
 import { CodeTask } from "./task.ts";
@@ -37,14 +40,59 @@ interface Card {
 const MOST = 4,
   running = new Map<string, AbortController>(), // course id → AbortController
   failed = new Map<string, string>(), // course id → text for the learner
-  // course id → the paths before the last change, and after it
-  changed = new Map<string, { before: PlannedPath[]; after: string }>();
+  said = new Map<string, string>(), // course id → what the learner told Pip
+  // course id → the course before the last change, and the paths after it
+  changed = new Map<string, { before: Course; after: string }>();
 const tell = () => window.dispatchEvent(new Event("replanning"));
 const words = (s: unknown, max: number) =>
   String(s || "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
+
+// --- what can change ---------------------------------------------------------------------
+// Pip writes the lessons of this course on this device.
+const able = (c: Course | undefined): c is Course =>
+  !!c?.plan && Writer.mine(c) && Tutor.ready();
+// Written ahead, but nobody has opened them yet. When the learner says what the
+// course should be like, these can become a plan again.
+const untouched = (c: Course) => {
+  const planned = new Set(
+    c.plan?.paths.flatMap((p) => p.lessons).map((t) => t.id),
+  );
+  return Courses.lessons(c).filter(
+    (t) =>
+      planned.has(t.id) &&
+      !Courses.done(c, t.id) &&
+      !c.skipped?.[t.id] &&
+      !c.started?.includes(t.id) &&
+      !c.evidence?.[t.id]?.length,
+  );
+};
+const editable = (c: Course, told = false) =>
+  new Set([
+    ...Writer.missing(c).map((x) => x.row.id),
+    ...(told ? untouched(c).map((t) => t.id) : []),
+  ]);
+// Takes written lessons out, so that they are written again.
+function release(c: Course, ids: string[]): Course {
+  const gone = new Set(
+    untouched(c)
+      .map((t) => t.id)
+      .filter((id) => ids.includes(id)),
+  );
+  return gone.size
+    ? {
+        ...c,
+        areas: c.areas
+          ?.map((a) => ({
+            ...a,
+            lessons: a.lessons.filter((t) => !gone.has(t.id)),
+          }))
+          .filter((a) => a.lessons.length),
+      }
+    : c;
+}
 
 // --- when ------------------------------------------------------------------------------
 // The last lessons with their results, newest first.
@@ -104,11 +152,13 @@ function result(c: Course, id: string) {
 }
 // The learner wanted nothing but the material. Then there is nothing to add.
 const strict = (c: Course) => !!c.plan?.paths.some((p) => p.strict);
-function brief(c: Course) {
+function brief(c: Course, told?: string) {
   const rows = Placement.rows(c),
-    open = new Set(Writer.missing(c).map((x) => x.row.id)),
+    open = editable(c, !!told),
     gaps = Gaps.open(c).slice(0, 6);
   return {
+    they_say: told || undefined,
+    how_to_teach_them: c.target?.manner || undefined,
     goal: c.target?.goal || c.plan?.about || c.name,
     already_knows: c.target?.background || undefined,
     only_given_material: strict(c) || undefined,
@@ -136,14 +186,15 @@ function brief(c: Course) {
         path: t.path,
         name: t.name,
         can: t.can,
+        ...(t.written ? { written: true } : {}),
       })),
   };
 }
 
 // --- changes ------------------------------------------------------------------------------
 // Turns numbers into ids at once, because numbers move when the plan changes.
-function read(reply: Reply, c: Course): PlanChange[] {
-  const open = new Set(Writer.missing(c).map((x) => x.row.id)),
+function read(reply: Reply, c: Course, told = false): PlanChange[] {
+  const open = editable(c, told),
     rows = Placement.rows(c),
     at = (n: any) => rows[n - 1] && open.has(rows[n - 1].id) && rows[n - 1].id;
   const used = new Set<string>(),
@@ -192,14 +243,48 @@ function read(reply: Reply, c: Course): PlanChange[] {
   }
   return out;
 }
-// A lesson may have been written while the suggestion waited. It then stays.
-function fits(c: Course, x: PlanChange) {
-  const open = new Set(Writer.missing(c).map((m) => m.row.id));
+// What else follows from their own words, as ids.
+function rest(reply: Reply, c: Course, changes: PlanChange[]) {
+  const rows = Placement.rows(c),
+    open = editable(c, true),
+    taken = new Set(
+      changes.flatMap((x) =>
+        x.do === "add" ? [] : [x.lesson, x.do === "merge" ? x.with : ""],
+      ),
+    ),
+    prove = [
+      ...new Set(
+        (Array.isArray(reply?.prove) ? reply.prove : [])
+          .map((n: any) => rows[n - 1]?.id)
+          .filter((id: string) => open.has(id) && !taken.has(id)),
+      ),
+    ].slice(0, 6) as string[];
+  return {
+    prove,
+    // Also those with a question. Whoever misses it gets the lesson that fits.
+    again: reply?.again
+      ? untouched(c)
+          .map((t) => t.id)
+          .filter((id) => !taken.has(id))
+      : [],
+  };
+}
+// A lesson may have been written while the suggestion waited. It then stays,
+// unless the learner has asked for the change.
+function fits(c: Course, x: PlanChange, told = false) {
+  const open = editable(c, told);
   return x.do === "add"
     ? !x.lesson || open.has(x.lesson)
     : open.has(x.lesson) && (x.do !== "merge" || open.has(x.with));
 }
-function apply(c: Course, changes: PlanChange[]): Course {
+function apply(c: Course, changes: PlanChange[], again?: string[]): Course {
+  if (again)
+    c = release(c, [
+      ...again,
+      ...changes.flatMap((x) =>
+        x.do === "add" ? [] : [x.lesson, x.do === "merge" ? x.with : ""],
+      ),
+    ]);
   let paths = c.plan!.paths;
   const renamed = new Map<string, string>(),
     row = (id: string) =>
@@ -278,22 +363,59 @@ const settle = (c: Course, more: Partial<Plan> = {}): Course => {
   return { ...c, plan: { ...plan, ...more } };
 };
 
+// The course as it was, with everything that was learned since.
+function back(now: Course, before: Course): Course {
+  const had = new Set(
+      before.plan!.paths.flatMap((p) => p.lessons).map((t) => t.id),
+    ),
+    added = new Set(
+      now
+        .plan!.paths.flatMap((p) => p.lessons)
+        .map((t) => t.id)
+        .filter((id) => !had.has(id) && !now.done.includes(id)),
+    ),
+    old = untouched(before).filter((t) => !now.done.includes(t.id));
+  let next: Course = {
+    ...now,
+    areas: now.areas
+      ?.map((a) => ({
+        ...a,
+        lessons: a.lessons.filter((t) => !added.has(t.id)),
+      }))
+      .filter((a) => a.lessons.length),
+    plan: { ...now.plan!, paths: before.plan!.paths },
+  };
+  for (const lesson of old) {
+    const path = next.plan!.paths.find((p) =>
+      p.lessons.some((t) => t.id === lesson.id),
+    );
+    if (path) next = Writer.place(next, path, lesson);
+  }
+  return next;
+}
+
 // --- asking ---------------------------------------------------------------------------------
-async function check(id: string, reason = "asked") {
-  if (running.has(id)) return;
+async function check(id: string, reason = "asked", told = said.get(id)) {
+  // What the learner says goes before a look that began by itself.
+  if (running.has(id)) {
+    if (!told || told === said.get(id)) return;
+    running.get(id)!.abort();
+  }
   const c = Courses.get(id),
     scope = Progress.scope(),
     control = new AbortController();
   if (!c?.plan || !Tutor.ready()) return;
   running.set(id, control);
+  if (told) said.set(id, told);
   failed.delete(id);
   tell();
   try {
     await CodeTask.looked;
     const reply = await Tutor.json(
       {
-        ...Prompts.replan(brief(c)),
+        ...Prompts.replan(brief(c, told), !!told),
         kind: "write",
+        urgent: !!told,
         signal: control.signal,
         title: "Looking at the plan of “" + c.name + "”",
       },
@@ -303,23 +425,38 @@ async function check(id: string, reason = "asked") {
           : ['Return "seen" and the list "changes".'],
     );
     if (scope !== Progress.scope() || !Courses.get(id)) return;
+    said.delete(id);
+    // What is being written right now does not know yet what they said. Only
+    // the lesson that is being read along stays.
+    if (told)
+      Writer.drop(
+        id,
+        Writer.missing(Courses.get(id)!)
+          .map((x) => x.row.id)
+          .filter((lesson) => lesson !== Player.context()?.lesson?.id),
+      );
     Courses.update(id, (now) => {
-      const changes = read(reply, now),
-        checked = { ...now.plan!.checked, [reason]: Date.now() };
-      return settle(now, {
-        checked,
-        proposal: {
-          time: Date.now(),
-          seen: words(reply.seen, 400),
-          changes,
+      const changes = read(reply, now, !!told),
+        checked = { ...now.plan!.checked, [reason]: Date.now() },
+        manner = told && words(reply.manner, 700);
+      return settle(
+        manner ? { ...now, target: { ...now.target, manner } } : now,
+        {
+          checked,
+          proposal: {
+            time: Date.now(),
+            seen: words(reply.seen, 400),
+            changes,
+            ...(told ? rest(reply, now, changes) : {}),
+          },
         },
-      });
+      );
     });
   } catch (e) {
     if ((e as { code?: string }).code !== "cancelled")
       failed.set(id, Tutor.explainError(e));
   } finally {
-    running.delete(id);
+    if (running.get(id) === control) running.delete(id);
     tell();
   }
 }
@@ -333,9 +470,15 @@ function consider(id: string) {
 function proposal(c: Course | undefined): Proposal | null {
   const p = c?.plan?.proposal;
   if (!p) return null;
-  const changes = p.changes.filter((x) => fits(c, x));
+  const told = !!p.again,
+    open = editable(c, told),
+    changes = p.changes.filter((x) => fits(c, x, told)),
+    again = p.again?.filter((id) => untouched(c).some((t) => t.id === id)),
+    prove = p.prove?.filter((id) => open.has(id));
   // It only had something to say about lessons that exist by now.
-  return p.changes.length && !changes.length ? null : { ...p, changes };
+  return p.changes.length && !changes.length && !again?.length && !prove?.length
+    ? null
+    : { ...p, changes, again, prove };
 }
 
 // --- the card ---------------------------------------------------------------------------------
@@ -378,7 +521,9 @@ function card(id: string) {
         h(
           "p",
           h("span.thinking", h("i"), h("i"), h("i")),
-          " Pip checks whether the rest of the plan still fits you.",
+          said.has(id)
+            ? " Pip thinks about what this changes in your course."
+            : " Pip checks whether the rest of the plan still fits you.",
         ),
       );
     if (failed.has(id))
@@ -387,34 +532,43 @@ function card(id: string) {
         h("button.link", { onclick: () => check(id) }, "Try again"),
       );
     // Until something else happens to the plan it can go back.
-    const last = changed.get(id);
-    if (!p && last?.after === JSON.stringify(c?.plan?.paths))
-      return box.replaceChildren(
-        h("p", "The plan is changed."),
-        h(
-          "button.link",
-          {
-            onclick() {
-              changed.delete(id);
-              Courses.update(id, (now) => ({
-                ...now,
-                plan: { ...now.plan!, paths: last.before },
-              }));
-              draw();
-              // The map beside it shows the lessons as well.
-              tell();
-            },
-          },
-          "Undo",
-        ),
-      );
+    const last = changed.get(id),
+      name = (lesson: string) =>
+        math(
+          "strong",
+          Placement.rows(c!).find((t) => t.id === lesson)?.name || "",
+        );
+    const undo =
+      last?.after === JSON.stringify(c?.plan?.paths)
+        ? [
+            h("p", "The plan is changed."),
+            h(
+              "button.link",
+              {
+                onclick() {
+                  changed.delete(id);
+                  Courses.update(id, (now) => back(now, last!.before));
+                  draw();
+                  // The map beside it shows the lessons as well.
+                  tell();
+                },
+              },
+              "Undo",
+            ),
+          ]
+        : [];
+    if (!p && undo.length) return box.replaceChildren(...undo);
     if (!p) return void (box.hidden = true);
-    const chosen = new Set(p.changes);
+    const told = !!p.again,
+      again = p.again || [],
+      prove = p.prove || [],
+      chosen = new Set(p.changes);
+    let rewrite = again.length > 0;
     const close = (more?: (c: Course) => Course) =>
       Courses.update(id, (now) => settle(more ? more(now) : now));
-    if (!p.changes.length)
+    if (!p.changes.length && !again.length && !prove.length)
       return box.replaceChildren(
-        h("h3", "Your plan still fits"),
+        h("h3", told ? "Pip keeps that in mind" : "Your plan still fits"),
         math("p", p.seen),
         h("button.link", { onclick: () => close() }, "All right"),
       );
@@ -422,19 +576,29 @@ function card(id: string) {
       "button.primary",
       {
         onclick() {
-          const before = Courses.get(id)!.plan!.paths,
+          const before = Courses.get(id)!,
             ids = p.changes
               .filter((x) => chosen.has(x))
               .flatMap((x) => [x.do !== "add" && x.lesson, (x as Shown).with])
               .filter(Boolean) as string[];
           Writer.drop(id, ids);
-          close((now) => {
-            const next = apply(now, [...chosen]);
+          Courses.update(id, (now) => {
+            const next = apply(
+              now,
+              [...chosen],
+              told ? (rewrite ? again : []) : undefined,
+            );
             changed.set(id, {
               before,
               after: JSON.stringify(next.plan!.paths),
             });
-            return next;
+            // The questions are still to be asked.
+            return settle(
+              next,
+              prove.length
+                ? { proposal: { ...p, changes: [], again: [] } }
+                : undefined,
+            );
           });
           draw();
           box.querySelector("button")?.focus({ preventScroll: true });
@@ -443,35 +607,116 @@ function card(id: string) {
       },
       "Change the plan",
     );
-    box.replaceChildren(
-      h("h3", "Pip suggests a change to your plan"),
-      math("p", p.seen),
-      h(
-        "ul",
-        p.changes.map((x) =>
+    const can = () => (accept.disabled = !chosen.size && !rewrite),
+      row = (paint: Child, onchange: (on: boolean) => void) =>
+        h(
+          "li",
           h(
-            "li",
-            h(
-              "label",
-              h("input", {
-                type: "checkbox",
-                checked: true,
-                onchange(e) {
-                  chosen[e.currentTarget.checked ? "add" : "delete"](x);
-                  accept.disabled = !chosen.size;
-                },
-              }),
-              h("span", line(c!, x), math("small", x.why)),
-            ),
+            "label",
+            h("input", {
+              type: "checkbox",
+              checked: true,
+              onchange(e) {
+                onchange(e.currentTarget.checked);
+                can();
+              },
+            }),
+            h("span", paint),
           ),
         ),
-      ),
-      h(
-        "div.actions",
-        accept,
-        h("button.quiet", { onclick: () => close() }, "Keep it as it is"),
-      ),
+      all = (ids: string[]) =>
+        ids.flatMap((lesson, i) => [
+          i ? (i === ids.length - 1 ? tr(" and ") : ", ") : "",
+          name(lesson),
+        ]);
+    const changes = p.changes.length + again.length > 0;
+    box.replaceChildren(
+      ...([
+        ...undo,
+        h(
+          "h3",
+          changes
+            ? "Pip suggests a change to your plan"
+            : "Show that you know it",
+        ),
+        // Said already, when only the questions are left.
+        !undo.length && math("p", p.seen),
+        changes &&
+          h(
+            "ul",
+            p.changes.map((x) =>
+              row([line(c!, x), math("small", x.why)], (on) =>
+                chosen[on ? "add" : "delete"](x),
+              ),
+            ),
+            again.length > 0 &&
+              row(
+                [
+                  "Write again: ",
+                  all(again),
+                  h("small", "So that they fit what you said."),
+                ],
+                (on) => (rewrite = on),
+              ),
+          ),
+        changes &&
+          h(
+            "div.actions",
+            accept,
+            h(
+              "button.quiet",
+              {
+                onclick: () =>
+                  close((now) =>
+                    prove.length
+                      ? settle(now, {
+                          proposal: { ...p, changes: [], again: [] },
+                        })
+                      : now,
+                  ),
+              },
+              "Keep it as it is",
+            ),
+          ),
+        prove.length > 0 &&
+          h(
+            "div.prove",
+            h(
+              "p",
+              "You may know this already: ",
+              all(prove),
+              ". ",
+              prove.length === 1
+                ? "Solve a hard question and you skip it."
+                : "Solve a hard question for each and you skip them.",
+            ),
+            h(
+              "div.actions",
+              h(
+                "button",
+                {
+                  onclick() {
+                    drop();
+                    App.go("lesson", { find: id, only: prove });
+                  },
+                },
+                "Challenge me",
+              ),
+              h(
+                "button.quiet",
+                { onclick: () => drop() },
+                "No, I take the lessons",
+              ),
+            ),
+          ),
+      ].filter(Boolean) as Node[]),
     );
+    // The questions are answered or not wanted. The rest of it stays.
+    function drop() {
+      Courses.update(id, (now) =>
+        settle(now, changes ? { proposal: { ...p!, prove: [] } } : undefined),
+      );
+    }
   }
   draw();
   cards.add({ box, id, draw, shown: mark(id) });
@@ -493,6 +738,10 @@ function refresh() {
 window.addEventListener("replanning", refresh);
 Courses.onChange(refresh);
 export const Replan = {
+  able,
+  untouched,
+  // What the learner says about the course, in their own words.
+  tell: (id: string, words: string) => check(id, "told", words),
   due,
   check,
   consider,

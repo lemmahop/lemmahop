@@ -10,6 +10,7 @@ import { Journey } from "./journey.ts";
 import { Lesson } from "./lesson.ts";
 import { Material } from "./material.ts";
 import { Memory } from "./memory.ts";
+import { Pip } from "./pip.ts";
 import { Placement } from "./placement.ts";
 import { Project } from "./project.ts";
 import { Replan } from "./replan.ts";
@@ -508,13 +509,25 @@ function checkPlan(c: Course) {
     Replan.check(c.id);
     if (tab !== "plan") show("plan");
   };
-  return h(
-    "button",
-    {
-      onclick: () => (Tutor.ready() ? ask() : courseTutor.configure(ask)),
-    },
-    "Does it still fit me?",
-  );
+  const steer = () => Tutor.ready() && Pip.open({ tell: c.id });
+  return [
+    h(
+      "button",
+      {
+        onclick: () => (Tutor.ready() ? ask() : courseTutor.configure(ask)),
+      },
+      "Does it still fit me?",
+    ),
+    Writer.mine(c) &&
+      h(
+        "button",
+        {
+          onclick: () =>
+            Tutor.ready() ? steer() : courseTutor.configure(steer),
+        },
+        "Tell Pip what should change",
+      ),
+  ];
 }
 function planned(c: Course) {
   return h(
@@ -528,7 +541,7 @@ function planned(c: Course) {
     !Replan.busy(c.id) &&
       !Replan.proposal(c) &&
       Writer.missing(c).length > 1 &&
-      checkPlan(c),
+      h("div.actions", checkPlan(c)),
   );
 }
 function contents(c: Course) {

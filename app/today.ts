@@ -381,6 +381,12 @@ function goal(c: Course) {
         value: t.background || "",
         placeholder: "School maths, some Python, …",
       }),
+      manner: h("textarea", {
+        rows: 3,
+        maxLength: 1000,
+        value: t.manner || "",
+        placeholder: "More examples, less theory. Show me the syntax again.",
+      }),
       deadline: h("input", { type: "date", value: t.deadline || "" }),
       recalls: h(
         "select",
@@ -424,6 +430,7 @@ function goal(c: Course) {
               ...x.target,
               goal: f.goal.value.trim(),
               background: f.background.value.trim(),
+              manner: f.manner.value.trim(),
               deadline: f.deadline.value,
             },
           }));
@@ -432,6 +439,7 @@ function goal(c: Course) {
       },
       field("Goal", f.goal),
       field("What you already know", f.background),
+      field("How Pip should teach you", f.manner),
       field("Exam or deadline (optional)", f.deadline),
       field("Recalls", f.recalls, result),
       h(

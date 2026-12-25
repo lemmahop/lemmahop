@@ -156,6 +156,8 @@ interface Run {
   // In a lesson, what was left out for the hardest question. In a search for
   // the starting point, the test itself.
   test?: { rest: Beat[] } | Testing | null;
+  // Only these lessons are asked about.
+  only?: string[];
   fast?: boolean;
   skips?: number;
   slow?: number;
@@ -2251,6 +2253,14 @@ function finish() {
   }
   onwards();
   end.append(soon);
+  if (Replan.able(c) && !certified)
+    end.append(
+      h(
+        "button.link",
+        { onclick: () => Pip.open({ tell: course }) },
+        "Tell Pip how the course fits you",
+      ),
+    );
   end.append(
     Gaps.card({
       course,
@@ -2415,22 +2425,38 @@ function finishRecall() {
 // --- where to start -------------------------------------------------------------
 function findStart() {
   const c = Courses.get(run!.course!)!,
-    test = Placement.open(c.id);
+    test = Placement.open(c.id, run!.only),
+    { only } = test.state;
   run!.test = test;
   const left = Placement.rows(c).filter((t) => !t.done).length;
   list.append(
-    h(
-      "div.step.enter#findStart",
-      h("h1", "Let’s find your starting point"),
-      h(
-        "p",
-        tr`Up to ${Placement.MOST} questions, and they begin hard on purpose. Nobody is meant to solve all of them.`,
-      ),
-      h(
-        "p",
-        tr`What you can already do is skipped, so you don’t have to sit through all ${left} lessons. If you don’t know something, say so. That helps more than a guess.`,
-      ),
-    ),
+    only
+      ? h(
+          "div.step.enter#findStart",
+          h("h1", "Show that you know it"),
+          h(
+            "p",
+            only.length === 1
+              ? "One hard question. Solve it, and you skip the lesson."
+              : tr`Up to ${only.length} hard questions, one for each lesson. You skip what you solve.`,
+          ),
+          h(
+            "p",
+            "If you don’t know something, say so. Then the lesson stays, and nothing is lost.",
+          ),
+        )
+      : h(
+          "div.step.enter#findStart",
+          h("h1", "Let’s find your starting point"),
+          h(
+            "p",
+            tr`Up to ${Placement.MOST} questions, and they begin hard on purpose. Nobody is meant to solve all of them.`,
+          ),
+          h(
+            "p",
+            tr`What you can already do is skipped, so you don’t have to sit through all ${left} lessons. If you don’t know something, say so. That helps more than a guess.`,
+          ),
+        ),
   );
   if (test.state.asked.length) return nextQuestion();
   whenReady(() =>
@@ -2467,7 +2493,7 @@ function cannotFind() {
   list.append(
     h(
       "div.notice",
-      tr`${test.error || "No question turned out well enough."} You can try again or simply start with the first lesson.`,
+      tr`${test.error || "No question turned out well enough."} You can try again or simply ${test.state.only ? "take the lessons" : "start with the first lesson"}.`,
     ),
   );
   controls({
@@ -2548,7 +2574,11 @@ function sorted(
     enough(test) ||
     (!test.writing && !Placement.pick(test.state, test.questions));
   controls({
-    label: over ? "See where you start" : "Next question",
+    label: !over
+      ? "Next question"
+      : test.state.only
+        ? "See what you skip"
+        : "See where you start",
     act: nextQuestion,
     extra:
       !over && h("button.quiet", { onclick: startingPoint }, "That’s enough"),
@@ -2568,12 +2598,20 @@ function startingPoint() {
   function draw() {
     const first = open.find((t) => !skip.has(t.id));
     title.replaceChildren(
-      tr(first ? "You start with " : "You know all of this already"),
+      tr(
+        !first
+          ? "You know all of this already"
+          : test.state.only
+            ? "You go on with "
+            : "You start with ",
+      ),
       first ? math("span", "“" + first.name + "”") : "",
     );
     about.textContent = tr(
       !offered.length
-        ? "Good to know. The course begins with the basics, and the lessons address what you just missed."
+        ? test.state.only
+          ? "Good to know. The lessons stay, and they address what you just missed."
+          : "Good to know. The course begins with the basics, and the lessons address what you just missed."
         : tr`You skip ${skip.size} of ${open.length} lessons, because you solved ${asked.filter((a) => a.right).length === 1 ? "a question that needs" : "questions that need"} them.`,
     );
   }
@@ -2614,7 +2652,7 @@ function startingPoint() {
   if (run!.beats.length) run!.beats[run!.at].done = true;
   advance(run!.at);
   controls({
-    label: "Start here",
+    label: test.state.only ? "Go on" : "Start here",
     act() {
       const ids = [...skip];
       Courses.update(course, (c) => Placement.apply(c, test.state, ids));
@@ -2794,6 +2832,11 @@ function tools(c: Course, t: LessonData): MenuItem[] {
       () => App.go("create", { course: c.id, branch: t.id }),
     ],
     ["Explain this lesson differently", () => Pip.rewrite(c.id, t.id)],
+    ...(Replan.able(c)
+      ? ([
+          ["Tell Pip how the course fits you", () => Pip.open({ tell: c.id })],
+        ] satisfies MenuItem[])
+      : []),
     ...(Workspace.shareable?.()
       ? ([
           ["Share as a page in Any", () => Workspace.share(c, t)],
@@ -2853,7 +2896,7 @@ function show(data: any) {
   list.classList.remove("closed");
   if (data.find) {
     Courses.select(data.find);
-    run = { ...base("find"), course: data.find };
+    run = { ...base("find"), course: data.find, only: data.only };
     line.hidden = deck.hidden = false;
     header();
     findStart();
