@@ -459,7 +459,7 @@ async function submit(question: string) {
         picture,
         course: c?.name,
         lesson: ctx?.lesson?.name,
-        seen: ctx ? compact(ctx.seen) : undefined,
+        seen: ctx ? compact(ctx) : undefined,
         open: ctx?.open && (Figures.number([ctx.open])[0] as Check),
         work: ctx?.work,
         wrong: ctx?.wrong,
@@ -567,10 +567,11 @@ async function submit(question: string) {
   }
 }
 // Enough of the lesson to answer well, without pictures and drawing data.
-const compact = (steps: Step[]) =>
-  Figures.number(steps)
+const compact = ({ seen, answers }: NonNullable<Context>) =>
+  Figures.number(seen)
+    .map((s, i) => ({ s, own: answers.get(seen[i]) }))
     .slice(-24)
-    .map((s) => {
+    .map(({ s, own }) => {
       if (s.type === "text") return s.text;
       if (s.type === "do") return s.done;
       if (s.type === "example")
@@ -581,6 +582,12 @@ const compact = (steps: Step[]) =>
           options: (s as ChoiceCheck).options?.map((o) => o.text),
           solution: Lesson.solution(s),
           why: s.why,
+          ...(own
+            ? {
+                their_answer: own.said,
+                how_it_went: own.went || undefined,
+              }
+            : {}),
         };
       const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
       return { picture: rest };

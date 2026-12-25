@@ -837,6 +837,20 @@ const asked = (s: Check, gap = "…") =>
   s.kind === "gap" && s.code
     ? s.prompt + "\n\n```\n" + s.code.replace("___", gap) + "\n```"
     : s.prompt.replace("___", gap);
+// What somebody answered, in words.
+const said = (s: Check, answer: unknown) =>
+  answer === undefined || answer === ""
+    ? undefined
+    : s.kind === "choice"
+      ? s.options[answer as number]?.text
+      : s.kind === "order"
+        ? (answer as number[]).map((i) => s.items[i])
+        : s.kind === "sort"
+          ? s.items.map(
+              (x, i) =>
+                x.text + ": " + (s.bins[(answer as number[])[i]] ?? "?"),
+            )
+          : String(answer);
 // The older fields for the version that has no steps.
 function classic(steps: Step[]) {
   const texts = steps.filter((s) => s.type === "text").map((s) => s.text),
@@ -889,6 +903,7 @@ export const Lesson = {
   grade,
   solution,
   asked,
+  said,
   line,
   bare,
   written,

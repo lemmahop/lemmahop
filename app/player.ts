@@ -3260,6 +3260,23 @@ function context() {
     course: run!.course || beat?.from?.course.id,
     lesson: run!.lesson || beat?.from?.lesson,
     seen,
+    // What they said to the questions so far.
+    answers: new Map(
+      (run!.mode === "read" ? [] : run!.beats.slice(0, run!.at + 1)).flatMap(
+        (b): [Step, { said: unknown; went: string }][] => {
+          const s = b.steps[0],
+            r = b.answer;
+          if (!r || s.type !== "check" || s.guess) return [];
+          const went = {
+            right: "right at the first try",
+            fixed: "right after " + (r.tries || 2) + " tries",
+            wrong: "not solved",
+            unsure: "did not know it",
+          }[r.result as string];
+          return [[s, { said: Lesson.said(s, r.answer), went: went || "" }]];
+        },
+      ),
+    ),
     open:
       open?.kind === "code"
         ? {
