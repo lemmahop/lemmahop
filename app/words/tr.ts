@@ -250,7 +250,6 @@ Words.add("tr", {
   "Looking it up": "Araştırıyor",
   "Looking things up": "Araştırıyor",
   "Looked up for this lesson · {}": "Bu ders için araştırılanlar · {}",
-  "Another account": "Başka bir hesap",
   "Sign out": "Çıkış yap",
   "Signing out.": "Çıkış yapılıyor.",
   "Signed out on this computer. OpenAI could not be reached, so it may still list Lemmahop.":
@@ -1964,7 +1963,6 @@ Words.add("tr", {
   "Signed in · email unavailable": "Giriş yapıldı · e-posta bilinmiyor",
   "Signed out": "Çıkış yapıldı",
   "Using an API key": "API anahtarıyla",
-  "Switch account or sign in again": "Hesap değiştir veya yeniden giriş yap",
   "{} refused the request: “{}”": "{} isteği reddetti: “{}”",
   "{} refused the request.": "{} isteği reddetti.",
   "Check the connection": "Bağlantıyı kontrol et",
@@ -2051,4 +2049,23 @@ Words.add("tr", {
   "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.":
     "Sisteminin anahtarlığının kilidini aç ve yeniden dene. Linux’ta GNOME Keyring veya KWallet gibi bir hizmet gerekir.",
   "That did not work.": "Bu olmadı.",
+  "Switch or add accounts": "Hesap değiştir veya ekle",
+  "As a backup": "Yedek olarak",
+  "Your connections": "Bağlantıların",
+  Connections: "Bağlantılar",
+  "Pip asks the first one. When it has reached its limit or its sign-in has ended, the next one takes over.":
+    "Pip önce ilkine sorar. Sınırı dolduğunda veya oturumu sona erdiğinde sıradaki devralır.",
+  "The sign-in has ended.": "Oturum sona erdi.",
+  "Has reached its limit. Pip asks it again at {}.":
+    "Sınırı doldu. Pip saat {} olunca yeniden soracak.",
+  "It did not work the last time.": "Son seferinde olmadı.",
+  "Costs money when it takes over.": "Devraldığında para harcar.",
+  "Ask {} earlier": "{} için sırayı öne al",
+  "Ask it earlier": "Sırayı öne al",
+  "Add another account": "Başka bir hesap ekle",
+  "You already had this account.": "Bu hesap zaten vardı.",
+  "It works. It takes over when the others cannot answer.":
+    "Çalışıyor. Diğerleri yanıt veremediğinde devralır.",
+  "{} {} takes over.": "{} {} devralıyor.",
+  "Lemmahop does not know this account.": "Lemmahop bu hesabı tanımıyor.",
 });

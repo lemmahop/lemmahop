@@ -134,6 +134,7 @@ export interface VoiceRequest {
   key?: string;
   model?: string;
   useSaved?: boolean;
+  account?: string;
   prompt?: string;
   image?: string;
   // For saving a key.

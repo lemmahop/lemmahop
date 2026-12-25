@@ -2,7 +2,7 @@
 // OpenAI-compatible server.
 // Prompts travel through private files or HTTPS, never through command line arguments.
 // Provider output is only used to pick an error code. It never reaches an error message.
-use crate::chatgpt::{Plan, PLAN_OF_LEARNER};
+use crate::chatgpt::{Plan, PLANS};
 use crate::studio::{
     agent_network_error, cli_model, field, key_name, metered, service_url, validate_key,
 };
@@ -1517,10 +1517,11 @@ pub fn run(request: Value, mut on_event: impl FnMut(Value)) -> Result<Value, Val
 }
 
 /// One answer from the ChatGPT plan in one piece, for the older commands.
-pub(crate) fn once(model: &str, prompt: &str, image: &str) -> Result<Value, String> {
+pub(crate) fn once(account: &str, model: &str, prompt: &str, image: &str) -> Result<Value, String> {
     static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let id = format!("once-{}", COUNT.fetch_add(1, Ordering::Relaxed));
-    let request = json!({"id":id,"provider":"chatgpt","model":model,"prompt":prompt,"image":image});
+    let request = json!({"id":id,"provider":"chatgpt","account":account,"model":model,
+        "prompt":prompt,"image":image});
     let mut words = String::new();
     call(&Setup::system(), &request, &mut |event| {
         words = field(&event, "said").into()
@@ -1597,7 +1598,7 @@ fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
     let result = match field(v, "provider") {
         "claude" => claude(setup, &ask, &mut clock, &mut emit),
         "codex" => codex(setup, &ask, png.as_deref(), &mut clock, &mut emit),
-        "chatgpt" => plan(&PLAN_OF_LEARNER, &ask, &mut clock, &mut emit),
+        "chatgpt" => plan(PLANS.at(field(v, "account"))?, &ask, &mut clock, &mut emit),
         provider @ ("router" | "api") => {
             let url = service_url("chat", provider, field(v, "url")).map_err(|_| ADDRESS)?;
             let mut key = crate::vault::Secret::new(field(v, "key").into());

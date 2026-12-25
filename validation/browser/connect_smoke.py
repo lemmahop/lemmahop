@@ -19,22 +19,25 @@ Thread(target=server.serve_forever, daemon=True).start()
 URL, SHOTS = f"http://127.0.0.1:{server.server_port}/", os.environ.get("SHOTS")
 DESKTOP = """(accounts=>{
   window.asked=[];window.steps=[];window.cancelled=[];window.fail={};window.local=[];window.held={};
-  window.accounts=accounts;
+  window.accounts=accounts;window.plans={'':accounts.chatgpt||{signed:false}};window.next='b@example.org';
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
-    if(cmd==='tutor_tools')return {claude:accounts.claude.installed,codex:accounts.codex.installed,accounts};
+    if(cmd==='tutor_tools')return {claude:accounts.claude.installed,codex:accounts.codex.installed,accounts,plans};
     if(cmd==='tutor_cancel'){cancelled.push(data.id);held[data.id]?.({code:'cancelled',message:'Stopped.'});return null}
     if(cmd==='tutor_connect'){
-      const {op,provider,id}=data.request;
+      const {op,provider,id,account=''}=data.request;
       if(op==='local')return local;
-      steps.push(op+' '+(provider||'')+(data.request.other?' other':''));
+      steps.push(op+' '+(provider||'')+account+(data.request.other?' other':''));
       if(fail[op]==='wait')return new Promise((_,no)=>{held[id]=no;data.onEvent.onmessage({url:'https://auth.openai.com/oauth?x=1'})});
       if(fail[op])throw {code:'failed',message:fail[op]};
       if(op==='router')return {saved:true};
-      if(op==='logout'){accounts.chatgpt={signed:false};return {confirmed:window.reached!==false}}
-      if(provider==='chatgpt'){accounts.chatgpt={signed:true,email:'b@example.org'};return {signed:true,saved:true}}
+      if(op==='logout'){plans[account]={signed:false};return {confirmed:window.reached!==false}}
+      if(provider==='chatgpt'){
+        const had=Object.keys(plans).find((x)=>plans[x].email===next)??account;
+        plans[had]={signed:true,email:next};return {signed:true,saved:true,account:had}}
       accounts[provider]={installed:true,signed:op==='login',plan:'plus'};
       return accounts[provider]}
-    if(cmd==='tutor'){asked.push(data.request);if(fail.tutor)throw fail.tutor;return {answer:'Hello!',usage:{input:1,output:1}}}
+    if(cmd==='tutor'){const q=data.request;asked.push(q);if(fail.tutor)throw fail.tutor;
+      const own=fail[q.provider+(q.account||'')];if(own){if(q.stream)data.onEvent.onmessage({text:'Half an ans'});throw own}return {answer:'Hello!',usage:{input:1,output:1}}}
     if(cmd==='open_link'){(window.opened??=[]).push(data.url);return null}
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     return null}}};
@@ -143,14 +146,96 @@ with sync_playwright() as pw:
     p.wait_for_selector("[data-way=chatgpt].done")
     assert p.evaluate("steps.at(-1)") == "login chatgpt"
     p.click(".way.done .primary")
-    # Another account, and signing out.
-    p.evaluate("delete fail.tutor; courseTutor.configure()")
-    p.click("text=Another account")
-    p.wait_for_selector("[data-way=chatgpt].done")
-    assert p.evaluate("steps.at(-1)") == "login chatgpt other"
+    # Signing out.
+    p.evaluate("courseTutor.configure()")
+    assert p.locator("#connectAIs .chain").count() == 0
     p.click("text=Sign out")
     p.wait_for_selector("text=Continue with ChatGPT")
     assert not p.evaluate("Tutor.ready()") and p.locator("[data-way=chatgpt] .state").count() == 0
+
+    # Several accounts. The newest comes first, and they can change places.
+    order = "courseTutor.all().map(c => c.provider + (c.account || ''))"
+    p = page("{claude:{installed:true,signed:true},codex:{installed:false,signed:false},chatgpt:{signed:true,email:'a@example.org'}}", viewport={"width": 1000, "height": 900})
+    p.wait_for_function("Tutor.settled() && Tutor.ready()")
+    p.evaluate("courseTutor.configure()")
+    p.click("text=Add another account")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate("steps.at(-1)") == "login chatgpt2 other" and p.evaluate("asked.at(-1).account") == "2"
+    assert p.evaluate(order) == ["chatgpt2", "chatgpt"]
+    items = "[...document.querySelectorAll('.chain li strong')].map(e => e.innerText.replace(/\\s+/g, ' '))"
+    assert p.evaluate(items) == ["ChatGPT (b@example.org) In use", "ChatGPT (a@example.org)"], p.evaluate(items)
+    shot(p, "accounts")
+    p.click(".chain li:last-child [aria-label='Ask ChatGPT (a@example.org) earlier']")
+    assert p.evaluate(order) == ["chatgpt", "chatgpt2"]
+    # The same account once more does not count twice.
+    p.click("text=Add another account")
+    p.wait_for_selector("[data-way=chatgpt].done:has-text('already had this account')")
+    assert p.evaluate(order) == ["chatgpt", "chatgpt2"]
+    # A program can be a backup right away. A failed try changes nothing.
+    p.click("#connectAIs summary")
+    p.evaluate("fail.claude = {code:'limit',message:''}")
+    p.click("[data-way=claude] button:text-is('As a backup')")
+    p.wait_for_selector("[data-way=claude] .state.failed")
+    assert p.evaluate(order) == ["chatgpt", "chatgpt2"]
+    p.evaluate("delete fail.claude")
+    p.click("[data-way=claude] button:text-is('Sign in again')")
+    p.wait_for_selector("[data-way=claude].done:has-text('takes over when')")
+    assert p.evaluate(order) == ["chatgpt", "chatgpt2", "claude"]
+    p.click(".way.done .primary")
+    p.reload()
+    p.evaluate("plans = {'':{signed:true,email:'a@example.org'},2:{signed:true,email:'b@example.org'}}; Tutor.look()")
+    p.wait_for_function("Tutor.settled() && Tutor.ready()")
+    assert p.evaluate(order) == ["chatgpt", "chatgpt2", "claude"]
+
+    # The first has reached its limit in the middle of an answer. The next one
+    # answers from the start, the learner hears about it once, and nobody asks again.
+    ask = "async (more) => { let text = ''; const r = await Tutor.ask({prompt:'x', onText: (t) => (text += t), onRepair: () => (text = ''), ...more}); return [r.answer, text] }"
+    p.evaluate("asked.length = 0; fail.chatgpt = {code:'limit',message:''}")
+    assert p.evaluate(ask, {}) == ["Hello!", ""]
+    assert p.evaluate("asked.map(q => q.provider + (q.account || ''))") == ["chatgpt", "chatgpt2"]
+    assert p.inner_text("#toasts div").startswith("ChatGPT (a@example.org) has reached its usage limit for now. ChatGPT (b@example.org) takes over.")
+    p.evaluate(ask, {})
+    assert p.evaluate("asked.length") == 3 and p.locator("#toasts > div").count() == 1
+    # The second is signed out, so Claude is next. Its model fits Claude.
+    p.evaluate("fail.chatgpt2 = {code:'login',message:''}")
+    p.evaluate(ask, {})
+    assert p.evaluate("[asked.at(-1).provider, asked.at(-1).model, asked.at(-1).account]") == ["claude", "sonnet", None]
+    p.evaluate("courseTutor.configure()")
+    assert "Has reached its limit. Pip asks it again at" in p.inner_text(".chain li:nth-child(1)")
+    assert "The sign-in has ended." in p.inner_text(".chain li:nth-child(2)") and "In use" in p.inner_text(".chain li:nth-child(3)")
+    shot(p, "chain")
+    p.set_viewport_size({"width": 360, "height": 800})
+    assert p.evaluate("document.querySelector('#connectAIs').scrollWidth <= document.querySelector('#connectAIs').clientWidth")
+    shot(p, "chain-phone")
+    p.set_viewport_size({"width": 1000, "height": 900})
+    p.evaluate("delete fail.chatgpt2")
+    p.click(".chain li:nth-child(2) button:text-is('Sign in again')")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate("steps.at(-1)") == "login chatgpt2" and p.evaluate(order) == ["chatgpt", "chatgpt2", "claude"]
+    assert "In use" in p.inner_text(".chain li:nth-child(2)")
+    p.click(".chain li:nth-child(3) button:text-is('Remove')")
+    p.click(".chain li:nth-child(2) button:text-is('Sign out')")
+    p.wait_for_function("!document.querySelector('.chain')")
+    assert p.evaluate(order) == ["chatgpt"] and p.evaluate("steps.at(-1)") == "logout chatgpt2"
+    p.click("#connectAIs [aria-label=Close]")
+    # Nobody is left, so the learner hears why.
+    p.evaluate("Tutor.ask({prompt:'x'}).catch((e) => (window.why = Tutor.explainError(e)))")
+    p.wait_for_function("window.why === 'ChatGPT has reached its usage limit for now.'")
+    # What costs money is never a backup unless somebody says so.
+    p.evaluate("delete fail.chatgpt; courseTutor.configure()")
+    p.click("[data-way=router] button:text-is('Open OpenRouter')")
+    p.wait_for_selector("[data-way=router].done")
+    assert p.evaluate(order) == ["router", "chatgpt"]
+    p.click(".chain li:last-child button.icon")
+    assert p.evaluate(order) == ["chatgpt", "router"] and "Costs money" in p.inner_text(".chain li:last-child")
+    p.click(".chain li:last-child button:text-is('Remove')")
+    p.click("[data-way=router] button:text-is('Open OpenRouter')")
+    p.wait_for_selector("[data-way=router].done")
+    p.click(".chain li:last-child button:text-is('Sign out')")
+    p.wait_for_function("!document.querySelector('.chain')")
+    p.click("[data-way=chatgpt] button:text-is('Continue with ChatGPT')")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate(order) == ["chatgpt"]
 
     # Nothing here. The first plan leads to the page, and afterwards the plan goes on.
     p = page(NONE, viewport={"width": 1000, "height": 820})

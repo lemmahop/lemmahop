@@ -33,6 +33,8 @@ export interface Tools {
   claude?: boolean;
   codex?: boolean;
   accounts?: Record<string, Account>;
+  // The ChatGPT accounts by their place.
+  plans?: Record<string, Account>;
 }
 // Which command line tutors are installed. Unknown until the app has looked.
 let tools: Tools | null = null,
@@ -45,7 +47,11 @@ async function look() {
     tools = null;
   }
 }
-const signed = (provider: string) => tools?.accounts?.[provider]?.signed;
+const account = (c: TutorConfig): Account | undefined =>
+  c.provider === "chatgpt"
+    ? tools?.plans?.[c.account || ""]
+    : tools?.accounts?.[c.provider];
+const signed = (c: TutorConfig) => account(c)?.signed;
 const looked = (async () => {
   if (!native()) return;
   await look();
@@ -58,18 +64,42 @@ const looked = (async () => {
   courseTutor.suggest?.(tools);
   window.dispatchEvent(new Event("tutorChanged"));
 })();
-const config = (): TutorConfig => courseTutor.config() || { provider: "" };
-// Ready means: a request has a chance.
-function ready() {
-  const c = config();
-  if (c.provider === "chatgpt")
-    return !!native() && signed("chatgpt") !== false;
+
+// --- several connections --------------------------------------------------------
+// They stand in the order the learner chose. The first that can answer does.
+const id = (c: TutorConfig) => c.provider + " " + (c.account || c.url || "");
+// Whoever cannot answer rests for some minutes, so that not every request has to
+// find out again. An old entry stays until it works, and nobody is told twice.
+const MINUTES: Record<string, number> = {
+  limit: 30,
+  login: 60,
+  missing: 60,
+  plan: 60,
+  model: 60,
+};
+interface Rest {
+  until: number;
+  code: string;
+}
+const rests = new Map<string, Rest>();
+function resting(c: TutorConfig) {
+  const rest = rests.get(id(c));
+  return rest && rest.until > Date.now() ? rest : null;
+}
+const awake = (c: TutorConfig) => usable(c) && !resting(c);
+function config(): TutorConfig {
+  const all = courseTutor.all();
+  return all.find(awake) || all.find(usable) || all[0] || { provider: "" };
+}
+const ready = () => usable(config());
+// Usable means: a request has a chance.
+function usable(c: TutorConfig) {
+  if (c.provider === "chatgpt") return !!native() && signed(c) !== false;
   if (["claude", "codex"].includes(c.provider))
     return (
       !!native() &&
       (tools
-        ? !!tools[c.provider as "claude" | "codex"] &&
-          signed(c.provider) !== false
+        ? !!tools[c.provider as "claude" | "codex"] && signed(c) !== false
         : true)
     );
   if (!c.model && c.provider === "router") return false;
@@ -78,10 +108,10 @@ function ready() {
   return c.provider === "router" && (!!c.key || !!c.useSaved);
 }
 // Tutors that search the web by themselves and name the pages they found.
-const searches = () =>
-  !!native() && ["claude", "chatgpt", "codex"].includes(config().provider);
+const searches = (c = config()) =>
+  !!native() && ["claude", "chatgpt", "codex"].includes(c.provider);
 // Can it look at pictures? Models of other services often cannot.
-const sees = searches;
+const sees = () => searches();
 const names: Record<string, string> = {
   claude: "Claude",
   chatgpt: "ChatGPT",
@@ -89,7 +119,15 @@ const names: Record<string, string> = {
   router: "OpenRouter",
   api: "your own tutor",
 };
-const name = () => names[config().provider] || "a tutor";
+const name = (c = config()) => names[c.provider] || "a tutor";
+// With two accounts of the same kind the address says which one is meant.
+function label(c: TutorConfig) {
+  const twins = courseTutor.all().filter((x) => x.provider === c.provider),
+    which =
+      account(c)?.email ||
+      (c.url && URL.canParse(c.url) ? new URL(c.url).host : "");
+  return twins.length > 1 && which ? `${name(c)} (${which})` : name(c);
+}
 // Quick answers should be quick. Writing a lesson deserves the strongest model.
 function model(c: TutorConfig, kind?: RequestKind) {
   if (c.model || c.provider !== "claude") return c.model;
@@ -103,6 +141,8 @@ class Problem extends Error {
   declare problems?: string[];
   // Why the service refused, in its own words.
   declare said?: string;
+  // Whose problem it is.
+  declare who?: string;
   constructor(code: string, message: string) {
     super(message);
     this.code = code;
@@ -131,7 +171,7 @@ const asProblem = (e: any): Problem => {
 };
 function explainError(error: unknown): string {
   const e = asProblem(error),
-    who = name();
+    who = e.who || name();
   return (
     (
       {
@@ -284,6 +324,7 @@ interface Call {
   url?: string;
   key?: string;
   useSaved?: boolean;
+  account?: string;
   system: string;
   prompt: string;
   image?: string;
@@ -295,19 +336,21 @@ type Listeners = Pick<TutorRequest, "onText" | "signal">;
 const describe = (schema: object) =>
   "\n\nReturn only one JSON object that matches this JSON Schema. No code fence, no other text. Double every backslash.\n" +
   JSON.stringify(schema);
-async function send({
-  system = "",
-  prompt,
-  image,
-  schema,
-  kind = "chat",
-  research,
-  onText,
-  onJson,
-  onLooking,
-  signal,
-}: TutorRequest): Promise<TutorReply> {
-  const c = config();
+async function send(
+  c: TutorConfig,
+  {
+    system = "",
+    prompt,
+    image,
+    schema,
+    kind = "chat",
+    research,
+    onText,
+    onJson,
+    onLooking,
+    signal,
+  }: TutorRequest,
+): Promise<TutorReply> {
   if (!c.provider) throw new Problem("missing", "");
   // These two take a schema as such. The others read it in the prompt.
   const structured = ["claude", "chatgpt"].includes(c.provider),
@@ -318,11 +361,12 @@ async function send({
       url: c.url,
       key: c.key,
       useSaved: c.useSaved,
+      account: c.account,
       system,
       prompt: schema && !structured ? prompt + describe(schema) : prompt,
       image,
       ...(schema && structured ? { schema } : {}),
-      ...(research && searches() ? { research } : {}),
+      ...(research && searches(c) ? { research } : {}),
       stream: !!(onText || onJson),
     };
   if (signal?.aborted) throw new Problem("cancelled", "");
@@ -451,43 +495,74 @@ async function http(r: Call, { onText, signal }: Listeners) {
   return { answer, data: null, usage };
 }
 async function ask(
-  request: TutorRequest & { reply?: TutorReply },
+  request: TutorRequest,
   trace: Trace = {},
 ): Promise<TutorReply> {
   request = { ...request, prompt: request.prompt + Words.wish };
   trace.stage = request.title || "Pip";
-  const c = config(),
-    full = (request.system ? request.system + "\n\n" : "") + request.prompt;
-  try {
-    const run = () =>
-      tutorHistory.capture(
-        { ...c, model: model(c, request.kind), prompt: full },
-        trace,
-        () =>
-          send(request).then((r) => {
-            request.reply = r;
-            return r.answer;
-          }),
+  const full = (request.system ? request.system + "\n\n" : "") + request.prompt,
+    tried = new Set<string>();
+  // Chosen when it is its turn. While it waited, another one may have taken over.
+  const next = () =>
+    request.only
+      ? !tried.size && request.only
+      : courseTutor.all().find((c) => awake(c) && !tried.has(id(c)));
+  for (;;) {
+    let c = config(),
+      reply: TutorReply | undefined;
+    try {
+      const run = () => {
+        c = next() || c;
+        tried.add(id(c));
+        return tutorHistory.capture(
+          { ...c, model: model(c, request.kind), prompt: full },
+          trace,
+          () => send(c, request).then((r) => (reply = r).answer),
+        );
+      };
+      await Travel.limited(
+        run,
+        request.urgent ??
+          !(["write", "background"] as (RequestKind | undefined)[]).includes(
+            request.kind,
+          ),
+        request.soon,
       );
-    await Travel.limited(
-      run,
-      request.urgent ??
-        !(["write", "background"] as (RequestKind | undefined)[]).includes(
-          request.kind,
-        ),
-      request.soon,
-    );
-    return request.reply!;
-  } catch (e) {
-    const problem = asProblem(e);
-    const way = remedy(problem);
-    if (problem.code === "limit") {
-      if (c.provider === "chatgpt")
-        tell(problem, "Manage usage", () => openLink(USAGE));
-    } else if (way && !request.quiet) tell(problem, way.label, way.run);
-    throw problem;
+      rests.delete(id(c));
+      return reply!;
+    } catch (e) {
+      const problem = asProblem(e),
+        { code } = problem,
+        known = rests.has(id(c));
+      problem.who = label(c);
+      if (request.only) throw problem;
+      if (MINUTES[code])
+        rests.set(id(c), { code, until: Date.now() + MINUTES[code] * 60000 });
+      // The core may have found out just now that the sign-in has ended.
+      if (code === "login") look();
+      const other = next();
+      if (other && (MINUTES[code] || code === "refused")) {
+        if (!known && code !== "refused") handOver(problem, other);
+        // What is there of the first answer does not belong to the second.
+        request.onRepair?.([]);
+        continue;
+      }
+      const way = remedy(problem);
+      if (code === "limit") {
+        if (c.provider === "chatgpt")
+          tell(problem, "Manage usage", () => openLink(USAGE));
+      } else if (way && !request.quiet) tell(problem, way.label, way.run);
+      throw problem;
+    }
   }
 }
+// It goes on by itself, but nobody should wonder who answers now.
+const handOver = (problem: Problem, other: TutorConfig) =>
+  Connect.isOpen() ||
+  App.toast(tr`${explainError(problem)} ${label(other)} takes over.`, {
+    label: "Connections",
+    run: () => courseTutor.configure(),
+  });
 // Where OpenAI shows what the plan has used, and sets limits for this app.
 export const USAGE = "https://chatgpt.com/settings/usage";
 // Signed out in the meantime, or used up. One tap leads to the place that solves it.
@@ -577,9 +652,17 @@ async function judge(
 }
 export const Tutor = {
   ready,
-  searches,
+  config,
+  usable,
+  resting,
+  account,
+  label,
+  id,
+  // It works again, or it is another one now.
+  wake: (c: TutorConfig) => rests.delete(id(c)),
+  searches: () => searches(),
   sees,
-  name,
+  name: () => name(),
   ask,
   json,
   judge,

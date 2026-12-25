@@ -4,9 +4,10 @@
 import { h, icon } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { courseTutor } from "./studio.ts";
+import { Travel } from "./travel.ts";
 import { Tutor, USAGE } from "./tutor.ts";
 import type { Account, Problem } from "./tutor.ts";
-import { tr } from "./words.ts";
+import { Words, tr } from "./words.ts";
 import type { Provider, TutorConfig } from "./types.ts";
 
 const native = () => window.__TAURI__?.core;
@@ -64,18 +65,35 @@ let dialog: HTMLDialogElement | null = null,
   through = false,
   // The program that was in use when the page opened stays at the top.
   lead = "",
-  others = false;
+  others = false,
+  // Whether the next one that works comes behind the others or before them.
+  behind = false;
 // { row, text, url, failed, stop } of what is going on right now
 let state: Going = {};
 
 const active = () => {
-  const c = courseTutor.config();
-  return Tutor.ready()
-    ? c.provider === "api" && models.some((m) => m.url === c.url)
-      ? "local"
-      : c.provider
-    : "";
+  const c = Tutor.config();
+  return Tutor.ready() ? rowOf(c) : "";
 };
+// The row of the page that a connection belongs to.
+const rowOf = (c: TutorConfig) =>
+  c.provider === "api" && models.some((m) => m.url === c.url)
+    ? "local"
+    : c.provider;
+// One of several connections, or the only one.
+const connected = (c: TutorConfig) =>
+  Tutor.ready() &&
+  courseTutor.all().some((x) => Tutor.id(x) === Tutor.id(c) && !gone(x));
+const gone = (c: TutorConfig) => !Tutor.usable(c) && !Tutor.resting(c);
+// Every use costs money. Such a connection never becomes a backup by itself.
+const paid = (c: TutorConfig) =>
+  c.provider === "router" || (c.provider === "api" && !Travel.local(c.url!));
+// The places the app has for ChatGPT accounts.
+const PLACES = ["", "2", "3", "4", "5"];
+const chatgpt = (place = ""): TutorConfig => ({
+  provider: "chatgpt",
+  ...(place ? { account: place } : {}),
+});
 function build() {
   list = h("div.aiWays");
   dialog = h(
@@ -113,6 +131,122 @@ function stop() {
 }
 function button(label: string, act: () => unknown, main?: boolean) {
   return h("button" + (main ? ".primary" : ""), { onclick: act }, label);
+}
+// Whoever already has a connection can also take this one as a backup.
+const offer = (label: string, act: () => unknown, main?: boolean) => [
+  button(
+    label,
+    () => {
+      behind = false;
+      act();
+    },
+    main,
+  ),
+  Tutor.ready() &&
+    h(
+      "button.quiet",
+      {
+        onclick() {
+          behind = true;
+          act();
+        },
+      },
+      "As a backup",
+    ),
+];
+// With more than one connection their order matters.
+function chain() {
+  const all = courseTutor.all(),
+    using = Tutor.ready() ? Tutor.id(Tutor.config()) : "";
+  if (all.length < 2) return null;
+  return h(
+    "section.chain",
+    h("h3", "Your connections"),
+    h(
+      "p",
+      "Pip asks the first one. When it has reached its limit or its sign-in has ended, the next one takes over.",
+    ),
+    h(
+      "ol",
+      all.map((c, i) => {
+        const id = Tutor.id(c),
+          rest = Tutor.resting(c),
+          out =
+            Tutor.account(c)?.signed === false ||
+            ["login", "missing", "plan"].includes(rest?.code || "");
+        return h(
+          "li",
+          { data: { connection: id } },
+          h(
+            "div",
+            h(
+              "strong",
+              Tutor.label(c),
+              id === using && h("span.chip.known", "In use"),
+            ),
+            (out || rest || (paid(c) && i > 0)) &&
+              h(
+                "small",
+                out
+                  ? "The sign-in has ended."
+                  : rest?.code === "limit"
+                    ? tr`Has reached its limit. Pip asks it again at ${new Date(rest.until).toLocaleTimeString(Words.locale, { hour: "numeric", minute: "2-digit" })}.`
+                    : rest
+                      ? "It did not work the last time."
+                      : "Costs money when it takes over.",
+              ),
+          ),
+          h(
+            "div.actions",
+            out
+              ? button("Sign in again", () => signIn(c))
+              : rest && button("Try it", () => use(rowOf(c), c)),
+            i > 0 &&
+              h(
+                "button.icon",
+                {
+                  "aria-label": tr`Ask ${Tutor.label(c)} earlier`,
+                  title: "Ask it earlier",
+                  onclick() {
+                    [all[i - 1], all[i]] = [c, all[i - 1]];
+                    courseTutor.arrange(all);
+                    draw();
+                    list
+                      .querySelector<HTMLElement>(
+                        `[data-connection="${CSS.escape(id)}"] button`,
+                      )
+                      ?.focus();
+                  },
+                },
+                icon("up"),
+              ),
+            c.provider === "chatgpt"
+              ? h(
+                  "button.quiet",
+                  { onclick: () => leave(c.account) },
+                  "Sign out",
+                )
+              : h("button.quiet", { onclick: () => drop(c) }, "Remove"),
+          ),
+        );
+      }),
+    ),
+  );
+}
+function drop(c: TutorConfig) {
+  stop();
+  courseTutor.arrange(
+    courseTutor.all().filter((x) => Tutor.id(x) !== Tutor.id(c)),
+  );
+  draw();
+}
+function signIn(c: TutorConfig) {
+  if (c.provider === "chatgpt") connect(c.account);
+  else if (c.provider === "router") router();
+  else if (programs[c.provider]) {
+    others = true;
+    login(c.provider);
+  }
 }
 function way({
   id,
@@ -189,33 +323,31 @@ function draw() {
             ? tr`${p.program} is installed. You only need to sign in.`
             : tr`${p.program} is installed.`,
       actions: !a.installed
-        ? button("Install and sign in", () => install(id), best === id)
+        ? offer("Install and sign in", () => install(id), best === id)
         : failed(id)
           ? renew(id, () => login(id), { provider: id as Provider })
           : a.signed === false
-            ? button("Sign in", () => login(id), best === id)
-            : button(
-                using === id ? "Try it" : tr`Use ${p.name}`,
-                () => use(id, { provider: id as Provider }),
-                best === id,
-              ),
+            ? offer("Sign in", () => login(id), best === id)
+            : take(id, p.name, { provider: id as Provider }, best === id),
     });
   };
-  const rows = [plan(accounts.chatgpt, using, best)],
-    further = Object.keys(programs).filter((id) => id !== lead);
-  if (lead) rows.unshift(program(lead));
-  if (through && lead !== "codex")
+  const rows = [plan(best)],
+    all = courseTutor.all(),
+    // What stands in the order above needs no card of its own.
+    listed = (id: string) =>
+      all.length > 1 && state.row !== id && all.some((c) => c.provider === id),
+    further = Object.keys(programs).filter((id) => id !== lead && !listed(id));
+  if (lead && !listed(lead)) rows.unshift(program(lead));
+  if (through && further.includes("codex"))
     rows.push(program(further.splice(further.indexOf("codex"), 1)[0]));
   rows.push(
     way({
       id: "router",
       name: "No plan? Pay as you go",
       text: "OpenRouter offers many AI models. You sign in there in your browser, add a few dollars and set a limit. The app does the rest.",
-      actions: button(
-        using === "router" ? "Sign in again" : "Open OpenRouter",
-        router,
-        best === "router",
-      ),
+      actions: connected(courseTutor.complete({ provider: "router" }))
+        ? button("Sign in again", router, best === "router")
+        : offer("Open OpenRouter", router),
     }),
   );
   for (const m of models) {
@@ -224,9 +356,8 @@ function draw() {
       { "aria-label": "Model" },
       m.models.map((id) => new Option(id, id)),
     );
-    const now = courseTutor.config();
-    if (now.url === m.url && m.models.includes(now.model!))
-      choice.value = now.model!;
+    const now = courseTutor.all().find((c) => c.url === m.url);
+    if (now && m.models.includes(now.model!)) choice.value = now.model!;
     rows.push(
       way({
         id: "local",
@@ -234,7 +365,7 @@ function draw() {
         text: tr`${m.name} is running here. It is private and free. Small models write weaker lessons and make more mistakes.`,
         actions: [
           choice,
-          button("Use it", () =>
+          (now ? button : offer)("Use it", () =>
             use("local", {
               provider: "api",
               url: m.url,
@@ -274,44 +405,73 @@ function draw() {
       ),
     ),
   );
-  list.replaceChildren(...rows);
+  list.replaceChildren(...[chain()].filter((x) => x !== null), ...rows);
 }
+// What is connected already can only be tried. Its place in the order stays.
+const take = (row: string, name: string, c: TutorConfig, main: boolean) =>
+  connected(c)
+    ? button("Try it", () => use(row, c), main)
+    : offer(tr`Use ${name}`, () => use(row, c), main);
 // The learner's own ChatGPT plan, with nothing to install.
-function plan(account: Account | undefined, using: string, best: string) {
+function plan(best: string) {
   const id = "chatgpt",
-    signed = account?.signed;
+    plans = Tutor.tools()?.plans || {},
+    signed = PLACES.filter((place) => plans[place]?.signed),
+    now = Tutor.config(),
+    // The one in use, or else one that still waits to be used.
+    place =
+      now.provider === id && signed.includes(now.account || "")
+        ? now.account || ""
+        : (signed.find((x) => !connected(chatgpt(x))) ?? signed[0]),
+    free = PLACES.find(
+      (x) =>
+        !signed.includes(x) &&
+        !courseTutor.all().some((c) => Tutor.id(c) === Tutor.id(chatgpt(x))),
+    ),
+    alone = signed.length === 1;
   return way({
     id,
     name: "ChatGPT",
     text: "For a personal ChatGPT plan such as Plus or Pro. Lessons count toward the limits of your plan.",
-    note: signed
-      ? [
-          account.email ? tr`Signed in as ${account.email}. ` : "",
-          h(
-            "span.links",
+    note:
+      place === undefined
+        ? "Nothing to install. You sign in at OpenAI in your browser."
+        : [
+            alone && plans[place].email
+              ? tr`Signed in as ${plans[place].email}. `
+              : "",
             h(
-              "a",
-              { href: USAGE, target: "_blank", rel: "noreferrer" },
-              "Manage usage",
+              "span.links",
+              h(
+                "a",
+                { href: USAGE, target: "_blank", rel: "noreferrer" },
+                "Manage usage",
+              ),
+              free !== undefined &&
+                h(
+                  "button.link",
+                  {
+                    onclick() {
+                      behind = false;
+                      connect(free, true);
+                    },
+                  },
+                  "Add another account",
+                ),
+              alone &&
+                h("button.link", { onclick: () => leave(place) }, "Sign out"),
             ),
-            h(
-              "button.link",
-              { onclick: () => connect(true) },
-              "Another account",
-            ),
-            h("button.link", { onclick: leave }, "Sign out"),
-          ),
-        ]
-      : "Nothing to install. You sign in at OpenAI in your browser.",
-    actions: !signed
-      ? button("Continue with ChatGPT", () => connect(), best === id)
-      : failed(id)
-        ? renew(id, () => connect(), { provider: id })
-        : button(
-            using === id ? "Try it" : tr`Use ${"ChatGPT"}`,
-            () => use(id, { provider: id }),
+          ],
+    actions:
+      place === undefined
+        ? offer(
+            "Continue with ChatGPT",
+            () => connect(now.provider === id ? now.account : ""),
             best === id,
-          ),
+          )
+        : failed(id)
+          ? renew(id, () => connect(place), chatgpt(place))
+          : take(id, "ChatGPT", chatgpt(place), best === id),
   });
 }
 // A sign-in can look fine and still not count any more.
@@ -320,28 +480,34 @@ const renew = (id: string, again: () => unknown, choice: TutorConfig) => [
   button("Sign in again", again, true),
   button("Try it", () => use(id, choice)),
 ];
-async function connect(other = false) {
+async function connect(place = "", other = false) {
   const id = "chatgpt";
   through = true;
   show(id, "Your browser opens. Sign in there, then come back.");
-  const who = await step(id, "login", id, other);
+  const who = await step(id, "login", id, { account: place, other });
   if (!who) return;
   await Tutor.look();
+  // The same account once more goes to the place it already has.
+  const at = who.account ?? place;
   use(
     id,
-    { provider: id },
-    who.saved
-      ? " Lemmahop uses your ChatGPT plan now."
-      : " This computer has no keyring, so it lasts until you close the app.",
+    chatgpt(at),
+    !who.saved
+      ? " This computer has no keyring, so it lasts until you close the app."
+      : other && at !== place
+        ? " You already had this account."
+        : " Lemmahop uses your ChatGPT plan now.",
   );
 }
-async function leave() {
+async function leave(place = "") {
   show("chatgpt", "Signing out.");
-  const reply = await step("chatgpt", "logout", "chatgpt");
+  const reply = await step("chatgpt", "logout", "chatgpt", { account: place });
   if (!reply) return;
   await Tutor.look();
   // The page hears that nobody may be connected any more.
-  window.dispatchEvent(new Event("tutorChanged"));
+  courseTutor.arrange(
+    courseTutor.all().filter((c) => Tutor.id(c) !== Tutor.id(chatgpt(place))),
+  );
   if (reply.confirmed) {
     state = {};
     draw();
@@ -357,7 +523,12 @@ function show(row: string, text: string, more: Partial<Going> = {}) {
   draw();
 }
 // One step of the desktop app. Returns null when it was stopped.
-async function step(row: string, op: string, provider?: string, other = false) {
+async function step(
+  row: string,
+  op: string,
+  provider?: string,
+  more: { account?: string; other?: boolean } = {},
+) {
   const id = (job = crypto.randomUUID()),
     { invoke, Channel } = native()!,
     channel = new Channel<{ url?: string; again?: boolean }>();
@@ -378,8 +549,9 @@ async function step(row: string, op: string, provider?: string, other = false) {
       saved?: boolean;
       key?: string;
       confirmed?: boolean;
+      account?: string;
     }>("tutor_connect", {
-      request: { id, op, provider, ...(other ? { other } : {}) },
+      request: { id, op, provider, ...more },
       onEvent: channel,
     });
     return job === id ? reply : null;
@@ -433,10 +605,10 @@ async function router() {
       : " This computer has no keyring, so it lasts until you close the app.",
   );
 }
-// A real question. Only an answer proves that everything works.
+// A real question. Only an answer proves that everything works, and until then
+// nothing changes.
 async function use(row: string, choice: TutorConfig, note = "") {
-  const before = Tutor.ready() ? courseTutor.config() : null;
-  courseTutor.choose(choice);
+  const c = courseTutor.complete(choice);
   show(row, "Asking it to say hello.");
   const mine = state;
   asking = new AbortController();
@@ -446,13 +618,19 @@ async function use(row: string, choice: TutorConfig, note = "") {
       kind: "chat",
       title: "Trying the connection",
       signal: asking.signal,
+      only: c,
     });
     if (state !== mine) return;
-    show(row, tr`It works. Pip is ready.${note}`, { done: true });
+    const last = settle(c);
+    show(
+      row,
+      last
+        ? "It works. It takes over when the others cannot answer."
+        : tr`It works. Pip is ready.${note}`,
+      { done: true },
+    );
     list.querySelector<HTMLElement>(".way.done .primary")?.focus();
   } catch (error) {
-    // What worked before stays in use.
-    if (before) courseTutor.choose(before);
     if (state !== mine) return;
     if ((error as Problem).code === "login") await Tutor.look();
     const who = programs[row]?.name || "It";
@@ -464,6 +642,21 @@ async function use(row: string, choice: TutorConfig, note = "") {
       { failed: true },
     );
   }
+}
+// Gives a connection that works its place. True if it is a backup now.
+function settle(c: TutorConfig) {
+  const all = courseTutor.all(),
+    at = all.findIndex((x) => Tutor.id(x) === Tutor.id(c)),
+    last = behind;
+  behind = false;
+  if (at >= 0) {
+    all[at] = c;
+    courseTutor.arrange(all);
+    return false;
+  }
+  const rest = all.filter((x, i) => !gone(x) && (last || i > 0 || !paid(x)));
+  courseTutor.arrange(last ? [...rest, c] : [c, ...rest]);
+  return last && rest.length > 0;
 }
 async function open(callback?: ((worked?: boolean) => unknown) | null) {
   if (!dialog) build();

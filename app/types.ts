@@ -556,6 +556,8 @@ export interface TutorConfig {
   model?: string;
   key?: string;
   useSaved?: boolean;
+  // Which of several ChatGPT accounts. The first one has no name.
+  account?: string;
 }
 export type RequestKind = "chat" | "write" | "background";
 export interface Usage {
@@ -595,8 +597,11 @@ export interface TutorRequest extends TutorPrompt {
   onLooking?: (query: string) => void;
   onText?: (delta: string) => void;
   onJson?: (delta: string) => void;
+  // Only this connection, to see whether it works.
+  only?: TutorConfig;
   // How often a reply with problems goes back, once if nothing is said.
   repairs?: number;
+  // The reply starts anew, because of these problems or with another connection.
   onRepair?: (problems: string[]) => void;
 }
 // What a model answers is checked by the caller before it is used. Until then

@@ -253,7 +253,6 @@ Words.add("fr", {
   "Looking it up": "Recherche en cours",
   "Looking things up": "Recherches en cours",
   "Looked up for this lesson · {}": "Sources consultées pour cette leçon · {}",
-  "Another account": "Autre compte",
   "Sign out": "Se déconnecter",
   "Signing out.": "Déconnexion en cours.",
   "Signed out on this computer. OpenAI could not be reached, so it may still list Lemmahop.":
@@ -1997,7 +1996,6 @@ Words.add("fr", {
   "Signed in · email unavailable": "Compte connecté · adresse inconnue",
   "Signed out": "Déconnecté",
   "Using an API key": "Avec une clé d’API",
-  "Switch account or sign in again": "Changer de compte ou se reconnecter",
   "{} refused the request: “{}”": "{} a refusé la demande : « {} »",
   "{} refused the request.": "{} a refusé la demande.",
   "Check the connection": "Vérifier la connexion",
@@ -2084,4 +2082,24 @@ Words.add("fr", {
   "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.":
     "Déverrouille le trousseau de ton système et réessaie. Sous Linux, il te faut un service comme GNOME Keyring ou KWallet.",
   "That did not work.": "Ça n’a pas marché.",
+  "Switch or add accounts": "Changer ou ajouter des comptes",
+  "As a backup": "En réserve",
+  "Your connections": "Tes connexions",
+  Connections: "Connexions",
+  "Pip asks the first one. When it has reached its limit or its sign-in has ended, the next one takes over.":
+    "Pip demande à la première. Quand elle a atteint sa limite ou que sa session a expiré, la suivante prend le relais.",
+  "The sign-in has ended.": "La session a expiré.",
+  "Has reached its limit. Pip asks it again at {}.":
+    "A atteint sa limite. Pip lui redemandera à {}.",
+  "It did not work the last time.": "La dernière fois, ça n’a pas marché.",
+  "Costs money when it takes over.":
+    "Coûte de l’argent quand elle prend le relais.",
+  "Ask {} earlier": "Demander plus tôt à {}",
+  "Ask it earlier": "Lui demander plus tôt",
+  "Add another account": "Ajouter un autre compte",
+  "You already had this account.": "Tu avais déjà ce compte.",
+  "It works. It takes over when the others cannot answer.":
+    "Ça marche. Elle prend le relais quand les autres ne peuvent pas répondre.",
+  "{} {} takes over.": "{} {} prend le relais.",
+  "Lemmahop does not know this account.": "Lemmahop ne connaît pas ce compte.",
 });

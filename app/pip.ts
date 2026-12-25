@@ -365,15 +365,19 @@ function grow(host: HTMLElement, numbered: boolean) {
     host.replaceChildren(next);
     if (near) talk.scrollTop = talk.scrollHeight;
   };
+  const anew = () => {
+    text = "";
+    clearTimeout(timer ?? undefined);
+    timer = null;
+  };
   return {
     onText(delta: string) {
       text += delta;
       timer ??= setTimeout(draw, 70);
     },
+    onRepair: anew,
     onLooking(query: string) {
-      text = "";
-      clearTimeout(timer ?? undefined);
-      timer = null;
+      anew();
       host.replaceChildren(
         h(
           "p.looking",

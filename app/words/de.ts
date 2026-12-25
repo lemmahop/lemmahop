@@ -251,7 +251,6 @@ Words.add("de", {
   "Looking it up": "Schlägt nach",
   "Looking things up": "Schlägt nach",
   "Looked up for this lesson · {}": "Für diese Lektion nachgeschlagen · {}",
-  "Another account": "Anderes Konto",
   "Sign out": "Abmelden",
   "Signing out.": "Du wirst abgemeldet.",
   "Signed out on this computer. OpenAI could not be reached, so it may still list Lemmahop.":
@@ -1119,7 +1118,7 @@ Words.add("de", {
   "whisper.cpp server": "whisper.cpp-Server",
   "Use WHISPER_MODEL on desktop, or install multilingual Whisper Tiny from Hugging Face.":
     "Nutze WHISPER_MODEL auf dem Computer, oder installiere das mehrsprachige Whisper Tiny von Hugging Face.",
-  "Download Tiny · 75 MiB": "Tiny laden · 75 MiB",
+  "Download Tiny · 75 MiB": "Tiny herunterladen · 75 MiB",
   "Full transcription URL": "Vollständige Adresse zum Aufschreiben",
   "Speech model": "Sprachmodell",
   "Speech API key": "API-Schlüssel für Sprache",
@@ -1999,7 +1998,6 @@ Words.add("de", {
   "Signed in · email unavailable": "Angemeldet · Adresse unbekannt",
   "Signed out": "Abgemeldet",
   "Using an API key": "Mit einem API-Schlüssel",
-  "Switch account or sign in again": "Konto wechseln oder neu anmelden",
   "{} refused the request: “{}”": "{} hat die Anfrage abgelehnt: „{}“",
   "{} refused the request.": "{} hat die Anfrage abgelehnt.",
   "Check the connection": "Verbindung prüfen",
@@ -2086,4 +2084,23 @@ Words.add("de", {
   "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.":
     "Entsperre den Schlüsselbund deines Systems und versuch es noch einmal. Unter Linux brauchst du einen Dienst wie GNOME Keyring oder KWallet.",
   "That did not work.": "Das hat nicht geklappt.",
+  "Switch or add accounts": "Konten wechseln oder hinzufügen",
+  "As a backup": "Als Reserve",
+  "Your connections": "Deine Verbindungen",
+  Connections: "Verbindungen",
+  "Pip asks the first one. When it has reached its limit or its sign-in has ended, the next one takes over.":
+    "Pip fragt die erste. Ist ihr Limit erreicht oder ihre Anmeldung abgelaufen, übernimmt die nächste.",
+  "The sign-in has ended.": "Die Anmeldung ist abgelaufen.",
+  "Has reached its limit. Pip asks it again at {}.":
+    "Hat das Limit erreicht. Pip fragt um {} wieder an.",
+  "It did not work the last time.": "Beim letzten Mal hat es nicht geklappt.",
+  "Costs money when it takes over.": "Kostet Geld, wenn sie übernimmt.",
+  "Ask {} earlier": "{} früher fragen",
+  "Ask it earlier": "Früher fragen",
+  "Add another account": "Weiteres Konto hinzufügen",
+  "You already had this account.": "Dieses Konto hattest du schon.",
+  "It works. It takes over when the others cannot answer.":
+    "Es klappt. Sie übernimmt, wenn die anderen nicht antworten können.",
+  "{} {} takes over.": "{} {} übernimmt.",
+  "Lemmahop does not know this account.": "Lemmahop kennt dieses Konto nicht.",
 });

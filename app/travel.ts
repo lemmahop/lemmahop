@@ -6,6 +6,7 @@ import { readMarkdown } from "./markdown.ts";
 import { showMath } from "./math.ts";
 import { Progress } from "./progress.ts";
 import { courseTutor } from "./studio.ts";
+import { Tutor } from "./tutor.ts";
 import { voiceIO } from "./voice.ts";
 import type { Meter, VoiceRequest } from "./voice.ts";
 import { tr } from "./words.ts";
@@ -470,7 +471,7 @@ async function question(
 const answer = (j: Job) =>
   j.studio
     ? infer({
-        ...courseTutor.config(),
+        ...Tutor.config(),
         op: "chat",
         prompt: j.prompt,
         image: j.image,

@@ -26,7 +26,15 @@ const RESOURCE: &str = "https://api.openai.com/v1";
 const ISSUER: &str = "https://auth.openai.com";
 const PLAN: &str = "chatgpt.tokens.use.direct";
 const LOGIN_TIME: Duration = Duration::from_secs(600);
-const ENTRY: &str = "chatgpt";
+// Every account has a place of its own. The first one was there before the others.
+const PLACES: [(&str, &str); 5] = [
+    ("", "chatgpt"),
+    ("2", "chatgpt-2"),
+    ("3", "chatgpt-3"),
+    ("4", "chatgpt-4"),
+    ("5", "chatgpt-5"),
+];
+const NO_PLACE: Fail = fail("input", "Lemmahop does not know this account.");
 const NOT_DONE: Fail = fail("login", "The sign-in was not finished. Try again.");
 const DENIED: Fail = fail("cancelled", "ChatGPT was not connected.");
 const NOT_ALLOWED: Fail = fail(
@@ -45,13 +53,13 @@ pub(crate) trait Vault: Send + Sync {
     fn read(&self) -> Result<Option<Secret>, String>;
     fn save(&self, text: &str) -> Result<(), String>;
 }
-struct Keyring;
+struct Keyring(&'static str);
 impl Vault for Keyring {
     fn read(&self) -> Result<Option<Secret>, String> {
-        crate::vault::read(ENTRY)
+        crate::vault::read(self.0)
     }
     fn save(&self, text: &str) -> Result<(), String> {
-        crate::vault::save(ENTRY, text)
+        crate::vault::save(self.0, text)
     }
 }
 
@@ -100,8 +108,77 @@ pub(crate) struct Plan {
     vault: Box<dyn Vault>,
     live: Mutex<Live>,
 }
-pub(crate) static PLAN_OF_LEARNER: LazyLock<Plan> =
-    LazyLock::new(|| Plan::new(ISSUER, RESOURCE, Box::new(Keyring)));
+
+/// The accounts the learner connected.
+pub(crate) struct Plans(Vec<(&'static str, Plan)>);
+pub(crate) static PLANS: LazyLock<Plans> =
+    LazyLock::new(|| Plans::new(|entry| Plan::new(ISSUER, RESOURCE, Box::new(Keyring(entry)))));
+impl Plans {
+    fn new(plan: impl Fn(&'static str) -> Plan) -> Self {
+        Plans(PLACES.map(|(place, entry)| (place, plan(entry))).into())
+    }
+    pub(crate) fn at(&self, place: &str) -> Result<&Plan, Fail> {
+        let found = self.0.iter().find(|(name, _)| *name == place);
+        found.map(|(_, plan)| plan).ok_or(NO_PLACE)
+    }
+    /// Who is signed in at which place.
+    pub(crate) fn who(&self) -> Value {
+        let mut all = serde_json::Map::new();
+        for (place, plan) in &self.0 {
+            let who = plan.who();
+            // A locked keyring asks for its password. Once is enough.
+            let locked = who["signed"].is_null();
+            all.insert((*place).into(), who);
+            if locked {
+                break;
+            }
+        }
+        all.into()
+    }
+    /// Signs in at this place, or at the one that already has the same account.
+    fn login(
+        &self,
+        place: &str,
+        other: bool,
+        cancelled: &AtomicBool,
+        open: &mut dyn FnMut(&str),
+        again: &mut dyn FnMut(),
+    ) -> Result<Value, Fail> {
+        let plan = self.at(place)?;
+        let kept = |plan: &Plan| plan.account(&mut plan.live()).unwrap_or_default();
+        // It is the same computer for every account.
+        let mut own = kept(plan);
+        if own.host.is_empty() {
+            own.host = self
+                .0
+                .iter()
+                .map(|(_, p)| kept(p).host)
+                .find(|host| !host.is_empty())
+                .unwrap_or_default();
+            plan.live().account = Some(own);
+        }
+        let mut who = plan.login(other, cancelled, open, again)?;
+        who["account"] = json!(place);
+        let own = kept(plan);
+        let twin = self
+            .0
+            .iter()
+            .find(|(name, p)| *name != place && kept(p).subject == own.subject);
+        if let Some((name, twin)) = twin {
+            // The newer sign-in moves there, and this place is free again.
+            who["account"] = json!(name);
+            who["saved"] = json!(twin.keep(&own));
+            let mut live = std::mem::take(&mut *plan.live());
+            live.account = Some(own.clone());
+            *twin.live() = live;
+            plan.keep(&Account {
+                host: own.host,
+                ..Default::default()
+            });
+        }
+        Ok(who)
+    }
+}
 
 struct Tokens {
     access: Secret,
@@ -595,8 +672,8 @@ fn signed(token: &str, keys: &Value) -> Option<Value> {
 }
 
 /// For the settings: who is signed in and which models there are.
-pub(crate) fn info() -> Result<String, String> {
-    let plan = &*PLAN_OF_LEARNER;
+pub(crate) fn info(place: &str) -> Result<String, String> {
+    let plan = PLANS.at(place).map_err(|e| e.message)?;
     let who = plan.who();
     let label = match who["signed"].as_bool() {
         Some(true) => "Signed in · email unavailable",
@@ -610,15 +687,16 @@ pub(crate) fn info() -> Result<String, String> {
 /// The steps of the page "Connect an AI".
 pub(crate) fn step(
     op: &str,
+    place: &str,
     other: bool,
     cancelled: &AtomicBool,
     emit: &mut dyn FnMut(Value),
 ) -> Result<Value, Fail> {
-    let plan = &*PLAN_OF_LEARNER;
     match op {
         "login" => {
             let emit = std::cell::RefCell::new(emit);
-            plan.login(
+            PLANS.login(
+                place,
                 other,
                 cancelled,
                 &mut |url| {
@@ -628,8 +706,8 @@ pub(crate) fn step(
                 &mut || (emit.borrow_mut())(json!({"again": true})),
             )
         }
-        "logout" => Ok(json!({"confirmed": plan.logout()})),
-        _ => Ok(plan.who()),
+        "logout" => Ok(json!({"confirmed": PLANS.at(place)?.logout()})),
+        _ => Ok(PLANS.at(place)?.who()),
     }
 }
 
@@ -1001,6 +1079,80 @@ pub(crate) mod tests {
         for junk in ["", "a", "a.b", "a.b.c", "...."] {
             assert!(signed(junk, &keys()).is_none());
         }
+    }
+
+    #[test]
+    fn several_accounts_live_side_by_side() {
+        // Whoever signs in next, by the code they come back with.
+        let nonce = Told::default();
+        let last = nonce.clone();
+        let base = openai(move |asked| match asked.line.as_str() {
+            "GET /.well-known/jwks.json" => json_reply(keys()),
+            _ => {
+                let name = asked.form("code");
+                let mut who = claims(last.lock().unwrap().last().unwrap());
+                who["sub"] = json!(name);
+                who["email"] = json!(format!("{name}@example.org"));
+                json_reply(json!({"access_token":format!("access-{name}"),
+                    "refresh_token":format!("refresh-{name}"),"expires_in":3600,
+                    "scope":SCOPES,"id_token":sign(&who)}))
+            }
+        });
+        let papers = PLACES.map(|(_, entry)| (entry, Paper::default()));
+        let paper = |entry: &str| {
+            papers
+                .iter()
+                .find(|(name, _)| *name == entry)
+                .unwrap()
+                .1
+                .clone()
+        };
+        let plans = Plans::new(|entry| Plan::new(&base, &base, Box::new(paper(entry))));
+        let go = AtomicBool::new(false);
+        let sign_in = |place: &str, name: &'static str| {
+            std::thread::scope(|s| {
+                let mut open = |page: &str| {
+                    nonce.lock().unwrap().push(query(page, "nonce"));
+                    let page = page.to_owned();
+                    s.spawn(move || come_back(&page, &format!("code={name}&client_id=oaiapp_1")));
+                };
+                plans
+                    .login(place, true, &go, &mut open, &mut || {})
+                    .unwrap()
+            })
+        };
+        assert_eq!(sign_in("", "ann")["account"], "");
+        assert_eq!(sign_in("2", "bob")["account"], "2");
+        assert_eq!(plans.who()[""]["email"], "ann@example.org");
+        assert_eq!(plans.who()["2"]["email"], "bob@example.org");
+        assert_eq!(plans.who()["3"]["signed"], false);
+        assert_eq!(
+            plans.at("2").unwrap().access(None).unwrap().as_str(),
+            "access-bob"
+        );
+        // OpenAI sees one computer.
+        assert_eq!(
+            paper("chatgpt").see()["host"],
+            paper("chatgpt-2").see()["host"]
+        );
+        // The same account once more stays one, with the newer sign-in.
+        plans.at("").unwrap().live().access = Secret::new("old".into());
+        assert_eq!(sign_in("3", "ann")["account"], "");
+        assert_eq!(plans.who()["3"]["signed"], false);
+        assert_eq!(
+            plans.at("").unwrap().access(None).unwrap().as_str(),
+            "access-ann"
+        );
+        assert_eq!(paper("chatgpt").see()["refresh"], "refresh-ann");
+        assert_eq!(paper("chatgpt-3").see()["refresh"], "");
+        // Leaving one leaves the other alone.
+        plans.at("").unwrap().logout();
+        assert_eq!(plans.who()[""]["signed"], false);
+        assert_eq!(plans.who()["2"]["signed"], true);
+        assert!(plans.at("6").is_err());
+        // A locked keyring is not asked five times.
+        let plans = Plans::new(|_| Plan::new("", "", Box::new(Locked)));
+        assert_eq!(plans.who(), json!({"":{"signed":null}}));
     }
 
     #[test]

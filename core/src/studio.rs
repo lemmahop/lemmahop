@@ -205,10 +205,10 @@ fn cli_summary(provider: &str, account: &Value, models: &Value) -> Value {
     json!({"label":label,"email":email,"models":choices})
 }
 
-fn cli_info(provider: &str) -> Result<String, String> {
+fn cli_info(provider: &str, account: &str) -> Result<String, String> {
     use std::io::{BufRead, BufReader};
     if provider == "chatgpt" {
-        return crate::chatgpt::info();
+        return crate::chatgpt::info(account);
     }
     let codex = provider == "codex";
     if !codex && provider != "claude" {
@@ -552,7 +552,7 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
     }
     let provider = field(&v, "provider");
     if op == "cliInfo" {
-        return cli_info(provider);
+        return cli_info(provider, field(&v, "account"));
     }
     if matches!(op, "login" | "status") {
         let setup = crate::tutor::Setup::system();
@@ -608,7 +608,7 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
         Some(bytes)
     };
     if op == "chat" && provider == "chatgpt" {
-        let reply = crate::tutor::once(field(&v, "model"), prompt, image)?;
+        let reply = crate::tutor::once(field(&v, "account"), field(&v, "model"), prompt, image)?;
         return Ok(if v["includeUsage"] == true {
             reply.to_string()
         } else {

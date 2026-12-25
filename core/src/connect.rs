@@ -2,7 +2,7 @@
 // who is signed in, start their own sign-in, run their official installer, or let
 // OpenRouter create a key in the browser. Every step begins with a click. The direct
 // sign-in with ChatGPT is in chatgpt.rs.
-use crate::chatgpt::PLAN_OF_LEARNER;
+use crate::chatgpt::PLANS;
 use crate::studio::{field, key_name, service_url};
 use crate::tutor::{fail, Fail, Setup, Ticket, CANCELLED, DISK, OFFLINE, TICK, TIMEOUT};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
@@ -36,19 +36,20 @@ const INSTALLER: Fail = fail(
 /// Which CLIs are installed and who is signed in. "signed" is null when the CLI
 /// does not say.
 pub fn tools() -> Value {
-    look(&Setup::system(), || PLAN_OF_LEARNER.who())
+    look(&Setup::system(), || PLANS.who())
 }
 
-fn look(setup: &Setup, plan: impl FnOnce() -> Value + Send) -> Value {
+fn look(setup: &Setup, plans: impl FnOnce() -> Value + Send) -> Value {
     std::thread::scope(|s| {
         let claude = s.spawn(|| account(setup, "claude"));
         let codex = s.spawn(|| account(setup, "codex"));
-        let [claude, codex, chatgpt] =
-            [claude, codex, s.spawn(plan)].map(|t| t.join().unwrap_or_default());
+        let [claude, codex, plans] =
+            [claude, codex, s.spawn(plans)].map(|t| t.join().unwrap_or_default());
         json!({
             "claude": claude["installed"] == true,
             "codex": codex["installed"] == true,
-            "accounts": {"claude": claude, "codex": codex, "chatgpt": chatgpt},
+            "accounts": {"claude": claude, "codex": codex},
+            "plans": plans,
         })
     })
 }
@@ -186,7 +187,8 @@ pub fn run(request: Value, mut emit: impl FnMut(Value)) -> Result<Value, Value> 
     match field(&request, "op") {
         "local" => Ok(local()),
         op if provider == "chatgpt" => {
-            crate::chatgpt::step(op, request["other"] == true, &ticket.0, &mut emit)
+            let (place, other) = (field(&request, "account"), request["other"] == true);
+            crate::chatgpt::step(op, place, other, &ticket.0, &mut emit)
         }
         "login" => login(&setup, provider, &ticket.0, &mut emit),
         "install" => install(&setup, provider, &ticket.0, script_url(provider)),

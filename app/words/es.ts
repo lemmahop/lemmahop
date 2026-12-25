@@ -248,7 +248,6 @@ Words.add("es", {
   "Looking it up": "Buscando",
   "Looking things up": "Buscando información",
   "Looked up for this lesson · {}": "Consultado para esta lección · {}",
-  "Another account": "Otra cuenta",
   "Sign out": "Cerrar sesión",
   "Signing out.": "Cerrando sesión.",
   "Signed out on this computer. OpenAI could not be reached, so it may still list Lemmahop.":
@@ -1977,8 +1976,6 @@ Words.add("es", {
   "Signed in · email unavailable": "Sesión iniciada · correo desconocido",
   "Signed out": "Sesión cerrada",
   "Using an API key": "Con una clave de API",
-  "Switch account or sign in again":
-    "Cambiar de cuenta o iniciar sesión otra vez",
   "{} refused the request: “{}”": "{} rechazó la petición: «{}»",
   "{} refused the request.": "{} rechazó la petición.",
   "Check the connection": "Revisar la conexión",
@@ -2065,4 +2062,23 @@ Words.add("es", {
   "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.":
     "Desbloquea el llavero de tu sistema e inténtalo otra vez. En Linux necesitas un servicio como GNOME Keyring o KWallet.",
   "That did not work.": "No ha funcionado.",
+  "Switch or add accounts": "Cambiar o añadir cuentas",
+  "As a backup": "Como reserva",
+  "Your connections": "Tus conexiones",
+  Connections: "Conexiones",
+  "Pip asks the first one. When it has reached its limit or its sign-in has ended, the next one takes over.":
+    "Pip pregunta a la primera. Cuando llega a su límite o su sesión ha caducado, la siguiente toma el relevo.",
+  "The sign-in has ended.": "La sesión ha caducado.",
+  "Has reached its limit. Pip asks it again at {}.":
+    "Ha llegado a su límite. Pip volverá a preguntarle a las {}.",
+  "It did not work the last time.": "La última vez no funcionó.",
+  "Costs money when it takes over.": "Cuesta dinero cuando toma el relevo.",
+  "Ask {} earlier": "Preguntar antes a {}",
+  "Ask it earlier": "Preguntarle antes",
+  "Add another account": "Añadir otra cuenta",
+  "You already had this account.": "Esta cuenta ya la tenías.",
+  "It works. It takes over when the others cannot answer.":
+    "Funciona. Toma el relevo cuando las demás no pueden responder.",
+  "{} {} takes over.": "{} {} toma el relevo.",
+  "Lemmahop does not know this account.": "Lemmahop no conoce esta cuenta.",
 });

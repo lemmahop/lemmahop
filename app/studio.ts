@@ -15,6 +15,7 @@ import { voiceIO } from "./voice.ts";
 import type { Meter, Stop } from "./voice.ts";
 import type { Board } from "./board.ts";
 import type { Trace } from "./history.ts";
+import { Tutor } from "./tutor.ts";
 import type { Tools } from "./tutor.ts";
 import { Words, tr } from "./words.ts";
 import type { LessonData, Reply, Review, TutorConfig } from "./types.ts";
@@ -33,7 +34,7 @@ d.innerHTML = `
 <div role="status" id="cliAccount" style="overflow-wrap:anywhere"></div>
 <div id="accountQuota"></div><div id="codexLogin"><small>Signing in changes your desktop Codex account.</small><div class="strip"><button id="login">Sign in with ChatGPT</button></div></div>
 <p id="planUsage"><small>Using your ChatGPT plan.</small> <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a></p>
-<button id="switchAccount">Switch account or sign in again</button>
+<button id="switchAccount">Switch or add accounts</button>
 <button id="checkLogin">Refresh account and models</button>
 <label>Tutor model<select id="cliChoice"></select></label>
 </div>
@@ -172,6 +173,10 @@ const linux =
   !/Android/.test(navigator.userAgent);
 el<HTMLInputElement>("pulse").parentElement!.hidden = !linux;
 el<HTMLInputElement>("pulse").checked = linux && (prefs.pulse ?? true);
+// Which ChatGPT account the form is about, and who takes over when the tutor in the
+// form cannot answer.
+let place: string = prefs.tutor?.account || "",
+  backups: TutorConfig[] = Array.isArray(prefs.backups) ? prefs.backups : [];
 let lookup = 0;
 const cliChoice = el<HTMLSelectElement>("cliChoice"),
   tutorModel = el<HTMLInputElement>("tutorModel");
@@ -210,7 +215,9 @@ async function refreshCLI() {
   modelChoices([]);
   if (!native || ios || !settingsVisible) return;
   try {
-    const data = JSON.parse(await voiceIO.send({ op: "cliInfo", provider }));
+    const data = JSON.parse(
+      await voiceIO.send({ op: "cliInfo", provider, account: place }),
+    );
     if (request !== lookup) return;
     account.textContent = data.email
       ? tr`Signed in as ${data.email}`
@@ -235,6 +242,7 @@ interface Choice {
   model: string;
   useSaved: boolean;
   url?: string;
+  account?: string;
 }
 function config(k: string) {
   const provider = el<HTMLSelectElement>(k).value;
@@ -280,6 +288,7 @@ function remember() {
     speakBack: boolean;
     speech?: Choice;
     tutor?: Choice;
+    backups?: TutorConfig[];
   } = {
     fallback: fallback(),
     pulse: el<HTMLInputElement>("pulse").checked,
@@ -301,6 +310,13 @@ function remember() {
       save[k]!.url = url;
     }
   }
+  if (place) save.tutor!.account = place;
+  // A key that is not in the keyring ends with the app.
+  save.backups = courseTutor
+    .all()
+    .slice(1)
+    .filter((c) => !c.key)
+    .map(({ key, ...rest }) => rest);
   localStorage.setItem(store, JSON.stringify(save));
   destinations();
 }
@@ -336,7 +352,10 @@ for (const k of ["speech", "tutor"] as const) {
     el("localSetup").hidden = el<HTMLSelectElement>("speech").value !== "local";
   }
   change(prefs[k]);
-  select.onchange = () => change();
+  select.onchange = () => {
+    if (k === "tutor") place = "";
+    change();
+  };
   const keyField = el<HTMLInputElement>(k + "Key"),
     saved = el<HTMLInputElement>(k + "Saved");
   saved.onchange = () => {
@@ -550,12 +569,31 @@ let onPass: (() => unknown) | null | undefined,
   chosen = false;
 export const courseTutor = {
   name() {
-    const c = config("tutor");
+    const c = Tutor.config(),
+      options = [...el<HTMLSelectElement>("tutor").options];
     return (
-      c.url || el<HTMLSelectElement>("tutor").selectedOptions[0].textContent!
+      c.url || options.find((o) => o.value === c.provider)?.textContent || ""
     );
   },
-  config: () => config("tutor") as TutorConfig,
+  // What the form says: the first connection.
+  config(): TutorConfig {
+    const c = config("tutor") as TutorConfig;
+    return place && c.provider === "chatgpt" ? { ...c, account: place } : c;
+  },
+  // All connections in the order the learner gave them.
+  all(): TutorConfig[] {
+    const first = courseTutor.config();
+    return [first, ...backups.filter((c) => Tutor.id(c) !== Tutor.id(first))];
+  },
+  arrange([first, ...others]: TutorConfig[]) {
+    backups = others;
+    courseTutor.choose(first || { provider: "chatgpt" });
+  },
+  // With the address and the model the form would fill in.
+  complete(c: TutorConfig): TutorConfig {
+    const [url, model] = defaults.tutor[c.provider];
+    return { ...c, url: c.url || url, model: c.model || model };
+  },
   // For the microphone beside other text fields.
   speech: () => ({
     possible:
@@ -584,10 +622,11 @@ export const courseTutor = {
     (el<HTMLSelectElement>("tutor").onchange as () => void)();
   },
   // From the simple page, so nobody has to fill in this form.
-  choose({ provider, url, model, key, useSaved }: TutorConfig) {
+  choose({ provider, url, model, key, useSaved, ...c }: TutorConfig) {
     chosen = true;
     el<HTMLSelectElement>("tutor").value = provider;
     (el<HTMLSelectElement>("tutor").onchange as () => void)();
+    place = c.account || "";
     if (url) el<HTMLInputElement>("tutorUrl").value = url;
     if (model) el<HTMLInputElement>("tutorModel").value = model;
     el<HTMLInputElement>("tutorSaved").checked = !!useSaved;
@@ -610,7 +649,7 @@ export const courseTutor = {
     return JSON.stringify([provider, url, model, useSaved, !!key, fallback()]);
   },
   sender(meter?: Meter, valid?: () => boolean) {
-    const c = config("tutor");
+    const c = Tutor.config();
     return (prompt: string, trace?: Trace) =>
       Travel.infer({ ...c, op: "chat", prompt }, meter, valid, trace);
   },
