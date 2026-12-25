@@ -30,6 +30,7 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import type { LanguageSupport } from "@codemirror/language";
+import type { ExampleLine, ExampleStep, GapCheck } from "./types.ts";
 import {
   autocompletion,
   closeBrackets,
@@ -241,37 +242,203 @@ export const codeEditor = ({
 };
 
 // Lessons may show pseudocode or a language nobody named. Only code that reads as
-// one of these gets colours, everything else stays plain.
+// one of these gets colours, everything else stays plain. A program that is shown
+// up to some line may lack its end.
 function read(text: string, lang?: string) {
+  const end = text.trimEnd().length;
   for (const { parser } of languages[lang!]
     ? [languages[lang!]]
     : Object.values(languages)) {
     const tree = parser.parse(text);
-    let clean = true;
-    tree.iterate({ enter: (node) => void (clean &&= !node.type.isError) });
-    if (clean) return tree;
+    let clean = true,
+      whole = true;
+    tree.iterate({
+      enter: ({ type, from, to }) => {
+        if (!type.isError) return;
+        whole = false;
+        clean &&= from === to && from >= end;
+      },
+    });
+    if (clean) return { tree, whole };
   }
   return null;
 }
+// Every line of the text on its own. Something else can stand in place of one part.
+interface Hole {
+  from: number;
+  to: number;
+  node: Node;
+}
+function paintLines(text: string, lang?: string, hole?: Hole) {
+  const lines = [document.createDocumentFragment()];
+  let at = 0;
+  const add = (part: string, classes: string) => {
+    if (!part) return;
+    if (!classes) return lines.at(-1)!.append(part);
+    const span = document.createElement("span");
+    span.className = classes;
+    span.textContent = part;
+    lines.at(-1)!.append(span);
+  };
+  const put = (part: string, classes: string) => {
+    const from = at;
+    at += part.length;
+    if (!hole || at < hole.from || from > hole.to) return add(part, classes);
+    add(part.slice(0, Math.max(0, hole.from - from)), classes);
+    if (!hole.node.parentNode) lines.at(-1)!.append(hole.node);
+    add(part.slice(Math.max(0, hole.to - from)), classes);
+  };
+  const next = () => {
+    at++;
+    lines.push(document.createDocumentFragment());
+  };
+  const found = read(text, lang);
+  if (found) highlightCode(text, found.tree, classHighlighter, put, next);
+  else
+    for (const [i, line] of text.split("\n").entries()) {
+      if (i) next();
+      put(line, "");
+    }
+  return lines;
+}
 export const paintCode = (box: HTMLElement, text: string, lang?: string) => {
-  const tree = read(text, lang);
-  if (!tree) {
-    box.textContent = text;
-    return box;
-  }
-  box.replaceChildren();
-  highlightCode(
-    text,
-    tree,
-    classHighlighter,
-    (part, classes) => {
-      if (!classes) return box.append(part);
-      const span = document.createElement("span");
-      span.className = classes;
-      span.textContent = part;
-      box.append(span);
-    },
-    () => box.append("\n"),
+  box.replaceChildren(
+    ...paintLines(text, lang).flatMap((line, i) => (i ? ["\n", line] : [line])),
   );
   return box;
 };
+
+// --- programs that are explained line by line ----------------------------------
+// Prose does not read as a program, but "x = 3" and single words do. These signs
+// are only in code.
+const signs =
+  /[;{}]\s*(?:\/\/.*)?$|\S\s+#\s|^\s*(?:def|class|for|while|if|return|import|from|with|let|const|function|fn)\b/m;
+// Whether the lines of an example are one whole program. Nothing is said about a
+// language the app does not know.
+export const wholeProgram = (steps: ExampleLine[], lang?: string) =>
+  (!!lang && !languages[lang]) ||
+  !!read(steps.map((s) => s.code ?? "").join("\n"), lang)?.whole;
+// The program in a worked example, or null if it is about something else. Lessons
+// used to have code in the text of a line, with what it does as a comment behind it
+// and often without its indentation.
+export function programOf({
+  steps,
+  lang,
+}: Pick<ExampleStep, "steps" | "lang">) {
+  const named = steps.some((s) => s.code),
+    pieces = steps.map((s) => (named ? s.code : s.text) ?? ""),
+    text = pieces.join("\n"),
+    found = read(text, lang);
+  if (!named && !(found && signs.test(text))) return null;
+  const rows = steps.map((s, i) => ({
+    code: pieces[i],
+    text: named ? s.text : undefined,
+    ask: s.ask,
+  }));
+  if (found) {
+    const starts: number[] = [];
+    let at = 0;
+    for (const piece of pieces) {
+      starts.push(at);
+      at += piece.length + 1;
+    }
+    // How many lines before this one opened a bracket that is still open.
+    const depth = pieces.map(() => 0),
+      open: number[] = [],
+      line = (pos: number) => starts.findLastIndex((from) => from <= pos);
+    let seen = -1;
+    found.tree.iterate({
+      enter: ({ name, from, to }) => {
+        if (name === "⚠" || from === to) return;
+        const i = line(from);
+        if (/Comment$/.test(name)) {
+          const row = rows[i],
+            before = text.slice(starts[i], from);
+          if (
+            !row.text &&
+            before.trim() &&
+            to >= starts[i] + pieces[i].trimEnd().length &&
+            !pieces[i].includes("\n")
+          ) {
+            row.code = before.trimEnd();
+            row.text = text.slice(from, to).replace(/^(?:\/\/+|#+)\s*/, "");
+          }
+        }
+        const opens = /^[({[]$/.test(name),
+          closes = /^[)}\]]$/.test(name);
+        // Brackets at the beginning of a line close before it.
+        if (closes) {
+          open.pop();
+          if (!text.slice(starts[i], from).replace(/[)}\]\s]/g, ""))
+            depth[i] = new Set(open).size;
+        }
+        for (; seen < i; seen++)
+          if (seen + 1 < i || !closes) depth[seen + 1] = new Set(open).size;
+        if (opens) open.push(i);
+      },
+    });
+    const flat = !pieces.some((x) => /^[ \t]|\n[ \t]/.test(x));
+    if (flat && !pieces.some((x) => x.includes("\n")))
+      for (const [i, row] of rows.entries())
+        row.code = " ".repeat(4 * depth[i]) + row.code;
+  }
+  const lines = paintLines(rows.map((r) => r.code).join("\n"), lang);
+  return rows.map(({ code, ...rest }) => {
+    const count = code.split("\n").length,
+      own = lines.splice(0, count);
+    return { ...rest, code, lines: code.trim() ? own : [] };
+  });
+}
+
+// --- code in questions -----------------------------------------------------------
+// A call has no sign at its end, but f(2) = 4 is mathematics.
+const calls = /\b\w{2,}!?\(|::|\w\.\w+\(/,
+  equation = /\)[^=\n]*(?<![=!<>])=(?!=)/;
+const isCode = (text: string, lang?: string) =>
+  (signs.test(text) || (calls.test(text) && !equation.test(text))) &&
+  !!read(text, lang);
+const answerTo = (s: GapCheck) => s.accept[0].trim().replace(/^`(.+)`$/, "$1");
+// The line of code a gap is in, and the question without it. Lessons used to have
+// both in one sentence.
+export function codeGap(s: GapCheck): Pick<GapCheck, "prompt" | "code"> | null {
+  if (s.code) return s;
+  const at = s.prompt.indexOf("___"),
+    quoted = /`([^`]*___[^`]*)`\s*[.:?!]?\s*$/.exec(s.prompt);
+  if (quoted?.index)
+    return { prompt: s.prompt.slice(0, quoted.index).trim(), code: quoted[1] };
+  const starts = [...s.prompt.slice(0, at).matchAll(/[:.?!]\s+|\n\s*/g)];
+  // The nearest place from which on the rest reads as code.
+  for (const m of starts.reverse()) {
+    const from = m.index + m[0].length,
+      code = s.prompt.slice(from).trim();
+    if (
+      isCode(
+        code.replace("___", () => answerTo(s)),
+        s.lang,
+      )
+    )
+      return { prompt: s.prompt.slice(0, from).trim(), code };
+  }
+  return null;
+}
+export function paintGap(box: HTMLElement, s: GapCheck, input: Node) {
+  const from = s.code!.indexOf("___"),
+    word = answerTo(s),
+    lines = paintLines(
+      s.code!.replace("___", () => word),
+      s.lang,
+      { from, to: from + word.length, node: input },
+    );
+  box.replaceChildren(...lines.flatMap((x, i) => (i ? ["\n", x] : [x])));
+  return box;
+}
+// The lines of a program that have to be put in order, or null for anything else.
+export function codeItems(items: string[]) {
+  const quoted = items.every((x) => /^`[^`]+`$/.test(x.trim())),
+    text = (quoted ? items.map((x) => x.trim().slice(1, -1)) : items).join(
+      "\n",
+    );
+  return (quoted || isCode(text)) && !items.some((x) => x.includes("\n"))
+    ? paintLines(text)
+    : null;
+}

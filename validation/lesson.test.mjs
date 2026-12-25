@@ -266,6 +266,12 @@ test("a typo is forgiven, a different term is not", () => {
     assert.ok(!right(b, a), b + " / " + a);
   }
 });
+test("a line of an example has a text or a piece of code", () => {
+  const problem = (...steps) => Lesson.problem({ type: "example", steps });
+  assert.equal(problem({ code: "x = 1", text: "One." }, { code: "x" }), "");
+  assert.equal(problem({ text: "One." }, { text: "Two.", ask: "Why?" }), "");
+  assert.match(problem({ code: "x = 1" }, { ask: "Why?" }), /text or code/);
+});
 test("options may differ in a single symbol or in case", () => {
   const problem = (...options) =>
     Lesson.problem({

@@ -102,7 +102,14 @@ export interface ExampleStep {
   type: "example";
   kind?: undefined;
   title?: string;
-  steps: { text: string; ask?: string }[];
+  lang?: string;
+  steps: ExampleLine[];
+}
+// A line has a text, or a piece of a program and maybe what it does.
+export interface ExampleLine {
+  text?: string;
+  code?: string;
+  ask?: string;
 }
 export interface DoStep {
   type: "do";
@@ -143,7 +150,13 @@ export type SortCheck = CheckBase & {
   bins: string[];
   items: { text: string; bin: number; why?: string }[];
 };
-export type GapCheck = CheckBase & { kind: "gap"; accept: string[] };
+export type GapCheck = CheckBase & {
+  kind: "gap";
+  accept: string[];
+  // The gap is in here instead of in the question.
+  code?: string;
+  lang?: string;
+};
 export interface CodeTest {
   call: string;
   want: string;

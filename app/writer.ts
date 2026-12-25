@@ -8,6 +8,7 @@
 // Nobody proofreads a generated lesson before it is learned. So every question
 // is solved a second time by a reader who does not see the answer. Where the two
 // disagree the question is repaired, and if they still disagree it is removed.
+import { wholeProgram } from "./code.ts";
 import { Courses } from "./courses.ts";
 import { Figures } from "./figures.ts";
 import type { Found, Offer } from "./figures.ts";
@@ -445,6 +446,17 @@ function openingOf(raw: any[], originals?: Found[]): Step[] {
     whole.pop();
   return beginning(stepsOf({ steps: whole }, originals));
 }
+// Code that is explained line by line has to be a program, or nobody can try it.
+const unfinished = (steps: Step[]) =>
+  steps.flatMap((s, i) =>
+    s.type === "example" &&
+    s.steps.some((x) => x.code) &&
+    !wholeProgram(s.steps, s.lang)
+      ? [
+          `Step ${i + 1}: The lines of code in this example are not one whole program in ${s.lang || "python"}. Something is missing, not closed, or not indented.`,
+        ]
+      : [],
+  );
 function beginning(steps: Step[]) {
   const end = steps.findIndex(
     (s) => (s.type === "check" && !s.guess) || Lesson.problem(s),
@@ -465,6 +477,26 @@ const cardsOf = (value: Reply, originals?: Found[], steps?: Step[]): any[] =>
 function tidy(s: any): any {
   const t = { ...s };
   for (const k of Object.keys(t)) if (t[k] === null || t[k] === "") delete t[k];
+  if (typeof t.lang === "string") t.lang = Languages.id(t.lang);
+  const plainCode = (x: unknown) =>
+    typeof x === "string"
+      ? x
+          .replace(/^\s*```\w*\n|\n?```\s*$/g, "")
+          .replace(/[ \t]+$/gm, "")
+          .replace(/\n+$/, "")
+      : x;
+  if (t.type === "example" && Array.isArray(t.steps))
+    t.steps = t.steps.map((x: any) => {
+      const row = typeof x === "string" ? { text: x } : { ...x };
+      if ("code" in row) row.code = plainCode(row.code);
+      for (const k of ["code", "text", "ask"])
+        if (typeof row[k] !== "string" || !row[k].trim()) delete row[k];
+      return row;
+    });
+  if (t.type === "check" && t.kind === "gap") {
+    if (t.code) t.code = plainCode(t.code);
+    if (Array.isArray(t.accept)) t.accept = t.accept.map(Lesson.bare);
+  }
   if (t.type === "check") {
     if (typeof t.answer === "string" && t.kind === "number") {
       const n = Lesson.parseNumber(t.answer);
@@ -479,11 +511,7 @@ function tidy(s: any): any {
     if (t.type === "check" && t.kind === "code") {
       for (const k of ["starter", "solution"])
         if (typeof t[k] === "string")
-          t[k] = t[k]
-            .replace(/^\s*```\w*\n|\n?```\s*$/g, "")
-            .replace(/[ \t]+$/gm, "")
-            .trimEnd();
-      if (t.lang) t.lang = Languages.id(t.lang);
+          t[k] = (plainCode(t[k]) as string).trimEnd();
       if (Array.isArray(t.tests))
         t.tests = t.tests.map((x: any) => ({
           ...x,
@@ -552,8 +580,10 @@ function disagrees(s: Check, said: unknown) {
   }
   if (s.kind === "gap") return Lesson.grade(s, said).right ? "" : off;
   if (s.kind === "order")
-    return parts.length === s.items.length &&
-      parts.every((x, i) => x === p(s.items[i]))
+    return (parts.length === s.items.length &&
+      parts.every((x, i) => x === p(s.items[i]))) ||
+      // A line of code can have the | in it that separates the items.
+      p(said) === p(s.items.join(" "))
       ? ""
       : off;
   if (s.kind === "sort")
@@ -746,6 +776,7 @@ async function written(
   const findings = [
     ...shapeIssues(),
     ...Lesson.leaks(all),
+    ...unfinished(steps),
     ...[...found].flatMap(([n, texts]) =>
       texts.map((t) => "Step " + n + ": " + t),
     ),

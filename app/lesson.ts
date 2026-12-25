@@ -17,6 +17,7 @@ import type {
   Check,
   ChoiceCheck,
   CodeTest,
+  ExampleLine,
   ExplainCheck,
   LessonData,
   PlotStep,
@@ -46,7 +47,14 @@ const exact = (s: unknown) =>
   String(s)
     .normalize("NFKC")
     .replace(/−/g, "-")
-    .replace(/[\s$*"“”„’'.,;:!?]+/g, "");
+    .replace(/[\s$*`"“”„’'.,;:!?]+/g, "");
+// Without the signs that only say how it is shown.
+const bare = (s: unknown) =>
+  String(s)
+    .normalize("NFKC")
+    .trim()
+    .replace(/^(`+|\*\*|\$)(.+)\1$/s, "$2")
+    .trim();
 const positional =
   /\b(?:all|none|both) of the above|\b(?:first|second|third|last|middle) (?:choice|option|answer)\b|\b(?:choice|option|answer) [ABCD]\b/i;
 
@@ -271,11 +279,17 @@ const checks: Rules = {
     );
   },
   gap(s) {
-    if (String(s.prompt).split("___").length !== 2)
-      return "needs exactly one ___ in the sentence";
+    if (s.code !== undefined && !text(s.code, 600))
+      return "needs a line of code";
+    if (String(s.code ?? s.prompt).split("___").length !== 2)
+      return s.code
+        ? "needs exactly one ___ in its code"
+        : "needs exactly one ___ in the sentence";
+    if (s.code && s.prompt.includes("___"))
+      return "needs its gap only in the code, not in the question";
     if (!list(s.accept, 1, 12, (x) => text(x, 60)))
       return "needs the accepted words";
-    const rest = " " + plain(s.prompt.replace("___", " ")) + " ";
+    const rest = " " + plain(asked(s, " ")) + " ";
     return (
       !s.accept.some(
         (x: string) =>
@@ -343,11 +357,14 @@ function problem(s: any): string {
     return list(
       s.steps,
       2,
-      9,
-      (x) => text(x?.text, 700) && (!x.ask || text(x.ask, 260)),
+      12,
+      (x) =>
+        (x?.code ? text(x.code, 700) : text(x?.text, 700)) &&
+        (!x.text || text(x.text, 700)) &&
+        (!x.ask || text(x.ask, 260)),
     )
       ? ""
-      : "needs 2–9 lines with text";
+      : "needs 2–12 lines with text or code";
   if (s.type === "do")
     return deeds.includes(s.kind) && text(s.text, 500) && text(s.done, 500)
       ? ""
@@ -619,7 +636,7 @@ function minutes(t: LessonData) {
   for (const s of steps(t)) {
     if (s.type === "text") words += s.text.split(/\s+/).length;
     if (s.type === "example") {
-      words += s.steps.reduce((n, x) => n + x.text.split(/\s+/).length, 0);
+      words += s.steps.reduce((n, x) => n + line(x).split(/\s+/).length, 0);
       seconds += s.steps.length * 4;
     }
     if (s.type === "figure") seconds += 10;
@@ -751,9 +768,9 @@ function grade(s: Check, answer: any): Grading {
     };
   }
   if (s.kind === "gap") {
-    const said = plain(answer),
-      words = s.accept.map(plain);
-    const right = words.some((x) => said === x || typo(said, x));
+    const said = plain(bare(answer)),
+      words = s.accept.map((x) => plain(bare(x))),
+      right = words.some((x) => said === x || typo(said, x));
     return {
       right,
       close:
@@ -789,10 +806,20 @@ const solution = (s: Check) =>
               )
               .join("\n")
           : s.kind === "gap"
-            ? s.accept[0]
+            ? bare(s.accept[0])
             : s.kind === "code"
               ? "```" + Languages.id(s.lang) + "\n" + s.solution + "\n```"
               : s.answer;
+// A line of a worked example as text. What code does is a comment behind it.
+const line = (x: ExampleLine, lang?: string) =>
+  [x.code, x.text]
+    .filter(Boolean)
+    .join(Languages.id(lang) === "python" ? "  # " : "  // ");
+// The question with its line of code, where it is only read.
+const asked = (s: Check, gap = "…") =>
+  s.kind === "gap" && s.code
+    ? s.prompt + "\n\n```\n" + s.code.replace("___", gap) + "\n```"
+    : s.prompt.replace("___", gap);
 // The older fields for the version that has no steps.
 function classic(steps: Step[]) {
   const texts = steps.filter((s) => s.type === "text").map((s) => s.text),
@@ -811,7 +838,7 @@ function classic(steps: Step[]) {
       texts[0] || "",
       texts.slice(1).join("\n\n") || texts[0] || "",
       example
-        ? example.steps.map((x) => x.text).join("\n\n")
+        ? example.steps.map((x) => line(x, example.lang)).join("\n\n")
         : texts.at(-1) || "",
     ],
     question: quiz?.prompt || last.prompt,
@@ -844,6 +871,9 @@ export const Lesson = {
   problem,
   grade,
   solution,
+  asked,
+  line,
+  bare,
   written,
   classic,
   sentences,

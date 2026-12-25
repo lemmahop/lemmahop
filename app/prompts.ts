@@ -368,12 +368,16 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 
 {"type":"example","title":"...","steps":[{"text":"one line of the solution","ask":"optional: why is this allowed?"}]}
   A worked example, 2 to 7 lines, uncovered one by one.
+{"type":"example","title":"...","lang":"rust","steps":[{"code":"fn largest(values: &[i32]) -> i32 {","text":"what this line does here, in a few words","ask":"optional: why is it written like this?"},{"code":"    let mut best = values[0];","text":"Starts with 4."}]}
+  The same if the solution is a program, 3 to 12 lines. Code goes only in "code", with its indentation, and never in "text". What a line does goes in "text", with the values of the example, and never as a comment in the code. Leave "text" out where there is nothing to say. Together the lines are one whole program: every bracket is closed and the result is returned.
 
 {"type":"check","kind":"choice","prompt":"...","options":[{"text":"...","why":"the error behind this thought"},{"text":"the right one"}],"correct":1,"why":"...","hint":"..."}
 {"type":"check","kind":"number","prompt":"...","answer":0.375,"tolerance":0.005,"unit":"","traps":[{"value":0.6,"why":"You divided by ..."}],"why":"...","hint":"..."}
 {"type":"check","kind":"order","prompt":"...","items":["3 to 7, in the correct order"],"why":"...","hint":"..."}
 {"type":"check","kind":"sort","prompt":"...","bins":["2 or 3 groups"],"items":[{"text":"...","bin":0}],"why":"...","hint":"..."}
 {"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"why":"...","hint":"..."}
+{"type":"check","kind":"gap","prompt":"Which symbol lends the list without giving it away?","code":"let n = count(___values);","lang":"rust","accept":["&"],"why":"...","hint":"..."}
+  If something is missing in code, "prompt" is only the question and "code" the line, or a few lines, with the ___. Every sign counts, so "accept" holds exactly what belongs there, in every form that works.
 {"type":"check","kind":"code","prompt":"What the function must do, with its name and one example.","starter":"def mean(values):\\n    ...","solution":"def mean(values):\\n    return sum(values) / len(values)","tests":[{"call":"mean([1, 2, 6])","want":"3"},{"call":"mean([])","want":"0","why":"the mistake this test catches"}],"why":"...","hint":"..."}
   The learner completes code and runs it against tests, as in a coding interview. "starter" is valid code and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines.
   6 to 10 "tests": "call" is an expression, "want" the value as an expression that does not use the function. The learner sees the first test as the example, and one more if it has "show":true. All others are hidden and have to pass as well, so together they leave no way around a right solution: nothing in it, one element, repeated values, negative numbers or the border of a condition, whatever fits, and one larger input built by an expression. The prompt says what happens in every one of these cases, in words, such as "for an empty list 0", because nobody can guess it. Every hidden test has a "why" that names the mistake it catches, since the learner sees the first test that fails. A slow solution may only fail if the lesson is about speed.
@@ -384,7 +388,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 
-Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use.`;
+Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use. Names and pieces of code inside a sentence, a question, an option or an item go between \`backticks\`, such as \`&n\` or \`values.len()\`. If the items of "order" are lines of a program, each one is a whole line between backticks.`;
 const between = (from: string, to: string) => {
   const text = format();
   return text.slice(text.indexOf(from), text.indexOf(to));
@@ -408,7 +412,7 @@ HOW A GOOD LESSON WORKS
 2. It teaches before it tests. Every check can be solved from what came before it.
 3. Early on the learner predicts something ("guess"), and the next step shows what really happens and why.
 4. It explains the idea in words first, then shows it in a second form they can see or, better, change. Symbols come last, each one explained when it first appears.
-5. One worked example is solved completely, line by line, with the reasoning. Put an "ask" on the one or two lines where the reason is worth thinking about.
+5. One worked example is solved completely, line by line, with the reasoning. If the lesson is about code, it is the one with "code". Put an "ask" on the one or two lines where the reason is worth thinking about.
 6. It checks along the way, with different kinds of checks. One needs a calculation or a construction, one a decision. Aim at the mistakes people really make. Every wrong option and every trap names the exact error in the thinking.
 7. One check moves the idea to a new situation that looks different.
    If the lesson is about programming, or the goal of the course is something people do in code, learners write code. Then at least one check is a "code" task, small enough for five minutes, and it is the hardest one of the lesson. Show a similar piece of code first. Code can run in the "languages" given. If the course is about another one, use the other checks.
@@ -546,8 +550,7 @@ const lessonSchema = {
             type: "array",
             items: {
               type: "object",
-              properties: { text: looseText, ask: looseText },
-              required: ["text"],
+              properties: { code: looseText, text: looseText, ask: looseText },
             },
           },
           prompt: looseText,
@@ -1010,7 +1013,7 @@ Work through the lesson like a careful learner. Use only what the steps before a
 
 For every check return
 - step: its number
-- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" the word, for "explain" one sentence, for "code" the word "skip", because the app runs the code itself. With "code" doubt it only if a test wants something that does not follow from the question
+- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" exactly what belongs in the gap and nothing else, for "explain" one sentence, for "code" the word "skip", because the app runs the code itself. With "code" doubt it only if a test wants something that does not follow from the question
 - doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
 
 Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.${
@@ -1218,7 +1221,7 @@ For each idea write one new check that needs the same idea in a situation the le
 Solve each one yourself before you write it down. There must be exactly one defensible answer.
 
 ${between('{"type":"check","kind":"choice"', "Math goes in")}
-Math goes in $...$ as LaTeX. Use the language of the lesson.`,
+Math goes in $...$ as LaTeX, code between \`backticks\`. Use the language of the lesson.`,
   prompt: guard + "\n" + data({ ideas }),
   schema: {
     type: "object",
@@ -1270,7 +1273,7 @@ Write one question for each lesson number in "ask_about", in that order.
 ${checkFormat()}
 - "why" explains the solution in 1 to 3 sentences to somebody who missed it. No hints.
 
-Solve each question yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX. Write in the language of the lessons.`,
+Solve each question yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX, code between \`backticks\`. Write in the language of the lessons.`,
   prompt:
     guard +
     "\n" +
@@ -1321,7 +1324,7 @@ For each lesson return
 
 ${checkFormat()}
 
-Solve each check yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX. Write in the language of the lessons.`,
+Solve each check yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX, code between \`backticks\`. Write in the language of the lessons.`,
   prompt: guard + "\n" + data({ course, goal: goal || undefined, lessons }),
   schema: {
     type: "object",

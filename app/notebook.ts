@@ -92,18 +92,23 @@ function example(topic: Topic): Cell[] {
     .flatMap((s) =>
       s.type === "figure" && s.kind === "code"
         ? [...(s.caption ? [note(s.caption)] : []), code(s.code)]
-        : s.type === "check" && s.kind === "code"
+        : s.type === "example" && s.steps.every((x) => x.code)
           ? [
-              note(s.prompt),
-              code(
-                s.starter +
-                  "\n\n" +
-                  CodeTask.open(s)
-                    .map((t) => `print(${t.call})  # should give ${t.want}`)
-                    .join("\n"),
-              ),
+              ...(s.title ? [note(s.title)] : []),
+              code(s.steps.map((x) => Lesson.line(x)).join("\n")),
             ]
-          : [],
+          : s.type === "check" && s.kind === "code"
+            ? [
+                note(s.prompt),
+                code(
+                  s.starter +
+                    "\n\n" +
+                    CodeTask.open(s)
+                      .map((t) => `print(${t.call})  # should give ${t.want}`)
+                      .join("\n"),
+                ),
+              ]
+            : [],
     );
   if (cells.some((c) => c.cell_type === "code")) return cells.slice(0, 40);
   return [note(topic.question || topic.name), code("# Try an example here\n")];

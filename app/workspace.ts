@@ -764,12 +764,17 @@ function page(t: LessonData) {
     if (s.title) out.push("## " + s.title);
     if (s.type === "text") out.push(s.text);
     else if (s.type === "example")
-      out.push(s.steps.map((x, i) => i + 1 + ". " + x.text).join("\n"));
+      out.push(
+        s.steps.some((x) => x.code)
+          ? "```\n" +
+              s.steps.map((x) => Lesson.line(x, s.lang)).join("\n") +
+              "\n```"
+          : s.steps.map((x, i) => i + 1 + ". " + x.text).join("\n"),
+      );
     else if (s.type === "check")
       out.push(
-        "**" +
-          s.prompt.replace("___", "…") +
-          "**\n\n" +
+        Lesson.asked(s).replace(/^.*/, "**$&**") +
+          "\n\n" +
           [Lesson.solution(s), s.why].filter(Boolean).join("\n\n"),
       );
     else if (s.kind === "flow") out.push(s.items.join(" → "));

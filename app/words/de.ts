@@ -751,6 +751,7 @@ Words.add("de", {
   "Your guess": "Deine Vermutung",
   "e.g. 0.25 or 1/4": "z. B. 0,25 oder 1/4",
   "Missing word": "Fehlendes Wort",
+  "Missing code": "Fehlender Code",
   "Move up": "Nach oben",
   "Move down": "Nach unten",
   "Your code": "Dein Code",

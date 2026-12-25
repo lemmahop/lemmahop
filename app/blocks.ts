@@ -1,7 +1,7 @@
 // Draws every step of a lesson that is not a check. Each function takes plain
 // data and returns an element, so the player, the reference page and the
 // preview of a new course look the same.
-import { paintCode } from "./code.ts";
+import { paintCode, programOf } from "./code.ts";
 import { h, icon, math } from "./dom.ts";
 import { Figures } from "./figures.ts";
 import { Formula } from "./formula.ts";
@@ -741,25 +741,62 @@ function paragraph(s: TextStep) {
   return box;
 }
 function example(s: ExampleStep, open = Infinity) {
-  const list = h("ol"),
+  const program = programOf(s),
+    rows = program || s.steps,
+    list = h("ol"),
     box = h(
-      "div.figure.example",
+      "div.figure.example" + (program ? ".program" : ""),
       math("div.figTitle", s.title || "Worked example"),
       list,
     );
-  let shown = 0;
+  if (program) {
+    const wide = Math.max(
+      ...program.flatMap((x) => x.code.split("\n").map((l) => l.length)),
+    );
+    // Short lines leave room for what they do next to them.
+    box.classList.toggle("beside", wide <= 44);
+    box.style.setProperty("--wide", String(wide));
+  }
+  let shown = 0,
+    number = 0;
+  const draw = (i: number) => {
+    if (!program) return math("li", s.steps[i].text);
+    const { code, text, lines } = program[i];
+    return h(
+      "li",
+      lines.map((line, k) => [
+        h("span.n", { "aria-hidden": "true" }, String(++number)),
+        h(
+          "code",
+          { style: "--in:" + /^ */.exec(code.split("\n")[k])![0].length },
+          line,
+        ),
+      ]),
+      text &&
+        math("span.does", text, {
+          style: `--lines:${lines.length || 1};--in:${/^ */.exec(code)![0].length}`,
+        }),
+    );
+  };
+  // A closing bracket is nothing to wait for.
+  const closes = (i: number) =>
+    !!program?.[i]?.code &&
+    !/[^\s)\]};,]/.test(program[i].code) &&
+    !program[i].text &&
+    !program[i].ask;
   // Returns false when the last line is already visible.
   const more = () => {
-    const line = s.steps[shown];
-    if (!line) return false;
-    shown++;
-    const row = math("li", line.text);
-    if (line.ask) row.append(math("div.why", line.ask));
-    list.append(row);
+    if (shown >= rows.length) return false;
+    do {
+      const row = draw(shown),
+        { ask } = rows[shown++];
+      if (ask) row.append(math("div.why", ask));
+      list.append(row);
+    } while (closes(shown));
     return true;
   };
   while (shown < open && more());
-  return Object.assign(box, { more, left: () => s.steps.length - shown });
+  return Object.assign(box, { more, left: () => rows.length - shown });
 }
 const render = (s: Step) =>
   s.type === "text"

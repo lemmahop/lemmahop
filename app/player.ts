@@ -9,7 +9,14 @@ import { Blocks } from "./blocks.ts";
 import { Calculator } from "./calculator.ts";
 import { Certificate } from "./certificate.ts";
 import { CloudRun } from "./cloud.ts";
-import { VimKeys, codeEditor, paintCode } from "./code.ts";
+import {
+  VimKeys,
+  codeEditor,
+  codeGap,
+  codeItems,
+  paintCode,
+  paintGap,
+} from "./code.ts";
 import { Courses } from "./courses.ts";
 import { courseMap } from "./course-map.ts";
 import { $, h, icon, math } from "./dom.ts";
@@ -760,23 +767,43 @@ const inputs: Makers = {
     };
   },
   gap(s: GapCheck, submit, changed) {
-    const [before, after] = s.prompt.split("___"),
-      input = h("input", {
-        type: "text",
-        autocomplete: "off",
-        spellcheck: false,
-        "aria-label": "Missing word",
-        oninput: changed,
-      });
+    const input = h("input", {
+      type: "text",
+      autocomplete: "off",
+      autocapitalize: "off",
+      spellcheck: false,
+      "aria-label": s.code ? "Missing code" : "Missing word",
+      oninput() {
+        fit();
+        changed();
+      },
+    });
+    // In code it is as wide as what is typed, or the line would fall apart.
+    const fit = () => {
+      if (s.code)
+        input.style.width =
+          "calc(" + Math.max(3, input.value.length) + "ch + 22px)";
+    };
+    fit();
     input.onkeydown = enter;
+    let [before, after = ""] = s.prompt.split("___");
+    // Inside a piece of code both halves are code.
+    if (before.split("`").length % 2 === 0) {
+      before = (before + "`").replace(/``$/, "");
+      after = ("`" + after).replace(/^``/, "");
+    }
     return {
-      prompt: h(
-        "div.prompt.gapLine",
-        math("span", before),
-        input,
-        math("span", after),
-      ),
-      el: h("div"),
+      ...(s.code
+        ? { el: paintGap(h("pre.codeGap"), s, input) }
+        : {
+            prompt: h(
+              "div.prompt.gapLine",
+              math("span", before),
+              input,
+              math("span", after),
+            ),
+            el: h("div"),
+          }),
       answer: () => input.value,
       ready: () => input.value.trim() !== "",
       focus: () => input.focus({ preventScroll: true }),
@@ -790,13 +817,14 @@ const inputs: Makers = {
   order(s: OrderCheck) {
     let order = shuffled(s.items.length);
     if (order.every((v, i) => v === i)) order.reverse();
-    const ul = h("ol.orderList");
+    const ul = h("ol.orderList"),
+      code = codeItems(s.items);
     const rows = new Map(
       s.items.map((text, i) => [
         i,
         h(
           "li",
-          math("span.text", text),
+          code ? h("code.text", code[i]) : math("span.text", text),
           h(
             "button.quiet",
             { "aria-label": "Move up", onclick: () => move(i, -1) },
@@ -1169,6 +1197,12 @@ function feedback(
   );
 }
 
+// An answer inside a sentence. A sign such as * would be read as markup there.
+const short = (s: Check) =>
+  s.kind === "gap" &&
+  (s.code || /[^\p{L}\p{N}\s.,'’-]/u.test(Lesson.solution(s)))
+    ? "`" + Lesson.solution(s) + "`"
+    : Lesson.solution(s);
 // One question from first look to final feedback. Calls finish({result, ...}).
 interface Asking {
   recall: boolean;
@@ -1184,7 +1218,12 @@ interface Asking {
 interface CheckBox extends HTMLDivElement {
   start: () => void;
 }
-function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
+function check(
+  given: Check,
+  { recall, again, last, kind, test, finish }: Asking,
+) {
+  const s: Check =
+    given.kind === "gap" ? { ...given, ...codeGap(given) } : given;
   const box = h("div.check") as CheckBox,
     notes = h("div"),
     old = drafted(s),
@@ -1194,7 +1233,12 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
     hinted = false,
     over = false,
     busy = false;
-  const prompt = item.prompt || h("div.prompt", Blocks.prose(s.prompt));
+  const prompt =
+    item.prompt ||
+    h(
+      "div.prompt",
+      Blocks.prose(s.kind === "code" ? CodeTask.marked(s) : s.prompt),
+    );
   new MutationObserver(() => requestAnimationFrame(() => clear(notes))).observe(
     notes,
     { childList: true },
@@ -1254,7 +1298,7 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
         "Here is how it works",
         [
           s.kind === "number" || s.kind === "gap"
-            ? tr`The answer is **${Lesson.solution(s)}**.`
+            ? tr`The answer is **${short(s)}**.`
             : "",
           s.why,
         ]
@@ -1317,11 +1361,11 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
       );
       return done("wrong", { answer });
     }
-    report(s, answer, result);
+    report(given, answer, result);
     if (recall || tries >= (s.kind === "choice" ? s.options.length - 1 : 3)) {
       item.lock(true);
       const solution = ["number", "gap"].includes(s.kind)
-        ? tr`The answer is **${Lesson.solution(s)}**. `
+        ? tr`The answer is **${short(s)}**. `
         : "";
       notes.replaceChildren(
         feedback("wrong", "Not this time", result.why),
@@ -1602,7 +1646,7 @@ const report = (s: Check, answer: Answer, result: Grading) => {
   // Missed on purpose, because the lesson asked for it.
   if (s.play) return;
   run!.wrong.push({
-    prompt: s.prompt,
+    prompt: Lesson.asked(s, "___"),
     thought:
       s.kind === "choice" ? s.options[answer as number].text : String(answer),
     why: result.why,
@@ -2053,7 +2097,7 @@ function remember(beat: Beat, grade: Grade, r: Finished) {
       right
         ? undefined
         : r.verdict?.misconception ||
-            (miss?.prompt === (beat.steps[0] as Check).prompt
+            (miss?.prompt === Lesson.asked(beat.steps[0] as Check, "___")
               ? miss!.why
               : undefined),
       { g: grade, q: beat.card },
@@ -2690,7 +2734,7 @@ function readPage() {
           "div.step",
           h(
             "details.check",
-            h("summary", Blocks.prose(s.prompt.replace("___", "…"))),
+            h("summary", Blocks.prose(Lesson.asked(s))),
             h("div", { style: "margin-top:14px" }, Blocks.prose(answer)),
           ),
         );
@@ -2976,7 +3020,7 @@ function show(data: any) {
                   "div.step",
                   h(
                     "details.check",
-                    h("summary", Blocks.prose(s.prompt.replace("___", "…"))),
+                    h("summary", Blocks.prose(Lesson.asked(s))),
                     h(
                       "div",
                       { style: "margin-top:14px" },

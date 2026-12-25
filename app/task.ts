@@ -107,6 +107,34 @@ function view(step: CodeCheck, r: Result) {
     first: rows.find((x) => x.result && !x.result.right),
   };
 }
+// The question with the calls of its functions as code, if the writer has not
+// marked them.
+function marked(step: CodeCheck) {
+  const text = step.prompt;
+  if (text.includes("`")) return text;
+  const names = [
+    ...step.solution.matchAll(Languages.of(step)?.functions || /$^/g),
+  ].flatMap((m) => m.slice(1).filter(Boolean));
+  let out = "",
+    at = 0;
+  for (const m of text.matchAll(/[\p{L}_][\p{L}\p{N}_]*/gu)) {
+    if (m.index < at || !names.includes(m[0])) continue;
+    let end = m.index + m[0].length;
+    if (text[end] === "(") {
+      let depth = 0,
+        i = end;
+      do
+        depth += "([{".includes(text[i]) ? 1 : ")]}".includes(text[i]) ? -1 : 0;
+      while (depth && ++i < text.length);
+      if (!depth) end = i + 1;
+      end +=
+        /^ ?-> ?[\w&<>[\]:]*[\w>\]]/.exec(text.slice(end))?.[0].length || 0;
+    }
+    out += text.slice(at, m.index) + "`" + text.slice(m.index, end) + "`";
+    at = end;
+  }
+  return out + text.slice(at);
+}
 // The same for Pip, who should not know more about the last run than the learner.
 function brief(step: CodeCheck, r: Result) {
   if (r.error) return { stopped: r.error, printed: r.printed || undefined };
@@ -459,6 +487,7 @@ export const CodeTask = {
   open,
   view,
   brief,
+  marked,
   packages,
   runs,
   explain,

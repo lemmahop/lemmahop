@@ -573,10 +573,11 @@ const compact = (steps: Step[]) =>
     .map((s) => {
       if (s.type === "text") return s.text;
       if (s.type === "do") return s.done;
-      if (s.type === "example") return { example: s.steps.map((x) => x.text) };
+      if (s.type === "example")
+        return { example: s.steps.map((x) => Lesson.line(x, s.lang)) };
       if (s.type === "check")
         return {
-          question: s.prompt,
+          question: Lesson.asked(s, "___"),
           options: (s as ChoiceCheck).options?.map((o) => o.text),
           solution: Lesson.solution(s),
           why: s.why,

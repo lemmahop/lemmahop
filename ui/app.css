@@ -184,6 +184,11 @@ pre {
   font-family: var(--mono);
   font-size: 0.9em;
 }
+:is(.check, .step, .feedback, #dock)
+  :is(p, li, span, strong, summary, .why)
+  > code:not(.text) {
+  overflow-wrap: anywhere;
+}
 :focus-visible {
   outline: 3px solid var(--violet);
   outline-offset: 2px;
@@ -2147,6 +2152,70 @@ body:is(.docked, .noted) main > #lesson {
   background: var(--violet-soft);
   font-size: 16.5px;
 }
+/* A program that is explained line by line. Its lines stay together like in an
+   editor, and what they do stands next to them or, without room, below. */
+.program {
+  container-type: inline-size;
+}
+.program ol {
+  gap: 0;
+}
+.program li {
+  display: grid;
+  grid-template-columns: 2ch minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: baseline;
+  padding: 0;
+  font: 15px/1.5 var(--mono);
+}
+.program li::before {
+  content: none;
+}
+.program li + li {
+  margin-top: 5px;
+}
+.program .n {
+  color: var(--faint);
+  text-align: right;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* A line that is too long goes on a little further in than it began. */
+.program li > code {
+  padding-left: calc((var(--in) + 2) * 1ch);
+  text-indent: calc((var(--in) + 2) * -1ch);
+  font-size: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.program :is(.does, .why) {
+  grid-column: 2;
+  font-family: var(--sans);
+}
+.program .does {
+  padding-left: calc(var(--in) * 9px);
+  color: var(--dim);
+  font-size: 15.5px;
+}
+.program .why {
+  justify-self: start;
+  margin: 6px 0 8px;
+  padding: 8px 14px;
+  font-size: 16px;
+}
+@container (min-width: 600px) {
+  .beside li {
+    grid-template-columns: 2ch calc((var(--wide) + 2) * 1ch) minmax(0, 1fr);
+  }
+  .beside .does {
+    grid-column: 3;
+    grid-row: 1 / span var(--lines);
+    padding-left: 0;
+  }
+  .beside .why {
+    grid-column: 2 / -1;
+  }
+}
 
 .check {
   padding: 22px;
@@ -2233,6 +2302,29 @@ body:is(.docked, .noted) main > #lesson {
   padding: 4px 12px;
   font: inherit;
 }
+/* The gap in a line of code. */
+.codeGap {
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: 16px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.codeGap input {
+  box-sizing: border-box;
+  min-height: 32px;
+  max-width: 100%;
+  margin: 3px;
+  padding: 2px 9px;
+  border-radius: 9px;
+  font: inherit;
+  line-height: 1.4;
+  text-align: center;
+}
 .orderList {
   list-style: none;
   margin: 0;
@@ -2271,6 +2363,10 @@ body:is(.docked, .noted) main > #lesson {
 }
 .orderList .text {
   flex: 1;
+}
+.orderList code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .orderList button {
   width: 36px;

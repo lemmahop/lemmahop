@@ -1,21 +1,28 @@
-// Text with formulas between dollar signs.
+// Text with formulas between dollar signs and code between backticks.
 import katex from "katex";
 import "katex/dist/katex.min.css";
 
 export const showMath = (el: HTMLElement, text: string) => {
   el.replaceChildren();
   const formula =
-    /(?<!\\)(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$([^$\n]+?)\$)/g;
+    /`([^`\n]+)`|(?<!\\)(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$([^$\n]+?)\$)/g;
   let end = 0;
   for (const match of text.matchAll(formula)) {
     el.append(text.slice(end, match.index));
+    end = match.index + match[0].length;
+    if (match[1]) {
+      const code = document.createElement("code");
+      code.textContent = match[1];
+      el.append(code);
+      continue;
+    }
     const span = document.createElement("span");
     try {
       katex.render(
-        match.slice(1).find((t) => t !== undefined)!,
+        match.slice(2).find((t) => t !== undefined)!,
         span,
         {
-          displayMode: Boolean(match[1] || match[2]),
+          displayMode: Boolean(match[2] || match[3]),
           throwOnError: false,
           trust: false,
           maxExpand: 200,
@@ -26,7 +33,6 @@ export const showMath = (el: HTMLElement, text: string) => {
       span.textContent = match[0];
     }
     el.append(span);
-    end = match.index + match[0].length;
   }
   el.append(text.slice(end));
   return end > 0;

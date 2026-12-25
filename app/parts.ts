@@ -4,7 +4,7 @@ import { assignments } from "./assignments.ts";
 import { Blocks } from "./blocks.ts";
 import { Certificate } from "./certificate.ts";
 import { CloudRun } from "./cloud.ts";
-import { codeEditor } from "./code.ts";
+import { codeEditor, codeGap, programOf, wholeProgram } from "./code.ts";
 import { courseMap } from "./course-map.ts";
 import { CourseMap } from "./course.ts";
 import { Courses } from "./courses.ts";
@@ -69,14 +69,17 @@ Object.assign(window, {
   Writer,
   assignments,
   codeEditor,
+  codeGap,
   courseMap,
   courseTutor,
   h,
   math,
   openPythonNotebook,
+  programOf,
   showMath,
   studyPage,
   tutorHistory,
   voiceIO,
+  wholeProgram,
 });
 Object.defineProperty(window, "state", { get: () => state, set: setState });
