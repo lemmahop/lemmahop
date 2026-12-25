@@ -679,7 +679,7 @@ async function research(input: LessonInput, { signal, report }: Work) {
       kind: "background",
       soon: true,
       signal,
-      title: "Looking things up for “" + input.name + "”",
+      title: tr`Looking things up for “${input.name}”`,
     });
     const { text, sources } = Sources.cite(answer, pages);
     return {
@@ -743,7 +743,7 @@ async function written(
       ...image,
       kind: "write",
       signal,
-      title: "Writing “" + input.name + "”",
+      title: tr`Writing “${input.name}”`,
       onRepair: anew,
       onJson(delta: string) {
         raw += delta;
@@ -802,7 +802,7 @@ async function written(
         ...image,
         kind: "write",
         signal,
-        title: "Improving “" + input.name + "”",
+        title: tr`Improving “${input.name}”`,
       },
       (v) => (Array.isArray(v?.changes) ? [] : ["Return the list of changes."]),
     );

@@ -9,7 +9,7 @@ import { Prompts } from "./prompts.ts";
 import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { tutorUsage } from "./usage.ts";
-import { Words } from "./words.ts";
+import { Words, tr } from "./words.ts";
 import type {
   ExplainCheck,
   Grade,
@@ -129,9 +129,9 @@ function explainError(error: unknown): string {
   return (
     (
       {
-        missing: `${who} is not installed on this computer.`,
-        login: `${who} is not signed in, or the key was rejected.`,
-        limit: `${who} has reached its usage limit for now.`,
+        missing: tr`${who} is not installed on this computer.`,
+        login: tr`${who} is not signed in, or the key was rejected.`,
+        limit: tr`${who} has reached its usage limit for now.`,
         plan: "OpenAI does not let Lemmahop use this ChatGPT account. It takes a personal plan such as Plus or Pro.",
         offline: "No connection to the tutor.",
         timeout: "The tutor took too long.",

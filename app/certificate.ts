@@ -302,9 +302,9 @@ function seal(g: CanvasRenderingContext2D, x: number, y: number, r: number) {
   g.fillStyle = "#4a3208";
   g.textAlign = "center";
   g.font = `400 ${r * 0.215}px ${serif}`;
-  g.fillText("Remembered", 0, r * 0.42);
+  g.fillText(tr("Remembered"), 0, r * 0.42);
   g.font = `600 ${r * 0.115}px ${sans}`;
-  g.fillText("a month later", 0, r * 0.6);
+  g.fillText(tr("a month later"), 0, r * 0.6);
   g.restore();
 }
 function garden(g: CanvasRenderingContext2D, skills: Skill[], top: number) {

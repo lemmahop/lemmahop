@@ -99,7 +99,7 @@ function next(c: Course) {
     .sort(byDate)[0];
   return (
     a && {
-      text: (late(a) ? "Overdue · " : "Due ") + dateText(a),
+      text: late(a) ? tr`Overdue · ${dateText(a)}` : tr`Due ${dateText(a)}`,
       late: !!late(a),
     }
   );
@@ -687,7 +687,7 @@ function overview() {
         el("span", a.status, pending(a) ? "" : "sent"),
         el(
           "span",
-          (late(a) ? "Overdue · " : "") + dateText(a),
+          late(a) ? tr`Overdue · ${dateText(a)}` : dateText(a),
           late(a) ? "late" : "",
         ),
       );

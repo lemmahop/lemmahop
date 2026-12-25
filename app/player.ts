@@ -44,7 +44,7 @@ import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
 import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
-import { tr } from "./words.ts";
+import { Words, tr } from "./words.ts";
 import { Workspace } from "./workspace.ts";
 import { Writer } from "./writer.ts";
 import type {
@@ -1117,7 +1117,7 @@ function outcome(s: CodeCheck, r: Outcome) {
           h(
             "strong",
             (r.error.kind === "Compiler"
-              ? "The compiler stopped"
+              ? tr("The compiler stopped")
               : tr`${Languages.of(s)!.name} stopped`) +
               (r.error.line ? tr` in line ${r.error.line}` : ""),
           ),
@@ -2777,7 +2777,7 @@ function readPage() {
         { style: "margin-top:8px" },
         h(
           "small",
-          tr`You would remember this with about ${Math.round(Memory.recall(m) * 100)} % probability. Next recall ${Memory.distance(Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY))}.`,
+          tr`You would remember this with about ${Words.percent(Memory.recall(m))} probability. Next recall ${Memory.distance(Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY))}.`,
         ),
       ),
     );

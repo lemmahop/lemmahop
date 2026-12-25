@@ -568,7 +568,7 @@ function show() {
         h("h2", { style: "margin-bottom:14px" }, "Your courses"),
         h("div.cards", cards, newCard()),
       ),
-      examples.length &&
+      examples.length > 0 &&
         h(
           "section",
           h("h2", { style: "margin-bottom:10px" }, "Ready to start"),

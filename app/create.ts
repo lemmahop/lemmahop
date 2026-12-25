@@ -297,7 +297,7 @@ function ask(mine: Run) {
       h("label.field", "What do you already know about it?", mine.background),
       until,
     ),
-    extra.childElementCount && extra,
+    extra.childElementCount > 0 && extra,
     h("div.actions", mine.go, mine.keep),
     who(),
     mine.note,

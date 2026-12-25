@@ -1,5 +1,6 @@
 // A course export has its own import path. Keep whole readings and original
 // assignments separate from the small excerpts used for course discovery.
+import { tr } from "./words.ts";
 import { FolderStudy } from "./folder.ts";
 import type { Report } from "./types.ts";
 
@@ -56,7 +57,7 @@ async function sort(
       samples = [];
     for (const [index, row] of group.entries()) {
       if (!valid()) throw Error("Import stopped.");
-      report("Checking " + row.file.name);
+      report(tr`Checking ${row.file.name}`);
       let text = "";
       try {
         text = (await FolderStudy.read(row.file)).slice(0, 320);

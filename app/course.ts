@@ -245,7 +245,7 @@ function select(id: string) {
         h(
           "small",
           learned
-            ? tr`${Math.round(Memory.recall(m) * 100)} % likely to be recalled`
+            ? tr`${Words.percent(Memory.recall(m))} likely to be recalled`
             : tr`About ${Lesson.minutes(t)} minutes`,
         ),
       ),
@@ -258,7 +258,7 @@ function select(id: string) {
               Lesson.steps(t).find((s) => s.type === "text")?.text || "",
             ),
       ),
-      needs.length &&
+      needs.length > 0 &&
         h(
           "small",
           "Easier after ",

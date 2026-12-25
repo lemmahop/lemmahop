@@ -3,7 +3,7 @@
 // changes. Nothing changes without a tap, and only lessons that are not written yet.
 import { Courses } from "./courses.ts";
 import { App } from "./app.ts";
-import { h, math } from "./dom.ts";
+import { h, math, woven } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { Gaps } from "./gaps.ts";
 import { Journey } from "./journey.ts";
@@ -419,7 +419,7 @@ async function check(id: string, reason = "asked", told = said.get(id)) {
         kind: "write",
         urgent: !!told,
         signal: control.signal,
-        title: "Looking at the plan of “" + c.name + "”",
+        title: tr`Looking at the plan of “${c.name}”`,
       },
       (v) =>
         words(v?.seen, 10) && Array.isArray(v.changes)
@@ -502,16 +502,17 @@ function card(id: string) {
           ?.name || "",
       );
     return {
-      add: () => ["New: ", math("strong", x.name)],
-      drop: () => ["Leave out ", name(x.lesson)],
-      change: () => [name(x.lesson), " becomes ", math("strong", x.name)],
-      merge: () => [
-        name(x.lesson),
-        " and ",
-        name(x.with),
-        " become one lesson: ",
-        math("strong", x.name),
-      ],
+      add: () => woven("New: {}", math("strong", x.name)),
+      drop: () => woven("Leave out {}", name(x.lesson)),
+      change: () =>
+        woven("{1} becomes {2}", name(x.lesson), math("strong", x.name)),
+      merge: () =>
+        woven(
+          "{1} and {2} become one lesson: {3}",
+          name(x.lesson),
+          name(x.with),
+          math("strong", x.name),
+        ),
     }[x.do]();
   };
   function draw() {

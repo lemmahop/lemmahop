@@ -105,10 +105,11 @@ export function math<S extends string>(
   return el;
 }
 // A sentence with a part of its own in it, for example woven("Look at “{}” again", name).
-// The place of the part depends on the language.
-export function woven(text: string, part: Node): Child[] {
-  const [before, after] = tr(text).split("{}");
-  return [before, part, after];
+// With more than one it says {1} and {2}. Their places depend on the language.
+export function woven(text: string, ...parts: Node[]): Child[] {
+  return tr(text)
+    .split(/(\{\d?\})/)
+    .map((x) => (/^\{\d?\}$/.test(x) ? parts[(+x[1] || 1) - 1] : x));
 }
 export const icon = (() => {
   const paths = {

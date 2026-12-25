@@ -455,7 +455,7 @@ function tryCases(s: TryCasesStep) {
     };
   const share = (part: number, whole: number) =>
     whole
-      ? tr`${part} of ${whole} = ${format((part / whole) * 100, 0)} %`
+      ? tr`${part} of ${whole} = ${Words.percent(part / whole)}`
       : "no such case";
   const steppers = h("div.steppers");
   function draw() {

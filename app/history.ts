@@ -75,14 +75,14 @@ function show(entry: Entry | undefined) {
   detail.replaceChildren();
   if (!entry) return;
   add(detail, "strong", entry.title);
-  add(detail, "small", [entry.time, entry.model, entry.state].join(" · "));
+  add(detail, "small", [entry.time, entry.model, tr(entry.state)].join(" · "));
   if (entry.issue) add(detail, "p", entry.issue);
-  for (const [label, text] of [
-    ["Prompt", entry.prompt],
-    ["Raw reply", entry.reply],
+  for (const [copy, text] of [
+    ["Copy the prompt", entry.prompt],
+    ["Copy the raw reply", entry.reply],
   ]) {
     if (!text) continue;
-    const button = add(detail, "button", tr`Copy ${label.toLowerCase()}`);
+    const button = add(detail, "button", copy!);
     button.onclick = async () => {
       try {
         await navigator.clipboard.writeText(text);
@@ -120,7 +120,7 @@ function render() {
     const button = add(list, "button", e.title);
     button.dataset.id = String(e.id);
     button.setAttribute("aria-pressed", String(e === selected));
-    add(button, "small", e.time + " · " + (e.issue ? "⚠ Check" : e.state));
+    add(button, "small", e.time + " · " + tr(e.issue ? "⚠ Check" : e.state));
     button.onclick = () => {
       show(e);
       render();

@@ -171,7 +171,7 @@ Words.add("de", {
     "monatlich = 3 * 40 €\njährlich = 90 € / 12\nmonatlich + jährlich",
   Results: "Ergebnisse",
   "Names, 20% of 50, sum. Select a result to use it.":
-    "Namen, 20 % von 50, Summe. Wähle ein Ergebnis, um es zu übernehmen.",
+    "Namen, 20 % von 50, Summe. Wähle ein Ergebnis, um es zu übernehmen.",
   Clear: "Leeren",
   "Close calculator": "Taschenrechner schließen",
   "Copied {}": "{} kopiert",
@@ -523,9 +523,6 @@ Words.add("de", {
     "Was ist passiert? Was hast du erwartet?",
   "Issue details": "Beschreibung der Meldung",
   "Prompt history": "Verlauf der Anfragen",
-  Prompt: "Anfrage",
-  "Raw reply": "Rohe Antwort",
-  "Copy {}": "Kopieren: {}",
   Copied: "Kopiert",
   "Select the text to copy": "Markiere den Text zum Kopieren",
   "Waiting for a tutor request…": "Warte auf eine Anfrage an den Tutor …",
@@ -989,7 +986,6 @@ Words.add("de", {
   "Missing Python runtime. Run pnpm build:ui.":
     "Die Python-Umgebung fehlt. Führe pnpm build:ui aus.",
   "Python stopped.": "Python wurde angehalten.",
-  "become one lesson:": "werden zu einer Lektion:",
   "Pip checks whether the rest of the plan still fits you.":
     "Pip prüft, ob der Rest des Plans noch zu dir passt.",
   "Pip could not check the plan. {}": "Pip konnte den Plan nicht prüfen. {}",
@@ -1267,9 +1263,9 @@ Words.add("de", {
   "Rename the course": "Kurs umbenennen",
   "What do you want to be able to do?": "Was möchtest du können?",
   "School maths, some Python, …": "Schulmathematik, etwas Python, …",
-  "Fewer · remember about 85%": "Seltener · etwa 85 % behalten",
-  "Balanced · remember about 90%": "Ausgewogen · etwa 90 % behalten",
-  "More · remember about 95%": "Öfter · etwa 95 % behalten",
+  "Fewer · remember about 85%": "Seltener · etwa 85 % behalten",
+  "Balanced · remember about 90%": "Ausgewogen · etwa 90 % behalten",
+  "More · remember about 95%": "Öfter · etwa 95 % behalten",
   "Due in this course now: {}.": "In diesem Kurs gerade fällig: {}.",
   "Pip uses your goal for every lesson that is written from now on. Recalls change right away.":
     "Pip nutzt dein Ziel für jede Lektion, die von jetzt an geschrieben wird. Die Wiederholungen ändern sich sofort.",
@@ -1618,7 +1614,6 @@ Words.add("de", {
   "{} cases. {} with {} and {}, {} with only {}, {} with only {}, {} with neither.":
     "{} Fälle. {} mit {} und {}, {} nur mit {}, {} nur mit {}, {} mit keinem von beiden.",
   "{} and {}": "{} und {}",
-  "{} of {} = {} %": "{} von {} = {} %",
   "votes{}": "Stimmen{}",
   "Flowers by petal size. The star is at {} by {} cm. Its {} nearest neighbors are {}. Prediction {}.":
     "Blumen nach Größe des Blütenblatts. Der Stern liegt bei {} mal {} cm. Seine {} nächsten Nachbarn sind {}. Vorhersage: {}.",
@@ -1658,7 +1653,6 @@ Words.add("de", {
   "{} did not accept the sign-in. Sign in again.":
     "{} hat die Anmeldung nicht angenommen. Melde dich noch einmal an.",
   "{} of {}": "{} von {}",
-  "{} % likely to be recalled": "du weißt es zu etwa {} % noch",
   "About {} minutes": "Etwa {} Minuten",
   "{} to recall": "{} zu wiederholen",
   lesson: "Lektion",
@@ -1753,8 +1747,6 @@ Words.add("de", {
   "{} lessons": "{} Lektionen",
   "You skip {} of {} lessons, because you solved {} them.":
     "Du überspringst {} von {} Lektionen, denn du hast {} gelöst.",
-  "You would remember this with about {} % probability. Next recall {}.":
-    "Du wüsstest das noch mit etwa {} % Wahrscheinlichkeit. Nächste Wiederholung {}.",
   "About {} minutes{}": "Etwa {} Minuten{}",
   "{} You can add it later in the settings, under Add-ons.":
     "{} Du kannst es später in den Einstellungen unter „Erweiterungen“ nachholen.",
@@ -1787,7 +1779,6 @@ Words.add("de", {
   "{} tokens{}": "{} Tokens{}",
   "(partial)": "(teilweise)",
   "{} est.{}": "{} geschätzt{}",
-  "{} · {}% used{}": "{} · {} % verbraucht{}",
   slide: "Folie",
   page: "Seite",
   "Identity {} · Network {}": "Identität {} · Netz {}",
@@ -1797,7 +1788,6 @@ Words.add("de", {
   "{} GB": "{} GB",
   "PyTorch {} works. {}": "PyTorch {} funktioniert. {}",
   "PyTorch {} on this computer{}": "PyTorch {} auf diesem Computer{}",
-  "Overdue ·": "Überfällig ·",
   Slope: "Steigung",
   "Rise per step": "Anstieg pro Schritt",
   Coefficient: "Faktor",
@@ -1971,4 +1961,38 @@ Words.add("de", {
   "How Pip should teach you": "Wie Pip dich unterrichten soll",
   "More examples, less theory. Show me the syntax again.":
     "Mehr Beispiele, weniger Theorie. Zeig mir die Syntax noch einmal.",
+  "Overdue · {}": "Überfällig · {}",
+  "Due {}": "Fällig {}",
+  "New: {}": "Neu: {}",
+  "{1} becomes {2}": "Aus {1} wird {2}",
+  "{1} and {2} become one lesson: {3}":
+    "{1} und {2} werden zu einer Lektion: {3}",
+  "Copy the prompt": "Anfrage kopieren",
+  "Copy the raw reply": "Rohe Antwort kopieren",
+  "1 reply": "1 Antwort",
+  "{} replies": "{} Antworten",
+  "{} · {} used{}": "{} · {} verbraucht{}",
+  "{} of {} = {}": "{} von {} = {}",
+  "{} likely to be recalled": "du weißt es zu etwa {} noch",
+  "You would remember this with about {} probability. Next recall {}.":
+    "Du wüsstest das noch mit etwa {} Wahrscheinlichkeit. Nächste Wiederholung {}.",
+  "{} is not installed on this computer.":
+    "{} ist auf diesem Computer nicht installiert.",
+  "{} is not signed in, or the key was rejected.":
+    "{} ist nicht angemeldet, oder der Schlüssel wurde abgelehnt.",
+  "{} has reached its usage limit for now.":
+    "{} hat das Nutzungslimit vorerst erreicht.",
+  "a tutor": "Ein Tutor",
+  "Looking things up for “{}”": "Nachschlagen für „{}“",
+  "Writing “{}”": "„{}“ schreiben",
+  "Improving “{}”": "„{}“ verbessern",
+  "Looking at the plan of “{}”": "Den Plan von „{}“ ansehen",
+  "A solution": "Eine Lösung",
+  Automatic: "Automatisch",
+  Lessons: "Lektionen",
+  "Drawing for the map": "Zeichnung für die Karte",
+  "Planning a course": "Einen Kurs planen",
+  "Finding the starting point": "Den Startpunkt finden",
+  "Noting what you know": "Notieren, was du kannst",
+  "Finding a smaller step": "Einen kleineren Schritt finden",
 });

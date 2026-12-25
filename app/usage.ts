@@ -74,12 +74,12 @@ function add(t: Totals, u: Usage) {
   }
 }
 function describe(t: Totals) {
-  const parts = [t.calls + " " + (t.calls === 1 ? "reply" : "replies")];
+  const parts = [t.calls === 1 ? tr("1 reply") : tr`${t.calls} replies`];
   if (t.measured)
     parts.push(
       tr`${t.tokens.toLocaleString(Words.locale)} tokens${t.measured < t.calls ? " (partial)" : ""}`,
     );
-  else if (t.calls) parts.push("Tokens unavailable");
+  else if (t.calls) parts.push(tr("Tokens unavailable"));
   if (t.priced)
     parts.push(
       tr`${t.cost > 0 && t.cost < 0.0001 ? "<$0.0001" : "$" + t.cost.toFixed(4)} est.${t.priced < t.calls ? " (partial)" : ""}`,
@@ -93,11 +93,13 @@ function describe(t: Totals) {
     ] as [Part, string][]
   ).map(
     ([k, label]) =>
-      label +
+      tr(label) +
       " " +
       (t[(k + "Calls") as `${Part}Calls`]
         ? t[k]!.toLocaleString(Words.locale) +
-          (t[(k + "Calls") as `${Part}Calls`]! < t.calls ? " (partial)" : "")
+          (t[(k + "Calls") as `${Part}Calls`]! < t.calls
+            ? tr(" (partial)")
+            : "")
         : "—"),
   );
   return parts.join(" · ") + "\n" + breakdown.join(" · ");
@@ -139,7 +141,7 @@ function limits(windows: Allowance[] | null | undefined) {
             minute: "2-digit",
           })
         : "";
-      return tr`${span} · ${used}% used${when ? tr` · resets ${when}` : ""}`;
+      return tr`${span} · ${Words.percent(used / 100)} used${when ? tr` · resets ${when}` : ""}`;
     })
     .join("\n");
 }
