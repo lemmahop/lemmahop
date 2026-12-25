@@ -1,6 +1,6 @@
 // Session-only diagnostics. Never retain the config object, credentials or images.
 import { Progress } from "./progress.ts";
-import { Words, tr } from "./words.ts";
+import { Words, fold, tr } from "./words.ts";
 
 const panel = document.createElement("dialog");
 panel.id = "tutorLog";
@@ -97,13 +97,13 @@ function show(entry: Entry | undefined) {
 }
 function render() {
   if (!panel.open) return;
-  const q = search.value.trim().toLowerCase();
+  const q = fold(search.value.trim());
   const matches = entries.filter(
     (e) =>
       (!issues.checked || e.issue) &&
       (!q ||
         [e.title, e.prompt, e.reply, e.issue, e.model].some((t) =>
-          t.toLowerCase().includes(q),
+          fold(t).includes(q),
         )),
   );
   el("[role=status]").textContent = tr(

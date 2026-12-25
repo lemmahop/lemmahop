@@ -36,6 +36,17 @@ test("arithmetic follows the usual order", () => {
   ])
     assert.equal(one(text), want, text);
 });
+test("it understands the languages of the app", () => {
+  for (const text of ["20% of 50", "20 % von 50", "20 % de 50", "%20 × 50"])
+    assert.equal(one(text), "10", text);
+  for (const text of ["sum", "Summe", "suma", "somme", "Toplam"])
+    assert.deepEqual(rows("a = 2\nb = 3\n" + text).at(-1), "5", text);
+  for (const text of ["average", "Durchschnitt", "promedio", "moyenne"])
+    assert.equal(rows("2\n4\n" + text).at(-1), "3", text);
+  // A total ends its block in every language.
+  assert.deepEqual(rows("2\n4\nSumme\n1\nSumme").slice(2), ["6", "1", "7"]);
+  assert.equal(one("100 + %19"), "119");
+});
 test("percentages work as on a pocket calculator", () => {
   for (const [text, want] of [
     ["20% of 50", "10"],

@@ -18,7 +18,7 @@ import { Scenes } from "./scenes.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { Theme } from "./theme.ts";
 import { Tutor } from "./tutor.ts";
-import { tr } from "./words.ts";
+import { Words, tr } from "./words.ts";
 import { Workspace } from "./workspace.ts";
 import { Writer } from "./writer.ts";
 import type {
@@ -253,7 +253,7 @@ function select(id: string) {
       math(
         "p",
         t.can
-          ? tr`Afterwards you can ${t.can.replace(/^\p{Lu}(?=\p{Ll})/u, (x) => x.toLowerCase()).replace(/\.$/, "")}.`
+          ? tr`Afterwards you can ${t.can.replace(/^\p{Lu}(?=\p{Ll})/u, (x) => x.toLocaleLowerCase(Words.language)).replace(/\.$/, "")}.`
           : sentence(
               Lesson.steps(t).find((s) => s.type === "text")?.text || "",
             ),

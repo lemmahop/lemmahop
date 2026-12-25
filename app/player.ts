@@ -2668,7 +2668,7 @@ function startingPoint() {
         button.textContent = tr(on ? "Keep it" : "Skip it");
         button.setAttribute(
           "aria-label",
-          tr((on ? "Keep the lesson " : "Skip the lesson ") + t.name),
+          on ? tr`Keep the lesson ${t.name}` : tr`Skip the lesson ${t.name}`,
         );
       };
     button.onclick = () => {

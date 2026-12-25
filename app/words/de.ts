@@ -171,7 +171,7 @@ Words.add("de", {
     "monatlich = 3 * 40 €\njährlich = 90 € / 12\nmonatlich + jährlich",
   Results: "Ergebnisse",
   "Names, 20% of 50, sum. Select a result to use it.":
-    "Namen, 20 % von 50, Summen. Wähle ein Ergebnis, um es zu übernehmen.",
+    "Namen, 20 % von 50, Summe. Wähle ein Ergebnis, um es zu übernehmen.",
   Clear: "Leeren",
   "Close calculator": "Taschenrechner schließen",
   "Copied {}": "{} kopiert",
@@ -874,8 +874,8 @@ Words.add("de", {
   "questions that need": "Fragen dazu",
   "Keep it": "Behalten",
   "Skip it": "Überspringen",
-  "Keep the lesson": "Lektion behalten:",
-  "Skip the lesson": "Lektion überspringen:",
+  "Keep the lesson {}": "Lektion behalten: {}",
+  "Skip the lesson {}": "Lektion überspringen: {}",
   "Each skipped idea comes back as a short recall within the next days. If you miss it then, its lesson returns.":
     "Jede übersprungene Idee kommt in den nächsten Tagen als kurze Wiederholung zurück. Weißt du sie dann nicht, kommt ihre Lektion wieder.",
   "Start here": "Hier anfangen",
@@ -962,7 +962,7 @@ Words.add("de", {
   "Write it here. If you make something elsewhere, describe what you did and what came out.":
     "Schreib hier. Wenn du etwas woanders machst, beschreibe, was du getan hast und was herauskam.",
   "Show it to Pip": "Pip zeigen",
-  "Look at “": "„",
+  "Look at “{}” again": "„{}“ noch einmal ansehen",
   "Your project is done": "Dein Projekt ist fertig",
   "You made this with what you learned here.":
     "Das hast du mit dem gemacht, was du hier gelernt hast.",
@@ -1760,7 +1760,6 @@ Words.add("de", {
     "{} Du kannst es später in den Einstellungen unter „Erweiterungen“ nachholen.",
   "You have learned {} of {} lessons. You can start now and use the next ones as they come.":
     "Du hast {} von {} Lektionen gelernt. Du kannst jetzt anfangen und die nächsten nutzen, wenn sie kommen.",
-  "” again": "“ noch einmal ansehen",
   "CLI default": "Vorgabe des Programms",
   "Audio → {} · Tutor → {}": "Ton → {} · Tutor → {}",
   "ORAL PRACTICE · {} turns": "MÜNDLICH ÜBEN · {} Runden",

@@ -110,6 +110,10 @@ test("each kind of check is graded", () => {
   assert.equal(Lesson.grade(gap, " Lemma ").right, true);
   assert.equal(Lesson.grade(gap, "helping theoren").right, true);
   assert.equal(Lesson.grade(gap, "lemmas are").right, false);
+  // Turkish has an İ and an ı, and not everybody types them.
+  const turkish = { ...gap, accept: ["İstatistik", "sınıf"] };
+  for (const said of ["istatistik", "İSTATİSTİK", "sinif", "SINIF"])
+    assert.equal(Lesson.grade(turkish, said).right, true, said);
   assert.equal(
     Lesson.grade({ kind: "explain", answer: "model" }, "text").right,
     null,
@@ -119,6 +123,10 @@ const bundled = (file) =>
   JSON.parse(
     fs.readFileSync(new URL(`../examples/${file}.json`, import.meta.url)),
   ).lessons;
+// Every language the app has, except English.
+const others = fs
+  .readdirSync(new URL("../app/words/", import.meta.url))
+  .map((f) => f.replace(".ts", ""));
 const courses = [
   "lemmahop/steps",
   "lemmahop/own",
@@ -128,7 +136,7 @@ const courses = [
 ];
 test("every bundled lesson plays and starts with teaching", () => {
   for (const file of courses)
-    for (const name of [file, file + ".de"])
+    for (const name of [file, ...others.map((l) => `${file}.${l}`)])
       for (const l of bundled(name)) {
         const steps = Lesson.steps(l);
         assert.deepEqual(Lesson.issues(steps), [], l.name);
@@ -154,24 +162,21 @@ test("the bundled courses are the same in every language", () => {
       s.curves?.map((c) => c.y),
     ]),
   });
-  for (const file of courses) {
-    const lessons = bundled(file + ".de"),
-      // A lesson can also need one from another path of its course.
-      names = new Set(
-        courses
-          .filter((f) => f.split("/")[0] === file.split("/")[0])
-          .flatMap((f) => bundled(f + ".de").map((l) => l.name)),
-      );
-    assert.deepEqual(lessons.map(shape), bundled(file).map(shape));
-    for (const l of lessons)
-      for (const need of l.requires) assert.ok(names.has(need), need);
-  }
+  for (const language of others)
+    for (const file of courses) {
+      const lessons = bundled(`${file}.${language}`),
+        // A lesson can also need one from another path of its course.
+        names = new Set(
+          courses
+            .filter((f) => f.split("/")[0] === file.split("/")[0])
+            .flatMap((f) => bundled(`${f}.${language}`).map((l) => l.name)),
+        );
+      assert.deepEqual(lessons.map(shape), bundled(file).map(shape));
+      for (const l of lessons)
+        for (const need of l.requires) assert.ok(names.has(need), need);
+    }
 });
 test("the course about the app calls every button by its name", async () => {
-  let german;
-  vm.runInNewContext(await script(["words/de"]), {
-    Words: { add: (_, list) => (german = list) },
-  });
   // Bold words that are no buttons.
   const ideas = [
     "wrong",
@@ -185,20 +190,26 @@ test("the course about the app calls every button by its name", async () => {
   ];
   const bold = (value) =>
     [...JSON.stringify(value).matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
-  let found = 0;
-  for (const file of ["lemmahop/steps", "lemmahop/own"]) {
-    const other = bold(bundled(file + ".de"));
-    bold(bundled(file)).forEach((name, i) => {
-      if (ideas.includes(name)) return;
-      for (const [k, part] of name.split(" → ").entries()) {
-        if (part === "⚙") continue;
-        assert.ok(Object.hasOwn(german, part), "No button says " + part);
-        assert.equal(other[i].split(" → ")[k], german[part]);
-        found++;
-      }
+  for (const language of others) {
+    let words,
+      found = 0;
+    vm.runInNewContext(await script(["words/" + language]), {
+      Words: { add: (_, list) => (words = list) },
     });
+    for (const file of ["lemmahop/steps", "lemmahop/own"]) {
+      const other = bold(bundled(`${file}.${language}`));
+      bold(bundled(file)).forEach((name, i) => {
+        if (ideas.includes(name)) return;
+        for (const [k, part] of name.split(" → ").entries()) {
+          if (part === "⚙") continue;
+          assert.ok(Object.hasOwn(words, part), "No button says " + part);
+          assert.equal(other[i].split(" → ")[k], words[part], language);
+          found++;
+        }
+      });
+    }
+    assert.ok(found > 15);
   }
-  assert.ok(found > 15);
 });
 test("sentences are never cut inside a formula", () => {
   assert.deepEqual(

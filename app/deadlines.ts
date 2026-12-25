@@ -1,5 +1,5 @@
 import { Journey } from "./journey.ts";
-import { tr } from "./words.ts";
+import { fold, tr } from "./words.ts";
 
 // Text of a file and where it was found.
 export interface Part {
@@ -15,34 +15,35 @@ export interface Hit {
   // Said to be a deadline, so it is taken over without asking.
   automatic?: boolean;
 }
+// English, German, Spanish, French and Turkish, without accents.
 const months = [
-  "jan",
-  "feb",
-  "mar",
-  "apr",
-  "may",
-  "jun",
-  "jul",
-  "aug",
-  "sep",
-  "oct",
-  "nov",
-  "dec",
-];
-const number = (m: string) =>
-  months.indexOf(
-    m
-      .toLowerCase()
-      .slice(0, 3)
-      .replace("mär", "mar")
-      .replace("mai", "may")
-      .replace("okt", "oct")
-      .replace("dez", "dec"),
-  ) + 1;
+  "january januar janner enero janvier ocak",
+  "february februar febrero fevrier subat",
+  "march marz mrz marzo mars mart",
+  "april abril avril nisan",
+  "may mai mayo mayis",
+  "june juni junio juin haziran",
+  "july juli julio juillet temmuz",
+  "august agosto aout agustos",
+  "september septiembre setiembre septembre eylul",
+  "october oktober octubre octobre ekim",
+  "november noviembre novembre kasim",
+  "december dezember diciembre decembre aralik",
+].map((names) => names.split(" "));
+// Also shortened, such as "Sept" or "févr". 0 means it is no month.
+const number = (word: string) => {
+  const plain = fold(word.normalize("NFD").replace(/\p{M}/gu, ""));
+  return (
+    months.findIndex((names) => names.some((n) => n.startsWith(plain))) + 1
+  );
+};
 const cue =
-  /\b(?:due(?:\s+date)?|deadlines?|hand[- ]?in|submit(?:ted)?|submission|turn in|upload by|abgabe(?:termin|frist|zeitpunkt)?|einreichen|abzugeben|spätestens|hochladen|fällig)\b/i;
+  /(?:^|[^\p{L}])(?:due(?:\s+date)?|deadlines?|hand[- ]?in|submit(?:ted)?|submission|turn in|upload by|abgabe(?:termin|frist|zeitpunkt)?|einreichen|abzugeben|spätestens|hochladen|fällig|entregar?|entregas|fecha (?:límite|tope)|plazo|a más tardar|à rendre|remise|dépôt|date limite|échéance|au plus tard|teslim|son (?:tarih|gün)|en geç)(?!\p{L})/iu;
+// 03/04/2027 is the 3rd of April for everybody who writes one of these words.
+const dayFirst =
+  /entreg|fecha|plazo|tardar|rendre|remise|dépôt|limite|échéance|plus tard|teslim|son |en geç/iu;
 const date =
-  /\b(?:(20\d\d)-(\d\d?)-(\d\d?)|(\d\d?)([./-])(\d\d?)\5(20\d\d)|(\d\d?)(?:st|nd|rd|th|\.)?\s+([A-Za-zäÄ]{3,10})\.?,?\s+(20\d\d)|([A-Za-zäÄ]{3,10})\.?\s+(\d\d?)(?:st|nd|rd|th)?,?\s+(20\d\d))\b/gi;
+  /\b(?:(20\d\d)-(\d\d?)-(\d\d?)|(\d\d?)([./-])(\d\d?)\5(20\d\d)|(\d\d?)(?:st|nd|rd|th|er|\.)?\s+(?:de\s+)?(\p{L}{3,10})\.?,?\s+(?:del?\s+)?(20\d\d)|([A-Za-zäÄ]{3,10})\.?\s+(\d\d?)(?:st|nd|rd|th)?,?\s+(20\d\d))\b/giu;
 const pad = (n: string | number) => String(n).padStart(2, "0");
 const from = (value: string) =>
   new Date(value.length === 10 ? value + "T12:00" : value);
@@ -52,7 +53,7 @@ function candidates(parts: Part[]) {
     const clean = text
       .replace(/[*_#]/g, " ")
       .replace(/[ \t]+/g, " ")
-      .replace(/\n\s*(?=(?:at |um )?\d{1,2}:\d{2})/gi, " ");
+      .replace(/\n\s*(?=(?:at |um |à |a las |saat )?\d{1,2}:\d{2})/gi, " ");
     const matches = [...clean.matchAll(date)];
     for (const [i, m] of matches.entries()) {
       if (found.length >= 60) return found;
@@ -99,13 +100,25 @@ function candidates(parts: Part[]) {
       const tail = prefix ? left.slice(prefix.index) : left;
       const clock =
         /(?:^|[^\d])([01]?\d|2[0-3])(?::([0-5]\d)(?::[0-5]\d)?\s*(am|pm)?|\s*(am|pm|Uhr))\b/i;
-      // German sheets also use 16.30 Uhr. Restrict dots to explicit clock wording.
+      // Dots only count with a word for the clock: 16.30 Uhr, saat 16.30. French
+      // writes 16h30, or à 16h.
       const parseClock = (s: string) =>
-        s.replace(/(\d{1,2})\.(\d{2})\s*Uhr\b/gi, "$1:$2 Uhr").match(clock);
+        s
+          .replace(/(\d{1,2})\.(\d{2})\s*Uhr\b/gi, "$1:$2 Uhr")
+          .replace(/(saat\s+\d{1,2})\.(\d{2})\b/gi, "$1:$2")
+          .replace(/\b(\d{1,2})\s?h\s?([0-5]\d)\b/gi, "$1:$2")
+          .replace(/((?:à|avant|a las)\s+\d{1,2})\s?h\b/gi, "$1:00")
+          .match(clock);
       const time = parseClock(right) || parseClock(tail);
       let due = iso,
         issue = "";
-      if (sep === "/" && +a <= 12 && +b <= 12 && a !== b)
+      if (
+        sep === "/" &&
+        +a <= 12 &&
+        +b <= 12 &&
+        a !== b &&
+        !dayFirst.test(prefix?.[0] || "")
+      )
         issue = "Ambiguous date";
       if (time && time[3] && Number(time[1]) > 12) issue = "Check clock format";
       if (time) {
@@ -143,7 +156,7 @@ function candidates(parts: Part[]) {
         issue,
         automatic:
           !!prefix &&
-          !/\b(?:published|released|issued|posted|available from|ausgabe)\b/i.test(
+          !/\b(?:published|released|issued|posted|available from|ausgabe|publicado|publicación|distribution|yayın)\b/i.test(
             tail,
           ),
       });

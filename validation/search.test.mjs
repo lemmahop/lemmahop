@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./page.mjs";
-await load("material");
+await load("words", "material");
 const lines = [
     "A database keeps records on the disk in pages of 8 KB.",
     "The buffer pool holds the pages that were read last in memory.",

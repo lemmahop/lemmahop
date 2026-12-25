@@ -32,6 +32,11 @@ const money: Record<string, string> = {
   dollars: "$",
 };
 const has = (o: object, k: string) => Object.hasOwn(o, k);
+// 20% of 50, 20 % von 50, 20 % de 50, and what the results above are called. All of
+// them work in every language.
+const isTimes = (t: Token) => /^(of|von|de|x)$/.test(t.word || ""),
+  SUM = ["sum", "total", "summe", "suma", "somme", "toplam"],
+  AVERAGE = ["average", "durchschnitt", "promedio", "moyenne", "ortalama"];
 
 // 1,200 and 1,200.50 and 1.200,50 and 0,5 are what people type.
 function read(raw: string) {
@@ -153,9 +158,16 @@ function calculate(text: string, names: Map<string, Value>) {
     }
     throw Error(tr`Unexpected “${t.op}”`);
   }
+  // Turkish writes %20.
+  function percent(): Value {
+    if (!is("%")) return atom();
+    next();
+    if (token.value === undefined) throw Error(tr`Unexpected “${"%"}”`);
+    return { v: atom().v / 100, p: true };
+  }
   // 25 €, 20 % and 8 customers. A word after a value is only a label.
   function labelled(): Value {
-    let x = atom();
+    let x = percent();
     for (;;) {
       if (is("%")) x = { v: x.v / 100, p: true };
       else if (currency()) x = { ...x, c: token.op };
@@ -163,7 +175,8 @@ function calculate(text: string, names: Map<string, Value>) {
         x = { ...x, c: money[token.word] };
       else if (
         !token.word ||
-        /^(of|x|mod)$/.test(token.word) ||
+        isTimes(token) ||
+        token.word === "mod" ||
         has(Formula.constants, token.word) ||
         (has(Formula.functions, token.word) && /^\s*\(/.test(text.slice(at)))
       )
@@ -189,7 +202,7 @@ function calculate(text: string, names: Map<string, Value>) {
   function product(): Value {
     let a = signed();
     for (;;) {
-      const times = is("*") || /^(of|x)$/.test(token.word || ""),
+      const times = is("*") || isTimes(token),
         op = times ? "*" : is("/") ? "/" : token.word === "mod" ? "mod" : "";
       if (op) next();
       // 2(3 + 4) and 3 price are products. Two bare numbers are a slip.
@@ -269,19 +282,20 @@ function sheet(text: string): Line[] {
           p: a.p && b.p,
         })),
         average = { ...total, v: total.v / block.length };
-      for (const [k, value] of [
-        ["sum", total],
-        ["total", total],
-        ["average", average],
-        ["prev", block.at(-1)!],
-      ] as [string, Value][])
-        if (!scope.has(k)) scope.set(k, value);
+      const all: [string[], Value][] = [
+        [SUM, total],
+        [AVERAGE, average],
+        [["prev"], block.at(-1)!],
+      ];
+      for (const [words, value] of all)
+        for (const k of words) if (!scope.has(k)) scope.set(k, value);
     }
     try {
       const value = calculate(set ? set[2] : line, scope);
       if (set) names.set(set[1].toLowerCase(), value);
       // A total ends its block, so a later one does not count it twice.
-      if (/^(sum|total|average)$/i.test(set ? set[2] : line)) block = [value];
+      if ([...SUM, ...AVERAGE].includes((set ? set[2] : line).toLowerCase()))
+        block = [value];
       else block.push(value);
       return { shown: show(value), plain: plain(value) };
     } catch (e) {

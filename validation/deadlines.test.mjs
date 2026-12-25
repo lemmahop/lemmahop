@@ -59,3 +59,31 @@ test("tutor reads unrecognized formats and has to cite real text", async () => {
     null,
   );
 });
+test("Spanish, French and Turkish sheets say it in their own way", () => {
+  const night = new Date(2027, 0, 12, 23, 59).toISOString();
+  for (const s of [
+    "Fecha de entrega: 12 de enero de 2027, 23:59",
+    "Entregar antes del 12/01/2027 a las 23:59",
+    "À rendre le 12 janvier 2027 à 23h59",
+    "Date limite : mardi 12 janv. 2027, 23 h 59",
+    "Son teslim tarihi: 12 Ocak 2027, saat 23.59",
+    "Son teslim: 12.01.2027 23:59",
+  ])
+    assert.equal(auto(s), night, s);
+  for (const [s, day] of [
+    ["Plazo: 1 de septiembre del 2027", "2027-09-01"],
+    ["À rendre pour le 1er août 2027", "2027-08-01"],
+    ["Remise : 3 juillet 2027", "2027-07-03"],
+    ["Remise : 3 juin 2027", "2027-06-03"],
+    ["Teslim: 5 Ağustos 2027", "2027-08-05"],
+    ["Teslim: 5 ŞUBAT 2027", "2027-02-05"],
+    ["Teslim: 5 Kasım 2027", "2027-11-05"],
+  ])
+    assert.equal(auto(s), day, s);
+  assert.equal(
+    auto("À rendre avant le 12/01/2027 à 18h"),
+    new Date(2027, 0, 12, 18).toISOString(),
+  );
+  // Words next to a year are no months.
+  assert.deepEqual(scan("Table 3 Temperature 2021 and 12 Subjects 2020"), []);
+});

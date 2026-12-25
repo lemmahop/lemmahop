@@ -3,7 +3,7 @@
 // once the task is over and tells slips from gaps. A gap is explained on the spot,
 // reaches the writer of the next lessons, and can get a lesson of its own.
 import { Courses } from "./courses.ts";
-import { h, math } from "./dom.ts";
+import { h, math, woven } from "./dom.ts";
 import { Blocks } from "./blocks.ts";
 import { Placement } from "./placement.ts";
 import { Prompts } from "./prompts.ts";
@@ -275,9 +275,7 @@ function actions(
       h(
         "button.link",
         { onclick: () => read(taught.id) },
-        "Look at “",
-        math("span", taught.name),
-        "” again",
+        ...woven("Look at “{}” again", math("span", taught.name)),
       ),
     !!g.offer &&
       !g.made &&

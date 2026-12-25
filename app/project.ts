@@ -5,7 +5,7 @@ import { App } from "./app.ts";
 import { Blocks } from "./blocks.ts";
 import { Certificate } from "./certificate.ts";
 import { Courses } from "./courses.ts";
-import { $, h, math } from "./dom.ts";
+import { $, h, math, woven } from "./dom.ts";
 import { Journey } from "./journey.ts";
 import { openPythonNotebook } from "./notebook.ts";
 import { Pip } from "./pip.ts";
@@ -502,9 +502,10 @@ function doing(c: Course, p: ProjectData) {
                 onclick: () =>
                   App.go("lesson", { course: id, lesson: s.lesson }),
               },
-              "Look at “",
-              math("span", Courses.find(c, s.lesson)!.lesson.name),
-              "” again",
+              ...woven(
+                "Look at “{}” again",
+                math("span", Courses.find(c, s.lesson)!.lesson.name),
+              ),
             ),
         ),
     );

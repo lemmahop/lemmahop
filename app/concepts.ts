@@ -3,7 +3,7 @@ import { readMarkdown } from "./markdown.ts";
 import { showMath } from "./math.ts";
 import { Player } from "./player.ts";
 import { Progress } from "./progress.ts";
-import { Words, tr } from "./words.ts";
+import { Words, fold, tr } from "./words.ts";
 import type { LessonData } from "./types.ts";
 
 // The lessons of one course that a word can lead to.
@@ -30,10 +30,7 @@ export const linkConcepts = (
   const scope = Progress.scope();
   const words = /[\p{L}\p{M}\p{N}]+/gu;
   const normalize = (text: string) =>
-    text
-      .normalize("NFKC")
-      .toLowerCase()
-      .replace(/neighbour/g, "neighbor");
+    fold(text.normalize("NFKC")).replace(/neighbour/g, "neighbor");
   const index = new Map<string, Entry>();
   const self = new Set<string>();
   function add(name: string, entry: Entry) {

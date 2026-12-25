@@ -151,13 +151,13 @@ function facts(c: Course, now = Date.now()) {
         first.every(Boolean) && {
           id: "first",
           label: "Right at the first try",
-          value: Math.round((right / asked) * 100) + "%",
+          value: Words.percent(right / asked),
           text: tr`of ${asked} questions right at once`,
         },
       {
         id: "now",
         label: "Remembered today",
-        value: Math.round(share * 100) + "%",
+        value: Words.percent(share),
         text: tr`remembered on ${day(now)}`,
       },
     ].filter(Boolean),

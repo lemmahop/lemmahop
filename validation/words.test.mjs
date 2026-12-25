@@ -79,6 +79,53 @@ for (const file of fs.readdirSync(new URL("words/", app))) {
   });
 }
 
+test("the best language wins, in whatever order the lists come", async () => {
+  const code = await script(["words"]),
+    // What somebody gets who starts the app for the first time.
+    first = (languages) => {
+      const saved = {},
+        window = {
+          Intl,
+          navigator: { languages },
+          localStorage: {
+            getItem: () => null,
+            setItem: (key, value) => (saved[key] = value),
+            length: 0,
+          },
+        };
+      window.window = window;
+      vm.createContext(window);
+      vm.runInContext(code, window);
+      for (const l of ["de", "fr"])
+        vm.runInContext(`Words.add("${l}", { Yes: "${l}" })`, window);
+      return [
+        vm.runInContext("tr('Yes')", window),
+        saved["lemmahop-language"] || "",
+      ];
+    };
+  assert.deepEqual(first(["fr-CA", "de"]), ["fr", "fr"]);
+  assert.deepEqual(first(["de-AT", "fr"]), ["de", "de"]);
+  assert.deepEqual(first(["pl", "fr"]), ["fr", "fr"]);
+  assert.deepEqual(first(["en-GB", "fr"]), ["Yes", ""]);
+  assert.deepEqual(first(["pl"]), ["Yes", ""]);
+});
+test("every language is called and counts in its own way", async () => {
+  const window = { Intl };
+  window.window = window;
+  vm.createContext(window);
+  vm.runInContext(await script(["words"]), window);
+  const run = (code) => vm.runInContext(code, window);
+  run('for (const l of ["de", "es", "fr", "tr"]) Words.add(l, { a: "b" })');
+  assert.equal(
+    run("Words.all().map((x) => x[1]).join()"),
+    "English,Deutsch,Español,Français,Türkçe",
+  );
+  assert.equal(run("Words.percent(0.9)"), "90%");
+  assert.equal(run('Words.choose("tr"), Words.percent(0.9)'), "%90");
+  assert.equal(run('Words.choose("fr"), Words.number(0.5)'), "0,5");
+  assert.equal(run('fold("İSTATİSTİK") === fold("istatistik")'), true);
+});
+
 test("a text without a line stays English, and values keep their place", async () => {
   const code = await script(["words"]);
   const page = (language) => {

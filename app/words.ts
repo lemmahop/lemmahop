@@ -24,14 +24,23 @@ function keep() {
 }
 const add = (language: string, words: Record<string, string>) => {
   lists[language] = words;
-  if (!own && wanted.find((l) => l in lists || l === "en") === language) {
-    own = language;
+  // The lists come one after another, so a better match can still follow.
+  const best = wanted.find((l) => l in lists);
+  if (best && best !== "en" && best !== own) {
+    own = best;
     keep();
   }
-  if (language === own) list = words;
+  list = lists[own] || null;
 };
 const called = (language: string, by: string) =>
-  new Intl.DisplayNames([by], { type: "language" }).of(language);
+  new Intl.DisplayNames([by], { type: "language" }).of(language)!;
+// To compare text without regard to case. Turkish has a dotted İ and a dotless ı,
+// and both become an ordinary i, because not everybody types them.
+export const fold = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/\u0307/g, "")
+    .replace(/ı/g, "i");
 const language = () => (own in lists ? own : "en");
 function word(text: string) {
   const plain = text.trim(),
@@ -76,7 +85,11 @@ export const Words = {
   add,
   page,
   // Every language with its name in its own words.
-  all: () => Object.keys(lists).map((l) => [l, called(l, l)]),
+  all: () =>
+    Object.keys(lists).map((l) => [
+      l,
+      called(l, l).replace(/^./u, (x) => x.toLocaleUpperCase(l)),
+    ]),
   choose(language: string) {
     own = language;
     keep();
@@ -91,6 +104,9 @@ export const Words = {
     language() === "en"
       ? n.toLocaleString("en-US", options)
       : n.toLocaleString(language(), { useGrouping: "min2", ...options }),
+  // 0.9 is 90% in English, 90 % in German and %90 in Turkish.
+  percent: (share: number) =>
+    share.toLocaleString(language(), { style: "percent" }),
   get locale() {
     return list ? language() : "en-GB";
   },

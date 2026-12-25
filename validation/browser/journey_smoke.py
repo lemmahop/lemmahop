@@ -151,7 +151,7 @@ def weeks(p):
     slip = lambda why: p.locator("#mind .slips li").filter(has_text=re.split(r"[$*]", why)[0][:40])
     slip(second[0]).locator("button:text-is('This is clear now')").click()
     assert not slip(second[0]).count() and slip(first[0]).count() == 1
-    p.click("#mind button:text-is('Due')")
+    p.click("#mind button:text-is('Due now')")
     assert "Nothing is due right now." in p.inner_text("#mind")
     p.click("#mind button:text-is('All')")
     p.fill("#mind input[type=search]", names[b])
@@ -222,7 +222,7 @@ def weeks(p):
     exam = p.locator("#mind section.panel").filter(has_text="days left")
     text = exam.inner_text()
     assert "30 days left" in text and "3 lessons are left, about one every 9 days." in text, text
-    keep, stop = (int(n) for n in re.findall(r"(\d+) %", text))
+    keep, stop = (int(n) for n in re.findall(r"(\d+)\s?%", text))
     assert 0 < stop < keep <= 40, (keep, stop)
     fits(p)
     p.click("#places button[data-view=today]")

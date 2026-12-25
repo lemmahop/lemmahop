@@ -10,7 +10,7 @@ import { Memory } from "./memory.ts";
 import { Player } from "./player.ts";
 import { Session } from "./session.ts";
 import { Theme } from "./theme.ts";
-import { tr } from "./words.ts";
+import { Words, fold, tr } from "./words.ts";
 import { Writer } from "./writer.ts";
 import type { Course, Evidence, LessonData } from "./types.ts";
 
@@ -19,7 +19,6 @@ const root = $("#mind"),
 root.append(page);
 let query = "",
   only = "all";
-const percent = (x: number) => Math.round(x * 100) + " %";
 
 function ideas(now: number) {
   return Courses.all().flatMap((c) =>
@@ -166,7 +165,7 @@ function table(rows: Idea[]) {
     body = h("tbody"),
     note = h("p", { style: "color:var(--dim);padding:14px" });
   const draw = () => {
-    const q = query.toLowerCase(),
+    const q = fold(query),
       list = rows
         .filter(
           (x) =>
@@ -176,10 +175,7 @@ function table(rows: Idea[]) {
                 ? x.recall < 0.85
                 : true) &&
             (!q ||
-              [x.t.name, x.t.concept, x.c.name]
-                .join(" ")
-                .toLowerCase()
-                .includes(q)),
+              fold([x.t.name, x.t.concept, x.c.name].join(" ")).includes(q)),
         )
         .sort((a, b) => a.recall - b.recall);
     note.hidden = !!list.length;
@@ -217,9 +213,9 @@ function table(rows: Idea[]) {
             "td",
             h(
               "div.gauge" + (x.recall < 0.85 ? ".low" : ""),
-              { style: "--value:" + percent(x.recall).replace(" ", "") },
+              { style: "--value:" + Math.round(x.recall * 100) + "%" },
               h("i"),
-              percent(x.recall),
+              Words.percent(x.recall),
             ),
           ),
           h("td", x.due ? h("span.chip.due", "due") : Memory.distance(days)),
@@ -240,7 +236,7 @@ function table(rows: Idea[]) {
     }),
     filters = [
       ["all", "All"],
-      ["due", "Due"],
+      ["due", "Due now"],
       ["weak", "Fading"],
     ].map(([key, label]) =>
       h(
@@ -370,7 +366,7 @@ function show() {
                   ).map(([label, value]) =>
                     h(
                       "div",
-                      h("span", label, h("b", percent(value))),
+                      h("span", label, h("b", Words.percent(value))),
                       h("i", {
                         style: "width:" + Math.max(1, value * 100) + "%",
                       }),

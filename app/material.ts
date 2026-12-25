@@ -10,7 +10,7 @@ import { Deadlines } from "./deadlines.ts";
 import { FolderStudy } from "./folder.ts";
 import { Transcripts } from "./transcripts.ts";
 import { Visuals } from "./visuals.ts";
-import { tr } from "./words.ts";
+import { fold, tr } from "./words.ts";
 import { Workspace } from "./workspace.ts";
 import type { Course, Page, Passage, Report } from "./types.ts";
 
@@ -411,9 +411,7 @@ async function passagesOf(pages: Page[]) {
 // --- finding the place for a question ----------------------------------------------
 // Only the beginning of a word counts, so "storing" finds "stored".
 const stems = (text: string) =>
-  (text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []).map((w) =>
-    w.slice(0, 5),
-  );
+  (fold(text).match(/[\p{L}\p{N}]{2,}/gu) || []).map((w) => w.slice(0, 5));
 // The rows that fit best. Rare words count more, long rows less (BM25). Words that
 // stand almost everywhere say nothing.
 function rank<T extends { text: string }>(

@@ -11,7 +11,7 @@
 import { Formula } from "./formula.ts";
 import { Languages } from "./languages.ts";
 import { Scenes } from "./scenes.ts";
-import { Words } from "./words.ts";
+import { Words, fold } from "./words.ts";
 import type {
   Bar,
   Check,
@@ -37,9 +37,7 @@ const list = (
 ) => Array.isArray(v) && v.length >= min && v.length <= max && v.every(test);
 const number = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 const plain = (s: unknown) =>
-  String(s)
-    .normalize("NFKC")
-    .toLowerCase()
+  fold(String(s).normalize("NFKC"))
     .replace(/[^\p{L}\p{N}.,%/+-]+/gu, " ")
     .trim();
 // Keeps what tells formulas and symbols apart: a < b, −1, Bb and BB.
