@@ -3,6 +3,7 @@
 // changes. Nothing changes without a tap, and only lessons that are not written yet.
 import { Courses } from "./courses.ts";
 import { h, math } from "./dom.ts";
+import { Gaps } from "./gaps.ts";
 import { Journey } from "./journey.ts";
 import { Placement } from "./placement.ts";
 import { Progress } from "./progress.ts";
@@ -105,7 +106,8 @@ function result(c: Course, id: string) {
 const strict = (c: Course) => !!c.plan?.paths.some((p) => p.strict);
 function brief(c: Course) {
   const rows = Placement.rows(c),
-    open = new Set(Writer.missing(c).map((x) => x.row.id));
+    open = new Set(Writer.missing(c).map((x) => x.row.id)),
+    gaps = Gaps.open(c).slice(0, 6);
   return {
     goal: c.target?.goal || c.plan?.about || c.name,
     already_knows: c.target?.background || undefined,
@@ -116,6 +118,14 @@ function brief(c: Course) {
       .filter((t) => t.done)
       .slice(-24)
       .map((t) => ({ name: t.name, can: t.can, ...result(c, t.id) })),
+    gaps_in_their_code: gaps.length
+      ? gaps.map((g) => ({
+          idea: g.idea,
+          showed: g.wrong,
+          times: g.times,
+          ...(g.made || g.offer ? { has_its_own_lesson: true } : {}),
+        }))
+      : undefined,
     written_and_next: rows
       .filter((t) => !t.done && !open.has(t.id))
       .map((t) => ({ name: t.name, can: t.can })),

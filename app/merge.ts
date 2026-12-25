@@ -58,10 +58,10 @@ export const mergeProgress = (
     // Two devices drew a picture for the same lesson. Both keep the same one.
     if (parent === "scenery" && l && r)
       return JSON.stringify(l) < JSON.stringify(r) ? l : r;
-    // Skipped lessons, conversations with Lemma and their results: the latest
-    // one counts.
+    // Skipped lessons, conversations with Lemma and their results, gaps in what
+    // somebody knows: the latest one counts.
     if (
-      ["skipped", "talks", "taught"].includes(parent) &&
+      ["skipped", "talks", "taught", "gaps"].includes(parent) &&
       object(l) &&
       object(r)
     )

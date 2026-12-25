@@ -24,6 +24,7 @@ await load(
   "lesson",
   "courses",
   "placement",
+  "gaps",
   "replan",
 );
 

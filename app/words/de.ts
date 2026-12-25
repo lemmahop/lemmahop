@@ -1915,4 +1915,19 @@ Words.add("de", {
   "Vim keys in code": "Vim-Tasten im Code",
   "Shift + Enter or :w runs your code, :q leaves the editor.":
     "Umschalt + Enter oder :w führt deinen Code aus, :q verlässt den Editor.",
+  "Pip looks at your tries. You can go on meanwhile.":
+    "Pip sieht sich deine Versuche an. Du kannst schon weitermachen.",
+  "Only slips. They happen to everybody.":
+    "Nur Flüchtigkeitsfehler. Die passieren allen.",
+  "Pip keeps this in mind for your next lessons.":
+    "Pip denkt in deinen nächsten Lektionen daran.",
+  "It was only a slip": "Das war nur ein Versehen",
+  "Then Pip forgets it.": "Dann vergisst Pip es.",
+  "What your tries showed": "Was deine Versuche gezeigt haben",
+  "What your code showed": "Was dein Code gezeigt hat",
+  "A lesson just for this?": "Eine eigene Lektion dafür?",
+  "Make it the next lesson": "Als nächste Lektion einfügen",
+  "Add a lesson about it": "Eine Lektion dazu einfügen",
+  "No, thanks": "Nein, danke",
+  "comes next.": "kommt als Nächstes.",
 });

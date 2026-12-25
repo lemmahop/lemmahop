@@ -1,9 +1,11 @@
 // What you know: every learned idea with its chance of being recalled today,
 // what an exam day would look like, and the mistakes worth another look.
 import { App } from "./app.ts";
+import { Blocks } from "./blocks.ts";
 import { Courses } from "./courses.ts";
 import { $, h, math } from "./dom.ts";
 import { Flora } from "./flora.ts";
+import { Gaps } from "./gaps.ts";
 import { Memory } from "./memory.ts";
 import { Player } from "./player.ts";
 import { Session } from "./session.ts";
@@ -306,6 +308,11 @@ function show() {
     due = rows.filter((x) => x.due),
     strong = rows.filter((x) => x.stage >= 4).length,
     wrong = slips(now),
+    gaps = Courses.all()
+      .flatMap((c) => Gaps.open(c, now).map((g) => ({ c, g })))
+      .filter(({ g }) => !g.made)
+      .sort((a, b) => b.g.seen - a.g.seen)
+      .slice(0, 5),
     exams = Courses.all()
       .filter((c) => c.target?.deadline)
       .flatMap((c) => {
@@ -344,7 +351,7 @@ function show() {
               tr`Recall ${plan.length}${due.length > plan.length ? tr` of ${due.length}` : ""} now`,
             ),
         ),
-        (exams.length > 0 || wrong.length > 0) &&
+        (exams.length > 0 || wrong.length > 0 || gaps.length > 0) &&
           h(
             "div.plan",
             exams.map(({ c, o }) =>
@@ -377,6 +384,39 @@ function show() {
                 ),
               ),
             ),
+            gaps.length > 0 &&
+              h(
+                "section.panel",
+                h("h2", "What your code showed"),
+                h(
+                  "ul.slips",
+                  gaps.map(({ c, g }) =>
+                    h(
+                      "li",
+                      h("strong", g.idea),
+                      Blocks.prose(g.right),
+                      h(
+                        "div.actions",
+                        Gaps.actions(
+                          c,
+                          g,
+                          (lesson) =>
+                            App.go("lesson", {
+                              course: c.id,
+                              lesson,
+                              read: true,
+                              from: "mind",
+                            }),
+                          (lesson) =>
+                            lesson
+                              ? App.go("course", { id: c.id, at: lesson })
+                              : show(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             wrong.length > 0 &&
               h(
                 "section.panel",

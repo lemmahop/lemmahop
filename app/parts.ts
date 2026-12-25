@@ -9,6 +9,7 @@ import { courseMap } from "./course-map.ts";
 import { CourseMap } from "./course.ts";
 import { Courses } from "./courses.ts";
 import { h, math } from "./dom.ts";
+import { Gaps } from "./gaps.ts";
 import { tutorHistory } from "./history.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
@@ -50,6 +51,7 @@ Object.assign(window, {
   Lesson,
   LocalPython,
   Figures,
+  Gaps,
   Material,
   Memory,
   Pip,

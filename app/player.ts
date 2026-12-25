@@ -16,6 +16,8 @@ import { $, h, icon, math } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { Figures } from "./figures.ts";
 import { Flora } from "./flora.ts";
+import { Gaps } from "./gaps.ts";
+import type { Try } from "./gaps.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
@@ -70,6 +72,8 @@ interface Finished {
   tries?: number;
   hinted?: boolean;
   answer?: Answer;
+  // The runs of a coding task that did not pass.
+  trail?: Try[];
   verdict?: Verdict | null;
   // The learner grades a free answer, this one is suggested.
   suggested?: number;
@@ -123,6 +127,9 @@ interface Run {
     back?: boolean;
   }[];
   beats: Beat[];
+  // When it was opened, and which gaps Pip has explained since.
+  began: number;
+  told: Set<string>;
   // A recall has neither of the two, its beats say where they come from.
   course?: string;
   lesson?: LessonData;
@@ -1017,24 +1024,38 @@ const inputs: Makers = {
     };
   },
 };
-// What was typed into a coding task survives closing the app.
+// What was typed into a coding task survives closing the app, and so do the tries
+// that failed.
 const draftKey = () => "lemmahop-code:" + Progress.scope() + ":" + run!.course;
-function draft(s: Check, code?: string | null) {
+interface Draft {
+  code: string;
+  trail: Try[];
+}
+function drafted(s: Check): Draft | null {
   if (s.kind !== "code" || run?.mode !== "learn") return null;
   try {
     const old = JSON.parse(localStorage.getItem(draftKey()) || "null");
-    if (code === undefined)
-      return old?.prompt === s.prompt && typeof old.code === "string"
-        ? old.code
-        : null;
-    if (code === null) localStorage.removeItem(draftKey());
+    return old?.prompt === s.prompt && typeof old.code === "string"
+      ? { code: old.code, trail: old.trail || [] }
+      : null;
+  } catch {
+    return null;
+  }
+}
+function draft(s: Check, now: Draft | null) {
+  if (s.kind !== "code" || run?.mode !== "learn") return;
+  try {
+    if (!now) localStorage.removeItem(draftKey());
     else
       localStorage.setItem(
         draftKey(),
-        JSON.stringify({ prompt: s.prompt, code: code.slice(0, 20000) }),
+        JSON.stringify({
+          prompt: s.prompt,
+          code: now.code.slice(0, 20000),
+          trail: now.trail,
+        }),
       );
   } catch {}
-  return null;
 }
 // Which examples work, which do not, and where Python stopped.
 function outcome(s: CodeCheck, r: Outcome) {
@@ -1164,8 +1185,10 @@ interface CheckBox extends HTMLDivElement {
 function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
   const box = h("div.check") as CheckBox,
     notes = h("div"),
-    item = (inputs[s.kind] as Maker<Check>)(s, submit, update, draft(s));
+    old = drafted(s),
+    item = (inputs[s.kind] as Maker<Check>)(s, submit, update, old?.code);
   let tries = 0,
+    trail = old?.trail || [],
     hinted = false,
     over = false,
     busy = false;
@@ -1241,7 +1264,7 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
   }
   function done(result: Finished["result"], more: Partial<Finished> = {}) {
     over = true;
-    finish({ result, tries, hinted, ...more });
+    finish({ result, tries, hinted, trail, ...more });
   }
   function submit(answer: Answer) {
     if (over || busy) return;
@@ -1333,6 +1356,7 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
     if (r.unavailable) return unavailable();
     run!.tested = r;
     if (!CodeTask.own(r.error)) tries++;
+    if (!r.passed) trail = Gaps.note(trail, s as CodeCheck, code, r);
     const parts = outcome(s as CodeCheck, r);
     if (r.passed) {
       item.lock();
@@ -1506,7 +1530,7 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
   function update() {
     if (over) return;
     const open = s.kind === "explain";
-    if (s.kind === "code") draft(s, item.answer!() as string);
+    if (s.kind === "code") draft(s, { code: item.answer!() as string, trail });
     controls({
       label:
         s.kind === "choice"
@@ -1785,6 +1809,8 @@ function answered(
         ? "right"
         : "missed";
   beat.answer = r;
+  if (s.kind === "code" && (!beat.test || r.result === "right"))
+    learnFrom(beat, s, r, box);
   for (const x of list.children) (x as HTMLElement).hidden = false;
   const origin = el.querySelector<HTMLElement>(":scope > .kind");
   if (origin) origin.hidden = false;
@@ -1847,6 +1873,64 @@ function answered(
   advance(run!.at);
   controls({ label, act: step });
   pace();
+}
+// Code that works in the end is a success. What did not work before shows what is
+// missing, so Pip reads it, explains it here and remembers it for the next lessons.
+function learnFrom(beat: Beat, s: CodeCheck, r: Finished, box: HTMLElement) {
+  if (!r.trail?.length || !Tutor.ready()) return;
+  const mine = run!,
+    { at } = mine,
+    course = beat.from?.course.id || mine.course!,
+    note = (...what: Child[]) =>
+      h("div.feedback.plain", face("pip"), h("div", what)),
+    says = h(
+      "div.pipSays",
+      { role: "status" },
+      note(
+        h("span.thinking", h("i"), h("i"), h("i")),
+        h("small", "Pip looks at your tries. You can go on meanwhile."),
+      ),
+    );
+  box.append(says);
+  Gaps.look({
+    course,
+    lesson: beat.from?.lesson.id || mine.lesson!.id,
+    step: s,
+    tries: r.trail,
+    code: ["right", "fixed"].includes(r.result) ? (r.answer as string) : "",
+  }).then(
+    (found) => {
+      if (!found.length)
+        return says.replaceChildren(
+          note(h("small", "Only slips. They happen to everybody.")),
+        );
+      const c = Courses.get(course);
+      says.replaceChildren(
+        ...found.map((id) => {
+          const el = note(
+            Blocks.prose(c?.gaps?.[id]?.right || ""),
+            h("small", "Pip keeps this in mind for your next lessons. "),
+            h(
+              "button.link",
+              {
+                onclick() {
+                  Gaps.clear(course, id);
+                  el.replaceWith(note(h("small", "Then Pip forgets it.")));
+                },
+              },
+              "It was only a slip",
+            ),
+          );
+          return el;
+        }),
+      );
+      // Whoever has gone on reads it at the end of the lesson.
+      if (run === mine && mine.at === at)
+        for (const id of found) mine.told.add(id);
+    },
+    // It is something extra. The lesson does not need it.
+    () => says.remove(),
+  );
 }
 const readLink = (beat: Beat) =>
   h(
@@ -2024,7 +2108,8 @@ function finish() {
       1,
       Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
     ),
-    upcoming = Courses.next(c) || Writer.coming(c),
+    upcoming: { id: string; name: string } | undefined =
+      Courses.next(c) || Writer.coming(c),
     place = Courses.find(c, lesson.id),
     last = place && place.area.lessons.every((t) => Courses.done(c, t.id));
   const canvas = h("canvas", {
@@ -2129,34 +2214,52 @@ function finish() {
   );
   list.append(end);
   grow();
-  const go = run!.then;
-  controls({
-    label: certified
-      ? "See your certificate"
-      : upcoming
-        ? "Next lesson"
-        : "Back to the map",
-    act: () =>
-      certified
-        ? Certificate.open(course)
-        : upcoming
-          ? App.go("lesson", { course, lesson: upcoming.id })
-          : App.go("course", { id: course, celebrate: lesson.id }),
-    extra:
-      (upcoming || certified || go === "today") &&
-      h(
-        "button",
-        {
-          onclick: () =>
-            App.go(go === "today" ? "today" : "course", {
-              id: course,
-              celebrate: lesson.id,
-            }),
-        },
-        go === "today" ? "Done for today" : "Map",
-      ),
-  });
-  if (upcoming) end.append(h("small", "Next: ", math("span", upcoming.name)));
+  const go = run!.then,
+    soon = h("small");
+  // A lesson that is added below comes before the one that was next.
+  function onwards(next = upcoming) {
+    controls({
+      label: certified
+        ? "See your certificate"
+        : next
+          ? "Next lesson"
+          : "Back to the map",
+      act: () =>
+        certified
+          ? Certificate.open(course)
+          : next
+            ? App.go("lesson", { course, lesson: next.id })
+            : App.go("course", { id: course, celebrate: lesson.id }),
+      extra:
+        (next || certified || go === "today") &&
+        h(
+          "button",
+          {
+            onclick: () =>
+              App.go(go === "today" ? "today" : "course", {
+                id: course,
+                celebrate: lesson.id,
+              }),
+          },
+          go === "today" ? "Done for today" : "Map",
+        ),
+    });
+    soon.replaceChildren(
+      ...(next ? [tr("Next: "), math("span", next.name)] : []),
+    );
+    soon.hidden = !next;
+  }
+  onwards();
+  end.append(soon);
+  end.append(
+    Gaps.card({
+      course,
+      since: run!.began,
+      shown: run!.told,
+      read: (id) => peek(course, id),
+      next: onwards,
+    }),
+  );
   // The rest of the plan can learn from how this went.
   if (
     Replan.consider(course) ||
@@ -2284,6 +2387,16 @@ function finishRecall() {
           ),
         ),
       );
+  for (const id of new Set(run!.results.map((r) => r.course)))
+    end.append(
+      Gaps.card({
+        course: id,
+        since: run!.began,
+        shown: run!.told,
+        read: (lesson) => peek(id, lesson),
+        next() {},
+      }),
+    );
   controls({
     label: then ? "On to the new lesson" : "Done",
     act: () =>
@@ -2728,6 +2841,8 @@ const base = (mode: Run["mode"]): Run => ({
   wrong: [],
   results: [],
   beats: [],
+  began: Date.now(),
+  told: new Set(),
 });
 function show(data: any) {
   if (!data) return place();
@@ -3046,6 +3161,8 @@ function context() {
     open = beat?.steps.find(
       (s): s is Check => s.type === "check" && !s.guess && !beat.answer,
     );
+  const c = Courses.get(run!.course || beat?.from?.course.id),
+    gaps = c ? Gaps.fresh(c) : [];
   const seen = (
     run!.mode === "read"
       ? Lesson.steps(run!.lesson!)
@@ -3072,7 +3189,10 @@ function context() {
             result: run!.tested ? CodeTask.brief(open, run!.tested) : undefined,
           }
         : undefined,
-    wrong: run!.wrong.slice(-4),
+    wrong: [
+      ...gaps.map((g) => ({ prompt: g.idea, why: g.wrong })),
+      ...run!.wrong.slice(-4),
+    ],
     last:
       beat?.answer?.answer !== undefined
         ? {

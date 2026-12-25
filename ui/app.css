@@ -803,6 +803,17 @@ div.ideas {
   display: block;
   margin-top: 2px;
 }
+.replan .actions,
+.finish .replan .actions {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.replan > div + div,
+.replan > .link + h3 {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
 /* Connect an AI ------------------------------------------------------------- */
 #connectAIs {
   width: min(680px, calc(100vw - 32px));
@@ -2804,6 +2815,13 @@ main > #lesson.calculating {
 .starters .done {
   border-color: var(--violet);
   font-weight: 700;
+}
+.starters p {
+  flex: 1 0 100%;
+  margin: 0;
+}
+.starters .steer {
+  border-style: dashed;
 }
 #askForm {
   display: flex;

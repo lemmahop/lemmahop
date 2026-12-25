@@ -11,6 +11,7 @@
 import { Courses } from "./courses.ts";
 import { Figures } from "./figures.ts";
 import type { Found, Offer } from "./figures.ts";
+import { Gaps } from "./gaps.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
@@ -860,10 +861,11 @@ async function written(
 function learner(c: Course) {
   const mistakes = Object.values(c.evidence || {})
     .flat()
-    .filter((e) => e.confusion && !e.result)
+    .filter((e) => e.confusion && !e.result && !e.settled)
     .sort((a, b) => b.time - a.time)
     .slice(0, 5)
     .map((e) => e.confusion);
+  const gaps = Gaps.fresh(c).map(({ idea, wrong }) => ({ idea, wrong }));
   const t = c.target || {},
     known = Placement.rows(c)
       .filter((x) => c.skipped?.[x.id])
@@ -886,7 +888,9 @@ function learner(c: Course) {
           : undefined,
     goal: t.goal || c.plan?.about || undefined,
     already_knows: t.background || undefined,
+    how_to_teach_them: t.manner || undefined,
     recent_mistakes: mistakes.length ? mistakes : undefined,
+    gaps_in_their_code: gaps.length ? gaps : undefined,
     skipped_because_already_known: known.length ? known : undefined,
   };
 }
@@ -957,6 +961,9 @@ async function brief(
       : "";
   }
   await CodeTask.looked;
+  // It was planned because of this. The learner sees the reason, the writer
+  // needs what really was in the code.
+  const gap = Object.values(c.gaps || {}).find((g) => g.made === row.id);
   return {
     course: c.name,
     goal: c.target?.goal,
@@ -965,7 +972,7 @@ async function brief(
     path: { name: path.name, intro: path.intro },
     name: row.name,
     can: row.can,
-    why: row.why,
+    why: gap ? [row.why, gap.wrong].filter(Boolean).join(" ") : row.why,
     before,
     after: order.slice(at + 1, at + 6).map((t) => t.name),
     learner: learner(c),
@@ -1063,9 +1070,11 @@ interface Asking {
 async function placement(
   c: Course,
   list: Row[],
-  { signal, onQuestion }: Asking,
+  { signal, onQuestion, only }: Asking & { only?: string[] },
 ) {
-  const wantedLessons = Placement.targets(list),
+  const wantedLessons = only
+      ? list.filter((t) => only.includes(t.id) && !t.done).map((t) => t.n)
+      : Placement.targets(list),
     groups = [0, 1, 2]
       .map((g) => wantedLessons.filter((_, i) => i % 3 === g))
       .filter((g) => g.length);
@@ -1707,4 +1716,5 @@ export const Writer = {
   busy: (id: string) => [...jobs.values()].some((j) => j.course === id),
   paused: () => (Date.now() < pausedUntil ? pauseReason : ""),
   mine: (c: Course) => c.plan?.device === device,
+  place,
 };

@@ -292,6 +292,10 @@ export interface Proposal {
   time: number;
   seen: string;
   changes: PlanChange[];
+  // Lessons that are written but not begun, which should be written again.
+  again?: string[];
+  // Lessons they may know already. A hard question for each one decides.
+  prove?: string[];
 }
 export type WriteMode = "ahead" | "all" | "paused";
 export interface Plan {
@@ -344,6 +348,27 @@ export interface Evidence {
   k?: number;
   n?: number;
   p?: number;
+}
+// Something a learner did not know when they wrote code. Their failed tries showed it.
+export interface Gap {
+  // The last change, and when it showed for the last time.
+  time: number;
+  seen: number;
+  // How often, and in which lesson the last time.
+  times: number;
+  lesson: string;
+  // What there is to learn, what the code showed, and how it really is.
+  idea: string;
+  wrong: string;
+  right: string;
+  // The lesson that taught it already.
+  taught?: string;
+  // A lesson of its own that would help. It goes when the learner says no.
+  offer?: { name: string; can: string; why: string };
+  // The lesson that came of it.
+  made?: string;
+  // The learner said that it is clear.
+  clear?: boolean;
 }
 // Again, hard, good, easy.
 export type Grade = 1 | 2 | 3 | 4;
@@ -412,6 +437,8 @@ export interface Notebook {
 export interface Target {
   goal?: string;
   background?: string;
+  // How Pip should teach, from what the learner said about the course.
+  manner?: string;
   minutes?: number;
   deadline?: string;
   // Whether material came with the goal.
@@ -447,6 +474,7 @@ export interface Course {
   plan?: Plan;
   target?: Target;
   evidence?: Record<string, Evidence[]>;
+  gaps?: Record<string, Gap>;
   memory?: Record<string, MemoryRecord>;
   // How likely recalls should succeed. 0.9 unless the learner chose another one.
   retention?: number;
@@ -588,4 +616,6 @@ export interface PlacementQuestion {
 export interface PlacementState {
   list: Row[];
   asked: { q: PlacementQuestion; right: boolean; why?: string }[];
+  // The lessons somebody says they know. Otherwise it is about the whole course.
+  only?: string[];
 }

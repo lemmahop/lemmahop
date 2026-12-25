@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     assert p.evaluate(looks) == 0
     learn(p)
     # Nobody has to wait for it.
-    assert "checks whether the rest" in p.inner_text(".finish .replan")
+    assert "checks whether the rest" in p.inner_text(".finish .replan:visible")
     assert p.inner_text("#deck .primary").startswith(("Next lesson", "Back to the map"))
     data = json.loads(p.evaluate("asked.find((r) => r.system.startsWith('You look after')).prompt").split("\n")[1])
     assert data["goal"] == "Count well" and [t["name"] for t in data["learned"]] == ["Idea 1", "Idea 2", "Idea 3"], data
@@ -86,8 +86,8 @@ with sync_playwright() as pw:
     assert [t["lesson"] for t in data["planned"]] == [4, 5, 6, 7] and "Python" in data["can_run"]
     p.evaluate("reply = " + IDEAS)
     p.evaluate("hold = false")
-    p.wait_for_selector(".finish .replan h3")
-    text = p.inner_text(".finish .replan")
+    p.wait_for_selector(".finish .replan:visible h3")
+    text = p.inner_text(".finish .replan:visible")
     assert "New: Two in pictures" in text and "Leave out Idea 7" in text and "mixed up one and two" in text and "Learned lessons" not in text, text
     assert p.evaluate(PLAN) == ["Idea 4", "Idea 5", "Idea 6", "Idea 7"], "Nothing changes without a tap"
 
@@ -141,7 +141,7 @@ with sync_playwright() as pw:
     p.evaluate("reply = " + IDEAS)
     p.evaluate("hold = false")
     learn(p)
-    p.wait_for_selector(".finish .replan h3")
+    p.wait_for_selector(".finish .replan:visible h3")
     assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert not errors, errors
     browser.close()
