@@ -1,6 +1,6 @@
 # Writing an add-on
 
-Most learners need nothing but the app. Some subjects need more: a compiler, a Python with other packages. An add-on brings that. Pip learns about it from one sentence and suggests it with the plan of a course that fits. Nobody else is asked.
+Most learners need nothing but the app. For some subjects it lacks something, such as a compiler or a Python with other packages, and an add-on can bring that. Pip gets one sentence about each add-on and suggests it with the plan of a course that needs it. Learners of other subjects are never asked.
 
 An add-on is one file in `app/plugins/` that calls `Plugins.add()`, and one line in `app/main.ts` that imports the file. No other file knows its name. [`rust.ts`](../app/plugins/rust.ts) and [`pytorch.ts`](../app/plugins/pytorch.ts) are the ones that come with the app.
 

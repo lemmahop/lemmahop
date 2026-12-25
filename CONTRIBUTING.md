@@ -1,6 +1,6 @@
 # Contributing
 
-Something is confusing, wrong or missing? **⚙ → Report an issue** in the app opens a draft on GitHub. That helps as much as code.
+If something is confusing, wrong or missing, choose **⚙ → Report an issue** in the app. It opens a draft on GitHub, and it helps as much as code does.
 
 [Build the app](README.md#build-it) first. `pnpm run watch` then builds the page after every change. Before a pull request, run:
 

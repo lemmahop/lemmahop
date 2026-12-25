@@ -1,6 +1,6 @@
 # Security
 
-Please report a weakness privately: **Security → Report a vulnerability** on GitHub. Do not open a public issue for it. Only the newest release and the current preview get repairs.
+Please report a weakness privately: **Security → Report a vulnerability** on GitHub. Do not open a public issue for it. Only the newest release and the current preview get fixes.
 
 What matters most here:
 

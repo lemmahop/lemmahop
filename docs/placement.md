@@ -2,12 +2,12 @@
 
 The rules are in `app/placement.ts` and work without a tutor. The tutor only writes the questions.
 
-- **Hard first.** Somebody who solves a question from the end of the course probably masters what it is built on. One question can decide about many lessons.
-- **Easier after a miss.** The next question comes from at most 60 % of the way to the lowest missed one. After four misses in a row or eight questions the test ends.
-- **Hard to guess.** Only numbers, gaps, orders and sorting tasks are used, never multiple choice. A second reader solves each question without the key. Disputed questions are not asked.
-- **One hit is not enough.** If a single answer would skip three or more earlier lessons, a second question from their middle has to confirm it. If that one is missed, the first counts as luck.
-- **A direct miss counts more** than any conclusion.
-- **Nothing is lost.** A skipped lesson leaves a short entry with a summary and a question. It is recalled after about two days if it was only inferred, or about eight if it was needed for a solved question. After a miss the lesson returns.
+- The test starts with a hard question. Somebody who solves one from the end of the course probably knows what it is built on, so one question can decide about many lessons.
+- After a miss the questions get easier. The next one comes from at most 60 % of the way to the lowest missed one. After four misses in a row or eight questions the test ends.
+- The test only uses numbers, gaps, orders and sorting tasks, because multiple choice is too easy to guess. A second reader solves each question without the key. Disputed questions are not asked.
+- If a single answer would skip three or more earlier lessons, a second question from their middle has to confirm it. If that one is missed, the first counts as luck.
+- A direct miss counts more than any conclusion.
+- A skipped lesson leaves a short entry with a summary and a question. It is recalled after about two days if it was only inferred, or about eight if it was needed for a solved question. After a miss the lesson returns.
 
 ## Simulation
 

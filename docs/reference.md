@@ -24,13 +24,13 @@ After planning, choose “Skip what I know”, or start it later from the first 
 
 A skipped idea comes back as a recall within the next days. If you miss it, its lesson returns.
 
-### The plan learns from you
+### How the plan changes
 
 At the end of a path Pip compares your answers with the lessons that are still a plan. If an idea keeps going wrong, a lesson from a new side can come before the next one needs it. If things were too easy, two lessons can become one. You see each change with its reason and decide with a tap. Finished lessons never change, and **Undo** brings the old plan back. **Contents → Does it still fit me?** asks at any time.
 
 ### Tell Pip how the course fits you
 
-“Too easy” and “Too hard” cannot say that the ideas are easy and only the Python is long ago. **Tell Pip how the course fits you** takes it in your own words. You find it when you open Pip, in the **⋯** menu, at the end of a lesson and in **Contents**. If you just mention it while talking to Pip, that works too.
+Sometimes “Too easy” and “Too hard” are not enough, for example when you know the ideas but have not used Python for years. With **Tell Pip how the course fits you** you can say that in your own words. You find it when you open Pip, in the **⋯** menu, at the end of a lesson and in **Contents**. If you just mention it while talking to Pip, that works too.
 
 - Pip answers with a suggestion: lessons to add, change or leave out, and whether the lessons that are written already but not begun should be written again. You decide about each one, and **Undo** brings everything back.
 - What Pip understood about you reaches the writer of every later lesson. You can read and change it with the goal of the course, under **How Pip should teach you**.
@@ -337,8 +337,8 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 
 ### What Lemmahop wants to be
 
-- The learner does the thinking. Nothing makes a lesson easier by taking that away.
-- Claims about learning have a source in [research](research.md), and it says where the source ends.
+- The learner does the thinking, and no feature should take that away.
+- Claims about learning have a source in [research](research.md), and its limits are named there.
 - No points for their own sake, no streaks that break, no rankings.
-- Text is short, friendly and without technical terms. It never blames the learner.
+- Text is short, friendly and without technical terms or slogans. It never blames the learner.
 - Courses and answers stay on the computer of the learner. New requests to other servers need their consent.

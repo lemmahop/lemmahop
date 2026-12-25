@@ -25,7 +25,7 @@ These statements were checked against their sources in December 2026 by a second
   **Evidence:** Explaining why an answer is wrong teaches more on average than only marking it wrong, and in small experiments on facts, trying again until right worked about as well as being shown the right answer after one try. [Van der Kleij, Feskens & Eggen (2015)](https://doi.org/10.3102/0034654314564881)
 - **In the app:** Figures and sliders show the content. Scenery stays on the map and out of the lesson text.\
   **Evidence:** Interesting but irrelevant extras slightly reduce what people learn from a lesson, while graphics that show the content itself improve understanding of a text on average. [Cheng, Wu, Wang & Wang (2026)](https://link.springer.com/article/10.1007/s10648-025-10099-z)
-- **In the app:** The old setting for a preferred style is gone. You can ask for a different explanation of a lesson at any time.\
+- **In the app:** There is no setting for a preferred learning style. You can ask for a different explanation of a lesson at any time.\
   **Evidence:** Matching lessons to a learner's stated style, such as visual or verbal, has no dependable benefit: the latest meta-analysis found a small average gain in low-quality studies, and only about a quarter of results showed the pattern the theory needs. [Clinton-Lisell & Litzinger (2024)](https://doi.org/10.3389/fpsyg.2024.1428732)
 
 - **In the app:** “Too easy” and “Too hard” change the lesson at once. Two right answers in a row are enough for the offer to jump ahead.\
@@ -65,7 +65,7 @@ These statements were checked against their sources in December 2026 by a second
 
 - **In the app:** We use FSRS-6 with its published default values, because it is simpler and tested against the reference implementation.\
   **Evidence:** As of December 2026, the newest FSRS version is FSRS-7, which has 34 parameters with published default values and tracks a slow and a fast memory stability, plus a difficulty value, for each item. [Open Spaced Repetition (2026)](https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm)
-- **In the app:** This is why the app no longer uses fixed intervals.\
+- **In the app:** Recalls are planned with FSRS and not with fixed intervals.\
   **Evidence:** On logged Anki reviews, FSRS predicts recall more accurately than SM-2, both with FSRS-7 default weights and with FSRS-6 limited to pass and fail grades, although SM-2 was never designed to predict recall. [Open Spaced Repetition (2026)](https://github.com/open-spaced-repetition/srs-benchmark)
-- **In the app:** So we call it a good estimate, not a proven gain.\
-  **Evidence:** Letting an algorithm choose reviews has improved memory in some trials, but I found no trial comparing FSRS with SM-2 on how much learners remember, and better prediction scores do not prove a memory benefit. [Shu, Balepur, Feng, Boyd-Graber (2024)](https://arxiv.org/abs/2402.12291)
+- **In the app:** We call the planned dates a good estimate and do not claim that they are proven to teach more.\
+  **Evidence:** Letting an algorithm choose reviews has improved memory in some trials, but we found no trial comparing FSRS with SM-2 on how much learners remember, and better prediction scores do not prove a memory benefit. [Shu, Balepur, Feng, Boyd-Graber (2024)](https://arxiv.org/abs/2402.12291)
