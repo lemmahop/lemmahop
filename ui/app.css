@@ -184,6 +184,14 @@ pre {
   font-family: var(--mono);
   font-size: 0.9em;
 }
+/* Code in a sentence. The colours are the ones of a program. */
+code.snippet {
+  padding: 0.1em 0.32em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 :is(.check, .step, .feedback, #dock)
   :is(p, li, span, strong, summary, .why)
   > code:not(.text) {

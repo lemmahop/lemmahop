@@ -14,8 +14,10 @@ import {
   codeEditor,
   codeGap,
   codeItems,
+  languageOf,
   paintCode,
   paintGap,
+  watchSnippets,
 } from "./code.ts";
 import { Courses } from "./courses.ts";
 import { courseMap } from "./course-map.ts";
@@ -203,6 +205,20 @@ const calculator = Calculator.pad({
 deck.append(calculator.el, bar);
 page.append(column, deck);
 let run: Run | null = null;
+// Code in a sentence has the colours of the language that its lesson is about, also in
+// what Pip says about it.
+const spoken = new WeakMap<LessonData, string>(),
+  tongue = () => {
+    const t = run?.lesson || run?.beats[run.at]?.from?.lesson;
+    if (!t) return "";
+    if (!spoken.has(t)) {
+      const lang = languageOf(Lesson.steps(t));
+      spoken.set(t, lang && Languages.id(lang));
+    }
+    return spoken.get(t)!;
+  };
+watchSnippets(list, tongue);
+watchSnippets($("#dock"), tongue);
 const kinds = {
   choice: "Choose one",
   number: "Work it out",
@@ -1233,12 +1249,7 @@ function check(
     hinted = false,
     over = false,
     busy = false;
-  const prompt =
-    item.prompt ||
-    h(
-      "div.prompt",
-      Blocks.prose(s.kind === "code" ? CodeTask.marked(s) : s.prompt),
-    );
+  const prompt = item.prompt || h("div.prompt", Blocks.prose(s.prompt));
   new MutationObserver(() => requestAnimationFrame(() => clear(notes))).observe(
     notes,
     { childList: true },

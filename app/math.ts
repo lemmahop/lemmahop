@@ -12,6 +12,7 @@ export const showMath = (el: HTMLElement, text: string) => {
     end = match.index + match[0].length;
     if (match[1]) {
       const code = document.createElement("code");
+      code.className = "snippet";
       code.textContent = match[1];
       el.append(code);
       continue;

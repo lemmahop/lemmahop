@@ -41,7 +41,7 @@ NEW = {"type": "example", "title": "The largest of `[4, 9]`", "lang": "rust", "s
     {"code": "    best"}, {"code": "}"}]}
 MATHS = {"type": "example", "steps": [{"text": "One tenth of 40 is $40 / 10 = 4$."}, {"text": "x = 3"}]}
 LAST = {"type": "check", "kind": "explain", "prompt": "Why?", "answer": "So.", "points": ["so"]}
-TASK = {"type": "check", "kind": "code", "prompt": "Write count_at_least(nums, limit) -> int. Then count_at_least([4, 7], 7) returns 1, and 0 for an empty list.",
+TASK = {"type": "check", "kind": "code", "prompt": "Write `count_at_least(nums, limit) -> int`. Then `count_at_least([4, 7], 7)` returns 1, and 0 for an empty list.",
         "starter": "def count_at_least(nums, limit):\n    ...", "solution": "def count_at_least(nums, limit):\n    return sum(n >= limit for n in nums)",
         "tests": [{"call": "count_at_least([4, 7], 7)", "want": "1"}, {"call": "count_at_least([], 7)", "want": "0"}], "why": "It counts."}
 gap = lambda **more: {"type": "check", "kind": "gap", "why": "That is why.", "hint": "Look closely.", **more}
@@ -164,6 +164,35 @@ def gaps(page):
     assert not p.errors, p.errors
 
 
+def sentences(page):
+    """What the writer marks as code looks like code, and nothing else does."""
+    p = page()
+    ask = {"type": "check", "kind": "explain", "prompt": "Why can a Rust function use `nums: &[i32]` and `for &n in nums` to read integers? What does each `&` do?",
+           "answer": "`&[i32]` only borrows.", "points": ["`&n` unpacks the reference"]}
+    lesson(p, NEW, ask)
+    while not p.locator("#lesson .prompt").count():
+        p.click("#deck .primary")
+    assert p.locator("#lesson .prompt .snippet").all_inner_texts() == ["nums: &[i32]", "for &n in nums", "&"]
+    assert p.locator("#lesson .prompt .tok-keyword").all_inner_texts() == ["for", "in"]
+    p.fill("#lesson .steps textarea", "It borrows")
+    # Pip answers in the same colours.
+    p.evaluate("window.reply = () => 'Read `for &n in nums` again.'")
+    p.click("#askPip")
+    p.fill("#askForm textarea", "Is that right?")
+    p.press("#askForm textarea", "Enter")
+    p.wait_for_selector("#talk .snippet .tok-keyword")
+    assert p.locator("#talk .snippet").inner_text() == "for &n in nums"
+    # And so do the recalls of later days, which mix the lessons.
+    p.evaluate("Courses.update('x', (c) => ({ ...c, done: ['x1'] })); App.go('lesson', { recall: [{ course: 'x', lesson: 'x1' }] })")
+    p.wait_for_selector("#lesson .prompt .tok-keyword")
+    assert p.locator("#lesson .prompt .snippet").count() == 3
+    # The app does not look for code by itself.
+    lesson(p, {"type": "text", "text": "Read nums: &[i32] and count_at_least([4, 7], 7) here."}, NEW, LAST)
+    p.wait_for_selector("#lesson .step")
+    assert p.locator("#lesson .snippet").count() == 0
+    assert not p.errors, p.errors
+
+
 def pip(page):
     p = page()
     lesson(p, {"type": "check", "kind": "choice", "prompt": "Which one counts?", "options": [{"text": "sum"}, {"text": "max", "why": "No."}, {"text": "min", "why": "No."}], "correct": 0, "why": "So."}, TASK, LAST)
@@ -171,7 +200,6 @@ def pip(page):
     p.click("#lesson .option:has-text('sum')")
     p.click("#deck .primary")
     p.wait_for_selector(".codeTask .cm-content")
-    # The names of the functions are code, also where the writer did not say so.
     assert p.locator("#lesson .prompt code").all_inner_texts()[-2:] == ["count_at_least(nums, limit) -> int", "count_at_least([4, 7], 7)"], p.locator("#lesson .prompt code").all_inner_texts()
 
     def ask(question):
@@ -205,7 +233,7 @@ def pip(page):
     assert not p.errors, p.errors
 
 
-with ThreadPoolExecutor(3) as pool:
-    for job in [pool.submit(app, part) for part in (examples, gaps, pip)]:
+with ThreadPoolExecutor(4) as pool:
+    for job in [pool.submit(app, part) for part in (examples, gaps, sentences, pip)]:
         job.result()
 print("Code in lessons passed")

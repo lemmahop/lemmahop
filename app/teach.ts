@@ -496,7 +496,7 @@ async function review() {
           ? "One more was halfway there."
           : tr`${half} more were halfway there.`,
       ),
-    result?.next && h("p", result.next),
+    result?.next && math("p", result.next),
     h(
       "ul.points",
       { style: "width:100%;text-align:left" },

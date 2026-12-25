@@ -13,6 +13,8 @@ export const readMarkdown = (box: HTMLElement, text: string) => {
     (m) => "LHFORMULA" + (tokens.push(m) - 1) + "END",
   );
   box.innerHTML = reader.render(safe);
+  for (const code of box.querySelectorAll(":not(pre) > code"))
+    code.className = "snippet";
   const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   const nodes: Text[] = [];
   while (walker.nextNode()) nodes.push(walker.currentNode as Text);

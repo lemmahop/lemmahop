@@ -30,7 +30,7 @@ import {
   syntaxHighlighting,
 } from "@codemirror/language";
 import type { LanguageSupport } from "@codemirror/language";
-import type { ExampleLine, ExampleStep, GapCheck } from "./types.ts";
+import type { ExampleLine, ExampleStep, GapCheck, Step } from "./types.ts";
 import {
   autocompletion,
   closeBrackets,
@@ -307,6 +307,82 @@ export const paintCode = (box: HTMLElement, text: string, lang?: string) => {
   );
   return box;
 };
+
+// --- code in a sentence -----------------------------------------------------------
+// Whoever wrote the text marked it with backticks. A piece such as "nums: &[i32]" is no program, but it is part of one. The first
+// frame around it that makes a whole one says what its words are.
+const types =
+    /\b(?:[iu](?:8|16|32|64|128|size)|f32|f64|bool|char|str|Vec|String)\b/,
+  frames: Record<string, [before: string, after: string][]> = {
+    rust: [
+      ["", ""],
+      ["", " {}"],
+      ["fn f(", ") {}"],
+      ["fn f() -> ", " {}"],
+      ["let x = ", ";"],
+    ],
+    python: [
+      ["", ""],
+      ["", "\n    pass"],
+      ["", ":\n    pass"],
+    ],
+    javascript: [
+      ["", ""],
+      ["", " {}"],
+    ],
+  };
+export function paintSnippet(box: HTMLElement, lang: string) {
+  const text = box.textContent!,
+    own = frames[lang] || [];
+  for (const [before, after] of lang === "rust" && types.test(text)
+    ? [["let x: ", ";"], ...own]
+    : own) {
+    const whole = before + text + after,
+      found = read(whole, lang);
+    if (!found?.whole) continue;
+    let at = 0;
+    box.replaceChildren();
+    const put = (part: string, classes: string) => {
+      const from = Math.max(0, before.length - at),
+        to = before.length + text.length - at,
+        kept = part.slice(from, Math.max(from, to));
+      at += part.length;
+      if (!kept) return;
+      const span = document.createElement("span");
+      span.className = classes;
+      span.textContent = kept;
+      box.append(classes ? span : kept);
+    };
+    highlightCode(whole, found.tree, classHighlighter, put, () =>
+      put("\n", ""),
+    );
+    return;
+  }
+}
+// What a lesson programs in, if it does.
+export function languageOf(steps: Step[]) {
+  for (const s of steps) {
+    if ("lang" in s && s.lang) return s.lang;
+    if (s.type === "example" ? s.steps.some((x) => x.code) : "code" in s)
+      return "python";
+    if (s.type === "check" && s.kind === "code") return "python";
+  }
+  return "";
+}
+// Colours every piece that appears in a part of the page. The language is the one of
+// the lesson that is open.
+export function watchSnippets(root: HTMLElement, lang: () => string) {
+  new MutationObserver(() => {
+    const own = lang();
+    if (!own) return;
+    for (const box of root.querySelectorAll<HTMLElement>(
+      "code.snippet:not([data-lang])",
+    )) {
+      box.dataset.lang = own;
+      paintSnippet(box, own);
+    }
+  }).observe(root, { childList: true, subtree: true });
+}
 
 // --- programs that are explained line by line ----------------------------------
 // Prose does not read as a program, but "x = 3" and single words do. These signs
