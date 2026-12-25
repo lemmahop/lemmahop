@@ -32,53 +32,56 @@ const steps: Step[] = [
       options: [
         [
           t(
-            "Tom, he saw everything twice",
-            "Tom, er hat alles zweimal gesehen",
+            "Tom, because he saw everything twice",
+            "Tom, weil er alles zweimal gesehen hat",
           ),
           t(
-            "It feels that way, because the second time everything looks familiar. But a week later it was the other way round: in a well-known experiment people who recalled still knew 56 % of a text, and people who reread it 42 %.",
-            "So fühlt es sich an, weil beim zweiten Mal alles vertraut aussieht. Aber nach einer Woche war es andersherum: In einem bekannten Experiment wussten die, die sich erinnert hatten, noch 56 % eines Textes und die, die ihn noch einmal gelesen hatten, 42 %.",
-          ),
-        ],
-        [
-          t("Nora, she had to remember it", "Nora, sie musste sich erinnern"),
-          t(
-            "Yes. In a well-known experiment people who recalled a text still knew 56 % of it a week later, and people who reread it 42 %.",
-            "Ja. In einem bekannten Experiment wussten die, die sich an einen Text erinnert hatten, nach einer Woche noch 56 % und die, die ihn noch einmal gelesen hatten, 42 %.",
+            "It does feel like that, because everything looks familiar the second time. After a week it was the other way round, though. In a well-known experiment, people who had to remember a text still knew 56% of it. People who read it again knew 42%.",
+            "Es fühlt sich so an, weil einem beim zweiten Mal alles bekannt vorkommt. Nach einer Woche war es aber andersherum. In einem bekannten Experiment wussten die Leute, die sich an einen Text erinnern mussten, noch 56 % davon. Wer ihn noch einmal gelesen hatte, wusste 42 %.",
           ),
         ],
         [
-          t("Both the same", "Beide gleich viel"),
           t(
-            "The time was the same, the result was not: in a well-known experiment people who recalled a text still knew 56 % of it a week later, and people who reread it 42 %.",
-            "Die Zeit war gleich, das Ergebnis nicht: In einem bekannten Experiment wussten die, die sich an einen Text erinnert hatten, nach einer Woche noch 56 % und die, die ihn noch einmal gelesen hatten, 42 %.",
+            "Nora, because she had to remember it",
+            "Nora, weil sie sich erinnern musste",
+          ),
+          t(
+            "Yes. In a well-known experiment, people who had to remember a text still knew 56% of it a week later. People who read it again knew 42%.",
+            "Ja. In einem bekannten Experiment wussten die Leute, die sich an einen Text erinnern mussten, nach einer Woche noch 56 % davon. Wer ihn noch einmal gelesen hatte, wusste 42 %.",
+          ),
+        ],
+        [
+          t("Both about the same", "Beide ungefähr gleich viel"),
+          t(
+            "They spent the same time, but Nora got more out of it. In a well-known experiment, people who had to remember a text still knew 56% of it a week later. People who read it again knew 42%.",
+            "Beide haben gleich viel Zeit gebraucht, aber bei Nora bleibt mehr hängen. In einem bekannten Experiment wussten die Leute, die sich an einen Text erinnern mussten, nach einer Woche noch 56 % davon. Wer ihn noch einmal gelesen hatte, wusste 42 %.",
           ),
         ],
       ],
       right: 1,
     },
     {
-      kind: t("Now use it.", "Jetzt wende es an."),
+      kind: t("Now try using that.", "Jetzt wende das mal an."),
       ask: t(
-        "Today you learned how a vaccine works. When does a short question about it help you most?",
-        "Heute hast du gelernt, wie eine Impfung wirkt. Wann hilft dir eine kurze Frage dazu am meisten?",
+        "Say you learned today how a vaccine works. When does it help you most to be asked about it again?",
+        "Angenommen, du hast heute gelernt, wie eine Impfung wirkt. Wann hilft es dir am meisten, noch mal danach gefragt zu werden?",
       ),
       options: [
         [
           t("Five more times today", "Heute noch fünfmal"),
           t(
-            "Today you still know it anyway. The question helps when you have to search for the answer a little.",
-            "Heute weißt du es ohnehin noch. Die Frage hilft, wenn du ein wenig nach der Antwort suchen musst.",
+            "You still know it today anyway, so asking again doesn’t do much. It helps once you have to think for a moment.",
+            "Heute weißt du es sowieso noch, da bringt es wenig. Es hilft erst, wenn du einen Moment überlegen musst.",
           ),
         ],
         [
           t(
-            "In a few days, when it starts to fade",
-            "In ein paar Tagen, wenn es zu verblassen beginnt",
+            "In a few days, when I’m starting to forget it",
+            "In ein paar Tagen, wenn ich es langsam vergesse",
           ),
           t(
-            "Right. It takes a little effort then, and after that you can wait much longer until the next time.",
-            "Genau. Dann kostet es ein wenig Mühe, und danach kannst du bis zum nächsten Mal viel länger warten.",
+            "Right. You have to think a little by then, and afterwards you can wait much longer until the next time.",
+            "Genau. Dann musst du ein bisschen überlegen, und danach kannst du bis zum nächsten Mal viel länger warten.",
           ),
         ],
         [
@@ -87,27 +90,28 @@ const steps: Step[] = [
             "In einem Jahr, vor der nächsten Impfung",
           ),
           t(
-            "By then it is probably gone, and you would learn it anew. Earlier, a few seconds are enough.",
-            "Bis dahin ist es wahrscheinlich weg, und du lernst es neu. Früher genügen ein paar Sekunden.",
+            "By then you’ve probably forgotten it and have to learn it again. If you’re asked earlier, it only takes a few seconds.",
+            "Bis dahin hast du es wahrscheinlich vergessen und musst es neu lernen. Wenn du früher gefragt wirst, dauert es nur ein paar Sekunden.",
           ),
         ],
       ],
       right: 1,
     },
     {
-      kind: t("And now from memory.", "Und jetzt aus dem Kopf."),
+      kind: t("One more, from memory.", "Noch eine, aus dem Kopf."),
       ask: t(
-        "Say it to yourself: what did Nora do after reading, and why does it work?",
-        "Sag es dir selbst: Was hat Nora nach dem Lesen getan, und warum wirkt das?",
+        "What did Nora do after reading, and why did it help? Say it to yourself.",
+        "Was hat Nora nach dem Lesen gemacht, und warum hat das geholfen? Sag es dir kurz selbst.",
       ),
       answer: t(
-        "She closed the book and wrote down what she still knew. Getting something out of your memory makes it last.",
-        "Sie hat das Buch zugeklappt und aufgeschrieben, was sie noch wusste. Etwas aus dem Gedächtnis zu holen, macht es haltbar.",
+        "She closed the book and wrote down what she remembered. What you pull out of your own memory stays there longer.",
+        "Sie hat das Buch zugeklappt und aufgeschrieben, was sie noch wusste. Was man selbst aus dem Gedächtnis holt, bleibt länger da.",
       ),
     },
   ],
   play = $("#play"),
   light = matchMedia("(prefers-color-scheme: light)"),
+  narrow = matchMedia("(max-width: 860px)"),
   lake = Brook.create($<HTMLCanvasElement>("#lake"));
 let done = 0;
 const show = (from?: number) =>
@@ -116,6 +120,13 @@ const show = (from?: number) =>
       items: [{ kind: "lesson" }, { kind: "lesson" }, { kind: "recall" }],
       done,
       theme: light.matches ? "day" : "dusk",
+      // The words fill the whole width there, so it fits only above them.
+      light: () =>
+        narrow.matches
+          ? $("h1").getBoundingClientRect().top -
+            $("#lake").getBoundingClientRect().top -
+            27
+          : undefined,
     },
     from,
   );
@@ -168,21 +179,26 @@ function finish() {
   done = steps.length;
   show();
   play.replaceChildren(
-    make("p", t("That was a lesson.", "Das war eine Lektion."), "kind"),
+    make(
+      "p",
+      t("That’s how a lesson works.", "So läuft eine Lektion ab."),
+      "kind",
+    ),
     make(
       "p",
       t(
-        "You guessed, used it and recalled it. In the app the same question would come back in about two days, then after eleven days, then after more than six weeks.",
-        "Du hast vermutet, es angewendet und dich erinnert. In der App käme dieselbe Frage in etwa zwei Tagen wieder, dann nach elf Tagen, dann nach mehr als sechs Wochen.",
+        "First you guessed, then you used the idea, and at the end you remembered it yourself. In the app you’d get the question again in about two days, then after eleven days, then after more than six weeks.",
+        "Erst hast du geraten, dann die Idee angewendet und dich am Ende selbst daran erinnert. In der App käme die Frage in etwa zwei Tagen wieder, dann nach elf Tagen und dann nach mehr als sechs Wochen.",
       ),
       "ask",
     ),
-    make(
-      "p",
-      t("What do you want to understand?", "Was möchtest du verstehen?"),
-    ),
+    make("p", t("What would you like to learn?", "Was willst du lernen?")),
   );
-  const link = make("a", t("Get Lemmahop", "Lemmahop holen"), "primary");
+  const link = make(
+    "a",
+    t("Download Lemmahop", "Lemmahop herunterladen"),
+    "primary",
+  );
   link.href = "#download";
   play.append(link);
 }
@@ -244,12 +260,12 @@ function draw() {
   const n = recalls.length;
   $("#outcome").textContent = n
     ? t(
-        `With ${n} short ${n === 1 ? "recall" : "recalls"} you still know it after four months with a chance of ${percent(end)}. The last one was on day ${Math.round(recalls.at(-1)!)}.`,
-        `Mit ${n} ${n === 1 ? "kurzen Wiederholung" : "kurzen Wiederholungen"} weißt du es nach vier Monaten noch mit einer Chance von ${percent(end)}. Die letzte war an Tag ${Math.round(recalls.at(-1)!)}.`,
+        `With ${n} short ${n === 1 ? "review" : "reviews"} there’s a ${percent(end)} chance that you still know it after four months. The last one was on day ${Math.round(recalls.at(-1)!)}.`,
+        `Mit ${n} ${n === 1 ? "kurzen Wiederholung" : "kurzen Wiederholungen"} weißt du es nach vier Monaten mit ${percent(end)} Wahrscheinlichkeit noch. Die letzte war an Tag ${Math.round(recalls.at(-1)!)}.`,
       )
     : t(
-        `Without a recall it is down to ${percent(end)} after four months. Move the slider.`,
-        `Ohne Wiederholung sind es nach vier Monaten nur noch ${percent(end)}. Beweg den Regler.`,
+        `Without a review there’s only a ${percent(end)} chance that you still know it after four months. Try the slider.`,
+        `Ohne Wiederholung weißt du es nach vier Monaten nur noch mit ${percent(end)} Wahrscheinlichkeit. Schieb mal am Regler.`,
       );
 }
 range.oninput = draw;

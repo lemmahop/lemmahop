@@ -2,7 +2,7 @@
   "bundle": {
     "active": true,
     "category": "Education",
-    "shortDescription": "Learn anything with a tutor that knows what you know",
+    "shortDescription": "An AI tutor that writes you short lessons and asks you again before you forget",
     "macOS": {
       "signingIdentity": "-",
       "hardenedRuntime": false

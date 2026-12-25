@@ -15,6 +15,8 @@ export interface BrookModel {
   items: { kind: "lesson" | "recall" }[];
   done: number;
   theme: Light;
+  // How far down the sun or the moon stands, for a sky with words in it.
+  light?: () => number | undefined;
 }
 interface Spot {
   x: number;
@@ -68,7 +70,7 @@ function create(canvas: HTMLCanvasElement) {
     g.fillStyle = sky;
     g.fillRect(0, 0, w, h);
     const mx = w * 0.78,
-      my = h * 0.24;
+      my = view.light?.() ?? h * 0.24;
     F.halo(
       g,
       mx,

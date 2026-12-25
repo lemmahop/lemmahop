@@ -45,17 +45,17 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     assert p.get_attribute("#get", "href") == "https://github.com/someone/fork/releases/latest/download/Lemmahop-Windows.exe"
     assert p.evaluate("getComputedStyle(document.querySelector('[data-system=windows]')).order") == "-1"
     p.click("#play button:has-text('Tom')")
-    assert "56 %" in p.inner_text("#play") and p.locator("#play .right").inner_text().startswith("Nora")
+    assert "56%" in p.inner_text("#play") and p.locator("#play .right").inner_text().startswith("Nora")
     p.keyboard.press("Enter")
     p.click("#play button:has-text('In a few days')")
     p.keyboard.press("Enter")
     p.click("#play button:text-is('Show the answer')")
     p.click("#play button:text-is('I knew it')")
-    assert "That was a lesson." in p.inner_text("#play")
+    assert "That’s how a lesson works." in p.inner_text("#play")
     # The curve comes from the memory model of the app.
     assert "54%" in p.inner_text("#outcome")
     p.fill("#recalls", "3")
-    assert "3 short recalls" in p.inner_text("#outcome") and p.locator("#curve circle").count() == 3
+    assert "3 short reviews" in p.inner_text("#outcome") and p.locator("#curve circle").count() == 3
     # Every picture and every place on the page is there.
     p.evaluate("for (const x of document.images) x.loading = 'eager'")
     p.wait_for_function("[...document.images].every((x) => x.complete && x.naturalWidth)")
@@ -67,7 +67,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
 
     # German has the same page. A phone gets the browser version first, because there is no app for it yet.
     p.click("nav >> text=Deutsch")
-    assert p.get_attribute("html", "lang") == "de" and p.inner_text("#play .kind") == "Probier es. Erst eine Vermutung."
+    assert p.get_attribute("html", "lang") == "de" and p.inner_text("#play .kind") == "Hier ist eine Frage zum Ausprobieren. Rate einfach mal."
     parts = "[...document.querySelectorAll('main > section, main h2, main li, main a, dt')].map((x) => x.tagName).join()"
     german = p.evaluate(parts)
     p.click("nav >> text=English")
@@ -75,6 +75,23 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     p = open_page("de/", user_agent=IPHONE, viewport={"width": 360, "height": 740})
     assert p.locator(".actions a").first.inner_text() == "Im Browser ausprobieren"
     assert p.evaluate("document.documentElement.scrollWidth") <= 360 and not p.problems, p.problems
+
+    # The moon stands clear of the words, which would be unreadable in front of it.
+    for width in (360, 390, 560, 700, 860):
+        p = open_page(viewport={"width": width, "height": 844}, color_scheme="dark")
+        p.evaluate("document.fonts.ready.then(() => new Promise((r) => setTimeout(r, 200)))")
+        moon = p.evaluate("""() => {
+          const lake = document.querySelector('#lake'), scale = lake.width / lake.clientWidth, g = lake.getContext('2d');
+          const bright = (x, y, w, h) => {
+            const d = g.getImageData(x * scale, y * scale, w * scale, h * scale).data;
+            let n = 0;
+            for (let i = 0; i < d.length; i += 4) n += d[i] > 240 && d[i + 1] > 225 && d[i + 2] > 195;
+            return n / scale ** 2;
+          };
+          const box = document.querySelector('.promise').getBoundingClientRect(), nav = [...document.querySelectorAll('header a')].map((a) => a.getBoundingClientRect());
+          return [bright(0, 0, lake.clientWidth, box.bottom), bright(box.left, box.top, box.width, box.height), Math.max(...nav.map((a) => bright(a.left, a.top, a.width, a.height)))];
+        }""")
+        assert moon[0] > 900 and moon[1] < 60 and moon[2] < 60, (width, moon)
 
     # The first address opens in the language of the browser and keeps the rest of the address.
     p = open_page("?a=1#download", locale="de-DE")
