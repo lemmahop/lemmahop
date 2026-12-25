@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "chance",
+  "name": "Penser en probabilités",
+  "about": "Dix petites leçons sur les risques, les indices et les prédictions, pour les décisions de tous les jours et comme premier pas vers l’apprentissage automatique.",
+  "paths": [
+    {
+      "id": "chance-1",
+      "title": "Indices et probabilités",
+      "file": "clues.json"
+    },
+    {
+      "id": "chance-2",
+      "title": "Apprendre à partir d’exemples",
+      "file": "examples.json"
+    }
+  ]
+}

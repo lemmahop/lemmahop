@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "Un cours à toi",
+  "intro": "D’une envie à un cours qui te convient.",
+  "buildsOn": "Pip aide, Lemma écoute",
+  "lessons": [
+    {
+      "id": "lemmahop-goal",
+      "name": "Un bon objectif pour Pip",
+      "concept": "Objectifs de cours",
+      "can": "écrire un objectif qui mène à un cours fait pour toi",
+      "aliases": [],
+      "requires": ["Comment marche une leçon"],
+      "scene": {
+        "cue": "Un chemin qui mène à une étoile.",
+        "layers": [
+          ["line", "cream", 12, 88, 30, 72, 22, 56, 46, 46, 60, 34],
+          ["star", "sun", 74, 24, 38],
+          ["key", "sky", 26, 28, 30],
+          ["oval", "leaf", 12, 88, 18, 10]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "La page d’accueil demande : Qu’est-ce que tu veux comprendre ? Tout ce que tu y écris peut devenir un cours. Pip fait d’abord un plan, puis écrit les leçons pour toi."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Lequel de ces objectifs te donne le meilleur cours ?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "« Physique »"
+            },
+            {
+              "text": "« Pourquoi le ciel est-il bleu ? C’est pour ma fille, elle a huit ans. »"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Avec « Physique », Pip doit deviner, et ça peut donner n’importe quoi. Trois choses aident. **Quoi** : qu’est-ce que tu veux savoir faire ? **Pour quoi faire**, et pour quand ? **D’où tu pars** : qu’est-ce que tu sais déjà ? Une phrase pour chacune suffit largement.",
+          "title": "Quoi, pour quoi faire, d’où tu pars"
+        },
+        {
+          "type": "example",
+          "title": "D’un mot à un objectif",
+          "steps": [
+            {
+              "text": "« Statistiques »"
+            },
+            {
+              "text": "« Je veux comprendre les chiffres des études médicales. »",
+              "ask": "Qu’est-ce que Pip peut laisser de côté maintenant ?"
+            },
+            {
+              "text": "« En mars, je dois en évaluer deux au travail. »"
+            },
+            {
+              "text": "« Je connais les pourcentages et les moyennes, mais les formules me font peur. »",
+              "ask": "Qu’est-ce que ça change pour la première leçon ?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Qu’est-ce que chaque phrase apprend à Pip ?",
+          "bins": ["Quoi", "Pour quoi faire", "D’où tu pars"],
+          "items": [
+            {
+              "text": "« Je veux savoir lire une partition. »",
+              "bin": 0
+            },
+            {
+              "text": "« La chorale commence cet automne. »",
+              "bin": 1,
+              "why": "Ça dit pourquoi c’est important et combien de temps il reste."
+            },
+            {
+              "text": "« J’ai joué de la flûte à bec pendant deux ans. »",
+              "bin": 2,
+              "why": "C’est de là que tu pars. Pip peut passer certaines bases."
+            },
+            {
+              "text": "« L’examen est le 12 mai. »",
+              "bin": 1,
+              "why": "Une date va avec la raison. Pip planifie jusqu’à ce jour-là."
+            },
+            {
+              "text": "« Je n’ai jamais écrit de programme. »",
+              "bin": 2,
+              "why": "Ça aussi, c’est utile à savoir. Le cours commence alors tout au début."
+            }
+          ],
+          "why": "Avec les trois, Pip sait où le cours se termine, combien de temps il peut durer et où il commence.",
+          "hint": "S’agit-il de ce qu’on veut savoir faire, de l’occasion ou du départ ?"
+        },
+        {
+          "type": "text",
+          "text": "Tu as des diapos, des notes ou un livre ? Ajoute-les avec le bouton à côté du champ, ou importe tout un dossier de cours ou une vidéo. Pip s’appuie dessus pour construire les leçons.",
+          "title": "Apporte tes propres supports"
+        },
+        {
+          "type": "text",
+          "text": "Tu vois le plan avant que les leçons soient écrites. Renomme des leçons, laisses-en de côté ou dis en une phrase ce qui doit changer. Si tu en connais déjà une partie, choisis **Passer ce que je sais**. Quelques questions cherchent alors où tu commences. Elles sont difficiles dès le début, ne t’en étonne pas.",
+          "title": "Le plan est une proposition"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tu connais déjà à peu près la moitié d’un nouveau cours. Comment gagner le plus de temps ?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "« Passer ce que je sais », puis quelques questions difficiles"
+            },
+            {
+              "text": "Commencer la première leçon et appuyer chaque fois sur « Trop facile »",
+              "why": "Ça marche, mais une leçon à la fois. Les questions peuvent en régler plusieurs d’un coup."
+            },
+            {
+              "text": "Laisser de côté chaque leçon dont le nom te dit quelque chose",
+              "why": "Un nom peut te dire quelque chose sans que tu saches faire ce qu’il y a derrière. Les questions le montrent."
+            }
+          ],
+          "why": "Si tu réussis une question difficile, tu connais sans doute aussi ce sur quoi elle s’appuie. Ce que tu passes revient une fois en question, par sécurité.",
+          "hint": "Quel moyen peut régler plusieurs leçons d’un coup ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Maintenant, un vrai objectif. Qu’est-ce que tu aimerais comprendre, pour quoi faire, et qu’est-ce que tu sais déjà ?",
+          "goal": true,
+          "answer": "Par exemple : Je veux comprendre comment marchent les vaccins, pour l’expliquer à ma classe dans trois semaines. Je sais ce qu’est une cellule, mais je ne sais rien du système immunitaire.",
+          "points": [
+            "Ce que tu veux comprendre ou savoir faire",
+            "Pour quoi faire, ou pour quand",
+            "Ce que tu sais déjà"
+          ],
+          "hint": "Prends quelque chose qui t’intrigue vraiment. Trois phrases courtes suffisent."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "« Je veux apprendre l’espagnol, pour un voyage en juin. » Qu’est-ce qui aiderait le plus Pip maintenant ?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Pourquoi ce voyage compte pour toi",
+              "why": "Pip connaît déjà l’occasion, et sait que le départ est en juin."
+            },
+            {
+              "text": "Combien de leçons il doit y avoir",
+              "why": "Pip peut le déduire de l’objectif, de la date et de ton point de départ."
+            },
+            {
+              "text": "Ce que tu sais déjà en espagnol"
+            }
+          ],
+          "why": "Quoi et pour quoi faire sont déjà là. Il manque seulement d’où tu pars.",
+          "hint": "Passe les trois questions en revue : quoi, pour quoi faire, d’où tu pars."
+        },
+        {
+          "kind": "order",
+          "prompt": "De l’idée à la première leçon. Mets les étapes dans l’ordre.",
+          "items": [
+            "Écrire l’objectif",
+            "Regarder le plan et le modifier",
+            "Montrer ce que tu sais déjà",
+            "Apprendre la première leçon"
+          ],
+          "why": "Les leçons sont écrites pour toi. Ça vaut donc la peine de dire ce qui doit changer avant de commencer.",
+          "hint": "Que faut-il à Pip avant de pouvoir faire un plan ?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-follow",
+      "name": "Un cours qui change avec toi",
+      "concept": "Modifier un cours",
+      "can": "modifier un cours pendant que tu apprends",
+      "aliases": [],
+      "requires": ["Un bon objectif pour Pip"],
+      "scene": {
+        "cue": "Un chemin qui se divise en deux, et une flèche pour choisir.",
+        "layers": [
+          ["line", "cream", 50, 92, 50, 58, 24, 28],
+          ["line", "cream", 50, 58, 78, 28],
+          ["oval", "leaf", 24, 24, 20, 16],
+          ["oval", "sun", 78, 24, 20, 16],
+          ["arrow", "rose", 50, 40, 26]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Avant le début d’un cours, Pip peut seulement deviner à quelle vitesse tu avanceras. Ça s’améliore pendant que tu apprends. Après chaque chapitre, Pip compare tes réponses aux leçons à venir et propose parfois un changement."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Pip propose de retirer une leçon, et tu ne réagis pas. À ton avis, que se passe-t-il ?",
+          "guess": true,
+          "correct": 0,
+          "options": [
+            {
+              "text": "Rien ne change"
+            },
+            {
+              "text": "La leçon disparaît le lendemain"
+            },
+            {
+              "text": "Le cours s’arrête jusqu’à ma décision"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Rien ne change sans ton accord. Chaque proposition vient avec sa raison, et tu peux l’annuler plus tard. Pour poser la question toi-même, ouvre **Sommaire** dans un cours et choisis **Il me convient toujours ?**",
+          "title": "C’est toi qui décides"
+        },
+        {
+          "type": "text",
+          "text": "Une leçon ne te convient pas ? Ouvre **⋯** en haut de la leçon et choisis **Expliquer cette leçon autrement**, par exemple avec des mots de tous les jours ou plus d’exemples. Si quelque chose a l’air faux, dis-le là aussi. Les leçons sont vérifiées, mais aucune vérification ne trouve toutes les erreurs.",
+          "title": "Faire réécrire une leçon"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Où est-ce que tu changes quoi ?",
+          "bins": ["Dans la leçon", "Dans le plan"],
+          "items": [
+            {
+              "text": "Ici, il me faut plus d’exemples",
+              "bin": 0
+            },
+            {
+              "text": "Le dernier chapitre ne m’intéresse pas",
+              "bin": 1,
+              "why": "Un chapitre entier, c’est l’affaire du plan. Tu le trouves dans « Sommaire »."
+            },
+            {
+              "text": "Cette explication est trop longue",
+              "bin": 0,
+              "why": "Ça concerne une seule leçon. Son menu ⋯ permet de la faire réécrire."
+            },
+            {
+              "text": "Je veux arriver plus vite au sujet",
+              "bin": 1,
+              "why": "Ça change quelles leçons viennent en premier, ça concerne donc le plan."
+            }
+          ],
+          "why": "Une leçon : son menu ⋯. Plusieurs leçons ou leur ordre : « Sommaire ».",
+          "hint": "S’agit-il d’une seule leçon ou de plusieurs ?"
+        },
+        {
+          "type": "do",
+          "kind": "mind",
+          "text": "Qu’est-ce qu’il reste de tout ça ? Quitte la leçon avec la flèche en haut à gauche et ouvre **Ce que tu sais**. Reviens ensuite avec **Continuer**.",
+          "done": "Là, tu vois pour chaque notion la probabilité que tu la saches encore. Si un cours a une date, tu vois aussi ce qu’il en resterait ce jour-là."
+        },
+        {
+          "type": "text",
+          "text": "C’est aussi toi qui décides si les questions reviennent plus ou moins souvent. Sur la page d’accueil, ouvre le menu **⋯** d’un cours et choisis **Objectif et rythme**. Pour un examen, tu voudras peut-être retenir 95 %. Pour une vue d’ensemble, 85 % suffisent.",
+          "title": "Retenir plus, ou avoir moins de questions"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tu fais passer un cours de 90 % à 95 %. Qu’est-ce que ça te coûte ?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Les leçons deviennent plus longues",
+              "why": "Les leçons ne changent pas. Le réglage concerne seulement les questions qui reviennent."
+            },
+            {
+              "text": "Les questions reviennent plus souvent"
+            },
+            {
+              "text": "Ce que tu as appris repart de zéro",
+              "why": "Rien de ce que tu as appris n’est perdu. Seules les pauses raccourcissent."
+            }
+          ],
+          "why": "Pour oublier moins, il faut que la question arrive avant que la courbe soit descendue aussi bas. Les pauses raccourcissent donc.",
+          "hint": "Pense à la courbe. Quand atteint-elle 95 %, et quand 90 % ?"
+        },
+        {
+          "type": "text",
+          "text": "À la fin d’un cours, tu reçois un certificat avec tout ce que tu sais faire. Si tu le sais encore un mois plus tard, il reçoit un sceau. Et Pip propose de petits projets, pour que tu fasses quelque chose de ce que tu as appris. Ce cours aussi a un certificat, et il ne te manque plus qu’une question.\n\nSi quelque chose t’agace dans l’appli, ouvre les réglages en haut à droite et choisis **Signaler un problème**.",
+          "title": "Ce que tu gardes à la fin"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Le cours d’une amie est devenu trop lent pour elle, et les questions viennent trop souvent. Qu’est-ce qu’elle peut changer ?",
+          "answer": "Elle ouvre « Sommaire » et demande si le plan convient toujours. Des leçons peuvent alors être retirées ou regroupées. Dans « Objectif et rythme », elle choisit de retenir un peu moins, et les questions reviennent moins souvent. Dans une leçon, elle peut appuyer sur « Trop facile ».",
+          "points": [
+            "Modifier le plan, ou avancer plus vite avec « Trop facile »",
+            "Choisir moins de questions dans « Objectif et rythme »"
+          ],
+          "hint": "Il y a deux problèmes, et chacun se règle à un endroit différent."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Ton examen est avancé de trois semaines. Où est-ce que tu le dis à l’appli ?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Dans « Objectif et rythme », dans le menu du cours"
+            },
+            {
+              "text": "Dans la prochaine leçon, avec « Trop difficile »",
+              "why": "Ça change l’étape suivante d’une leçon. L’appli ne saurait rien de la nouvelle date."
+            },
+            {
+              "text": "Dans un nouveau cours avec le même objectif",
+              "why": "Ce que tu as appris jusqu’ici resterait alors dans l’ancien cours."
+            }
+          ],
+          "why": "La date fait partie du cours. Les questions et « Ce que tu sais » suivent alors le nouveau jour.",
+          "hint": "La date concerne tout le cours."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Une leçon explique quelque chose, et tu n’arrives pas à suivre. Que peux-tu faire sans l’abandonner ?",
+          "answer": "Appuyer sur « Trop difficile » pour avoir une étape plus petite, parler de la phrase à Pip, ou faire expliquer la leçon autrement depuis son menu ⋯.",
+          "points": [
+            "Au moins un moyen, par exemple « Trop difficile » ou Pip",
+            "La leçon peut être expliquée autrement"
+          ],
+          "hint": "Il y a quelque chose sous chaque étape, en bas et en haut de la page."
+        }
+      ]
+    }
+  ]
+}

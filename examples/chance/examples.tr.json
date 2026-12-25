@@ -1,0 +1,1117 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Örneklerden öğrenmek",
+  "intro": "Bir bilgisayar hiç görmediği bir çiçeğin adını nasıl söyleyebilir? Karşılaştırarak, dürüstçe sınayarak ve hatalarını bilerek.",
+  "buildsOn": "Bir test evet dediğinde",
+  "lessons": [
+    {
+      "name": "Karşılaştırarak tahmin etmek",
+      "concept": "En yakın komşular",
+      "can": "bilinen örneklerden yeni bir şeyi tahmin etmek",
+      "aliases": [
+        "en yakın komşular",
+        "en yakın komşu",
+        "sınıflandırma",
+        "kNN"
+      ],
+      "requires": [],
+      "refresher": {
+        "term": "en yakın komşular",
+        "meaning": "Bilinen örneklerden yenisine en çok benzeyenler."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Yürüyüşte bir süsen çiçeği buluyorsun ve türünü bilmiyorsun. Bir taç yaprağını ölçüyorsun: 4,9 cm uzunluğunda, 1,75 cm genişliğinde. Evde, türü önceden belirlenmiş 15 süsenin kayıtlı olduğu bir defterin var."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Defter sana nasıl yardım edebilir?",
+          "options": [
+            {
+              "text": "İçinde en sık geçen türü seçerim"
+            },
+            {
+              "text": "Taç yaprağı en çok benzeyen çiçeği ararım"
+            },
+            {
+              "text": "Hiç edemez, benim çiçeğim içinde yok"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Benzer çiçekler genellikle aynı türdendir. O hâlde her çiçeği bir nokta olarak çiz, uzunluk sağa, genişlik yukarı doğru olsun. Benzer olanlar artık birbirine yakın durur. En yakındaki nokta **en yakın komşudur**.",
+          "title": "Benzer demek yakın demek"
+        },
+        {
+          "type": "try",
+          "kind": "neighbors",
+          "title": "Bilinen 15 çiçeğin arasında senin çiçeğin",
+          "task": "Yıldızı iki türün arasında bir yere sürükle. Sonra 1, 3 veya 5 komşuya oy verdir.",
+          "star": [4.9, 1.75],
+          "k": 1
+        },
+        {
+          "type": "text",
+          "text": "Tek bir komşu seni yanıltabilir. Belki yanlış ölçülmüştür, belki de sıra dışı bir çiçektir. En yakın 3 komşu oy verirse tuhaf bir nokta artık tek başına karar veremez."
+        },
+        {
+          "type": "example",
+          "title": "Bir dairenin kirasını tahmin et",
+          "steps": [
+            {
+              "text": "Bir daire 60 m² ve merkeze 2 km uzaklıkta."
+            },
+            {
+              "text": "Ona en çok benzeyen üç dairenin kirası 900 €, 950 € ve 1.000 €.",
+              "ask": "Dairelerde “benzer” ne demek?"
+            },
+            {
+              "text": "Kira bir sayı, bu yüzden oylama yerine ortalamayı al: 950 €."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Seninkine benzeyen üç ikinci el bisiklet 180 €, 210 € ve 240 €’ya satıldı. Seninki için kaç € tahmin edersin?",
+          "answer": 210,
+          "tolerance": 0.5,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 630,
+              "why": "Bu, toplam. Onu üç bisiklete böl."
+            },
+            {
+              "value": 240,
+              "why": "Bu, üçünün en yükseği, ortalaması değil."
+            }
+          ],
+          "why": "$(180+210+240)/3=210$.",
+          "hint": "Üç komşuyu da kullan."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Tahmin edilen bir ad mı, yoksa bir sayı mı?",
+          "bins": ["Ad: oylama", "Sayı: ortalama"],
+          "items": [
+            {
+              "text": "Bir metnin dili",
+              "bin": 0
+            },
+            {
+              "text": "Yarınki sıcaklık",
+              "bin": 1
+            },
+            {
+              "text": "Spam olup olmadığı",
+              "bin": 0
+            },
+            {
+              "text": "Otobüsün gelmesine kalan süre",
+              "bin": 1
+            }
+          ],
+          "why": "Sayıların ortalamasını alabilirsin, ama spam ile spam olmayanın arasında bir şey yoktur.",
+          "hint": "Ortalama almak mantıklı olur muydu?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "İnsanları yıl olarak yaşlarına ve euro olarak yıllık gelirlerine göre karşılaştırıyorsun. Komşuların hepsinin geliri neredeyse aynı, ama yaşları çok farklı. Neden?",
+          "options": [
+            {
+              "text": "İnsanlarda yaşın bir önemi yoktur",
+              "why": "Yöntem bunu bilemez. O yalnızca uzaklıkları görür."
+            },
+            {
+              "text": "Euro farkları çok daha büyük sayılardır"
+            },
+            {
+              "text": "Komşu sayısı çok azdır",
+              "why": "Daha çok komşuyla da yine gelir belirleyici olurdu."
+            }
+          ],
+          "correct": 1,
+          "why": "1.000 € fark, 1.000 yıl kadar sayılır. Karşılaştırmadan önce ikisini de benzer bir ölçeğe getir, örneğin 0 ile 1 arasına.",
+          "hint": "Sayı olarak hangi fark daha büyük: 20 yıl mı, 1.000 € mu?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir bilgisayar yeni bir çiçeğin türünü komşularından nasıl tahmin eder?",
+          "answer": "Yeni çiçeğin bilinen her çiçeğe ne kadar benzediğini ölçer, en çok benzeyenleri alır ve tür için onlara oy verdirir.",
+          "points": [
+            "Yeniyi bilinenlerle karşılaştırmak",
+            "En çok benzeyenleri almak",
+            "Kararı onların türüne bırakmak"
+          ],
+          "hint": "Yıldızla ne yaptın?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Neden 1 değil de 3 komşuya soruyoruz?",
+          "options": [
+            {
+              "text": "Tuhaf bir örnek tek başına karar veremez"
+            },
+            {
+              "text": "O zaman yanıt her zaman doğru olur",
+              "why": "Üçü de yanılabilir, yalnızca o kadar kolay değil."
+            },
+            {
+              "text": "Daha hızlı olur",
+              "why": "Biraz daha yavaş olur. Nedeni başka."
+            }
+          ],
+          "correct": 0,
+          "why": "Bir örnek yanlış etiketlenmişse veya sıra dışıysa öbür ikisi onu oylamada geçer."
+        },
+        {
+          "kind": "number",
+          "prompt": "Benzer üç uçuş 50, 55 ve 75 dakika sürdü. Kaç dakika tahmin edersin?",
+          "answer": 60,
+          "tolerance": 0.1,
+          "unit": "dakika",
+          "traps": [
+            {
+              "value": 55,
+              "why": "Bu, ortadaki değer. Ortalama biraz daha yüksek."
+            }
+          ],
+          "why": "$180/3=60$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Komşu ararken hangi birimle ölçtüğün neden önemli?",
+          "answer": "Uzaklığı, sayıları en büyük olan nicelik belirler. Öbürü o zaman neredeyse hiç sayılmaz. Bu yüzden ikisinin ölçeği benzer olmalı.",
+          "points": [
+            "Büyük sayılar uzaklığı belirler",
+            "Onları benzer bir ölçeğe getirmek"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Bilinen noktaların arasında bir yıldız.",
+        "layers": [
+          ["oval", "rose", 22, 64, 12, 12],
+          ["oval", "rose", 32, 76, 12, 12],
+          ["oval", "rose", 18, 82, 12, 12],
+          ["oval", "sky", 70, 26, 12, 12],
+          ["oval", "sky", 82, 38, 12, 12],
+          ["oval", "sky", 64, 42, 12, 12],
+          ["star", "sun", 50, 52, 28]
+        ]
+      }
+    },
+    {
+      "name": "Daha önce görmediği bir test",
+      "concept": "Test verisi",
+      "can": "bir kuralın işe yarayıp yaramadığını dürüstçe sınamak",
+      "aliases": ["test verisi", "eğitim verisi"],
+      "requires": ["Karşılaştırarak tahmin etmek"],
+      "refresher": {
+        "term": "test verisi",
+        "meaning": "Kural oluşturulurken bir kenarda tutulan örnekler."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir uygulama 100 fotoğraftan kuşların adını söylemeyi öğrendi. Yapımcısı ona aynı 100 fotoğrafı yeniden gösteriyor ve o her kuşun adını doğru söylüyor. Reklamda “%100 doğru” yazıyor."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "100 yeni fotoğraftan kaçını doğru bilir?",
+          "options": [
+            {
+              "text": "100’ünü de"
+            },
+            {
+              "text": "En az 90’ını"
+            },
+            {
+              "text": "Reklam bunu söyleyemez"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "En yakın komşuyu düşün. Zaten bildiği bir fotoğrafta en yakın örnek, fotoğrafın kendisidir. Yalnızca onu tanıması yeter. Bu, hafızasının iyi olduğunu gösterir, ama yeni bir kuşun adını söyleyebildiğini göstermez.",
+          "title": "Ezberlemek bilmek demek değil"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Aynı uygulama, iki test",
+          "bars": [
+            {
+              "label": "Öğrendiği fotoğraflar",
+              "value": 100
+            },
+            {
+              "label": "Yeni fotoğraflar",
+              "value": 71
+            }
+          ],
+          "unit": "%",
+          "caption": "Tipik sayılarla uydurulmuş bir örnek."
+        },
+        {
+          "type": "text",
+          "text": "Yani örneklerin bir kısmını ayır. Kural **eğitim verisiyle** oluşturulur. **Test verisi** sona kadar kilitli kalır. Kuralın yeni örneklerde ne kadar iyi olduğunu yalnızca o gösterir."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Bir kuş uygulamasını dürüstçe geliştir ve sına. Adımları sıraya koy.",
+          "items": [
+            "Fotoğraf topla ve kuşların adını yaz",
+            "Bir kısmını kenara ayır",
+            "Uygulamaya geri kalanlarla öğret",
+            "Onu ayırdıklarınla sına",
+            "Bu sonucu bildir"
+          ],
+          "why": "Fotoğraflar öğrenmeden önce ayrılmalı. Sonrasında uygulama onları çoktan görmüş olur.",
+          "hint": "Fotoğraf ayırmak için ne zaman çok geç olur?"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Bir uygulama 400 fotoğraftan öğrendi ve bunların 392’sini doğru biliyor. 50 yeni fotoğrafın ise 41’ini doğru biliyor. Yeni fotoğraflarda yüzde kaç başarılı?",
+          "answer": 82,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 98,
+              "why": "400’de 392, zaten bildiği fotoğraflar."
+            },
+            {
+              "value": 96.2,
+              "why": "İkisini karıştırdın. Bilinen fotoğraflar onu olduğundan iyi gösterir."
+            },
+            {
+              "value": 41,
+              "why": "100’de değil, 50’de 41."
+            }
+          ],
+          "why": "$41/50=\\%82$. Bilinen fotoğraflar sayılmaz.",
+          "hint": "Soruyu hangi fotoğraflar yanıtlıyor?"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Bu dürüst bir test mi?",
+          "bins": ["Dürüst", "Dürüst değil"],
+          "items": [
+            {
+              "text": "Geçen haftanın fiyatlarını bir önceki haftaya kadarki verilerle tahmin etmek",
+              "bin": 0
+            },
+            {
+              "text": "Kenarları biraz kırpılmış eğitim fotoğraflarıyla sınamak",
+              "bin": 1,
+              "why": "Bu hâlâ aynı resimdeki aynı kuş."
+            },
+            {
+              "text": "Başka bir parktan fotoğraflarla sınamak",
+              "bin": 0
+            },
+            {
+              "text": "İyi sonuç verdiği test fotoğraflarını seçmek",
+              "bin": 1
+            }
+          ],
+          "why": "Kural örnekleri daha önce görmemiş olmalı ve kimse onları sonuca göre seçmemeli.",
+          "hint": "Bunun için iyi bir hafızadan fazlası gerekiyor mu?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Biri 50 sürüm geliştiriyor, hepsini aynı test fotoğraflarıyla sınıyor ve en iyi sonucu bildiriyor. Yanlış olan ne?",
+          "options": [
+            {
+              "text": "Hiçbir şey, sürümlerin hiçbiri fotoğrafları görmedi",
+              "why": "Ama seçim onlarla yapıldı."
+            },
+            {
+              "text": "En iyisinin bu fotoğraflarda biraz da şansı yaver gitti"
+            },
+            {
+              "text": "50 sürüm çok az",
+              "why": "Sürüm arttıkça en iyisinin şansı da artar."
+            }
+          ],
+          "correct": 1,
+          "why": "50 denemeden biri bu fotoğraflara rastlantıyla uyar. Seçim yapmak testi tüketir. Dürüst bir sayı için seçimden sonra yeni fotoğraflara ihtiyacın var.",
+          "hint": "50 kez zar atıp en iyi atışı bildirseydin ne olurdu?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Neden öğrenirken kullanılmamış örneklerle sınarız?",
+          "answer": "Bilinen örnekleri hatırlamak yeter. Kuralın görmediği şeylerde de işe yarayıp yaramadığını yalnızca yeniler gösterir ve kural zaten bunun için var.",
+          "points": [
+            "Bilinen örnekler ezberlenebilir",
+            "Gerçek kullanımda işe yarayıp yaramadığını yeniler gösterir"
+          ],
+          "hint": "Uygulama 100 fotoğrafla ne yaptı?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Özel öğretmenin sınav sorularını sana ödev olarak veriyor, sonra sınavdan %100 alıyorsun. Bu neyi gösterir?",
+          "answer": "Yalnızca bu yanıtları bildiğimi. Yeni soruları çözüp çözemeyeceğimi göstermez, çünkü testi önceden görmüştüm.",
+          "points": [
+            "Bu soruları hatırladığını gösterir",
+            "Yeni sorular hakkında bir şey söylemez"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Test verisini ne zaman kenara ayırırsın?",
+          "options": [
+            {
+              "text": "Öğrenmeden önce"
+            },
+            {
+              "text": "Öğrendikten sonra",
+              "why": "O zaman kural onu çoktan görmüş olur."
+            },
+            {
+              "text": "Sonuç kötü çıkınca",
+              "why": "Sonuca göre seçmek testi değersiz kılar."
+            }
+          ],
+          "correct": 0,
+          "why": "Test verisi kuralı hiçbir şekilde etkilememeli."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Bir kuralın oluşturulduğu örneklere ___ verisi denir.",
+          "accept": ["eğitim", "eğitme", "öğrenme", "öğretme"],
+          "why": "Kenara ayrılan öbürleri ise test verisidir."
+        }
+      ],
+      "scene": {
+        "cue": "Bazı fotoğraflar kilitli kalır.",
+        "layers": [
+          ["box", "sky", 24, 30, 24, 18],
+          ["box", "sky", 52, 30, 24, 18],
+          ["box", "sky", 38, 54, 24, 18],
+          ["box", "orange", 76, 68, 34, 28],
+          ["key", "sun", 76, 68, 26]
+        ]
+      }
+    },
+    {
+      "name": "Yanılmanın iki yolu",
+      "concept": "Yanlış alarmlar ve gözden kaçanlar",
+      "can": "bir alarmın ne kadar dikkatli olması gerektiğine karar vermek",
+      "aliases": ["yanlış alarm", "eşik"],
+      "requires": ["Daha önce görmediği bir test"],
+      "refresher": {
+        "term": "eşik",
+        "meaning": "Alarmın çalmaya başladığı değer."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir duman dedektörü havadaki duman miktarını ölçer. Kızarmış ekmek az duman çıkarır, yangın genellikle daha çok. Ama bazen ekmekten yoğun duman çıkar, bazen de yangın küçük başlar."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Dedektör hiç yanılmayacak şekilde ayarlanabilir mi?",
+          "options": [
+            {
+              "text": "Evet, doğru ayarla"
+            },
+            {
+              "text": "Hayır, bazı ekmekler bazı yangınlardan daha çok duman çıkarır"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Dedektörün bir **eşiğe** ihtiyacı var: Duman bu miktarı aşınca çalar. İki tür hata vardır. **Yanlış alarm** seni kızarmış ekmek yüzünden uyandırır. **Gözden kaçan** bir yangın ise yanmaya devam eder.",
+          "title": "İki hata, tek ayar"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Duman dedektörünü ayarla",
+          "task": "Eşiği kaydır. İki hatayı da küçük tutmaya çalış. Sonra onu neredeyse hiçbir yangın gözden kaçmayacak şekilde ayarla.",
+          "x": [0, 11],
+          "y": [0, 1.1],
+          "xLabel": "duman miktarı",
+          "yLabel": "ne sıklıkta",
+          "sliders": [
+            {
+              "id": "t",
+              "label": "Alarm eşiği",
+              "min": 1,
+              "max": 10,
+              "step": 0.5,
+              "value": 5.5,
+              "stops": [3, 5.5, 8]
+            }
+          ],
+          "curves": [
+            {
+              "y": "exp(-(x-4)^2/2)",
+              "label": "Ekmek"
+            },
+            {
+              "y": "exp(-(x-7)^2/2)",
+              "label": "Yangın"
+            },
+            {
+              "y": "if(x>t,1.05,0)",
+              "label": "Alarm"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "ekmekte yanlış alarm, %",
+              "value": "100/(1+exp(1.7*(t-4)))",
+              "digits": 0
+            },
+            {
+              "label": "gözden kaçan yangın, %",
+              "value": "100/(1+exp(1.7*(7-t)))",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Bir tarafta kazandığını öbür tarafta kaybedersin. Bu yüzden hataları saymak yetmez. Her birinin neye mal olduğunu da bilmen gerekir."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Yanlış alarm mı, gözden kaçan mı?",
+          "bins": ["Yanlış alarm", "Gözden kaçan"],
+          "items": [
+            {
+              "text": "Normal bir e-posta spam klasörüne düşüyor",
+              "bin": 0
+            },
+            {
+              "text": "Hasta birine sağlıklı olduğu söyleniyor",
+              "bin": 1
+            },
+            {
+              "text": "Bariyer, bileti olmayan bir araba için açılıyor",
+              "bin": 1,
+              "why": "Bariyerin onu durdurması gerekirdi, ama durdurmadı."
+            },
+            {
+              "text": "Parasını ödediğin hâlde mağazanın alarmı çalıyor",
+              "bin": 0
+            }
+          ],
+          "why": "Yanlış alarm, ortada bir şey yokken çalar. Gözden kaçanda ise gerçek olaya tepki verilmez.",
+          "hint": "Bulunacak bir şey var mıydı?"
+        },
+        {
+          "type": "example",
+          "title": "Bir ayar neye mal olur?",
+          "steps": [
+            {
+              "text": "Diyelim ki bir yanlış alarm 1 puana, gözden kaçan bir yangın 100 puana mal oluyor."
+            },
+            {
+              "text": "Hassas ayar: 30 yanlış alarm, gözden kaçan 0. Maliyet: 30."
+            },
+            {
+              "text": "Sakin ayar: 2 yanlış alarm, gözden kaçan 1. Maliyet: 102.",
+              "ask": "Hangi ayarda daha az hata var ve hangisi daha iyi?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Başka bir ayarda 12 yanlış alarm oluyor, 2 yangın gözden kaçıyor. Bir yanlış alarm 1 puana, gözden kaçan bir yangın 100 puana mal oluyor. Bu ayarın maliyeti ne?",
+          "answer": 212,
+          "tolerance": 0.1,
+          "unit": "puan",
+          "traps": [
+            {
+              "value": 14,
+              "why": "Bu, hataların sayısı. Gözden kaçan bir yangın 100 kat ağır basar."
+            },
+            {
+              "value": 1202,
+              "why": "İki maliyeti birbiriyle karıştırdın."
+            }
+          ],
+          "why": "$12\\cdot 1+2\\cdot 100=212$. Maliyeti 30 olan hassas ayardan çok daha kötü.",
+          "hint": "Her hata türünü ayrı ayrı tart."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir spam filtresi sıkı veya gevşek olabilir. Kaybolan bir iş teklifi sana çok zarar verir, fazladan bir reklam ise neredeyse hiç. Onu nasıl ayarlarsın?",
+          "options": [
+            {
+              "text": "Gevşek, biraz spam geçebilir"
+            },
+            {
+              "text": "Sıkı, hiç spam geçmesin",
+              "why": "O zaman daha çok gerçek e-posta atılır ve burada pahalı olan hata budur."
+            },
+            {
+              "text": "Ortada, en adili her zaman budur",
+              "why": "Orta, ancak iki hata aynı şeye mal oluyorsa doğrudur."
+            }
+          ],
+          "correct": 0,
+          "why": "Burada pahalı hata yanlış alarm. Duman dedektöründe tam tersiydi.",
+          "hint": "İki hatadan hangisine razı olurdun?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Yanlış alarmlar insanları rahatsız ettiği hâlde duman dedektörü neden bu kadar kolay çalar?",
+          "answer": "Çünkü bir yangını gözden kaçırmak yanlış alarmdan çok daha kötüdür. Daha az yangının gözden kaçması ancak daha çok yanlış alarmla mümkündür, bu yüzden eşik düşük ayarlanır.",
+          "points": [
+            "Gözden kaçan bir yangın, yanlış alarmdan çok daha pahalıya mal olur",
+            "Gözden kaçanlar azaldıkça yanlış alarmlar artar"
+          ],
+          "hint": "Eşiği kaydırdığında iki sayıya ne oldu?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Bir alarmın eşiğini yükseltiyorsun. İki tür hataya ne olur?",
+          "answer": "Yanlış alarmlar azalır, gözden kaçanlar artar, çünkü artık daha güçlü bir sinyal gerekir.",
+          "points": ["Yanlış alarmlar azalır", "Gözden kaçanlar artar"]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Bir telefonun yüz tanıma kilidi fazla gevşek. Hangi hata daha sık olur?",
+          "options": [
+            {
+              "text": "Bir yabancıya açılır"
+            },
+            {
+              "text": "Seni tanımaz",
+              "why": "Bu, fazla sıkı olduğunda olur."
+            },
+            {
+              "text": "İkisi de",
+              "why": "Biri artarken öbürü azalır."
+            }
+          ],
+          "correct": 0,
+          "why": "Gevşek demek, daha az benzerlikle yetinmesi demek."
+        },
+        {
+          "kind": "number",
+          "prompt": "Her biri 5 € olan 20 yanlış alarm ve her biri 200 € olan 3 gözden kaçan olay var. Hatalar toplam kaç € eder?",
+          "answer": 700,
+          "tolerance": 0.5,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 23,
+              "why": "Bu, hataların sayısı."
+            },
+            {
+              "value": 205,
+              "why": "Bu, her türden birer tane. Ne kadar sık olduklarıyla çarp."
+            }
+          ],
+          "why": "$20\\cdot 5+3\\cdot 200=700$."
+        }
+      ],
+      "scene": {
+        "cue": "Ekmek mi, yangın mı?",
+        "layers": [
+          ["oval", "cream", 50, 24, 52, 22],
+          ["oval", "rose", 50, 24, 14, 8],
+          ["line", "sky", 38, 44, 34, 56, 40, 66],
+          ["line", "sky", 60, 44, 56, 56, 62, 66],
+          ["poly", "orange", 50, 56, 64, 86, 36, 86],
+          ["poly", "sun", 50, 68, 58, 86, 42, 86]
+        ]
+      }
+    },
+    {
+      "name": "Gerçek olamayacak kadar kusursuz",
+      "concept": "Aşırı öğrenme",
+      "can": "örneklerini yalnızca ezberlemiş bir kuralı fark etmek",
+      "aliases": ["aşırı öğrenme", "Aşırı öğrenme"],
+      "requires": ["Daha önce görmediği bir test"],
+      "refresher": {
+        "term": "aşırı öğrenme",
+        "meaning": "Kural, örneklerine o kadar sıkı uyar ki onlardaki rastlantıları da öğrenir."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Dondurma satıyorsun ve yedi gün boyunca sıcaklığı ve sattığın külah sayısını not ediyorsun. Sıcak günlerde daha çok satıyorsun, ama hiçbir zaman tam bir çizgi üzerinde değil. Bir gün bir okul sınıfı uğradı, başka bir gün hava rüzgârlıydı."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Hangi eğri ertesi günü daha iyi tahmin eder?",
+          "options": [
+            {
+              "text": "Yedi noktanın hepsinden tam olarak geçen bir eğri"
+            },
+            {
+              "text": "Noktaların yakınından geçen basit bir eğri"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Her noktayı izlemeli mi?",
+          "task": "Kaydırıcıyı %100’e getir. Bilinen yedi gündeki hata kaybolur. Eğrinin noktaların arasında ve yeni günlerde ne yaptığına bak.",
+          "x": [0, 8],
+          "y": [0, 9],
+          "xLabel": "sıcaklık",
+          "yLabel": "satılan külah (×10)",
+          "sliders": [
+            {
+              "id": "w",
+              "label": "Noktaları ne kadar yakından izlediği",
+              "min": 0,
+              "max": 100,
+              "step": 5,
+              "value": 0,
+              "stops": [0, 50, 100],
+              "unit": "%"
+            }
+          ],
+          "curves": [
+            {
+              "y": "1+0.8*x+w/100*cos(pi*x)",
+              "label": "Tahmin"
+            }
+          ],
+          "points": [
+            [1, 0.8],
+            [2, 3.6],
+            [3, 2.4],
+            [4, 5.2],
+            [5, 4],
+            [6, 6.8],
+            [7, 5.6]
+          ],
+          "readouts": [
+            {
+              "label": "tipik hata, bilinen günler",
+              "value": "1-w/100",
+              "digits": 1
+            },
+            {
+              "label": "tipik hata, yeni günler",
+              "value": "sqrt(1+(w/100)^2)",
+              "digits": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Sıcaklığı aynı olan bir sonraki günde okul sınıfı yeniden gelmeyecek. Her noktadan geçen bir eğri, böyle rastlantıları bir kuralmış gibi öğrenir. Buna **aşırı öğrenme** (İngilizcesi overfitting) denir.",
+          "title": "Rastlantıları öğrenmek"
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "Aynı veriler için üç kural",
+          "head": ["Kural", "Hata, bilinen günler", "Hata, yeni günler"],
+          "rows": [
+            ["Hep aynı sayı", "20", "21"],
+            ["Düz bir çizgi", "9", "10"],
+            ["Her noktadan geçen", "0", "15"]
+          ],
+          "caption": "Uydurma sayılar, günlük külah olarak."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Yarın hangi kuralı kullanırdın?",
+          "options": [
+            {
+              "text": "Hep aynı sayı",
+              "why": "Havayı hiç hesaba katmıyor ve her yerde çok yanılıyor. Fazla basit."
+            },
+            {
+              "text": "Düz çizgiyi"
+            },
+            {
+              "text": "Her noktadan geçeni, hiç hata yapmıyor",
+              "why": "Zaten bildiği günlerde hata yapmıyor. Yarın ise yeni bir gün."
+            }
+          ],
+          "correct": 1,
+          "why": "Yeni günlerde en küçük hata onda ve yarın da böyle bir gün.",
+          "hint": "Hangi sütun yarınla ilgili?"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Hatalar sana ne söylüyor?",
+          "bins": ["Fazla basit", "Aşırı öğrenmiş", "İyi uyuyor"],
+          "items": [
+            {
+              "text": "Bilinen %2, yeni %25",
+              "bin": 1
+            },
+            {
+              "text": "Bilinen %30, yeni %31",
+              "bin": 0,
+              "why": "Bildiklerinde bile kötü, yani kuralı bile öğrenmemiş."
+            },
+            {
+              "text": "Bilinen %5, yeni %6",
+              "bin": 2
+            },
+            {
+              "text": "Bilinen %0, yeni %40",
+              "bin": 1
+            }
+          ],
+          "why": "Bilinen ile yeni arasındaki büyük fark aşırı öğrenmeyi gösterir. İkisi de yüksekse kural fazla basittir.",
+          "hint": "Önce iki sayıyı birbiriyle karşılaştır, sonra ne kadar büyük olduklarına bak."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Bir kural bilinen 100 durumun 4’ünde, yeni 50 durumun 13’ünde yanılıyor. Yenilerde kaç yüzde puanı daha kötü?",
+          "answer": 22,
+          "tolerance": 0.1,
+          "unit": "puan",
+          "traps": [
+            {
+              "value": 9,
+              "why": "50’de 13, %13 değil, %26 eder."
+            },
+            {
+              "value": 26,
+              "why": "Bu, yeni durumlardaki hata. Bilinenlerdeki hatayı bundan çıkar."
+            }
+          ],
+          "why": "$\\%26-\\%4=22$ puan. Böyle bir fark bir uyarıdır.",
+          "hint": "Önce ikisini de yüzdeye çevir."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Kuralında aşırı öğrenme var. Ne işe yarar?",
+          "options": [
+            {
+              "text": "Daha çok örnek veya daha basit bir kural"
+            },
+            {
+              "text": "Aynı örneklerden daha uzun süre öğrenmesi",
+              "why": "O zaman rastlantıları daha da eksiksiz öğrenir."
+            },
+            {
+              "text": "Test verisini örneklere katıp yeniden onunla sınamak",
+              "why": "O zaman hata yalnızca daha küçük görünür, çünkü yanıtları biliyordur."
+            }
+          ],
+          "correct": 0,
+          "why": "Daha çok örnekle rastlantılar birbirini götürür. Daha basit bir kuralda ise onları saklayacak yer yoktur.",
+          "hint": "Rastlantıların önemini ne azaltır?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir kural örneklerinde hiç hata yapmıyor. Bu seni neden şüphelendirmeli?",
+          "answer": "Gerçek verilerde rastlantılar vardır. Hiç hata yapmayan bir kural büyük olasılıkla onları ezberlemiştir ve yeni durumlarda daha kötü olur. Bu yüzden onu yeni örneklerle sınarım.",
+          "points": [
+            "Büyük olasılıkla rastlantıları da öğrenmiştir",
+            "Yeni durumlarda çok daha kötü olabilir"
+          ],
+          "hint": "Okul sınıfını düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Aşırı öğrenmeyi iki sayıdan nasıl anlarsın?",
+          "answer": "Bilinen örneklerdeki hata küçüktür, yenilerdeki hata ise çok daha büyüktür.",
+          "points": [
+            "Bilinen örneklerde küçük hata",
+            "Yenilerde çok daha büyük hata"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Hata, bilinen örneklerde %28, yenilerde %29. Neler oluyor?",
+          "options": [
+            {
+              "text": "Kural fazla basit"
+            },
+            {
+              "text": "Kural aşırı öğrenmiş",
+              "why": "O zaman bilinenlerde çok daha iyi olurdu."
+            },
+            {
+              "text": "Her şey yolunda, ikisi de aynı",
+              "why": "Birbirine yakınlar, ama ikisi de yüksek."
+            }
+          ],
+          "correct": 0,
+          "why": "Öğrendiği örnekleri bile açıklayamıyor."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Bir kural örneklerindeki rastlantıları da kaparsa buna ___ denir.",
+          "accept": [
+            "aşırı öğrenme",
+            "overfitting",
+            "over-fitting",
+            "aşırı uyum",
+            "ezberleme",
+            "ezber",
+            "aşırı uydurma"
+          ],
+          "why": "Kendi örneklerine fazla sıkı uyar ve yenilerde kötü sonuç verir."
+        }
+      ],
+      "scene": {
+        "cue": "Sakin bir çizgi ve gergin bir çizgi.",
+        "layers": [
+          ["line", "leaf", 10, 78, 90, 26],
+          [
+            "line",
+            "rose",
+            12,
+            60,
+            24,
+            86,
+            38,
+            44,
+            52,
+            72,
+            66,
+            26,
+            80,
+            54,
+            90,
+            18
+          ],
+          ["oval", "sun", 24, 82, 9, 9],
+          ["oval", "sun", 38, 48, 9, 9],
+          ["oval", "sun", 52, 68, 9, 9],
+          ["oval", "sun", 66, 30, 9, 9]
+        ]
+      }
+    },
+    {
+      "name": "Bırak bilgisayar saysın",
+      "concept": "Kodda doğruluk oranı",
+      "can": "tahminlere not veren küçük bir program yazmak",
+      "aliases": ["doğruluk oranı"],
+      "requires": ["Yanılmanın iki yolu"],
+      "refresher": {
+        "term": "doğruluk oranı",
+        "meaning": "Doğru çıkan tahminlerin payı."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Kuş uygulaman 5.000 test fotoğrafına ad verdi. Kimse 5.000 adı elle karşılaştırmak istemez. Altı satır Python bunu göz açıp kapayana kadar yapar. Bu ders için Python bilmen gerekmez."
+        },
+        {
+          "type": "figure",
+          "kind": "code",
+          "title": "Yanlış alarmları say",
+          "code": "def false_alarms(alarm, fire):\n    count = 0\n    for a, f in zip(alarm, fire):\n        if a and not f:\n            count += 1\n    return count",
+          "caption": "Örneğin false_alarms([True, True], [True, False]) 1 verir."
+        },
+        {
+          "type": "text",
+          "text": "Onu yukarıdan aşağıya oku. Sayaç 0’dan başlar. **zip** iki listeyi yan yana, çift çift gezer. Alarm var, ama yangın yoksa sayaç 1 artar. Sonunda fonksiyon bu sayıyı geri verir.",
+          "title": "Yan yana"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "false_alarms([True, True, False, True], [False, True, False, False]) ne verir?",
+          "answer": 2,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 3,
+              "why": "Bu her alarmı sayar. İkincisi gerçek bir yangındı."
+            },
+            {
+              "value": 1,
+              "why": "Dört çiftin hepsini gözden geçir. Sonuncusu da sayılır."
+            }
+          ],
+          "why": "1. ve 4. çiftte yangın olmadan alarm var.",
+          "hint": "İki listeyi alt alta yaz."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Bir program iki listede kaç adın aynı olduğunu saysın. Adımlarını sıraya koy.",
+          "items": [
+            "Sayacı 0 yap",
+            "Sıradaki ad çiftini al",
+            "İkisi aynıysa 1 ekle",
+            "Son çiftten sonra sayacı geri ver"
+          ],
+          "why": "Sayaç her çiftte 0 yapılsaydı daha önceki her şeyi unuturdu.",
+          "hint": "Üzerine ekleyebilmen için önce ne olmalı?"
+        },
+        {
+          "type": "text",
+          "text": "**Doğruluk oranı**, doğru adların sayısının bütün adların sayısına bölümüdür. Python’da iki değer iki eşittir işaretiyle karşılaştırılır: a == b."
+        },
+        {
+          "type": "check",
+          "kind": "code",
+          "prompt": "accuracy(said, truth) fonksiyonunu tamamla. Fonksiyon, “said” listesindeki adlardan “truth” ile aynı olanların payını verir. 4 addan 3’ü doğruysa 0.75 verir. İki liste aynı uzunluktadır ve en az bir ad içerir.",
+          "starter": "def accuracy(said, truth):\n    right = 0\n    for s, t in zip(said, truth):\n        ...\n    return right / len(truth)",
+          "solution": "def accuracy(said, truth):\n    right = 0\n    for s, t in zip(said, truth):\n        if s == t:\n            right += 1\n    return right / len(truth)",
+          "tests": [
+            {
+              "call": "accuracy(['owl', 'jay', 'owl', 'wren'], ['owl', 'jay', 'jay', 'wren'])",
+              "want": "0.75"
+            },
+            {
+              "call": "accuracy(['owl'], ['owl'])",
+              "want": "1.0",
+              "why": "Bir ad var ve doğru."
+            },
+            {
+              "call": "accuracy(['owl', 'jay'], ['jay', 'owl'])",
+              "want": "0.0",
+              "why": "Aynı adlar başka bir sırada olunca hepsi yanlış. Çift çift karşılaştır."
+            },
+            {
+              "call": "accuracy(['owl', 'owl', 'owl', 'owl'], ['owl', 'jay', 'jay', 'jay'])",
+              "want": "0.25",
+              "why": "Hep aynı şeyi söylemek yalnızca uyduğu yerde doğrudur."
+            },
+            {
+              "call": "accuracy(['Owl', 'jay'], ['owl', 'jay'])",
+              "want": "0.5",
+              "why": "“Owl” ve “owl” Python için farklı değerlerdir."
+            },
+            {
+              "call": "accuracy(['a', 'b'] * 500, ['a', 'a'] * 500)",
+              "want": "0.5",
+              "why": "Uzun bir liste, yarısı doğru."
+            }
+          ],
+          "why": "Aynı olan her çift 1 ekler. Ad sayısına bölünce bu sayı bir paya dönüşür.",
+          "hint": "Yanlış alarmları saymaya benziyor. Yalnızca koşul farklı."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "100 fotoğrafın 99’unda serçe var. Her zaman “serçe” diyen bir programın doğruluk oranı %99. Bunun hakkında ne düşünürsün?",
+          "options": [
+            {
+              "text": "Mükemmel, %99’u geçmek zor",
+              "why": "Başka hiçbir kuşu tanımadı."
+            },
+            {
+              "text": "Bir işe yaramaz, nadir kuşu hiç bulmaz"
+            },
+            {
+              "text": "Doğruluk oranı yanlış olmalı",
+              "why": "100 adın 99’u gerçekten aynı. Sayı doğru, yalnızca az şey söylüyor."
+            }
+          ],
+          "correct": 1,
+          "why": "Bir şey nadirse yüksek bir doğruluk oranı kolaydır. Duman dedektöründe olduğu gibi, gözden kaçanlara ayrıca bak.",
+          "hint": "Hangi kuşu bulmak isterdin?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Program doğruluk oranını nasıl bulur ve bu sayı ne zaman yanıltır?",
+          "answer": "İki listeyi çift çift gezer, kaç kez aynı olduklarını sayar ve çift sayısına böler. Bir yanıt öbürlerinden çok daha yaygınsa hep onu vermek de yüksek bir sonuç getirir.",
+          "points": [
+            "Aynı olan çiftleri saymak",
+            "Çift sayısına bölmek",
+            "Bir yanıt çok daha yaygınsa yanıltır"
+          ],
+          "hint": "Önce döngüyü, sonra serçeleri düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "12 tahminin 3’ü yanlış. Doğruluk oranı yüzde kaç?",
+          "answer": 75,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 25,
+              "why": "Bu, yanlışların payı."
+            },
+            {
+              "value": 9,
+              "why": "9’u doğru. Şimdi 12’ye böl."
+            }
+          ],
+          "why": "$9/12=75\\,\\%$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Hiç çalmayan bir alarm 365 günün 364’ünde haklıdır. Neden yine de işe yaramaz?",
+          "answer": "Çünkü önemli olan tek günü kaçırır. Bir şey nadirse yüksek bir doğruluk oranı az şey söyler ve gözden kaçanları sayman gerekir.",
+          "points": [
+            "Tek gerçek olayı kaçırır",
+            "Nadir olaylarda yüksek bir doğruluk oranı az şey söyler"
+          ]
+        },
+        {
+          "kind": "gap",
+          "prompt": "Tahminlerin ne kadarının tuttuğunu gösteren sayıya ___ denir.",
+          "accept": ["doğruluk oranı", "doğruluk", "isabet oranı", "isabet"],
+          "why": "Doğruların hepsine bölümü."
+        }
+      ],
+      "scene": {
+        "cue": "İki liste, çift çift karşılaştırılmış.",
+        "layers": [
+          ["box", "cream", 28, 26, 30, 14],
+          ["box", "cream", 72, 26, 30, 14],
+          ["box", "cream", 28, 50, 30, 14],
+          ["box", "rose", 72, 50, 30, 14],
+          ["box", "cream", 28, 74, 30, 14],
+          ["box", "cream", 72, 74, 30, 14],
+          ["line", "leaf", 45, 26, 55, 26],
+          ["line", "leaf", 45, 74, 55, 74]
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "chance",
+  "name": "Olasılıklarla düşünmek",
+  "about": "Riskler, ipuçları ve tahminler üzerine on kısa ders. Günlük kararlar için ve makine öğrenmesine ilk adım olarak.",
+  "paths": [
+    {
+      "id": "chance-1",
+      "title": "İpuçları ve olasılıklar",
+      "file": "clues.json"
+    },
+    {
+      "id": "chance-2",
+      "title": "Örneklerden öğrenmek",
+      "file": "examples.json"
+    }
+  ]
+}

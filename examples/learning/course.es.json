@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "learning",
+  "name": "Cómo funciona el aprendizaje",
+  "about": "Cinco lecciones cortas sobre cómo estudiar para que después aún lo sepas. También explican por qué esta app enseña como enseña.",
+  "paths": [
+    {
+      "id": "learning-1",
+      "title": "Cómo funciona el aprendizaje",
+      "file": "learning.json"
+    }
+  ]
+}

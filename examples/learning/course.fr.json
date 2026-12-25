@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "learning",
+  "name": "Comment on apprend",
+  "about": "Cinq petites leçons pour apprendre de façon à t’en souvenir encore plus tard. Elles expliquent aussi pourquoi cette appli enseigne comme elle le fait.",
+  "paths": [
+    {
+      "id": "learning-1",
+      "title": "Comment on apprend",
+      "file": "learning.json"
+    }
+  ]
+}

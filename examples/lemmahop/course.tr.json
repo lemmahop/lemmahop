@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "lemmahop",
+  "name": "Lemmahop’u tanımak",
+  "about": "Uygulamanın kendisi üzerine beş kısa ders. Onu kullanarak öğrenirsin.",
+  "paths": [
+    {
+      "id": "lemmahop-1",
+      "title": "İlk adımlar",
+      "file": "steps.json"
+    },
+    {
+      "id": "lemmahop-2",
+      "title": "Kendi kursun",
+      "file": "own.json"
+    }
+  ]
+}

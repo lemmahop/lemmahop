@@ -1,0 +1,1137 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Aprender para que dure",
+  "intro": "Por qué unas horas de estudio duran años y otras solo un día.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "learning-recall",
+      "name": "Recordar es mejor que releer",
+      "concept": "Práctica de recuperación",
+      "can": "estudiar una página de modo que la semana que viene aún la sepas",
+      "aliases": ["práctica de recuperación", "efecto del test"],
+      "requires": [],
+      "refresher": {
+        "term": "práctica de recuperación",
+        "meaning": "Sacar algo de tu memoria, por ejemplo al responder una pregunta con el libro cerrado."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Mia y Jo leen las mismas dos páginas para un examen dentro de una semana. Después les quedan diez minutos. Mia lee las páginas otra vez. Jo cierra el libro, escribe todo lo que recuerda y luego busca lo que le faltó."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Quién sabrá probablemente más dentro de una semana?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Mia, porque lo vio todo dos veces"
+            },
+            {
+              "text": "Jo, porque tuvo que recordarlo"
+            },
+            {
+              "text": "Los dos igual, el tiempo fue el mismo"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "text",
+          "text": "Probablemente Jo. Cuando intentas recordar algo, también lo sabes mejor después. En psicología se llama **práctica de recuperación**: sacar algo de la memoria en vez de volver a leerlo.",
+          "title": "Recordar es practicar"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Cuánto mejor salió el examen posterior, en desviaciones estándar",
+          "bars": [
+            {
+              "label": "Preguntas sin las respuestas",
+              "value": 0.37
+            },
+            {
+              "label": "Preguntas con las respuestas después",
+              "value": 0.54
+            }
+          ],
+          "caption": "Promedio de 222 estudios en clases reales, en comparación con todas las demás formas de estudiar. Yang y otros, 2021."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Qué añade el gráfico a la historia de Jo?",
+          "options": [
+            {
+              "text": "Buscar lo que te faltó hace que la práctica sirva más"
+            },
+            {
+              "text": "Las preguntas solo ayudan si nadie muestra las respuestas",
+              "why": "Es al revés. La barra con respuestas es la más larga."
+            },
+            {
+              "text": "Las preguntas solo ayudan a quien ya sabe mucho",
+              "why": "El gráfico compara dos tipos de preguntas. No dice nada de quién las respondió."
+            }
+          ],
+          "correct": 0,
+          "why": "Las dos barras muestran una mejora. Es mayor cuando después llega la respuesta correcta, porque así ningún error se queda sin corregir.",
+          "hint": "Compara las dos etiquetas."
+        },
+        {
+          "type": "text",
+          "text": "¿Y por qué da tan buena sensación releer? La segunda vez, cada frase te suena, y es fácil confundir eso con saberlo. En un examen la idea te la tienes que sacar tú de la cabeza."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "¿Cuáles de estas cosas son práctica de recuperación?",
+          "bins": ["Práctica de recuperación", "Volver a meterlo"],
+          "items": [
+            {
+              "text": "Explicarle una demostración a un amigo sin apuntes",
+              "bin": 0
+            },
+            {
+              "text": "Marcar en amarillo las frases clave",
+              "bin": 1,
+              "why": "Tienes la frase delante. Tu memoria no tiene nada que hacer."
+            },
+            {
+              "text": "Dibujar un esquema de memoria",
+              "bin": 0
+            },
+            {
+              "text": "Ver la clase por segunda vez",
+              "bin": 1,
+              "why": "Parece productivo, pero nada tiene que salir de tu memoria."
+            },
+            {
+              "text": "Resolver un examen antiguo con el libro cerrado",
+              "bin": 0
+            }
+          ],
+          "why": "Fíjate en dónde está la respuesta. Si la tienes delante, tu memoria no tiene nada que hacer.",
+          "hint": "¿De dónde sale la respuesta en cada caso?"
+        },
+        {
+          "type": "example",
+          "title": "Convertir una página en práctica",
+          "steps": [
+            {
+              "text": "Lee una página sobre cómo funcionan las vacunas."
+            },
+            {
+              "text": "Ciérrala. Escribe las tres cosas que le contarías a un amigo.",
+              "ask": "¿Por qué cerrarla primero?"
+            },
+            {
+              "text": "Ábrela otra vez y compara. Marca solo lo que faltaba o estaba mal."
+            },
+            {
+              "text": "Convierte cada hueco en una pregunta para mañana."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Pon en orden una buena ronda de estudio.",
+          "items": [
+            "Leer una parte corta",
+            "Cerrarla y escribir lo que recuerdas",
+            "Comparar con el texto",
+            "Anotar los huecos como preguntas"
+          ],
+          "why": "Leer va primero, porque tiene que haber algo que recordar. Comparar solo ayuda después de tu propio intento.",
+          "hint": "¿Qué tiene que existir antes de que puedas comparar?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Estudiaste vocabulario con tarjetas y acertaste 6 de 10. ¿Qué fue lo más útil?",
+          "options": [
+            {
+              "text": "Las 6 que acertaste, porque el éxito motiva",
+              "why": "Acertar da gusto, pero las otras no fueron en vano. Intentaste recordarlas y luego viste la respuesta."
+            },
+            {
+              "text": "Los 10 intentos, siempre que vieras las respuestas correctas"
+            },
+            {
+              "text": "Darles la vuelta rápido a las 4 tarjetas que fallaste",
+              "why": "Si les das la vuelta rápido, te saltas el intento, y es el intento lo que entrena tu memoria."
+            }
+          ],
+          "correct": 1,
+          "why": "Cada intento entrena tu memoria. Si después ves la respuesta, ayuda incluso uno fallido.",
+          "hint": "Piensa en lo que hizo Jo después de escribirlo todo."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Un amigo lee cada capítulo tres veces antes de un examen. ¿Qué le propondrías en su lugar, y por qué?",
+          "answer": "Leer una vez, cerrar el libro, escribir lo que recuerda y comparar. Lo que uno saca de su propia memoria dura más. Al releer, sobre todo, el texto resulta conocido.",
+          "points": [
+            "Sacarlo de la memoria en vez de volver a leer",
+            "Comparar después con el texto",
+            "Releer hace que te suene, pero no que sepas decirlo por tu cuenta"
+          ],
+          "hint": "¿Qué hizo Jo con sus diez minutos?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "¿Por qué un texto parece más fácil la segunda vez que lo lees, y por qué te puede engañar?",
+          "answer": "Te suena. Reconocer una frase es más fácil que formular la idea sin ella, y por eso crees que sabes más de lo que sabes.",
+          "points": [
+            "El texto te suena",
+            "Reconocerlo es más fácil que decirlo por tu cuenta"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Te quedan cinco minutos al final de una clase. ¿Qué te ayuda más para la semana que viene?",
+          "options": [
+            {
+              "text": "Leer tus apuntes una vez más",
+              "why": "El trabajo lo harían los apuntes. Tu memoria descansa."
+            },
+            {
+              "text": "Escribir los puntos principales sin mirar"
+            },
+            {
+              "text": "Pasar tus apuntes a limpio",
+              "why": "Al copiar tienes la respuesta delante todo el tiempo."
+            }
+          ],
+          "correct": 1,
+          "why": "Escribir los puntos de memoria es práctica de recuperación. Después puedes comparar con tus apuntes."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Sacar conocimientos de la memoria en vez de volver a leerlos se llama práctica de ___.",
+          "accept": [
+            "recuperación",
+            "la recuperación",
+            "evocación",
+            "la evocación",
+            "recuerdo",
+            "recuperar"
+          ],
+          "why": "Recuperar es volver a sacar algo. El propio intento refuerza la memoria."
+        },
+        {
+          "kind": "sort",
+          "prompt": "¿Dónde tiene que trabajar tu memoria?",
+          "bins": ["La memoria trabaja", "La memoria descansa"],
+          "items": [
+            {
+              "text": "Responder una pregunta antes de mirar las opciones",
+              "bin": 0
+            },
+            {
+              "text": "Releer un resumen",
+              "bin": 1
+            },
+            {
+              "text": "Nombrar los huesos en un dibujo sin etiquetas",
+              "bin": 0
+            },
+            {
+              "text": "Escuchar una grabación mientras cocinas",
+              "bin": 1
+            }
+          ],
+          "why": "Mientras tengas la respuesta delante, no hay nada que recordar."
+        }
+      ],
+      "scene": {
+        "cue": "Un libro cerrado. La idea tiene que salir de tu cabeza.",
+        "layers": [
+          ["book", "sky", 36, 66, 58],
+          ["star", "sun", 74, 28, 34],
+          ["line", "cream", 46, 48, 58, 38],
+          ["line", "cream", 52, 56, 66, 46]
+        ]
+      }
+    },
+    {
+      "id": "learning-spacing",
+      "name": "El momento justo para volver",
+      "concept": "Práctica espaciada",
+      "can": "decidir cuándo volver a mirar algo",
+      "aliases": ["repetición espaciada", "efecto del espaciado"],
+      "requires": ["Recordar es mejor que releer"],
+      "refresher": {
+        "term": "espaciado",
+        "meaning": "Repartir la práctica en varios días en vez de hacerla toda de una vez."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tienes una hora para veinte palabras de italiano. Puedes usarla entera el domingo por la noche. O puedes dedicar quince minutos en cuatro días distintos. En total es lo mismo."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Qué es mejor si el examen es dentro de un mes?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Una hora de una sola vez"
+            },
+            {
+              "text": "Cuatro veces quince minutos"
+            },
+            {
+              "text": "Da igual, una hora es una hora"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "text",
+          "text": "En promedio, funcionan mejor cuatro sesiones cortas. Después de una pausa has olvidado un poco. Entonces cuesta más recuperar la palabra, y ese esfuerzo hace que el recuerdo dure más. Esto se llama **práctica espaciada**.",
+          "title": "Olvidar un poco ayuda"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Cómo se desvanece un recuerdo",
+          "task": "Mueve el control. Indica después de cuántos días tienes todavía un 90 % de probabilidad de recordar. Mira qué le hace a la curva un recuerdo más fuerte.",
+          "x": [0, 60],
+          "y": [0, 100],
+          "xLabel": "días sin práctica",
+          "yLabel": "probabilidad de recordar, en %",
+          "sliders": [
+            {
+              "id": "s",
+              "label": "Días hasta que la probabilidad es del 90 %",
+              "min": 1,
+              "max": 40,
+              "step": 1,
+              "value": 2,
+              "stops": [2, 8, 30],
+              "unit": "días"
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/s)",
+              "label": "Este recuerdo"
+            },
+            {
+              "y": "90",
+              "label": "90 %"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "después de una semana, en %",
+              "value": "100*0.9^(7/s)",
+              "digits": 0
+            },
+            {
+              "label": "después de un mes, en %",
+              "value": "100*0.9^(30/s)",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "La curva es un modelo sencillo, pero el patrón es real. Cada vez que consigues recordar algo, la siguiente curva es más plana. Por eso las pausas pueden crecer: primero días, luego semanas, luego meses."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "En el experimento de arriba, pon el control en 30 días. ¿Cuál es la probabilidad de recordar después de 30 días, en porcentaje?",
+          "answer": 90,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 100,
+              "why": "El control no dice que no se pierda nada durante 30 días. Dice cuándo se llega al 90 %."
+            },
+            {
+              "value": 10,
+              "why": "El 10 % es la parte que se pierde. La pregunta es por lo que queda."
+            }
+          ],
+          "why": "Eso es justo lo que significa el control: después de esos días, la probabilidad sigue siendo del 90 %.",
+          "hint": "Lee otra vez lo que pone en el control."
+        },
+        {
+          "type": "text",
+          "text": "¿Cuánto debería durar una pausa? En un experimento, 1354 personas aprendieron datos curiosos, los repasaron una vez y más tarde hicieron un examen. La mejor pausa dependía de cuándo era el examen."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "La mejor de las pausas probadas antes de un repaso",
+          "head": ["Examen después del repaso", "Mejor pausa"],
+          "rows": [
+            ["7 días", "1 día"],
+            ["35 días", "11 días"],
+            ["70 días", "21 días"],
+            ["350 días", "21 días"]
+          ],
+          "caption": "Cepeda y otros, 2008. Solo se probaron unas pocas pausas, así que tómalo como una orientación aproximada."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Qué dice la tabla sobre las pausas?",
+          "options": [
+            {
+              "text": "Una meta más lejana permite una pausa más larga"
+            },
+            {
+              "text": "La mejor pausa es la misma para cualquier meta",
+              "why": "Un día fue lo mejor para una semana, y tres semanas para metas mucho más lejanas."
+            },
+            {
+              "text": "La pausa más corta es siempre la más segura",
+              "why": "Para un examen a los 70 días, la mejor pausa fue de 21 días."
+            }
+          ],
+          "correct": 0,
+          "why": "Para un examen la semana siguiente, lo mejor fue un día. Para exámenes meses después, unas tres semanas.",
+          "hint": "Compara la primera fila y la tercera."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Hoy aprendes una palabra y quieres conservarla. Ordena estas pausas de forma que tengan sentido.",
+          "items": ["2 días", "una semana", "un mes", "tres meses"],
+          "why": "Cada vez que consigues recordarla, el recuerdo se vuelve más estable. Por eso la siguiente pausa puede ser más larga.",
+          "hint": "¿Cuándo es más débil el recuerdo?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Esperas e intentas recordar un dato, pero ya no está. ¿Qué debería pasar con la siguiente pausa?",
+          "options": [
+            {
+              "text": "Se acorta, porque este recuerdo todavía es débil"
+            },
+            {
+              "text": "Se queda igual, un plan es un plan",
+              "why": "Entonces la próxima vez el dato probablemente tampoco estaría."
+            },
+            {
+              "text": "Se alarga, para que crezca el esfuerzo",
+              "why": "El esfuerzo solo ayuda si todavía puedes recuperar el dato."
+            }
+          ],
+          "correct": 0,
+          "why": "Si no consigues recordarlo, la pausa fue demasiado larga para este recuerdo. Mira la respuesta y vuelve antes.",
+          "hint": "¿Qué te dice ese fallo sobre la curva?"
+        },
+        {
+          "type": "text",
+          "text": "No tienes que planificar todo esto por tu cuenta. Lemmahop calcula una curva así para cada idea que aprendes y la trae de vuelta cuando la probabilidad baja a cerca del 90 %."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "¿Por qué es útil esperar hasta que casi has olvidado algo?",
+          "answer": "Porque entonces cuesta esfuerzo recuperarlo, y cuando se consigue con esfuerzo, el recuerdo dura más. Justo después de aprender, recordar es tan fácil que aporta poco.",
+          "points": [
+            "Recordar después de una pausa cuesta más esfuerzo",
+            "Si se consigue, el recuerdo dura más después"
+          ],
+          "hint": "¿Qué le pasa a la curva cada vez que consigues recordar?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Hay un examen dentro de diez semanas. Hoy has aprendido lo básico. ¿Cuándo conviene hacer el primer repaso?",
+          "options": [
+            {
+              "text": "Dentro de una hora, mientras está fresco",
+              "why": "Entonces todavía es fácil, así que recordar aporta poco."
+            },
+            {
+              "text": "En unos días, cuando se ha borrado un poco"
+            },
+            {
+              "text": "La noche antes del examen",
+              "why": "Para entonces quizá se haya perdido casi todo, y no queda tiempo para una segunda ronda."
+            }
+          ],
+          "correct": 1,
+          "why": "En unos días se olvida algo, pero la mayor parte todavía se puede recordar. Las pausas siguientes pueden ser más largas."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Dos personas aprenden los nombres de treinta aves. Cada una practica una hora en total. Una lo hace en una sola noche, la otra en cuatro sesiones cortas. ¿Quién recuerda más después de un mes, y por qué?",
+          "answer": "Probablemente la de las cuatro sesiones. Entre una y otra se olvida un poco, y recuperarlo refuerza la memoria.",
+          "points": [
+            "Las sesiones repartidas funcionan mejor",
+            "Recordar tras olvidar un poco refuerza la memoria"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Un recuerdo está en el 90 % después de 8 días. En el modelo sencillo, cada 8 días más vuelven a multiplicar la probabilidad por 0,9. ¿Cuál es la probabilidad después de 16 días, en porcentaje?",
+          "answer": 81,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 80,
+              "why": "Restaste 10 dos veces. La segunda pérdida es el 10 % de lo que queda, es decir, el 10 % de 90."
+            }
+          ],
+          "why": "$0{,}9\\cdot 0{,}9=0{,}81$. La curva se vuelve más plana porque cada pérdida es una parte de lo que queda."
+        }
+      ],
+      "scene": {
+        "cue": "Piedras para cruzar, con huecos cada vez más grandes entre los repasos.",
+        "layers": [
+          ["oval", "cream", 10, 70, 14, 10],
+          ["oval", "cream", 28, 66, 14, 10],
+          ["oval", "cream", 53, 58, 15, 11],
+          ["oval", "sun", 87, 44, 18, 13]
+        ]
+      }
+    },
+    {
+      "id": "learning-guess",
+      "name": "Primero adivina, luego descubre",
+      "concept": "Preguntas previas",
+      "can": "usar las respuestas equivocadas para aprender más",
+      "aliases": ["pretest", "efecto de las preguntas previas"],
+      "requires": ["Recordar es mejor que releer"],
+      "refresher": {
+        "term": "pretest",
+        "meaning": "Responder una pregunta antes de haber aprendido la respuesta."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Antes de seguir leyendo, aquí tienes una pregunta que probablemente no sabes responder. Intenta adivinar de todos modos."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Un pulpo tiene más de un corazón. ¿Cuántos tiene?",
+          "guess": true,
+          "answer": 3,
+          "tolerance": 0
+        },
+        {
+          "type": "text",
+          "text": "Tiene tres. Dos bombean la sangre por las branquias y uno por el resto del cuerpo. Ahora lo recordarás probablemente mejor que si solo lo hubieras leído, aunque tu suposición fuera equivocada.",
+          "title": "Para qué sirvió adivinar"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Cuánto mejor se recuerda después, en desviaciones estándar",
+          "bars": [
+            {
+              "label": "Lo que se preguntó antes",
+              "value": 0.54
+            },
+            {
+              "label": "Todo lo demás del texto",
+              "value": 0.04
+            }
+          ],
+          "caption": "Adivinar antes de aprender, en comparación con solo aprender. St. Hilaire y otros, 2024."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Antes de un capítulo intentas adivinar las respuestas a tres preguntas. Según el gráfico, ¿para qué ayuda eso?",
+          "options": [
+            {
+              "text": "Para todo el capítulo más o menos por igual",
+              "why": "La segunda barra está cerca de cero. Lo que no se preguntó apenas mejora."
+            },
+            {
+              "text": "Sobre todo para las tres cosas que te preguntaron"
+            },
+            {
+              "text": "Solo para las suposiciones que eran correctas",
+              "why": "El gráfico cuenta juntas las suposiciones correctas y las equivocadas. Las equivocadas también ayudan si después llega la respuesta."
+            }
+          ],
+          "correct": 1,
+          "why": "La mejora es grande en lo que se preguntó y casi nula en lo demás. Así que las preguntas deberían apuntar a lo más importante.",
+          "hint": "Mira la segunda barra."
+        },
+        {
+          "type": "text",
+          "text": "Hay una condición: tienes que averiguar la respuesta correcta. Una suposición equivocada sin corrección se puede quedar grabada. Y saber por qué una respuesta está mal ayuda más que oír solo que está mal."
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Qué tipo de comentarios ayuda a aprender, en desviaciones estándar",
+          "bars": [
+            {
+              "label": "Solo bien o mal",
+              "value": 0.05
+            },
+            {
+              "label": "La respuesta correcta",
+              "value": 0.32
+            },
+            {
+              "label": "Una explicación",
+              "value": 0.49
+            }
+          ],
+          "caption": "Comentarios al aprender con medios digitales. Van der Kleij y otros, 2015."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Ordena los tipos de comentarios del que menos ayuda al que más ayuda, en promedio.",
+          "items": [
+            "“Está mal.”",
+            "“La respuesta correcta es tres.”",
+            "“Son tres: dos corazones para las branquias y uno para el cuerpo.”"
+          ],
+          "why": "Saber solo si está bien o mal cambia poco. La respuesta corrige el error, y la explicación muestra de dónde vino.",
+          "hint": "Relaciona cada frase con una barra."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Te devuelven un examen de práctica con 12 de 20 puntos y sin comentarios. ¿Cuál es el mejor siguiente paso?",
+          "options": [
+            {
+              "text": "Archivarlo, ahora ya sabes cómo vas",
+              "why": "Conoces la nota, pero no se ha corregido ni un solo error."
+            },
+            {
+              "text": "Averiguar por qué estaba mal cada punto perdido"
+            },
+            {
+              "text": "Hacer enseguida otro examen para conseguir más puntos",
+              "why": "Probablemente volverían los mismos errores, porque nada los corrigió."
+            }
+          ],
+          "correct": 1,
+          "why": "La nota sola es la barra más corta del gráfico. Los motivos son la más larga.",
+          "hint": "¿Qué barra tienes ahora y cuál podrías conseguir?"
+        },
+        {
+          "type": "check",
+          "kind": "gap",
+          "prompt": "Intentar adivinar antes de aprender es útil, siempre que después llegue la ___ correcta.",
+          "accept": ["respuesta", "solución", "explicación", "respuestas"],
+          "why": "Sin ella, una suposición equivocada se puede quedar en tu memoria.",
+          "hint": "¿Qué vino después de tu suposición sobre el pulpo?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "¿Por qué una suposición equivocada no tiene que ser un problema?",
+          "answer": "Porque ves la respuesta correcta justo después. La suposición te muestra lo que no sabes, y la corrección se te queda mejor que si solo la hubieras leído.",
+          "points": [
+            "Después llega la respuesta correcta o una explicación",
+            "Lo que se preguntó se recuerda mejor después"
+          ],
+          "hint": "Piensa en el pulpo."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Quieres adivinar respuestas antes de una clase. ¿Qué preguntas deberías elegir?",
+          "options": [
+            {
+              "text": "Cualquiera, el tema se va calentando de todos modos",
+              "why": "En promedio, no se gana nada en las partes por las que no se preguntó."
+            },
+            {
+              "text": "Preguntas sobre las ideas que más quieres conservar"
+            },
+            {
+              "text": "Solo preguntas que ya sabes responder",
+              "why": "Entonces no hay ningún hueco que llenar. La mejora viene de no saberlo todavía."
+            }
+          ],
+          "correct": 1,
+          "why": "La mejora se limita casi siempre a lo que se preguntó."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Una profesora devuelve las tareas solo con marcas de bien o mal. ¿Qué falta y por qué importa?",
+          "answer": "Las respuestas correctas y los motivos. Saber solo que algo está mal cambia poco. Una explicación, en cambio, muestra cómo corregir el error.",
+          "points": [
+            "Falta la respuesta correcta o una explicación",
+            "Saber solo si está bien o mal apenas mejora el aprendizaje"
+          ]
+        },
+        {
+          "kind": "sort",
+          "prompt": "¿Qué comentario corrige un error?",
+          "bins": ["Lo corrige", "Solo lo marca"],
+          "items": [
+            {
+              "text": "“Sumaste los denominadores. Busca primero uno común.”",
+              "bin": 0
+            },
+            {
+              "text": "“3 de 5 correctas”",
+              "bin": 1
+            },
+            {
+              "text": "“No: las arañas tienen ocho patas y los insectos, seis.”",
+              "bin": 0
+            },
+            {
+              "text": "Una cruz roja junto a la línea 4",
+              "bin": 1
+            }
+          ],
+          "why": "Un comentario corrige un error cuando muestra qué es lo correcto, y mejor aún, por qué."
+        }
+      ],
+      "scene": {
+        "cue": "Una lupa sobre una pregunta que sigue abierta.",
+        "layers": [
+          ["lens", "sky", 48, 50, 84],
+          ["star", "sun", 38, 41, 26]
+        ]
+      }
+    },
+    {
+      "id": "learning-mixing",
+      "name": "Mezcla los problemas",
+      "concept": "Práctica intercalada",
+      "can": "ordenar los problemas de práctica para saber resolver otros nuevos",
+      "aliases": ["intercalado", "práctica intercalada"],
+      "requires": ["El momento justo para volver"],
+      "refresher": {
+        "term": "intercalado",
+        "meaning": "Mezclar distintos tipos de problemas en vez de hacer primero todos los de un tipo."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Una hoja de ejercicios tiene nueve problemas: tres de círculos, tres de gráficas y tres de desigualdades. Puedes resolverlos bloque por bloque o mezclados."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "head": ["En bloques", "Mezclados"],
+          "rows": [
+            ["círculo, círculo, círculo", "círculo, gráfica, desigualdad"],
+            ["gráfica, gráfica, gráfica", "desigualdad, círculo, gráfica"],
+            [
+              "desigualdad, desigualdad, desigualdad",
+              "gráfica, desigualdad, círculo"
+            ]
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Qué orden parece más fácil mientras practicas?",
+          "guess": true,
+          "options": [
+            {
+              "text": "En bloques"
+            },
+            {
+              "text": "Mezclados"
+            }
+          ],
+          "correct": 0
+        },
+        {
+          "type": "text",
+          "text": "En bloques parece más fácil. Después del primer círculo sabes qué hacer con el segundo, porque el título ya te ha dicho qué método usar. En un examen no te lo dice nadie.",
+          "title": "El paso escondido"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Respuestas correctas en un examen sorpresa un mes después",
+          "unit": "%",
+          "bars": [
+            {
+              "label": "Práctica en bloques",
+              "value": 38
+            },
+            {
+              "label": "Práctica mezclada",
+              "value": 61
+            }
+          ],
+          "caption": "54 clases de matemáticas de séptimo grado con 787 estudiantes. Rohrer y otros, 2020."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "¿Cuántos puntos porcentuales mejor fueron las clases con práctica mezclada?",
+          "answer": 23,
+          "tolerance": 0,
+          "unit": "puntos",
+          "traps": [
+            {
+              "value": 61,
+              "why": "Ese es el resultado de las clases con práctica mezclada. La pregunta es por la diferencia."
+            }
+          ],
+          "why": "$61-38=23$. Los dos grupos practicaron los mismos tipos de problemas. Lo que cambió fue sobre todo el orden.",
+          "hint": "Resta una barra de la otra."
+        },
+        {
+          "type": "text",
+          "text": "Al mezclar, cada tipo también se reparte en más días, así que una parte del efecto viene de la práctica espaciada. Es difícil separar cuánto aporta cada una."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "¿En qué práctica tienes que elegir tú el método?",
+          "bins": ["Lo eliges tú", "Ya viene dado"],
+          "items": [
+            {
+              "text": "Un examen antiguo con todos los temas",
+              "bin": 0
+            },
+            {
+              "text": "Diez ejercicios bajo el título “La regla del cociente”",
+              "bin": 1,
+              "why": "El título ya dice el método."
+            },
+            {
+              "text": "Tarjetas mezcladas de tres capítulos",
+              "bin": 0
+            },
+            {
+              "text": "Los ejercicios que van justo después de un ejemplo",
+              "bin": 1,
+              "why": "El ejemplo muestra qué método usar."
+            }
+          ],
+          "why": "Elegir el método es parte de resolver un problema. Solo lo practicas cuando nada lo delata.",
+          "hint": "Busca un título o un vecino que delate el método."
+        },
+        {
+          "type": "text",
+          "text": "¿Mezclar ayuda siempre? Donde hay más pruebas es en los problemas que hay que resolver, sobre todo en matemáticas. Cambiar entre materias que no tienen relación no dio una diferencia fiable en una serie de experimentos. Y si un método es completamente nuevo, pruébalo primero con uno o dos problemas del mismo tipo."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Hoy aprendiste un método nuevo para integrales. ¿Cuál es un buen plan de práctica?",
+          "options": [
+            {
+              "text": "Veinte problemas con el método nuevo hoy, y listo",
+              "why": "Saldría todo sin problemas, pero nunca tendrías que darte cuenta de cuándo encaja el método."
+            },
+            {
+              "text": "Dos con el método nuevo, luego mezclados con otros anteriores"
+            },
+            {
+              "text": "Solo problemas anteriores, el nuevo puede esperar",
+              "why": "Un método nuevo necesita un primer intento. Si no, no hay nada que mezclar."
+            }
+          ],
+          "correct": 1,
+          "why": "Dos problemas muestran cómo funciona el método. La mezcla te entrena para ver cuándo encaja.",
+          "hint": "Necesitas las dos cosas: cómo funciona y cuándo encaja."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "¿Por qué la práctica mezclada puede dar peor sensación y aun así ser mejor?",
+          "answer": "Porque tienes que averiguar qué método encaja con cada problema. Eso te hace ir más despacio y cometer más errores. Pero un examen de verdad pide justo eso, así que practicas el paso escondido.",
+          "points": [
+            "Hay que elegir el método cada vez, y eso es más difícil",
+            "Los exámenes también piden esa elección"
+          ],
+          "hint": "¿Qué te dice el título de un bloque?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Una amiga resuelve 15 ejercicios seguidos de porcentajes y acierta todos. ¿Qué demuestra eso?",
+          "options": [
+            {
+              "text": "Que sabe aplicar el método cuando sabe que hace falta"
+            },
+            {
+              "text": "Que reconocerá los problemas de porcentajes en un examen",
+              "why": "Eso no lo practicó. Cada ejercicio se anunciaba solo."
+            },
+            {
+              "text": "Que no necesita practicar más los porcentajes",
+              "why": "En un examen mezclado todavía falta elegir el método."
+            }
+          ],
+          "correct": 0,
+          "why": "Un bloque muestra que alguien sabe aplicar un método. No muestra que se dé cuenta de cuándo encaja."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Tienes problemas de tres capítulos. ¿Cómo los ordenarías para practicar, y qué se entrena así?",
+          "answer": "Mezclados, de modo que cada problema venga de un capítulo distinto al anterior. Así se entrena elegir el método, además de aplicarlo.",
+          "points": ["Mezclarlos", "Se entrena elegir el método adecuado"]
+        },
+        {
+          "kind": "order",
+          "prompt": "Quieres incluir un tipo nuevo de problema en tu práctica. Pon los pasos en orden.",
+          "items": [
+            "Estudiar un ejemplo resuelto",
+            "Resolver uno o dos del mismo tipo",
+            "Mezclarlo con tipos anteriores",
+            "Probar con un examen antiguo"
+          ],
+          "why": "Primero tienes que saber cómo funciona el método, luego cuándo encaja. Un examen antiguo ya no te da ninguna pista."
+        }
+      ],
+      "scene": {
+        "cue": "Tres tipos de problemas, mezclados.",
+        "layers": [
+          ["oval", "rose", 20, 30, 20, 20],
+          ["box", "sky", 50, 30, 20, 20],
+          ["poly", "sun", 80, 20, 90, 40, 70, 40],
+          ["box", "sky", 20, 68, 20, 20],
+          ["poly", "sun", 50, 58, 60, 78, 40, 78],
+          ["oval", "rose", 80, 68, 20, 20]
+        ]
+      }
+    },
+    {
+      "id": "learning-ai",
+      "name": "Deja que la IA te haga pensar",
+      "concept": "Aprender con IA",
+      "can": "usar un tutor de IA sin engañarte",
+      "aliases": [],
+      "requires": ["Recordar es mejor que releer"],
+      "steps": [
+        {
+          "type": "text",
+          "text": "En una escuela secundaria de Turquía, casi 1000 estudiantes practicaron matemáticas para un examen. Algunos tenían un chat de IA normal que respondía todas las preguntas. Otros solo tenían sus libros. En el examen nadie tenía la IA."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Qué le pasó al grupo del chat, en comparación con el de los libros?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Mejor en la práctica y en el examen"
+            },
+            {
+              "text": "Mejor en la práctica, peor en el examen"
+            },
+            {
+              "text": "Peor en las dos cosas"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Resultado con el chat, si el grupo con libros es 100",
+          "bars": [
+            {
+              "label": "Al practicar con él",
+              "value": 148
+            },
+            {
+              "label": "En el examen sin él",
+              "value": 83
+            }
+          ],
+          "caption": "Bastani y otros, 2025. Una sola escuela. En otras pruebas los estudiantes no perdieron nada o incluso mejoraron."
+        },
+        {
+          "type": "text",
+          "text": "El chat hizo el trabajo de pensar. Por eso la práctica salió bien, pero quedó poco. Los estudiantes no notaron que habían aprendido menos.",
+          "title": "Conocimiento prestado"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Qué dice el gráfico sobre los buenos resultados mientras la IA ayuda?",
+          "options": [
+            {
+              "text": "Muestran cuánto sabrás sin ella",
+              "why": "Las dos barras apuntan en direcciones opuestas."
+            },
+            {
+              "text": "Dicen poco de lo que sabes hacer sin ayuda"
+            },
+            {
+              "text": "Demuestran que la IA siempre perjudica el aprendizaje",
+              "why": "Fue una sola escuela y un solo tipo de chat. Otras pruebas no encontraron pérdidas o encontraron una mejora."
+            }
+          ],
+          "correct": 1,
+          "why": "La práctica con ayuda subió y el examen sin ayuda bajó. Para ver lo que sabes hacer, tienes que intentarlo sin ayuda.",
+          "hint": "Compara las direcciones de las dos barras."
+        },
+        {
+          "type": "text",
+          "text": "Tu propia sensación tampoco es un juez fiable. En un curso de física, los estudiantes que tuvieron que resolver problemas en clase sacaron mejores resultados que los que escucharon una buena explicación. Pero sentían que habían aprendido menos."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "¿Qué petición te hace pensar y cuál piensa por ti?",
+          "bins": ["Me hace pensar", "Piensa por mí"],
+          "items": [
+            {
+              "text": "“Hazme tres preguntas sobre este capítulo.”",
+              "bin": 0
+            },
+            {
+              "text": "“Resuelve el problema 4.”",
+              "bin": 1
+            },
+            {
+              "text": "“Esta es mi solución. ¿Qué línea está mal?”",
+              "bin": 0
+            },
+            {
+              "text": "“Escribe un resumen que yo pueda leer.”",
+              "bin": 1,
+              "why": "Es práctico, pero el trabajo de encontrar lo importante te lo dan hecho."
+            },
+            {
+              "text": "“Dame una pista, no la respuesta.”",
+              "bin": 0
+            }
+          ],
+          "why": "Pregúntate a quién se le tiene que ocurrir la idea. Si es a la IA, tú solo lees.",
+          "hint": "¿Quién tiene que encontrar la respuesta?"
+        },
+        {
+          "type": "example",
+          "title": "Un problema que no sale, bien aprovechado",
+          "steps": [
+            {
+              "text": "Inténtalo por tu cuenta unos minutos y escribe dónde ya no avanzas."
+            },
+            {
+              "text": "Muéstrale tu intento a la IA y pregunta cuál es el primer error.",
+              "ask": "¿Por qué mostrar primero tu propio intento?"
+            },
+            {
+              "text": "Corrígelo tú."
+            },
+            {
+              "text": "Resuelve un problema parecido sin ninguna ayuda."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "La IA te ha explicado una demostración y parece clara. ¿Cómo averiguas si la has entendido?",
+          "options": [
+            {
+              "text": "Preguntarle a la IA si la has entendido",
+              "why": "Solo ve lo que escribiste. No puede mirar dentro de tu cabeza."
+            },
+            {
+              "text": "Cerrar el chat y escribir tú la demostración"
+            },
+            {
+              "text": "Leer la explicación otra vez hasta que sea fácil",
+              "why": "Una explicación puede ser fácil de leer, y aun así no sabes hacerlo por tu cuenta."
+            }
+          ],
+          "correct": 1,
+          "why": "Cuando la escribes sin ayuda, ves lo que sabes hacer tú.",
+          "hint": "¿Qué hizo el examen en el estudio?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "¿Cómo usarías una IA al estudiar para que después sepas hacerlo sin la IA?",
+          "answer": "Intentarlo primero por mi cuenta, pedir pistas o los errores de mi intento en vez de soluciones, y ponerme a prueba después sin ayuda.",
+          "points": [
+            "Pensar o intentarlo primero por tu cuenta",
+            "Pedir pistas, preguntas o comentarios, no respuestas terminadas",
+            "Ponerte a prueba sin la IA"
+          ],
+          "hint": "Recuerda las dos barras y el ejemplo."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Después de una tarde con una IA has resuelto todos los ejercicios. ¿Qué sabes ahora sobre el examen?",
+          "options": [
+            {
+              "text": "Que te irá bien, todos los ejercicios salieron bien",
+              "why": "Los resultados llegaron con ayuda. El examen llega sin ella."
+            },
+            {
+              "text": "Todavía poco, prueba algunos ejercicios sin ayuda"
+            },
+            {
+              "text": "Que te irá peor que sin la IA",
+              "why": "Puede salir de las dos maneras. Depende de quién hizo el trabajo de pensar."
+            }
+          ],
+          "correct": 1,
+          "why": "Los resultados con ayuda son una guía poco fiable de lo que sabes hacer sin ella."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Convierte “Explícame la fotosíntesis” en una petición que te haga pensar. ¿Por qué es mejor la tuya?",
+          "answer": "Por ejemplo: “Voy a explicar la fotosíntesis, dime qué falta o qué está mal.” Así tengo que formular yo la idea y recibo una corrección.",
+          "points": [
+            "Una petición en la que quien aprende produce algo primero",
+            "Se recuerda mejor lo que uno mismo produce"
+          ]
+        },
+        {
+          "kind": "sort",
+          "prompt": "¿Quién piensa?",
+          "bins": ["Tú", "La IA"],
+          "items": [
+            {
+              "text": "Tú explicas y ella busca huecos",
+              "bin": 0
+            },
+            {
+              "text": "Reescribe tu redacción",
+              "bin": 1
+            },
+            {
+              "text": "Te hace preguntas antes de un examen",
+              "bin": 0
+            },
+            {
+              "text": "Rellena la hoja de soluciones",
+              "bin": 1
+            }
+          ],
+          "why": "Aprendes cuando la idea se te tiene que ocurrir a ti."
+        }
+      ],
+      "scene": {
+        "cue": "El búho señala el camino, y tú tienes la llave.",
+        "layers": [
+          ["owl", "plum", 32, 44, 56],
+          ["arrow", "sun", 62, 74, 24],
+          ["key", "leaf", 82, 74, 30]
+        ]
+      }
+    }
+  ]
+}

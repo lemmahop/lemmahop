@@ -34,7 +34,7 @@ export interface CourseFile {
 const bundled = new Map<string, BundledCourse>();
 for (const { manifest, files, names = [] } of bundledCourses || [])
   bundled.set(manifest.id, {
-    ...unpack(manifest, files as unknown as Record<string, CourseFile>),
+    ...unpack(manifest, files),
     names,
   });
 // Lesson ids come from the path and the position. They must never change,

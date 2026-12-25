@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "Un curso propio",
+  "intro": "De un deseo a un curso que encaja contigo.",
+  "buildsOn": "Pip ayuda, Lemma escucha",
+  "lessons": [
+    {
+      "id": "lemmahop-goal",
+      "name": "Un objetivo con el que Pip puede planificar",
+      "concept": "Objetivos para un curso",
+      "can": "escribir un objetivo del que salga un curso que encaje contigo",
+      "aliases": [],
+      "requires": ["Cómo funciona una lección"],
+      "scene": {
+        "cue": "Un camino que lleva a una estrella.",
+        "layers": [
+          ["line", "cream", 12, 88, 30, 72, 22, 56, 46, 46, 60, 34],
+          ["star", "sun", 74, 24, 38],
+          ["key", "sky", 26, 28, 30],
+          ["oval", "leaf", 12, 88, 18, 10]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "La página de inicio pregunta: ¿Qué quieres entender? Lo que escribas allí puede convertirse en un curso. Pip hace primero un plan y después escribe las lecciones para ti."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "¿Con cuál de estos consigues un curso mejor?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "“Física”"
+            },
+            {
+              "text": "“¿Por qué el cielo es azul? Es para mi hija, que tiene ocho años.”"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Con “Física”, Pip tiene que adivinar, y podría salir cualquier cosa. Tres datos ayudan. ¿**Qué** quieres saber hacer? ¿**Para qué** y para cuándo? ¿**Qué sabes** ya? Con una frase para cada uno basta y sobra.",
+          "title": "Qué, para qué, desde dónde"
+        },
+        {
+          "type": "example",
+          "title": "De una palabra a un objetivo",
+          "steps": [
+            {
+              "text": "“Estadística”"
+            },
+            {
+              "text": "“Quiero entender los números de los estudios médicos.”",
+              "ask": "¿Qué puede dejar fuera Pip ahora?"
+            },
+            {
+              "text": "“En marzo tengo que valorar dos en el trabajo.”"
+            },
+            {
+              "text": "“Sé calcular porcentajes y promedios, pero las fórmulas me asustan.”",
+              "ask": "¿Cómo cambia esto la primera lección?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "¿Qué le dice cada frase a Pip?",
+          "bins": ["Qué", "Para qué", "Desde dónde"],
+          "items": [
+            {
+              "text": "“Quiero leer partituras.”",
+              "bin": 0
+            },
+            {
+              "text": "“El coro empieza en otoño.”",
+              "bin": 1,
+              "why": "Esto dice por qué importa y cuánto tiempo hay."
+            },
+            {
+              "text": "“Toqué la flauta dulce durante dos años.”",
+              "bin": 2,
+              "why": "Desde aquí empiezas. Pip puede saltarse algunas cosas básicas."
+            },
+            {
+              "text": "“El examen es el 12 de mayo.”",
+              "bin": 1,
+              "why": "Una fecha va con el motivo. Pip planifica hasta ese día."
+            },
+            {
+              "text": "“Nunca he escrito un programa.”",
+              "bin": 2,
+              "why": "También es útil saberlo. Entonces el curso empieza desde el principio."
+            }
+          ],
+          "why": "Con las tres cosas, Pip sabe dónde termina el curso, cuánto puede durar y dónde empieza.",
+          "hint": "¿Habla de lo que quieres saber hacer, del motivo o del comienzo?"
+        },
+        {
+          "type": "text",
+          "text": "¿Tienes diapositivas, apuntes o un libro? Añádelos con el botón que está junto al campo, o importa una carpeta de curso entera o un video. Pip construye las lecciones sobre ese material.",
+          "title": "Trae tu propio material"
+        },
+        {
+          "type": "text",
+          "text": "Ves el plan antes de que se escriba nada. Cambia el nombre de las lecciones, deja alguna fuera o di en una frase qué debería cambiar. Si ya sabes una parte, elige **Saltar lo que ya sé**. Unas pocas preguntas averiguan entonces dónde empiezas. Las primeras son difíciles, así que no te sorprendas.",
+          "title": "El plan es una propuesta"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Ya sabes más o menos la mitad de un curso nuevo. ¿Cómo ahorras más tiempo?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Con “Saltar lo que ya sé” y unas pocas preguntas difíciles"
+            },
+            {
+              "text": "Con la primera lección, pulsando “Muy fácil” cada vez",
+              "why": "Funciona, pero lección por lección. Las preguntas pueden resolver varias a la vez."
+            },
+            {
+              "text": "Dejando fuera todas las lecciones que te suenan",
+              "why": "Algo te puede sonar y aun así no saber hacerlo. Las preguntas lo descubren."
+            }
+          ],
+          "why": "Si resuelves una pregunta difícil, probablemente sabes también aquello en lo que se basa. Lo que te saltas vuelve una vez como pregunta, por seguridad.",
+          "hint": "¿Qué camino puede resolver varias lecciones a la vez?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Ahora uno de verdad. ¿Qué te gustaría entender, para qué, y qué sabes ya?",
+          "goal": true,
+          "answer": "Por ejemplo: Quiero entender cómo funcionan las vacunas para explicárselo a mi clase dentro de tres semanas. Sé qué es una célula, pero no sé nada del sistema inmunitario.",
+          "points": [
+            "Qué quieres entender o saber hacer",
+            "Para qué, o para cuándo",
+            "Qué sabes ya"
+          ],
+          "hint": "Elige algo que de verdad te dé curiosidad. Bastan tres frases cortas."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "“Quiero aprender italiano para un viaje en junio.” ¿Qué ayudaría más a Pip ahora?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Por qué te importa el viaje",
+              "why": "Pip ya conoce el motivo y también que te vas en junio."
+            },
+            {
+              "text": "Cuántas lecciones deberían ser",
+              "why": "Pip puede calcularlo a partir del objetivo, la fecha y el punto de partida."
+            },
+            {
+              "text": "Cuánto italiano sabes ya"
+            }
+          ],
+          "why": "El qué y el para qué ya están. Solo falta el punto de partida.",
+          "hint": "Repasa las tres preguntas: qué, para qué, desde dónde."
+        },
+        {
+          "kind": "order",
+          "prompt": "De una idea a la primera lección. Ponlo en orden.",
+          "items": [
+            "Escribir el objetivo",
+            "Mirar el plan y cambiarlo",
+            "Mostrar lo que ya sabes",
+            "Aprender la primera lección"
+          ],
+          "why": "Las lecciones se escriben para ti. Por eso vale la pena decir qué debería cambiar antes de empezar.",
+          "hint": "¿Qué necesita Pip para poder hacer un plan?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-follow",
+      "name": "Un curso que cambia contigo",
+      "concept": "Cambiar un curso",
+      "can": "cambiar un curso mientras aprendes",
+      "aliases": [],
+      "requires": ["Un objetivo con el que Pip puede planificar"],
+      "scene": {
+        "cue": "Un camino que se divide en dos y una flecha para elegir.",
+        "layers": [
+          ["line", "cream", 50, 92, 50, 58, 24, 28],
+          ["line", "cream", 50, 58, 78, 28],
+          ["oval", "leaf", 24, 24, 20, 16],
+          ["oval", "sun", 78, 24, 20, 16],
+          ["arrow", "rose", 50, 40, 26]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Antes de que empiece un curso, Pip solo puede suponer a qué ritmo irás. Eso mejora mientras aprendes. Después de cada unidad, Pip compara tus respuestas con las lecciones que vienen y quizá propone un cambio."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Pip propone dejar fuera una lección y no haces caso. ¿Qué crees que pasa?",
+          "guess": true,
+          "correct": 0,
+          "options": [
+            {
+              "text": "No cambia nada"
+            },
+            {
+              "text": "La lección desaparece al día siguiente"
+            },
+            {
+              "text": "El curso se para hasta que yo decida"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Nada cambia si tú no lo dices. Cada propuesta viene con su motivo, y puedes deshacerla después. Para preguntar por tu cuenta, abre **Contenido** en un curso y elige **¿Aún encaja conmigo?**",
+          "title": "Tú decides"
+        },
+        {
+          "type": "text",
+          "text": "¿Una lección no te convence? Abre **⋯** arriba en la lección y elige **Explicar esta lección de otra manera**, por ejemplo con palabras de todos los días o con más ejemplos. Si algo parece estar mal, dilo también ahí. Las lecciones se revisan, pero ninguna revisión encuentra todos los errores.",
+          "title": "Pedir que se reescriba una lección"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "¿Dónde cambias cada cosa?",
+          "bins": ["En la lección", "En el plan"],
+          "items": [
+            {
+              "text": "Aquí necesito más ejemplos",
+              "bin": 0
+            },
+            {
+              "text": "La última unidad no me interesa",
+              "bin": 1,
+              "why": "Una unidad entera es cosa del plan. La encuentras en “Contenido”."
+            },
+            {
+              "text": "Esta explicación es demasiado larga",
+              "bin": 0,
+              "why": "Eso afecta a una sola lección. En su menú ⋯ puedes pedir que se escriba otra vez."
+            },
+            {
+              "text": "Quiero llegar antes al tema",
+              "bin": 1,
+              "why": "Eso cambia qué lecciones van primero, así que se trata del plan."
+            }
+          ],
+          "why": "Una lección: su menú ⋯. Varias lecciones o su orden: “Contenido”.",
+          "hint": "¿Se trata de una lección o de varias?"
+        },
+        {
+          "type": "do",
+          "kind": "mind",
+          "text": "¿Cuánto queda de todo esto? Sal de la lección con la flecha de arriba a la izquierda y abre **Lo que sabes**. Después vuelve con **Continuar**.",
+          "done": "Allí ves, para cada idea, la probabilidad de que aún la sepas. Si un curso tiene fecha, también ves qué quedaría ese día."
+        },
+        {
+          "type": "text",
+          "text": "También decides con qué frecuencia vuelven las preguntas. En la página de inicio, abre el menú **⋯** de un curso y elige **Objetivo y ritmo**. Para un examen quizá quieras recordar el 95 %; para tener una idea general basta con el 85 %.",
+          "title": "Recordar más o menos preguntas"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Cambias un curso del 90 % al 95 %. ¿Qué te cuesta eso?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Las lecciones se alargan",
+              "why": "Las lecciones se quedan como están. El ajuste solo afecta a las preguntas que vuelven."
+            },
+            {
+              "text": "Las preguntas vuelven más a menudo"
+            },
+            {
+              "text": "Lo aprendido empieza de cero",
+              "why": "No se pierde nada de lo que aprendiste. Solo se acortan las pausas."
+            }
+          ],
+          "why": "Si quieres olvidar menos, la pregunta tiene que llegar antes de que la curva haya bajado tanto. Por eso las pausas se acortan.",
+          "hint": "Piensa en la curva. ¿Cuándo llega al 95 % y cuándo al 90 %?"
+        },
+        {
+          "type": "text",
+          "text": "Al final de un curso hay un certificado con todo lo que sabes hacer. Si un mes después aún lo sabes, recibe un sello. Y Pip propone proyectos pequeños para que hagas algo con lo que aprendiste. Este curso también tiene certificado, y te falta una sola pregunta.\n\nSi algo de la app te molesta, abre los ajustes arriba a la derecha y elige **Informar de un problema**.",
+          "title": "Lo que tienes al final"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "El curso de una amiga se ha vuelto demasiado lento, y las preguntas llegan demasiado a menudo. ¿Qué puede cambiar?",
+          "answer": "Abre “Contenido” y pregunta si el plan aún encaja. Así se pueden quitar o juntar lecciones. En “Objetivo y ritmo” elige recordar un poco menos, y entonces las preguntas vuelven con menos frecuencia. En una lección puede pulsar “Muy fácil”.",
+          "points": [
+            "Cambiar el plan o saltar con “Muy fácil”",
+            "Elegir menos preguntas en “Objetivo y ritmo”"
+          ],
+          "hint": "Son dos problemas, y cada uno tiene su propio lugar."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Tu examen se adelanta tres semanas. ¿Dónde se lo dices a la app?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "En “Objetivo y ritmo”, en el menú del curso"
+            },
+            {
+              "text": "En la próxima lección, con “Muy difícil”",
+              "why": "Eso cambia el siguiente paso de una lección. La app no se enteraría de la fecha."
+            },
+            {
+              "text": "En un curso nuevo con el mismo objetivo",
+              "why": "Entonces lo que aprendiste hasta ahora se quedaría en el curso viejo."
+            }
+          ],
+          "why": "La fecha pertenece al curso. Así las preguntas y “Lo que sabes” se guían por el nuevo día.",
+          "hint": "La fecha pertenece al curso entero."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Una lección explica algo de una forma que no entiendes. ¿Qué puedes hacer sin abandonarla?",
+          "answer": "Pulsar “Muy difícil” para tener un paso más pequeño, preguntar a Pip por la frase o pedir en el menú ⋯ que la lección se explique de otra manera.",
+          "points": [
+            "Nombrar al menos una forma, por ejemplo “Muy difícil” o Pip",
+            "La lección se puede explicar de otra manera"
+          ],
+          "hint": "Hay algo debajo de cada paso, abajo y arriba en la página."
+        }
+      ]
+    }
+  ]
+}

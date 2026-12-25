@@ -1,0 +1,1109 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Apprendre à partir d’exemples",
+  "intro": "Comment un ordinateur peut-il nommer une fleur qu’il n’a jamais vue ? En comparant, en testant honnêtement et en connaissant ses erreurs.",
+  "buildsOn": "Quand un test dit oui",
+  "lessons": [
+    {
+      "name": "Prédire en comparant",
+      "concept": "Plus proches voisins",
+      "can": "prédire quelque chose de nouveau à partir d’exemples connus",
+      "aliases": [
+        "plus proches voisins",
+        "plus proche voisin",
+        "classification",
+        "kNN"
+      ],
+      "requires": [],
+      "refresher": {
+        "term": "plus proches voisins",
+        "meaning": "Les exemples connus qui ressemblent le plus au nouveau."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Pendant une promenade, tu trouves un iris et tu ne connais pas son espèce. Tu mesures un pétale : 4,9 cm de long, 1,75 cm de large. Chez toi, tu as un carnet avec 15 iris que quelqu’un a déjà identifiés."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Comment le carnet pourrait-il t’aider ?",
+          "options": [
+            {
+              "text": "En prenant l’espèce qui y revient le plus souvent"
+            },
+            {
+              "text": "En cherchant la fleur au pétale le plus semblable"
+            },
+            {
+              "text": "Il ne sert à rien, ma fleur n’est pas dedans"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Les fleurs qui se ressemblent sont souvent de la même espèce. Dessine donc chaque fleur comme un point, la longueur vers la droite, la largeur vers le haut. Ce qui se ressemble est maintenant proche. Le point le plus proche est le **plus proche voisin**.",
+          "title": "Semblable veut dire proche"
+        },
+        {
+          "type": "try",
+          "kind": "neighbors",
+          "title": "Ta fleur parmi 15 fleurs connues",
+          "task": "Fais glisser l’étoile entre deux espèces. Fais ensuite voter 1, 3 ou 5 voisins.",
+          "star": [4.9, 1.75],
+          "k": 1
+        },
+        {
+          "type": "text",
+          "text": "Un seul voisin peut t’induire en erreur. Il a peut-être été mal mesuré, ou c’est une fleur peu commune. Si les 3 plus proches votent, un point bizarre ne peut plus décider tout seul."
+        },
+        {
+          "type": "example",
+          "title": "Estimer le loyer d’un appartement",
+          "steps": [
+            {
+              "text": "Un appartement fait 60 m² et se trouve à 2 km du centre."
+            },
+            {
+              "text": "Les trois appartements les plus semblables coûtent 900 €, 950 € et 1 000 €.",
+              "ask": "Que veut dire « semblable » pour des appartements ?"
+            },
+            {
+              "text": "Un prix est un nombre, prends donc la moyenne au lieu d’un vote : 950 €."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Trois vélos d’occasion semblables se sont vendus 180 €, 210 € et 240 €. Quel prix prédis-tu pour le tien, en € ?",
+          "answer": 210,
+          "tolerance": 0.5,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 630,
+              "why": "Ça, c’est la somme. Divise-la par le nombre de vélos."
+            },
+            {
+              "value": 240,
+              "why": "Ça, c’est le prix le plus élevé des trois, pas la moyenne."
+            }
+          ],
+          "why": "$(180+210+240)/3=210$.",
+          "hint": "Sers-toi des trois voisins."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "La prédiction est-elle un nom ou un nombre ?",
+          "bins": ["Un nom : vote", "Un nombre : moyenne"],
+          "items": [
+            {
+              "text": "La langue d’un texte",
+              "bin": 0
+            },
+            {
+              "text": "La température de demain",
+              "bin": 1
+            },
+            {
+              "text": "Spam ou pas spam",
+              "bin": 0
+            },
+            {
+              "text": "Le temps qu’il reste avant le bus",
+              "bin": 1
+            }
+          ],
+          "why": "On peut faire la moyenne de nombres, mais il n’y a rien entre spam et pas spam.",
+          "hint": "Est-ce qu’une moyenne aurait un sens ?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tu compares des personnes selon leur âge en années et leur revenu en euros par an. Les voisins ont tous presque le même revenu, mais des âges très divers. Pourquoi ?",
+          "options": [
+            {
+              "text": "L’âge ne compte pas chez les gens",
+              "why": "La méthode ne peut pas le savoir. Elle ne voit que des distances."
+            },
+            {
+              "text": "Les écarts en euros sont des nombres bien plus grands"
+            },
+            {
+              "text": "Il y a trop peu de voisins",
+              "why": "Même avec plus de voisins, c’est encore le revenu qui déciderait."
+            }
+          ],
+          "correct": 1,
+          "why": "Un écart de 1 000 € compte autant que 1 000 ans. Avant de comparer, ramène les deux à une échelle semblable, par exemple de 0 à 1.",
+          "hint": "Quel écart est le plus grand en tant que nombre : 20 ans ou 1 000 € ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Comment un ordinateur prédit-il l’espèce d’une nouvelle fleur à partir de ses voisins ?",
+          "answer": "Il mesure à quel point la nouvelle fleur ressemble à chaque fleur connue, prend les plus semblables et les fait voter sur l’espèce.",
+          "points": [
+            "Comparer la nouvelle fleur aux fleurs connues",
+            "Prendre les plus semblables",
+            "Laisser leur espèce décider"
+          ],
+          "hint": "Qu’est-ce que tu as fait avec l’étoile ?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Pourquoi demander à 3 voisins plutôt qu’à 1 ?",
+          "options": [
+            {
+              "text": "Un exemple bizarre ne peut pas décider tout seul"
+            },
+            {
+              "text": "La réponse est alors toujours juste",
+              "why": "Trois voisins peuvent se tromper aussi, mais moins facilement."
+            },
+            {
+              "text": "C’est plus rapide",
+              "why": "C’est un peu plus lent. La raison est ailleurs."
+            }
+          ],
+          "correct": 0,
+          "why": "Si un exemple porte un mauvais nom ou sort de l’ordinaire, les deux autres l’emportent au vote."
+        },
+        {
+          "kind": "number",
+          "prompt": "Trois vols semblables ont duré 50, 55 et 75 minutes. Que prédis-tu, en minutes ?",
+          "answer": 60,
+          "tolerance": 0.1,
+          "unit": "minutes",
+          "traps": [
+            {
+              "value": 55,
+              "why": "Ça, c’est celui du milieu. La moyenne est un peu plus élevée."
+            }
+          ],
+          "why": "$180/3=60$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Pourquoi les unités de mesure sont-elles importantes quand on cherche des voisins ?",
+          "answer": "La grandeur qui a les plus grands nombres décide de la distance. L’autre ne compte alors presque plus. Il vaut donc mieux que les deux aient une échelle semblable.",
+          "points": [
+            "Les grands nombres dominent la distance",
+            "Les ramener à une échelle semblable"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Une étoile parmi des points connus.",
+        "layers": [
+          ["oval", "rose", 22, 64, 12, 12],
+          ["oval", "rose", 32, 76, 12, 12],
+          ["oval", "rose", 18, 82, 12, 12],
+          ["oval", "sky", 70, 26, 12, 12],
+          ["oval", "sky", 82, 38, 12, 12],
+          ["oval", "sky", 64, 42, 12, 12],
+          ["star", "sun", 50, 52, 28]
+        ]
+      }
+    },
+    {
+      "name": "Un test jamais vu",
+      "concept": "Données de test",
+      "can": "vérifier honnêtement si une règle marche",
+      "aliases": ["données de test", "données d’entraînement"],
+      "requires": ["Prédire en comparant"],
+      "refresher": {
+        "term": "données de test",
+        "meaning": "Des exemples mis de côté pendant qu’on construit la règle."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Une appli a appris à nommer des oiseaux avec 100 photos. On lui montre les mêmes 100 photos encore une fois, et elle nomme chaque oiseau correctement. La publicité dit « 100 % de bonnes réponses »."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Sur 100 nouvelles photos, combien en nommera-t-elle correctement ?",
+          "options": [
+            {
+              "text": "Les 100"
+            },
+            {
+              "text": "Au moins 90"
+            },
+            {
+              "text": "La publicité ne peut pas le dire"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Pense au plus proche voisin. Pour une photo qu’elle connaît déjà, l’exemple le plus proche est la photo elle-même. Il lui suffit de la reconnaître. Ça montre une bonne mémoire, mais pas qu’elle sait nommer un nouvel oiseau.",
+          "title": "Retenir n’est pas savoir"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "La même appli, deux tests",
+          "bars": [
+            {
+              "label": "Photos qui ont servi à apprendre",
+              "value": 100
+            },
+            {
+              "label": "Nouvelles photos",
+              "value": 71
+            }
+          ],
+          "unit": "%",
+          "caption": "Un exemple inventé avec des chiffres typiques."
+        },
+        {
+          "type": "text",
+          "text": "Mets donc quelques exemples de côté. La règle est construite avec les **données d’entraînement**. Les **données de test** restent sous clé jusqu’à la fin. Elles seules montrent ce que la règle vaut face à du nouveau."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Construis et teste honnêtement une appli sur les oiseaux. Mets les étapes dans l’ordre.",
+          "items": [
+            "Rassembler des photos et nommer les oiseaux",
+            "En mettre une partie de côté",
+            "Laisser l’appli apprendre avec le reste",
+            "La tester avec les photos mises de côté",
+            "Annoncer ce résultat"
+          ],
+          "why": "Il faut mettre des photos de côté avant l’apprentissage. Après, l’appli les a déjà vues.",
+          "hint": "À partir de quand est-il trop tard pour mettre des photos de côté ?"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Une appli a appris avec 400 photos et en nomme 392 correctement. Sur 50 nouvelles, elle en nomme 41 correctement. Que vaut-elle sur de nouvelles photos, en pour cent ?",
+          "answer": 82,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 98,
+              "why": "392 sur 400, ce sont les photos qu’elle connaissait déjà."
+            },
+            {
+              "value": 96.2,
+              "why": "Tu as mélangé les deux. Les photos connues la font paraître meilleure."
+            },
+            {
+              "value": 41,
+              "why": "41 sur 50, pas sur 100."
+            }
+          ],
+          "why": "$41/50=82\\,\\%$. Les photos connues ne comptent pas.",
+          "hint": "Quelles photos répondent à la question ?"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Est-ce un test honnête ?",
+          "bins": ["Honnête", "Pas honnête"],
+          "items": [
+            {
+              "text": "Prédire les prix de la semaine passée avec les données jusqu’à la semaine d’avant",
+              "bin": 0
+            },
+            {
+              "text": "Tester avec des photos d’entraînement un peu recadrées",
+              "bin": 1,
+              "why": "C’est toujours le même oiseau sur la même image."
+            },
+            {
+              "text": "Tester avec des photos d’un autre parc",
+              "bin": 0
+            },
+            {
+              "text": "Choisir des photos de test sur lesquelles elle réussit bien",
+              "bin": 1
+            }
+          ],
+          "why": "La règle ne doit pas avoir vu les exemples, et personne ne doit les choisir d’après le résultat.",
+          "hint": "Faut-il plus qu’une bonne mémoire ?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Quelqu’un construit 50 versions, les teste toutes avec les mêmes photos et annonce le meilleur résultat. Où est le problème ?",
+          "options": [
+            {
+              "text": "Nulle part, aucune version n’a vu les photos",
+              "why": "Mais elles ont servi à choisir."
+            },
+            {
+              "text": "La meilleure a eu un peu de chance avec ces photos"
+            },
+            {
+              "text": "50 versions, ce n’est pas assez",
+              "why": "Avec plus de versions, la part de chance de la meilleure augmente."
+            }
+          ],
+          "correct": 1,
+          "why": "Sur 50 essais, il y en a un qui convient à ces photos par hasard. Choisir use le test. Pour un chiffre honnête, il faut de nouvelles photos après le choix.",
+          "hint": "Et si tu lançais un dé 50 fois et que tu annonçais le meilleur lancer ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Pourquoi teste-t-on avec des exemples qui n’ont pas servi à apprendre ?",
+          "answer": "Avec des exemples connus, il suffit de les avoir retenus. Seuls des nouveaux montrent si la règle marche aussi sur ce qu’elle n’a pas vu, et c’est à ça qu’elle sert.",
+          "points": [
+            "Les exemples connus peuvent simplement être retenus",
+            "Les nouveaux montrent si ça marche en vrai"
+          ],
+          "hint": "Qu’est-ce que l’appli a fait avec les 100 photos ?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "On te donne les questions de l’examen comme devoir, et tu obtiens ensuite 100 %. Qu’est-ce que ça montre ?",
+          "answer": "Seulement que je connais ces réponses. Ça ne montre pas si je sais répondre à de nouvelles questions, car j’avais déjà vu le test.",
+          "points": [
+            "Ça montre que j’ai retenu ces questions",
+            "Ça ne dit rien sur de nouvelles questions"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Quand mets-tu les données de test de côté ?",
+          "options": [
+            {
+              "text": "Avant l’apprentissage"
+            },
+            {
+              "text": "Après l’apprentissage",
+              "why": "La règle les a alors déjà vues."
+            },
+            {
+              "text": "Quand le résultat est mauvais",
+              "why": "Choisir d’après le résultat rend le test inutile."
+            }
+          ],
+          "correct": 0,
+          "why": "Elles ne doivent influencer la règle en aucune façon."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Les exemples avec lesquels on construit une règle s’appellent les données d’___.",
+          "accept": ["entraînement", "entrainement", "apprentissage"],
+          "why": "Les autres, mis de côté, sont les données de test."
+        }
+      ],
+      "scene": {
+        "cue": "Quelques photos restent sous clé.",
+        "layers": [
+          ["box", "sky", 24, 30, 24, 18],
+          ["box", "sky", 52, 30, 24, 18],
+          ["box", "sky", 38, 54, 24, 18],
+          ["box", "orange", 76, 68, 34, 28],
+          ["key", "sun", 76, 68, 26]
+        ]
+      }
+    },
+    {
+      "name": "Deux façons de se tromper",
+      "concept": "Fausses alertes et cas manqués",
+      "can": "décider du degré de prudence d’une alarme",
+      "aliases": ["fausse alerte", "fausses alertes", "seuil"],
+      "requires": ["Un test jamais vu"],
+      "refresher": {
+        "term": "seuil",
+        "meaning": "La valeur à partir de laquelle une alarme se déclenche."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Un détecteur de fumée mesure la quantité de fumée dans l’air. Un toast en fait un peu, un feu en fait le plus souvent davantage. Mais parfois, un toast fume beaucoup et un feu commence petit."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Peut-on régler le détecteur pour qu’il ne se trompe jamais ?",
+          "options": [
+            {
+              "text": "Oui, avec le bon réglage"
+            },
+            {
+              "text": "Non, certains toasts fument plus que certains feux"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Le détecteur a besoin d’un **seuil** : au-delà de cette quantité de fumée, il se déclenche. Il y a deux erreurs. Une **fausse alerte** te réveille pour un toast. Un **feu manqué** continue de brûler.",
+          "title": "Deux erreurs, un seul bouton"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Règle le détecteur de fumée",
+          "task": "Déplace le seuil. Essaie de garder les deux erreurs petites. Règle-le ensuite pour que presque aucun feu ne soit manqué.",
+          "x": [0, 11],
+          "y": [0, 1.1],
+          "xLabel": "quantité de fumée",
+          "yLabel": "fréquence",
+          "sliders": [
+            {
+              "id": "t",
+              "label": "Alarme à partir de",
+              "min": 1,
+              "max": 10,
+              "step": 0.5,
+              "value": 5.5,
+              "stops": [3, 5.5, 8]
+            }
+          ],
+          "curves": [
+            {
+              "y": "exp(-(x-4)^2/2)",
+              "label": "Toast"
+            },
+            {
+              "y": "exp(-(x-7)^2/2)",
+              "label": "Feu"
+            },
+            {
+              "y": "if(x>t,1.05,0)",
+              "label": "Alarme"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "fausses alertes pour un toast, en %",
+              "value": "100/(1+exp(1.7*(t-4)))",
+              "digits": 0
+            },
+            {
+              "label": "feux manqués, en %",
+              "value": "100/(1+exp(1.7*(7-t)))",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Ce que tu gagnes d’un côté, tu le perds de l’autre. Il ne suffit donc pas de compter les erreurs. Il faut aussi savoir ce que coûte chacune."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Fausse alerte ou cas manqué ?",
+          "bins": ["Fausse alerte", "Cas manqué"],
+          "items": [
+            {
+              "text": "Un mail normal arrive dans les spams",
+              "bin": 0
+            },
+            {
+              "text": "On dit à une personne malade qu’elle est en bonne santé",
+              "bin": 1
+            },
+            {
+              "text": "La barrière s’ouvre pour une voiture sans ticket",
+              "bin": 1,
+              "why": "La barrière aurait dû l’arrêter et ne l’a pas fait."
+            },
+            {
+              "text": "L’alarme du magasin sonne alors que tu as payé",
+              "bin": 0
+            }
+          ],
+          "why": "Une fausse alerte se déclenche alors qu’il n’y a rien. Un cas manqué, c’est quand rien ne réagit alors qu’il y a vraiment quelque chose.",
+          "hint": "Y avait-il quelque chose à trouver ?"
+        },
+        {
+          "type": "example",
+          "title": "Combien coûte un réglage ?",
+          "steps": [
+            {
+              "text": "Disons qu’une fausse alerte coûte 1 point et un feu manqué 100."
+            },
+            {
+              "text": "Réglage sensible : 30 fausses alertes, 0 feu manqué. Coût : 30."
+            },
+            {
+              "text": "Réglage calme : 2 fausses alertes, 1 feu manqué. Coût : 102.",
+              "ask": "Quel réglage fait le moins d’erreurs, et lequel est le meilleur ?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Un autre réglage donne 12 fausses alertes et 2 feux manqués. Une fausse alerte coûte 1 point, un feu manqué 100. Combien coûte-t-il ?",
+          "answer": 212,
+          "tolerance": 0.1,
+          "unit": "points",
+          "traps": [
+            {
+              "value": 14,
+              "why": "Là, tu comptes les erreurs. Un feu manqué pèse 100 fois plus."
+            },
+            {
+              "value": 1202,
+              "why": "Tu as inversé les deux coûts."
+            }
+          ],
+          "why": "$12\\cdot 1+2\\cdot 100=212$. C’est bien pire que le réglage sensible, qui coûte 30.",
+          "hint": "Pèse chaque type d’erreur séparément."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Un filtre anti-spam peut être strict ou souple. Une offre d’emploi perdue te fait très mal, une publicité de plus presque pas. Comment le règles-tu ?",
+          "options": [
+            {
+              "text": "Souple, un peu de spam peut passer"
+            },
+            {
+              "text": "Strict, pour qu’aucun spam ne passe",
+              "why": "Plus de vrais mails sont alors jetés, et ce sont eux les erreurs qui coûtent cher ici."
+            },
+            {
+              "text": "Au milieu, c’est toujours le plus juste",
+              "why": "Le milieu n’est bon que si les deux erreurs coûtent pareil."
+            }
+          ],
+          "correct": 0,
+          "why": "Ici, c’est la fausse alerte qui coûte cher. Avec le détecteur de fumée, c’était l’inverse.",
+          "hint": "Laquelle des deux erreurs préférerais-tu ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Pourquoi un détecteur de fumée se déclenche-t-il si facilement, alors que les fausses alertes agacent tout le monde ?",
+          "answer": "Parce que manquer un feu est bien pire qu’une fausse alerte. On ne peut manquer moins de feux qu’avec plus de fausses alertes, le seuil est donc réglé bas.",
+          "points": [
+            "Un feu manqué coûte bien plus qu’une fausse alerte",
+            "Moins de feux manqués, donc plus de fausses alertes"
+          ],
+          "hint": "Que sont devenus les deux nombres quand tu as déplacé le seuil ?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Tu augmentes le seuil d’une alarme. Que deviennent les deux types d’erreurs ?",
+          "answer": "Il y a moins de fausses alertes et plus de cas manqués, car il faut maintenant un signal plus fort.",
+          "points": ["Moins de fausses alertes", "Plus de cas manqués"]
+        },
+        {
+          "kind": "choice",
+          "prompt": "La reconnaissance faciale d’un téléphone est trop souple. Quelle erreur devient plus fréquente ?",
+          "options": [
+            {
+              "text": "Il s’ouvre pour une personne inconnue"
+            },
+            {
+              "text": "Il ne te reconnaît pas",
+              "why": "Ça arrive quand elle est trop stricte."
+            },
+            {
+              "text": "Les deux",
+              "why": "L’une augmente pendant que l’autre diminue."
+            }
+          ],
+          "correct": 0,
+          "why": "Souple veut dire qu’elle se contente d’une ressemblance plus faible."
+        },
+        {
+          "kind": "number",
+          "prompt": "20 fausses alertes à 5 € et 3 cas manqués à 200 €. Combien coûtent les erreurs au total, en € ?",
+          "answer": 700,
+          "tolerance": 0.5,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 23,
+              "why": "Ça, c’est le nombre d’erreurs."
+            },
+            {
+              "value": 205,
+              "why": "Ça, c’est une erreur de chaque type. Multiplie par le nombre de fois où elles arrivent."
+            }
+          ],
+          "why": "$20\\cdot 5+3\\cdot 200=700$."
+        }
+      ],
+      "scene": {
+        "cue": "Toast ou feu ?",
+        "layers": [
+          ["oval", "cream", 50, 24, 52, 22],
+          ["oval", "rose", 50, 24, 14, 8],
+          ["line", "sky", 38, 44, 34, 56, 40, 66],
+          ["line", "sky", 60, 44, 56, 56, 62, 66],
+          ["poly", "orange", 50, 56, 64, 86, 36, 86],
+          ["poly", "sun", 50, 68, 58, 86, 42, 86]
+        ]
+      }
+    },
+    {
+      "name": "Trop parfait pour être vrai",
+      "concept": "Surapprentissage",
+      "can": "reconnaître une règle qui a seulement appris ses exemples par cœur",
+      "aliases": ["surapprentissage", "Surapprentissage"],
+      "requires": ["Un test jamais vu"],
+      "refresher": {
+        "term": "surapprentissage",
+        "meaning": "Une règle colle de si près à ses exemples qu’elle en apprend aussi les hasards."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tu vends des glaces et tu notes pendant sept jours la température et le nombre de cornets. Quand il fait chaud, tu en vends plus, mais jamais exactement sur une ligne. Un jour, une classe est passée. Un autre jour, il y avait du vent."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Quelle courbe prédit le mieux le jour suivant ?",
+          "options": [
+            {
+              "text": "Une courbe qui passe exactement par les sept points"
+            },
+            {
+              "text": "Une courbe simple qui passe tout près"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Suivre chaque point ?",
+          "task": "Mets le curseur sur 100 %. L’erreur sur les sept jours connus disparaît. Regarde ce que fait la courbe entre les points, et ce qui se passe les nouveaux jours.",
+          "x": [0, 8],
+          "y": [0, 9],
+          "xLabel": "chaleur",
+          "yLabel": "cornets vendus, en dizaines",
+          "sliders": [
+            {
+              "id": "w",
+              "label": "À quel point elle suit les points",
+              "min": 0,
+              "max": 100,
+              "step": 5,
+              "value": 0,
+              "stops": [0, 50, 100],
+              "unit": "%"
+            }
+          ],
+          "curves": [
+            {
+              "y": "1+0.8*x+w/100*cos(pi*x)",
+              "label": "Prédiction"
+            }
+          ],
+          "points": [
+            [1, 0.8],
+            [2, 3.6],
+            [3, 2.4],
+            [4, 5.2],
+            [5, 4],
+            [6, 6.8],
+            [7, 5.6]
+          ],
+          "readouts": [
+            {
+              "label": "erreur typique, jours connus",
+              "value": "1-w/100",
+              "digits": 1
+            },
+            {
+              "label": "erreur typique, nouveaux jours",
+              "value": "sqrt(1+(w/100)^2)",
+              "digits": 1
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "La prochaine fois qu’il fera cette température, la classe ne reviendra pas. Une courbe qui passe par tous les points apprend ces hasards comme si c’était une règle. C’est le **surapprentissage**, overfitting en anglais.",
+          "title": "Apprendre les hasards"
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "Trois règles pour les mêmes données",
+          "head": ["Règle", "Erreur, jours connus", "Erreur, nouveaux jours"],
+          "rows": [
+            ["Toujours le même nombre", "20", "21"],
+            ["Une ligne droite", "9", "10"],
+            ["Par tous les points", "0", "15"]
+          ],
+          "caption": "Chiffres inventés, en cornets par jour."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Quelle règle utiliserais-tu demain ?",
+          "options": [
+            {
+              "text": "Toujours le même nombre",
+              "why": "Elle ignore la météo et se trompe beaucoup partout. Elle est trop simple."
+            },
+            {
+              "text": "La ligne droite"
+            },
+            {
+              "text": "Celle qui passe par tous les points, elle ne fait aucune erreur",
+              "why": "Aucune erreur sur les jours qu’elle connaît déjà. Demain est un nouveau jour."
+            }
+          ],
+          "correct": 1,
+          "why": "C’est elle qui fait la plus petite erreur sur les nouveaux jours, et demain en est un.",
+          "hint": "Quelle colonne parle de demain ?"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Que te disent les erreurs ?",
+          "bins": ["Trop simple", "Surapprentissage", "Convient bien"],
+          "items": [
+            {
+              "text": "Connus 2 %, nouveaux 25 %",
+              "bin": 1
+            },
+            {
+              "text": "Connus 30 %, nouveaux 31 %",
+              "bin": 0,
+              "why": "Elle est mauvaise même sur ce qu’elle connaît, elle n’a donc même pas appris la règle."
+            },
+            {
+              "text": "Connus 5 %, nouveaux 6 %",
+              "bin": 2
+            },
+            {
+              "text": "Connus 0 %, nouveaux 40 %",
+              "bin": 1
+            }
+          ],
+          "why": "Un grand écart entre connus et nouveaux est signe de surapprentissage. Si les deux erreurs sont élevées, la règle est trop simple.",
+          "hint": "Compare d’abord les deux nombres, puis regarde s’ils sont élevés."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Une règle se trompe dans 4 cas connus sur 100 et dans 13 nouveaux cas sur 50. De combien de points de pourcentage est-elle moins bonne sur les nouveaux ?",
+          "answer": 22,
+          "tolerance": 0.1,
+          "unit": "points",
+          "traps": [
+            {
+              "value": 9,
+              "why": "13 sur 50, ça fait 26 %, pas 13 %."
+            },
+            {
+              "value": 26,
+              "why": "Ça, c’est l’erreur sur les nouveaux cas. Soustrais celle sur les cas connus."
+            }
+          ],
+          "why": "$26\\,\\%-4\\,\\%=22$ points. Un tel écart est un avertissement.",
+          "hint": "Convertis d’abord les deux en pourcentages."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Ta règle fait du surapprentissage. Qu’est-ce qui aide ?",
+          "options": [
+            {
+              "text": "Prendre plus d’exemples ou une règle plus simple"
+            },
+            {
+              "text": "La laisser apprendre plus longtemps sur les mêmes exemples",
+              "why": "Elle apprend alors les hasards encore plus précisément."
+            },
+            {
+              "text": "Ajouter les données de test aux exemples et tester encore avec",
+              "why": "L’erreur paraît alors plus petite, mais seulement parce qu’elle connaît les réponses."
+            }
+          ],
+          "correct": 0,
+          "why": "Avec plus d’exemples, les hasards se compensent. Une règle plus simple n’a pas la place de les retenir.",
+          "hint": "Qu’est-ce qui donne moins de poids aux hasards ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Une règle ne fait aucune erreur sur ses exemples. Pourquoi faut-il s’en méfier ?",
+          "answer": "Les vraies données contiennent des hasards. Une règle sans aucune erreur les a sans doute appris par cœur et sera moins bonne sur de nouveaux cas. Je la vérifie donc avec de nouveaux exemples.",
+          "points": [
+            "Elle a sans doute appris aussi les hasards",
+            "Sur de nouveaux cas, elle peut être bien moins bonne"
+          ],
+          "hint": "Pense à la classe qui est passée."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Comment reconnaître le surapprentissage à partir de deux nombres ?",
+          "answer": "L’erreur sur les exemples connus est petite, et l’erreur sur les nouveaux est beaucoup plus grande.",
+          "points": [
+            "Petite erreur sur les exemples connus",
+            "Erreur beaucoup plus grande sur les nouveaux"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "28 % d’erreur sur les exemples connus et 29 % sur les nouveaux. Que se passe-t-il ?",
+          "options": [
+            {
+              "text": "La règle est trop simple"
+            },
+            {
+              "text": "C’est du surapprentissage",
+              "why": "Elle serait alors bien meilleure sur les exemples connus."
+            },
+            {
+              "text": "Tout va bien, les deux sont pareils",
+              "why": "Ils sont pareils, mais tous les deux élevés."
+            }
+          ],
+          "correct": 0,
+          "why": "Elle ne décrit même pas bien les exemples qui lui ont servi à apprendre."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Quand une règle a appris les hasards de ses exemples, on parle de ___.",
+          "accept": ["surapprentissage", "surajustement", "overfitting"],
+          "why": "Elle colle de trop près à ses propres exemples et se trompe sur les nouveaux."
+        }
+      ],
+      "scene": {
+        "cue": "Une ligne calme et une ligne nerveuse.",
+        "layers": [
+          ["line", "leaf", 10, 78, 90, 26],
+          [
+            "line",
+            "rose",
+            12,
+            60,
+            24,
+            86,
+            38,
+            44,
+            52,
+            72,
+            66,
+            26,
+            80,
+            54,
+            90,
+            18
+          ],
+          ["oval", "sun", 24, 82, 9, 9],
+          ["oval", "sun", 38, 48, 9, 9],
+          ["oval", "sun", 52, 68, 9, 9],
+          ["oval", "sun", 66, 30, 9, 9]
+        ]
+      }
+    },
+    {
+      "name": "Laisse l’ordinateur compter",
+      "concept": "Exactitude en code",
+      "can": "écrire un petit programme qui note des prédictions",
+      "aliases": ["exactitude"],
+      "requires": ["Deux façons de se tromper"],
+      "refresher": {
+        "term": "exactitude",
+        "meaning": "La part des prédictions qui sont justes."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Ton appli sur les oiseaux a nommé 5 000 photos de test. Personne ne veut comparer 5 000 noms à la main. Six lignes de Python le font en un clin d’œil. Tu n’as pas besoin de connaître Python pour cette leçon."
+        },
+        {
+          "type": "figure",
+          "kind": "code",
+          "title": "Compter les fausses alertes",
+          "code": "def false_alarms(alarm, fire):\n    count = 0\n    for a, f in zip(alarm, fire):\n        if a and not f:\n            count += 1\n    return count",
+          "caption": "Par exemple, false_alarms([True, True], [True, False]) donne 1."
+        },
+        {
+          "type": "text",
+          "text": "Lis-le de haut en bas. Le compteur commence à 0. **zip** parcourt les deux listes côte à côte, une paire à la fois. S’il y a eu une alarme mais pas de feu, le compteur augmente de 1. À la fin, la fonction renvoie le nombre.",
+          "title": "Côte à côte"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Que donne false_alarms([True, True, False, True], [False, True, False, False]) ?",
+          "answer": 2,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 3,
+              "why": "Là, tu comptes toutes les alarmes. La deuxième était un vrai feu."
+            },
+            {
+              "value": 1,
+              "why": "Parcours les quatre paires. La dernière compte aussi."
+            }
+          ],
+          "why": "Dans les paires 1 et 4, il y a une alarme sans feu.",
+          "hint": "Écris les deux listes l’une sous l’autre."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Un programme doit compter combien de noms sont identiques dans deux listes. Mets ses étapes dans l’ordre.",
+          "items": [
+            "Mettre le compteur à 0",
+            "Prendre la paire de noms suivante",
+            "Si les deux sont égaux, ajouter 1",
+            "Après la dernière paire, renvoyer le compteur"
+          ],
+          "why": "Si le compteur était remis à 0 à chaque paire, il oublierait tout ce qui précède.",
+          "hint": "Que faut-il avoir avant de pouvoir y ajouter quelque chose ?"
+        },
+        {
+          "type": "text",
+          "text": "L’**exactitude**, accuracy en anglais, est le nombre de noms justes divisé par le nombre total de noms. En Python, on compare deux valeurs avec deux signes égal : a == b."
+        },
+        {
+          "type": "check",
+          "kind": "code",
+          "prompt": "Complète accuracy(said, truth). La fonction donne la part des noms de « said » qui sont identiques à ceux de « truth ». Pour 3 noms justes sur 4, elle donne 0.75. Les deux listes ont la même longueur et au moins un nom.",
+          "starter": "def accuracy(said, truth):\n    right = 0\n    for s, t in zip(said, truth):\n        ...\n    return right / len(truth)",
+          "solution": "def accuracy(said, truth):\n    right = 0\n    for s, t in zip(said, truth):\n        if s == t:\n            right += 1\n    return right / len(truth)",
+          "tests": [
+            {
+              "call": "accuracy(['owl', 'jay', 'owl', 'wren'], ['owl', 'jay', 'jay', 'wren'])",
+              "want": "0.75"
+            },
+            {
+              "call": "accuracy(['owl'], ['owl'])",
+              "want": "1.0",
+              "why": "Un seul nom, et il est juste."
+            },
+            {
+              "call": "accuracy(['owl', 'jay'], ['jay', 'owl'])",
+              "want": "0.0",
+              "why": "Les mêmes noms dans un autre ordre sont tous faux. Compare paire par paire."
+            },
+            {
+              "call": "accuracy(['owl', 'owl', 'owl', 'owl'], ['owl', 'jay', 'jay', 'jay'])",
+              "want": "0.25",
+              "why": "Dire toujours la même chose n’est juste que là où ça convient."
+            },
+            {
+              "call": "accuracy(['Owl', 'jay'], ['owl', 'jay'])",
+              "want": "0.5",
+              "why": "« Owl » et « owl » sont des valeurs différentes pour Python."
+            },
+            {
+              "call": "accuracy(['a', 'b'] * 500, ['a', 'a'] * 500)",
+              "want": "0.5",
+              "why": "Une longue liste, dont la moitié est juste."
+            }
+          ],
+          "why": "Chaque paire identique ajoute 1. En divisant par le nombre de noms, on obtient une part.",
+          "hint": "C’est comme compter les fausses alertes. Seule la condition change."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "99 photos sur 100 montrent des moineaux. Un programme qui dit toujours « moineau » a une exactitude de 99 %. Qu’en penses-tu ?",
+          "options": [
+            {
+              "text": "Il est excellent, 99 %, c’est difficile à battre",
+              "why": "Il n’a jamais reconnu un autre oiseau."
+            },
+            {
+              "text": "Il est inutile, il ne trouve jamais l’oiseau rare"
+            },
+            {
+              "text": "Cette exactitude est forcément fausse",
+              "why": "99 noms sur 100 sont bien justes. Le nombre est correct, il dit juste peu de chose."
+            }
+          ],
+          "correct": 1,
+          "why": "Quand quelque chose est rare, il est facile d’avoir une exactitude élevée. Regarde à part les cas manqués, comme avec le détecteur de fumée.",
+          "hint": "Quel oiseau aimerais-tu trouver ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Comment le programme trouve-t-il l’exactitude, et quand ce nombre est-il trompeur ?",
+          "answer": "Il parcourt les deux listes paire par paire, compte combien de fois elles sont d’accord et divise par le nombre de paires. Si une réponse est beaucoup plus fréquente que les autres, la donner toujours suffit pour avoir un nombre élevé.",
+          "points": [
+            "Compter les paires identiques",
+            "Diviser par le nombre de paires",
+            "Il est trompeur si une réponse est beaucoup plus fréquente"
+          ],
+          "hint": "Pense à la boucle, puis aux moineaux."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "12 prédictions, dont 3 fausses. Quelle est l’exactitude, en pour cent ?",
+          "answer": 75,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 25,
+              "why": "Ça, c’est la part des fausses."
+            },
+            {
+              "value": 9,
+              "why": "9 sont justes. Divise maintenant par 12."
+            }
+          ],
+          "why": "$9/12=75\\,\\%$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Une alarme qui ne sonne jamais a raison 364 jours sur 365. Pourquoi est-elle quand même inutile ?",
+          "answer": "Parce qu’elle manque le seul jour qui compte. Quand quelque chose est rare, une exactitude élevée dit peu de chose, et il faut compter les cas manqués.",
+          "points": [
+            "Elle manque le seul vrai cas",
+            "Quand c’est rare, une exactitude élevée dit peu de chose"
+          ]
+        },
+        {
+          "kind": "gap",
+          "prompt": "La part des prédictions justes s’appelle l’___.",
+          "accept": ["exactitude", "accuracy"],
+          "why": "Les justes, divisées par toutes."
+        }
+      ],
+      "scene": {
+        "cue": "Deux listes, comparées paire par paire.",
+        "layers": [
+          ["box", "cream", 28, 26, 30, 14],
+          ["box", "cream", 72, 26, 30, 14],
+          ["box", "cream", 28, 50, 30, 14],
+          ["box", "rose", 72, 50, 30, 14],
+          ["box", "cream", 28, 74, 30, 14],
+          ["box", "cream", 72, 74, 30, 14],
+          ["line", "leaf", 45, 26, 55, 26],
+          ["line", "leaf", 45, 74, 55, 74]
+        ]
+      }
+    }
+  ]
+}

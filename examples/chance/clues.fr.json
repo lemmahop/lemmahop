@@ -1,0 +1,1174 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "Indices et probabilités",
+  "intro": "Les gros titres, les tests et les rumeurs t’apprennent quelque chose, mais combien ? Pèse-les avec de petits nombres.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "name": "Un risque, c’est grand comment ?",
+      "concept": "Risque absolu",
+      "can": "juger un gros titre qui parle d’un risque",
+      "aliases": ["risque absolu", "risque relatif"],
+      "requires": [],
+      "refresher": {
+        "term": "risque absolu",
+        "meaning": "Combien de personnes sont touchées sur l’ensemble, par exemple 3 sur 1 000."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tu lis ce gros titre : « Cet en-cas augmente de 50 % le risque d’une maladie de l’estomac. » Tu en manges tous les jours."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Sur 1 000 personnes qui en mangent, combien tombent malades en plus à cause de ça ?",
+          "options": [
+            {
+              "text": "500"
+            },
+            {
+              "text": "50"
+            },
+            {
+              "text": "Le titre ne le dit pas"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Le titre ne le dit pas. 50 % de plus que quoi ? Suppose que 2 personnes sur 1 000 ont cette maladie de toute façon. Ça devient alors 3 sur 1 000. Suppose que c’est 200 sur 1 000. Ça devient alors 300.",
+          "title": "50 % de quoi ?"
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Le même titre, des maladies différentes",
+          "task": "Déplace le curseur d’une maladie rare vers une maladie fréquente. Le titre reste le même. Regarde la dernière barre.",
+          "max": 300,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Malades sans l’en-cas, sur 1 000",
+              "min": 2,
+              "max": 200,
+              "step": 2,
+              "value": 2,
+              "stops": [2, 40, 200]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Malades sans l’en-cas",
+              "value": "n"
+            },
+            {
+              "label": "Malades avec l’en-cas",
+              "value": "1.5*n"
+            },
+            {
+              "label": "Malades à cause de l’en-cas",
+              "value": "0.5*n"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Un pourcentage d’un autre nombre est un **risque relatif**. Il compare deux groupes. Le **risque absolu** compte des personnes : 3 sur 1 000 au lieu de 2 sur 1 000. Seul le deuxième te dit ce que ça change pour toi.",
+          "title": "Deux façons de le dire"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Sans une certaine pilule, 4 personnes sur 10 000 font un caillot de sang. Un gros titre dit : « La pilule double le risque. » Sur 10 000 personnes, combien de plus en font un avec la pilule ?",
+          "answer": 4,
+          "tolerance": 0.01,
+          "unit": "personnes",
+          "traps": [
+            {
+              "value": 8,
+              "why": "8, c’est toutes les personnes qui font un caillot avec la pilule. 4 d’entre elles en auraient fait un de toute façon."
+            },
+            {
+              "value": 100,
+              "why": "100 % de plus, c’est le nombre relatif. On cherche un nombre de personnes."
+            }
+          ],
+          "why": "Deux fois 4 font 8, et $8-4=4$. Donc 4 de plus sur 10 000.",
+          "hint": "Calcule d’abord combien de personnes en font un avec la pilule."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Quelle phrase te dit combien de personnes sont touchées ?",
+          "bins": ["Me le dit", "Compare seulement"],
+          "items": [
+            {
+              "text": "« 3 personnes de plus sur 10 000 tombent malades. »",
+              "bin": 0
+            },
+            {
+              "text": "« C’est deux fois plus fréquent. »",
+              "bin": 1,
+              "why": "Deux fois plus fréquent que quoi ? Deux sur un million, c’est aussi deux fois un sur un million."
+            },
+            {
+              "text": "« La part est passée de 6 % à 4 %. »",
+              "bin": 0,
+              "why": "Les deux parts sont données, tu peux donc compter : 2 de moins sur 100."
+            },
+            {
+              "text": "« Ça réduit le danger d’un tiers. »",
+              "bin": 1
+            }
+          ],
+          "why": "Une comparaison a besoin d’un point de départ. Sans lui, tu ne peux compter personne.",
+          "hint": "Essaie de tirer un nombre de personnes de chaque phrase."
+        },
+        {
+          "type": "example",
+          "title": "Deux médicaments",
+          "steps": [
+            {
+              "text": "Le médicament A réduit les infarctus de 50 % : de 2 à 1 personne sur 1 000."
+            },
+            {
+              "text": "Le médicament B réduit les AVC de 10 % : de 300 à 270 personnes sur 1 000."
+            },
+            {
+              "text": "A protège 1 personne sur 1 000. B en protège 30.",
+              "ask": "Pourquoi le plus petit pourcentage aide-t-il plus de monde ?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Un casque réduit de 60 % le risque de blessure à la tête. Sur quel trajet évite-t-il le plus de blessures pour 1 000 trajets ?",
+          "options": [
+            {
+              "text": "Sur le chemin calme, 1 blessure pour 1 000 trajets",
+              "why": "60 % de 1, c’est moins d’une blessure."
+            },
+            {
+              "text": "Sur le sentier raide, 20 blessures pour 1 000 trajets"
+            },
+            {
+              "text": "Pareil sur les deux, car c’est 60 % à chaque fois",
+              "why": "Le pourcentage est le même, pas le nombre de personnes."
+            }
+          ],
+          "correct": 1,
+          "why": "60 % de 20 font 12 blessures, 60 % de 1 n’en font même pas une. Le même pourcentage a plus d’effet là où le risque est élevé.",
+          "hint": "Prends 60 % de chaque nombre."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Quelqu’un dit : « J’arrête, ça double le risque ! » Qu’est-ce que tu demanderais, et pourquoi ?",
+          "answer": "Je demanderais quel est le risque sans ça, ou combien de personnes sur 1 000 sont touchées. Un risque minuscule reste minuscule même doublé, alors que doubler un grand risque change beaucoup de choses.",
+          "points": [
+            "Demander le risque sans ça, en nombre de personnes",
+            "Le même doublement peut vouloir dire très peu ou beaucoup"
+          ],
+          "hint": "Pense au curseur."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Pourquoi « augmente le risque de 80 % » ne suffit-il pas pour décider ?",
+          "answer": "Ça compare seulement deux groupes. Sans savoir combien de personnes sont touchées de toute façon, on ne peut pas dire combien il y en aura de plus.",
+          "points": [
+            "Ce n’est qu’une comparaison",
+            "Il manque le risque de départ"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Le risque passe de 10 à 12 sur 1 000. De combien de pour cent augmente-t-il ?",
+          "answer": 20,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 2,
+              "why": "2, c’est le nombre de personnes. Par rapport à 10, ça fait 20 %."
+            },
+            {
+              "value": 0.2,
+              "why": "Ça, c’est la part. En pour cent, ça fait 20."
+            }
+          ],
+          "why": "2 de plus par rapport à 10, c’est 20 %. En nombre de personnes, c’est seulement 2 sur 1 000."
+        },
+        {
+          "kind": "gap",
+          "prompt": "« 3 sur 1 000 au lieu de 2 sur 1 000 » donne le risque ___.",
+          "accept": ["absolu"],
+          "why": "Il compte des personnes. « 50 % de plus » serait le risque relatif."
+        }
+      ],
+      "scene": {
+        "cue": "Un point parmi beaucoup d’autres.",
+        "layers": [
+          ["oval", "cream", 22, 30, 12, 12],
+          ["oval", "cream", 42, 30, 12, 12],
+          ["oval", "cream", 62, 30, 12, 12],
+          ["oval", "cream", 82, 30, 12, 12],
+          ["oval", "cream", 22, 52, 12, 12],
+          ["oval", "rose", 42, 52, 16, 16],
+          ["oval", "cream", 62, 52, 12, 12],
+          ["oval", "cream", 82, 52, 12, 12],
+          ["oval", "cream", 22, 74, 12, 12],
+          ["oval", "cream", 42, 74, 12, 12],
+          ["oval", "cream", 62, 74, 12, 12],
+          ["oval", "cream", 82, 74, 12, 12]
+        ]
+      }
+    },
+    {
+      "name": "Quand un test dit oui",
+      "concept": "Taux de base",
+      "can": "dire ce que signifie un test positif",
+      "aliases": [
+        "taux de base",
+        "fausse alerte",
+        "fausses alertes",
+        "faux positif",
+        "faux positifs"
+      ],
+      "requires": ["Un risque, c’est grand comment ?"],
+      "refresher": {
+        "term": "taux de base",
+        "meaning": "La fréquence de quelque chose, avant de regarder le moindre test."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Ton téléphone cherche les arnaques dans tes messages. Il repère 9 arnaques sur 10. Mais il signale aussi par erreur 1 message honnête sur 10. Et voilà qu’il signale un message de ta banque."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Quelle est la probabilité que ce message soit une arnaque ?",
+          "options": [
+            {
+              "text": "Environ 90 %"
+            },
+            {
+              "text": "À peu près une chance sur deux"
+            },
+            {
+              "text": "Ça dépend de la fréquence des arnaques"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Ça dépend d’une chose dont personne n’a parlé : combien de messages sont vraiment des arnaques. C’est le **taux de base**. Suppose que tu reçois 200 messages, dont 10 arnaques. Compte ce que le téléphone en fait.",
+          "title": "Le nombre dont personne ne parle"
+        },
+        {
+          "type": "figure",
+          "kind": "cases",
+          "title": "200 messages, un point pour chacun",
+          "a": "arnaque",
+          "b": "signalé",
+          "both": 9,
+          "onlyA": 1,
+          "onlyB": 19,
+          "neither": 171,
+          "caption": "9 arnaques sur 10 sont signalées. Sur 190 messages honnêtes, 19 le sont aussi."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Regarde seulement les messages signalés. Quel pourcentage sont des arnaques ?",
+          "answer": 32.1,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 90,
+              "why": "90 % des arnaques sont signalées. La question va dans l’autre sens : parmi les messages signalés, combien sont des arnaques ?"
+            },
+            {
+              "value": 4.5,
+              "why": "Tu as divisé par les 200 messages. Ici, seuls les messages signalés comptent."
+            },
+            {
+              "value": 47.4,
+              "why": "Tu as divisé 9 par 19. Les 9 arnaques font aussi partie des messages signalés."
+            }
+          ],
+          "why": "$9+19=28$ messages sont signalés, et $9/28\\approx 32\\,\\%$ d’entre eux sont des arnaques. Deux alertes sur trois sont fausses.",
+          "hint": "Combien de messages sont signalés en tout ?"
+        },
+        {
+          "type": "text",
+          "text": "Le téléphone n’est pas mauvais. Il y a simplement beaucoup plus de messages honnêtes, et quelques erreurs parmi eux dépassent déjà le nombre d’arnaques."
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Ce que vaut un signalement",
+          "task": "La courbe montre la probabilité qu’un message signalé soit une arnaque. Regarde d’abord à gauche, là où les arnaques sont rares. Réduis ensuite le nombre de fausses alertes.",
+          "x": [0, 50],
+          "y": [0, 100],
+          "xLabel": "arnaques parmi tous les messages, en %",
+          "yLabel": "arnaques parmi les messages signalés, en %",
+          "sliders": [
+            {
+              "id": "f",
+              "label": "Messages honnêtes signalés par erreur",
+              "min": 1,
+              "max": 30,
+              "step": 1,
+              "value": 10,
+              "stops": [1, 10, 30],
+              "unit": "%"
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9*x/(0.9*x+f/100*(100-x))",
+              "label": "9 arnaques sur 10 sont repérées"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "si 1 % sont des arnaques, en %",
+              "value": "100*0.9*1/(0.9*1+f/100*99)",
+              "digits": 0
+            },
+            {
+              "label": "si 5 % sont des arnaques, en %",
+              "value": "100*0.9*5/(0.9*5+f/100*95)",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Les arnaques restent rares, 10 messages sur 200. Qu’est-ce qui rend un signalement plus fiable ?",
+          "options": [
+            {
+              "text": "Repérer les 10 arnaques au lieu de 9",
+              "why": "10 signalements sur 29 seraient alors justes. Ça fait 34 % au lieu de 32 %."
+            },
+            {
+              "text": "Donner deux fois moins de fausses alertes"
+            },
+            {
+              "text": "Contrôler deux fois plus de messages",
+              "why": "Il y a alors deux fois plus d’arnaques et deux fois plus de fausses alertes."
+            }
+          ],
+          "correct": 1,
+          "why": "Avec environ 10 fausses alertes au lieu de 19, à peu près la moitié des signalements sont justes. Quand quelque chose est rare, ce sont les fausses alertes qui décident.",
+          "hint": "Quel groupe est le plus grand parmi les messages signalés ?"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Un compte volé reçoit 200 messages, dont 100 arnaques. Le même téléphone signale 9 arnaques sur 10 et 1 message honnête sur 10. Quel pourcentage des messages signalés sont maintenant des arnaques ?",
+          "answer": 90,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 32,
+              "why": "Ça, c’était le résultat pour 10 arnaques sur 200. Recompte avec 100."
+            },
+            {
+              "value": 45,
+              "why": "90 sur 200, ça compte tous les messages. Seuls les messages signalés comptent."
+            }
+          ],
+          "why": "90 arnaques et 10 messages honnêtes sont signalés, donc 90 sur 100. Le téléphone est le même, seul le taux de base a changé.",
+          "hint": "Compte les arnaques signalées, puis les messages honnêtes signalés."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Un test pour une maladie très rare donne un résultat juste pour 95 personnes sur 100. Quelqu’un a un test positif. Pourquoi peut-on encore espérer ?",
+          "answer": "Comme la maladie est très rare, presque toutes les personnes testées sont en bonne santé. Les quelques erreurs parmi elles donnent plus de fausses alertes qu’il n’y a de malades. La plupart des résultats positifs sont donc faux.",
+          "points": [
+            "Il y a beaucoup plus de personnes en bonne santé que de malades",
+            "Il y a donc plus de fausses alertes que de vrais cas"
+          ],
+          "hint": "Pense aux points des messages honnêtes."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "1 000 sacs passent dans un scanner, et 10 contiennent un couteau. Il sonne pour ces 10 sacs et pour 40 sacs sans danger. Quel pourcentage des alertes sont justes ?",
+          "answer": 20,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 100,
+              "why": "Tous les couteaux sont trouvés, mais la plupart des alertes viennent de sacs sans danger."
+            },
+            {
+              "value": 25,
+              "why": "Avec 10 sur 40, tu oublies que les 10 couteaux font aussi sonner le scanner."
+            },
+            {
+              "value": 1,
+              "why": "Ça, c’est le taux de base, 10 sacs sur les 1 000."
+            }
+          ],
+          "why": "50 alertes, dont 10 justes : 20 %."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Le même test est utilisé à deux endroits. Où peut-on se fier davantage à un résultat positif ?",
+          "options": [
+            {
+              "text": "Là où la maladie est fréquente"
+            },
+            {
+              "text": "Là où la maladie est rare",
+              "why": "Là-bas, la plupart des résultats positifs viennent de personnes en bonne santé."
+            },
+            {
+              "text": "Partout pareil, c’est le même test",
+              "why": "Le test est le même, mais pas le mélange de personnes."
+            }
+          ],
+          "correct": 0,
+          "why": "Plus la maladie est fréquente, plus il y a de vrais cas parmi les résultats positifs."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Qu’est-ce que le taux de base, et pourquoi en as-tu besoin pour comprendre un test ?",
+          "answer": "C’est la fréquence de quelque chose avant le test. Si c’est rare, même un bon test donne plus de fausses alertes que de vrais cas.",
+          "points": [
+            "La fréquence avant le test",
+            "Si c’est rare, les fausses alertes l’emportent"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Beaucoup de messages, dont un signalé.",
+        "layers": [
+          ["box", "cream", 26, 34, 26, 18],
+          ["box", "cream", 60, 34, 26, 18],
+          ["box", "rose", 26, 64, 26, 18],
+          ["box", "cream", 60, 64, 26, 18],
+          ["lens", "sky", 80, 70, 44]
+        ]
+      }
+    },
+    {
+      "name": "Que vaut un indice ?",
+      "concept": "Force des indices",
+      "can": "dire à quel point un indice devrait te faire changer d’avis",
+      "aliases": ["rapport de vraisemblance", "théorème de Bayes", "cote"],
+      "requires": ["Quand un test dit oui"],
+      "refresher": {
+        "term": "force d’un indice",
+        "meaning": "Combien de fois il est plus probable de voir l’indice si l’hypothèse est vraie que si elle est fausse."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tu te réveilles, et la rue est mouillée. A-t-il plu, ou la rue a-t-elle été nettoyée ? Dans ta ville, il pleut 1 nuit sur 5."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "Combien de fois tu vois ça le matin",
+          "head": ["Indice", "Après la pluie", "Sans pluie"],
+          "rows": [
+            ["La rue est mouillée", "100 sur 100", "20 sur 100"],
+            ["Les toits sont mouillés", "100 sur 100", "2 sur 100"],
+            ["On est mardi", "14 sur 100", "14 sur 100"]
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Quel indice parle le plus en faveur de la pluie ?",
+          "options": [
+            {
+              "text": "La rue mouillée"
+            },
+            {
+              "text": "Les toits mouillés"
+            },
+            {
+              "text": "Les deux pareil, ils sont toujours mouillés après la pluie"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Les toits. Sans pluie, ils ne sont presque jamais mouillés. Compare les deux colonnes : une rue mouillée est 5 fois plus probable après la pluie, des toits mouillés sont 50 fois plus probables, et mardi est tout aussi probable. Ce nombre est la **force** d’un indice.",
+          "title": "Compare deux mondes"
+        },
+        {
+          "type": "text",
+          "text": "Avant de regarder, il y a 1 nuit avec pluie pour 4 nuits sans. Écris-le 1 : 4 : c’est la **cote**. Un indice multiplie le côté qu’il soutient par sa force."
+        },
+        {
+          "type": "example",
+          "title": "De la rue mouillée à une probabilité",
+          "steps": [
+            {
+              "text": "Avant de regarder : 1 : 4 pour la pluie."
+            },
+            {
+              "text": "La rue mouillée a une force de 5, donc $1\\cdot 5 : 4 = 5 : 4$."
+            },
+            {
+              "text": "La probabilité qu’il ait plu est $5/(5+4)\\approx 56\\,\\%$.",
+              "ask": "Pourquoi diviser par 9 et pas par 4 ?"
+            }
+          ]
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Avant et après un indice",
+          "task": "Rends l’indice plus fort. Rends ensuite la pluie plus rare et regarde combien un indice doit valoir.",
+          "max": 1,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Nuits avec pluie, sur 100",
+              "min": 1,
+              "max": 60,
+              "step": 1,
+              "value": 20,
+              "stops": [1, 20, 50]
+            },
+            {
+              "id": "s",
+              "label": "Force de l’indice",
+              "min": 1,
+              "max": 50,
+              "step": 1,
+              "value": 5,
+              "stops": [1, 5, 50]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Probabilité avant",
+              "value": "n/100"
+            },
+            {
+              "label": "Probabilité après",
+              "value": "n*s/(n*s+100-n)"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Tu penses qu’une amie est en vacances, avec une cote de 1 : 3. Puis tu vois un indice 9 fois plus probable si elle est partie. Quelle est maintenant la probabilité, en pour cent ?",
+          "answer": 75,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 90,
+              "why": "Ça, c’est la probabilité si on part de 1 : 1. Tu partais de 1 : 3."
+            },
+            {
+              "value": 300,
+              "why": "9 : 3, c’est une cote. Pour une probabilité, divise 9 par la somme des deux côtés."
+            },
+            {
+              "value": 25,
+              "why": "Ça, c’était la probabilité avant l’indice."
+            }
+          ],
+          "why": "$1\\cdot 9 : 3 = 9 : 3$, et $9/(9+3)=75\\,\\%$.",
+          "hint": "Multiplie d’abord, puis transforme la cote en probabilité."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Tu te demandes si tes voisins sont chez eux. Que dit chaque indice ?",
+          "bins": ["Va dans ce sens", "Ne dit rien"],
+          "items": [
+            {
+              "text": "De la musique traverse le mur",
+              "bin": 0
+            },
+            {
+              "text": "Leur nom est sur la porte",
+              "bin": 1,
+              "why": "Il y est, qu’ils soient chez eux ou non."
+            },
+            {
+              "text": "La lumière s’allume et s’éteint",
+              "bin": 0
+            },
+            {
+              "text": "Leur boîte aux lettres est bleue",
+              "bin": 1
+            }
+          ],
+          "why": "Un indice ne dit quelque chose que si tu le voyais moins souvent dans l’autre cas.",
+          "hint": "Est-ce que tu le verrais s’ils étaient partis ?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "« Mon horoscope avait raison : il disait que j’aurais de bons et de mauvais moments aujourd’hui. » Quelle est la force de cet indice en faveur des horoscopes ?",
+          "options": [
+            {
+              "text": "Grande, parce que c’est arrivé",
+              "why": "Ce serait arrivé aussi sans aucun horoscope."
+            },
+            {
+              "text": "Il ne dit rien, sa force est 1"
+            },
+            {
+              "text": "Il parle contre les horoscopes",
+              "why": "Pour ça, il faudrait que ce soit moins probable si les horoscopes marchent."
+            }
+          ],
+          "correct": 1,
+          "why": "Tout le monde a de bons et de mauvais moments chaque jour. C’est aussi probable dans les deux mondes, donc rien ne change.",
+          "hint": "Quelle était la probabilité que ça arrive sans un horoscope qui marche ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Comment savoir quelle est la force d’un indice ?",
+          "answer": "Je me demande avec quelle probabilité je le verrais si l’hypothèse est vraie, et avec quelle probabilité si elle est fausse. Plus les deux sont éloignées, plus il est fort. Si elles sont égales, il ne dit rien.",
+          "points": [
+            "Sa probabilité si l’hypothèse est vraie",
+            "Sa probabilité si l’hypothèse est fausse",
+            "Ce qui compte, c’est la comparaison des deux"
+          ],
+          "hint": "Pense aux deux colonnes du tableau."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "La cote est 1 : 2. Un indice de force 4 parle en sa faveur. Quelle est la probabilité, en pour cent ?",
+          "answer": 66.7,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 80,
+              "why": "Là, tu pars de 1 : 1, et pas de 1 : 2."
+            },
+            {
+              "value": 33.3,
+              "why": "Ça, c’était la probabilité avant l’indice."
+            }
+          ],
+          "why": "$4 : 2$ donne $4/6\\approx 67\\,\\%$."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Quand un indice ne dit-il rien du tout ?",
+          "options": [
+            {
+              "text": "S’il est rare",
+              "why": "Un indice rare peut être très fort, s’il est encore plus rare dans l’autre cas."
+            },
+            {
+              "text": "S’il est aussi probable dans les deux cas"
+            },
+            {
+              "text": "Si tu t’y attendais déjà",
+              "why": "Tu peux t’y attendre, et il peut quand même départager les deux cas."
+            }
+          ],
+          "correct": 1,
+          "why": "Sa force est alors 1, et multiplier par 1 ne change rien."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Quelqu’un tousse. Que compares-tu pour savoir si c’est un signe de grippe ?",
+          "answer": "Combien de fois les gens qui ont la grippe toussent, et combien de fois les gens qui ne l’ont pas toussent.",
+          "points": [
+            "La fréquence de la toux chez les gens qui ont la grippe",
+            "La fréquence de la toux chez les gens sans grippe"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Des toits mouillés sous un ciel clair du matin.",
+        "layers": [
+          ["poly", "rose", 12, 58, 34, 34, 56, 58],
+          ["box", "cream", 34, 72, 34, 28],
+          ["poly", "rose", 50, 58, 70, 38, 90, 58],
+          ["box", "cream", 70, 72, 30, 28],
+          ["oval", "sky", 30, 44, 6, 9],
+          ["oval", "sky", 42, 52, 6, 9],
+          ["oval", "sky", 72, 48, 6, 9],
+          ["oval", "sun", 86, 20, 18, 18]
+        ]
+      }
+    },
+    {
+      "name": "Un indice ou trois ?",
+      "concept": "Indices indépendants",
+      "can": "remarquer quand un indice est compté deux fois",
+      "aliases": ["indépendance", "indices indépendants"],
+      "requires": ["Que vaut un indice ?"],
+      "refresher": {
+        "term": "indices indépendants",
+        "meaning": "Des indices qui ne viennent ni l’un de l’autre, ni de la même source."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Trois amis te racontent que le café du coin a fermé pour de bon. Tu leur demandes d’où ils le savent. Tous les trois l’ont lu dans la même discussion de groupe."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Combien d’indices as-tu ?",
+          "options": [
+            {
+              "text": "Trois"
+            },
+            {
+              "text": "Un"
+            },
+            {
+              "text": "Aucun"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Un. Si le message du groupe est faux, ils se trompent tous les trois ensemble. L’entendre encore une fois n’ajoute rien. Les indices ne se renforcent que s’ils sont **indépendants** : chacun aurait pu donner autre chose, quoi que disent les autres.",
+          "title": "D’où est-ce que ça vient ?"
+        },
+        {
+          "type": "example",
+          "title": "Trois personnes qui sont passées devant",
+          "steps": [
+            {
+              "text": "Avant : 1 : 1, il peut être ouvert ou fermé."
+            },
+            {
+              "text": "La première l’a vu fermé. Cet indice a une force de 4, donc 4 : 1."
+            },
+            {
+              "text": "La deuxième est passée un autre jour : 16 : 1.",
+              "ask": "Pourquoi multiplier encore, au lieu d’additionner ?"
+            },
+            {
+              "text": "La troisième aussi : 64 : 1."
+            }
+          ]
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Les voix qui comptent",
+          "task": "Ajoute des personnes. Regarde quelle barre grandit.",
+          "max": 1,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Personnes qui te le disent",
+              "min": 1,
+              "max": 5,
+              "step": 1,
+              "value": 1,
+              "stops": [1, 3, 5]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Chacune est allée voir",
+              "value": "4^n/(4^n+1)"
+            },
+            {
+              "label": "Toutes ont lu le même message",
+              "value": "4/5"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "La cote est 1 : 1. Deux indices indépendants ont une force de 3 et de 5. Quelle est maintenant la cote ? Donne le premier nombre : ? : 1",
+          "answer": 15,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 8,
+              "why": "Les forces se multiplient. Après le premier indice, la cote est 3 : 1, et le deuxième la rend 5 fois plus grande."
+            },
+            {
+              "value": 5,
+              "why": "Les deux indices comptent, pas seulement le plus fort."
+            }
+          ],
+          "why": "$1\\cdot 3\\cdot 5=15$, donc 15 : 1.",
+          "hint": "Applique un indice après l’autre."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Est-ce que les deux apportent vraiment quelque chose ?",
+          "bins": ["Deux indices", "Deux fois le même"],
+          "items": [
+            {
+              "text": "Deux thermomètres dans des pièces différentes",
+              "bin": 0
+            },
+            {
+              "text": "Deux journaux qui citent la même agence de presse",
+              "bin": 1,
+              "why": "Si l’agence se trompe, les deux journaux se trompent."
+            },
+            {
+              "text": "Un témoin et une caméra de l’autre côté de la rue",
+              "bin": 0
+            },
+            {
+              "text": "Le même avis sur deux sites web",
+              "bin": 1
+            }
+          ],
+          "why": "Demande-toi ce qui pourrait rendre les deux faux d’un seul coup. Si ça existe, il n’y a qu’un indice.",
+          "hint": "L’un pourrait-il être faux et l’autre juste ?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Une rumeur sur ton entreprise a été partagée 400 fois. Qu’est-ce qui t’aide le plus à savoir si elle est vraie ?",
+          "options": [
+            {
+              "text": "Attendre qu’elle ait été partagée 1 000 fois",
+              "why": "Chaque partage répète la même source."
+            },
+            {
+              "text": "Demander à trois collègues qui l’ont partagée",
+              "why": "Ils le savent par la même publication que toi."
+            },
+            {
+              "text": "Demander à quelqu’un qui était dans la pièce"
+            }
+          ],
+          "correct": 2,
+          "why": "Quelqu’un qui était sur place peut contredire la rumeur. Les autres savent seulement ce qui a été partagé.",
+          "hint": "Qui pourrait te dire quelque chose qui n’est pas dans la publication ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Dix sites web rapportent le même fait surprenant. Pourquoi n’est-ce peut-être qu’un seul indice ?",
+          "answer": "Ils ont peut-être tous copié la même source. Si elle est fausse, les dix sont faux ensemble. Ça ne fait dix indices que si chacun a vérifié de son côté.",
+          "points": [
+            "Ils peuvent avoir la même source",
+            "Ils sont alors tous justes ou tous faux ensemble"
+          ],
+          "hint": "Pense à la discussion de groupe."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Comment vérifier si deux indices sont indépendants ?",
+          "answer": "Je me demande d’où vient chacun, et si une seule erreur pourrait rendre les deux faux.",
+          "points": [
+            "D’où vient chacun",
+            "Si une seule erreur rendrait les deux faux"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Une cote de 1 : 1 et trois indices indépendants, chacun de force 2. Quelle est la cote ? Donne le premier nombre : ? : 1",
+          "answer": 8,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 6,
+              "why": "Multiplie au lieu d’additionner : 2, puis 4, puis 8."
+            }
+          ],
+          "why": "$2\\cdot 2\\cdot 2=8$."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Ta balance affiche un poids surprenant. Qu’est-ce qui t’en apprend le plus ?",
+          "options": [
+            {
+              "text": "Remonter dessus trois fois",
+              "why": "Si la balance est déréglée, elle l’est à chaque fois."
+            },
+            {
+              "text": "Utiliser une autre balance"
+            },
+            {
+              "text": "Prendre l’affichage en photo",
+              "why": "La photo ne fait que répéter le nombre."
+            }
+          ],
+          "correct": 1,
+          "why": "Une autre balance n’a pas l’erreur de la première."
+        }
+      ],
+      "scene": {
+        "cue": "Trois voix, une source.",
+        "layers": [
+          ["line", "cream", 50, 72, 20, 34],
+          ["line", "cream", 50, 72, 50, 30],
+          ["line", "cream", 50, 72, 80, 34],
+          ["oval", "sky", 20, 28, 20, 16],
+          ["oval", "leaf", 50, 22, 20, 16],
+          ["oval", "rose", 80, 28, 20, 16],
+          ["oval", "sun", 50, 78, 26, 20]
+        ]
+      }
+    },
+    {
+      "name": "À quoi s’attendre",
+      "concept": "Valeur attendue",
+      "can": "comparer des options quand le résultat est incertain",
+      "aliases": ["valeur attendue", "résultat moyen"],
+      "requires": ["Un risque, c’est grand comment ?"],
+      "refresher": {
+        "term": "valeur attendue",
+        "meaning": "Ce qu’on obtient en moyenne si la même situation se répète encore et encore."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tu achètes un téléphone. Le magasin propose une garantie casse à 60 € par an. Elle rembourse un écran cassé, qui coûte 200 €. En un an, environ 1 téléphone sur 10 a l’écran cassé."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "En moyenne, la garantie vaut-elle son prix ?",
+          "options": [
+            {
+              "text": "Oui, 200 €, c’est bien plus que 60 €"
+            },
+            {
+              "text": "Non, en moyenne, elle coûte plus qu’elle ne rapporte"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Imagine 10 personnes avec ce téléphone. L’une d’elles a besoin de 200 €. Répartis entre les 10, ça fait 20 € chacune. Cette moyenne est la **valeur attendue**. En maths, on l’appelle l’espérance. La garantie coûte 60 €.",
+          "title": "Répartis sur beaucoup de personnes"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Quand la garantie est-elle rentable ?",
+          "task": "Trouve l’endroit où la ligne qui monte croise 60 €. Rends ensuite la réparation plus chère.",
+          "x": [0, 100],
+          "y": [0, 200],
+          "xLabel": "probabilité d’un écran cassé, en %",
+          "yLabel": "€ par an",
+          "sliders": [
+            {
+              "id": "r",
+              "label": "Prix de la réparation",
+              "min": 80,
+              "max": 400,
+              "step": 20,
+              "value": 200,
+              "stops": [100, 200, 400],
+              "unit": "€"
+            }
+          ],
+          "curves": [
+            {
+              "y": "r*x/100",
+              "label": "Réparations en moyenne"
+            },
+            {
+              "y": "60",
+              "label": "Prix de la garantie"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "rentable à partir d’une probabilité de, en %",
+              "value": "60/r*100",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Quand il y a plusieurs résultats possibles, multiplie chaque montant par sa probabilité et additionne le tout. Les pertes comptent en négatif."
+        },
+        {
+          "type": "example",
+          "title": "Un jeu de fête foraine",
+          "steps": [
+            {
+              "text": "Tu paies 2 € et tu lances un dé. Un six rapporte 6 €, un cinq rapporte 3 €."
+            },
+            {
+              "text": "En moyenne, tu gagnes $\\frac16\\cdot 6+\\frac16\\cdot 3=1{,}50$ €.",
+              "ask": "Pourquoi les quatre autres nombres n’apparaissent-ils pas ?"
+            },
+            {
+              "text": "Moins les 2 € que tu as payés : $-0{,}50$ € par partie."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Un billet de tombola coûte 3 €. 1 billet sur 10 gagne 20 €, les autres ne gagnent rien. Combien d’euros gagnes-tu en moyenne par billet ? Une perte est négative.",
+          "answer": -1,
+          "tolerance": 0.01,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 2,
+              "why": "Ça, c’est le gain moyen. Le billet coûte encore 3 €."
+            },
+            {
+              "value": 1,
+              "why": "Le montant est bon, mais tu le perds : pour 3 €, il en revient 2."
+            },
+            {
+              "value": 17,
+              "why": "Ça, c’est ce que rapporte un billet gagnant. Neuf sur dix ne gagnent rien."
+            }
+          ],
+          "why": "$\\frac1{10}\\cdot 20-3=-1$. Chaque billet perd 1 € en moyenne.",
+          "hint": "Combien coûtent 10 billets, et combien rapportent-ils ?"
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Trouve ce que vaut une offre incertaine. Mets les étapes dans l’ordre.",
+          "items": [
+            "Lister ce qui peut arriver",
+            "Donner à chaque résultat une probabilité et un montant",
+            "Multiplier la probabilité par le montant",
+            "Additionner les produits",
+            "Soustraire le prix"
+          ],
+          "why": "Tu ne peux multiplier que quand chaque résultat a une probabilité et un montant.",
+          "hint": "De quoi as-tu besoin avant de pouvoir calculer ?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "En moyenne, assurer une maison coûte aussi plus que ça ne rapporte. Quand est-ce quand même raisonnable ?",
+          "options": [
+            {
+              "text": "Jamais, la valeur attendue est négative",
+              "why": "La moyenne ne convient que si tu peux supporter tous les résultats possibles."
+            },
+            {
+              "text": "Quand la perte te ruinerait"
+            },
+            {
+              "text": "Quand tu as un mauvais pressentiment",
+              "why": "Un pressentiment ne change pas la probabilité."
+            }
+          ],
+          "correct": 1,
+          "why": "On ne vit qu’une fois, pas en moyenne. Une petite perte certaine peut valoir mieux qu’un risque minuscule de tout perdre. Un écran de téléphone ne ruine personne.",
+          "hint": "Quelle est la différence entre un écran et une maison ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Comment décider si une assurance contre le vol vaut son prix pour un vélo ?",
+          "answer": "Je multiplie la probabilité d’un vol par la valeur du vélo et je compare avec le prix. Si la perte me ferait très mal, l’assurance peut encore valoir la peine au-delà.",
+          "points": [
+            "Multiplier la probabilité par la perte",
+            "Comparer avec le prix"
+          ],
+          "hint": "Qu’est-ce qui se passait pour les 10 personnes avec le téléphone ?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "Avec 1 chance sur 4, tu gagnes 12 €. Combien est-ce que ça vaut en moyenne, en € ?",
+          "answer": 3,
+          "tolerance": 0.01,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 12,
+              "why": "Ça, c’est ce que tu reçois si tu gagnes. Trois fois sur quatre, tu ne reçois rien."
+            },
+            {
+              "value": 48,
+              "why": "Multiplie par la probabilité : un quart de 12."
+            }
+          ],
+          "why": "$\\frac14\\cdot 12=3$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Qu’est-ce qu’une valeur attendue te dit, et qu’est-ce qu’elle ne te dit pas ?",
+          "answer": "Elle dit ce qu’on obtient en moyenne sur beaucoup de répétitions. Elle ne dit pas ce qui arrive cette fois-ci, ni si on pourrait supporter le pire.",
+          "points": [
+            "La moyenne sur beaucoup de répétitions",
+            "Pas ce qui arrive cette fois-ci"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Laquelle de ces offres vaut le plus en moyenne ?",
+          "options": [
+            {
+              "text": "10 € à coup sûr",
+              "why": "La possibilité de gagner 50 € vaut 15 € en moyenne."
+            },
+            {
+              "text": "30 % de chances de gagner 50 €"
+            },
+            {
+              "text": "1 % de chances de gagner 1 000 €",
+              "why": "En moyenne, ça vaut 10 €."
+            }
+          ],
+          "correct": 1,
+          "why": "10 €, 15 € et 10 €. Savoir si tu veux prendre le risque, c’est une autre question."
+        }
+      ],
+      "scene": {
+        "cue": "Quelques pièces face à une grosse.",
+        "layers": [
+          ["line", "cream", 50, 24, 50, 74],
+          ["line", "cream", 22, 36, 78, 28],
+          ["coin", "sun", 22, 54, 24],
+          ["coin", "sun", 32, 60, 20],
+          ["coin", "orange", 78, 50, 38],
+          ["box", "cream", 50, 80, 30, 8]
+        ]
+      }
+    }
+  ]
+}

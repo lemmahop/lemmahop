@@ -1,8 +1,11 @@
-"""A computer set to German starts in German. The language can be changed, and nothing is lost."""
+"""The app starts in the language of the computer. It can be changed, and nothing is lost."""
+import json
+import re
 import shelf
 import shutil
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Thread
 from playwright.sync_api import sync_playwright
 
@@ -78,9 +81,39 @@ with sync_playwright() as pw:
     c.close()
 
     # A language without a list starts in English, on a phone as well.
-    p = browser.new_page(locale="fr-FR", viewport={"width": 360, "height": 740})
+    p = browser.new_page(locale="pl-PL", viewport={"width": 360, "height": 740})
     p.goto(URL)
     assert p.get_attribute("html", "lang") == "en" and p.is_visible(".speaks select")
     assert p.evaluate("document.documentElement.scrollWidth") <= 360
+
+    # Every other language: the same app in other words, and it fits on a phone.
+    TIGHT = """() => [document.documentElement.scrollWidth > innerWidth && 'the page', ...[...document.querySelectorAll('button, h1, h2, h3, label, a, summary, select')]
+      .filter((x) => x.checkVisibility({ visibilityProperty: true }) && x.getBoundingClientRect().width > 2)
+      .filter((x) => x.scrollWidth > x.clientWidth + 2 && getComputedStyle(x).display !== 'inline')
+      .map((x) => x.outerHTML.slice(0, 160))].filter(Boolean)"""
+    for language in ("de", "es", "fr", "tr"):
+        course = json.loads(Path(f"examples/lemmahop/course.{language}.json").read_text())
+        lesson = json.loads(Path(f"examples/lemmahop/steps.{language}.json").read_text())["lessons"][0]
+        c = browser.new_context(locale=language, reduced_motion="reduce", viewport={"width": 360, "height": 740})
+        p = c.new_page()
+        p.set_default_timeout(30000)
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.goto(URL)
+        assert p.get_attribute("html", "lang") == language
+        assert p.inner_text("#today h1") == lesson["name"]
+        assert p.locator("#today .courseCard").first.inner_text().startswith(course["name"])
+        p.evaluate("Courses.open('chance')")
+        for go in ("App.go('today')", "App.go('course', { id: 'lemmahop' })", "App.go('course', { id: 'chance' })", "App.go('mind')", "App.go('create')", "App.go('lesson', { course: 'lemmahop', lesson: 'lemmahop-lesson' })"):
+            p.evaluate(go)
+            p.wait_for_timeout(150)
+            assert p.evaluate(TIGHT) == [], (language, go, p.evaluate(TIGHT))
+            # An empty list must not leave its length on the page.
+            assert not re.search(r"^(0|NaN|undefined|null)$", p.inner_text("body"), re.M), (language, go)
+        p.evaluate("App.go('today')")
+        p.click("#gear")
+        p.wait_for_selector("#language")
+        assert p.locator("#language option").all_inner_texts() == ["English", "Deutsch", "Español", "Français", "Türkçe"]
+        assert p.evaluate(TIGHT) == [], (language, p.evaluate(TIGHT))
+        c.close()
     assert not errors, errors
-print("The app speaks German passed")
+print("The app speaks every language passed")

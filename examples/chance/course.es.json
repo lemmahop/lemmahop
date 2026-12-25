@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "id": "chance",
+  "name": "Pensar con probabilidades",
+  "about": "Diez lecciones cortas sobre riesgos, indicios y predicciones, para las decisiones de cada día y como primer paso hacia el aprendizaje automático.",
+  "paths": [
+    {
+      "id": "chance-1",
+      "title": "Indicios y probabilidades",
+      "file": "clues.json"
+    },
+    {
+      "id": "chance-2",
+      "title": "Aprender de ejemplos",
+      "file": "examples.json"
+    }
+  ]
+}

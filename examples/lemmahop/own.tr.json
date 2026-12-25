@@ -1,0 +1,345 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "Kendi kursun",
+  "intro": "Bir istekten sana uyan bir kursa.",
+  "buildsOn": "Pip yardım eder, Lemma dinler",
+  "lessons": [
+    {
+      "id": "lemmahop-goal",
+      "name": "Pip’in plan yapabileceği bir hedef",
+      "concept": "Bir kurs için hedefler",
+      "can": "sana uyan bir kursa dönüşecek bir hedef yazmak",
+      "aliases": [],
+      "requires": ["Bir ders nasıl işler"],
+      "scene": {
+        "cue": "Bir yıldıza götüren bir yol.",
+        "layers": [
+          ["line", "cream", 12, 88, 30, 72, 22, 56, 46, 46, 60, 34],
+          ["star", "sun", 74, 24, 38],
+          ["key", "sky", 26, 28, 30],
+          ["oval", "leaf", 12, 88, 18, 10]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Başlangıç sayfası sorar: Neyi anlamak istiyorsun? Oraya yazdığın her şey bir kurs olabilir. Pip önce bir plan yapar, sonra dersleri senin için yazar."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Hangisi sana daha iyi bir kurs getirir?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "“Fizik”"
+            },
+            {
+              "text": "“Gökyüzü neden mavi? Kızım için, sekiz yaşında.”"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "“Fizik” dersen Pip tahmin etmek zorunda kalır ve ortaya her şey çıkabilir. Üç şey yardımcı olur. **Ne** yapabilmek istiyorsun? **Ne için** ve ne zamana kadar? Şimdiden **ne biliyorsun**? Her biri için bir cümle fazlasıyla yeter.",
+          "title": "Ne, ne için, nereden"
+        },
+        {
+          "type": "example",
+          "title": "Bir kelimeden bir hedefe",
+          "steps": [
+            {
+              "text": "“İstatistik”"
+            },
+            {
+              "text": "“Tıp araştırmalarındaki sayıları anlamak istiyorum.”",
+              "ask": "Pip artık neyi dışarıda bırakabilir?"
+            },
+            {
+              "text": "“Mart ayında iş yerinde bunlardan ikisini değerlendirmem gerekiyor.”"
+            },
+            {
+              "text": "“Yüzdeleri ve ortalamaları biliyorum, ama formüller gözümü korkutuyor.”",
+              "ask": "Bu, ilk dersi nasıl değiştirir?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Her cümle Pip’e ne söylüyor?",
+          "bins": ["Ne", "Ne için", "Nereden"],
+          "items": [
+            {
+              "text": "“Nota okumak istiyorum.”",
+              "bin": 0
+            },
+            {
+              "text": "“Koro sonbaharda başlıyor.”",
+              "bin": 1,
+              "why": "Bu, konunun neden önemli olduğunu ve ne kadar zaman kaldığını söylüyor."
+            },
+            {
+              "text": "“İki yıl blok flüt çaldım.”",
+              "bin": 2,
+              "why": "Başladığın yer burası. Pip bazı temel bilgileri atlayabilir."
+            },
+            {
+              "text": "“Sınav 12 Mayıs’ta.”",
+              "bin": 1,
+              "why": "Bir tarih, amacın parçasıdır. Pip o güne kadar planlar."
+            },
+            {
+              "text": "“Daha önce hiç program yazmadım.”",
+              "bin": 2,
+              "why": "Bunu bilmek de işe yarar. O zaman kurs en baştan başlar."
+            }
+          ],
+          "why": "Üçü birden olunca Pip kursun nerede bittiğini, ne kadar sürebileceğini ve nerede başladığını bilir.",
+          "hint": "Cümle beceriyle mi, amaçla mı, yoksa başlangıçla mı ilgili?"
+        },
+        {
+          "type": "text",
+          "text": "Slaytların, notların veya bir kitabın mı var? Onları alanın yanındaki düğmeyle ekle ya da bütün bir kurs klasörünü veya bir videoyu içe aktar. Pip dersleri onların üzerine kurar.",
+          "title": "Kendi kaynaklarını getir"
+        },
+        {
+          "type": "text",
+          "text": "Planı, daha hiçbir şey yazılmadan görürsün. Derslerin adını değiştir, bazılarını dışarıda bırak ya da neyin değişmesi gerektiğini bir cümleyle söyle. Bir kısmını zaten biliyorsan **Bildiklerimi atla** düğmesini seç. Birkaç soru nereden başlayacağını bulur. Zor başlarlar, buna şaşırma.",
+          "title": "Plan bir öneridir"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Yeni bir kursun yaklaşık yarısını zaten biliyorsun. En çok zamanı nasıl kazanırsın?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "“Bildiklerimi atla”, ardından birkaç zor soru"
+            },
+            {
+              "text": "İlk derse başlayıp her seferinde “Çok kolay” demek",
+              "why": "Bu da olur, ama tek tek. Sorular birkaç dersi birden halledebilir."
+            },
+            {
+              "text": "Tanıdık gelen her dersi dışarıda bırakmak",
+              "why": "Bir şey tanıdık gelebilir ve sen onu yine de yapamayabilirsin. Sorular bunu ortaya çıkarır."
+            }
+          ],
+          "why": "Zor bir soruyu çözersen büyük olasılıkla onun dayandığı şeyleri de biliyorsundur. Atladıkların, emin olmak için bir kez soru olarak geri gelir.",
+          "hint": "Hangi yol birkaç dersi birden halledebilir?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Şimdi gerçek bir hedef. Neyi, ne için anlamak istersin ve şimdiden ne biliyorsun?",
+          "goal": true,
+          "answer": "Örneğin: Aşıların nasıl çalıştığını anlamak istiyorum ki üç hafta sonra sınıfıma anlatabileyim. Hücrenin ne olduğunu biliyorum, ama bağışıklık sistemi hakkında hiçbir şey bilmiyorum.",
+          "points": [
+            "Neyi anlamak veya yapabilmek istediğin",
+            "Ne için veya ne zamana kadar",
+            "Şimdiden ne bildiğin"
+          ],
+          "hint": "Gerçekten merak ettiğin bir şey seç. Üç kısa cümle yeter."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "“Hazirandaki bir gezi için İspanyolca öğrenmek istiyorum.” Şimdi Pip’e en çok ne yardım eder?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Gezinin senin için neden önemli olduğu",
+              "why": "Pip amacı zaten biliyor, haziranda yola çıkacağını da."
+            },
+            {
+              "text": "Kaç ders olması gerektiği",
+              "why": "Pip bunu hedeften, tarihten ve başladığın yerden çıkarabilir."
+            },
+            {
+              "text": "Ne kadar İspanyolca bildiğin"
+            }
+          ],
+          "why": "Ne ve ne için belli. Yalnızca başlangıç noktası eksik.",
+          "hint": "Üç soruyu sırayla sor: ne, ne için, nereden."
+        },
+        {
+          "kind": "order",
+          "prompt": "Bir fikirden ilk derse. Sıraya koy.",
+          "items": [
+            "Hedefi yazmak",
+            "Plana bakmak ve onu değiştirmek",
+            "Zaten bildiklerini göstermek",
+            "İlk dersi öğrenmek"
+          ],
+          "why": "Dersler senin için yazılır. Bu yüzden neyin değişmesi gerektiğini başlamadan söylemek işe yarar.",
+          "hint": "Bir plan olabilmesi için Pip’in önce neye ihtiyacı var?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-follow",
+      "name": "Seninle birlikte değişen bir kurs",
+      "concept": "Bir kursu değiştirmek",
+      "can": "öğrenirken bir kursu değiştirmek",
+      "aliases": [],
+      "requires": ["Pip’in plan yapabileceği bir hedef"],
+      "scene": {
+        "cue": "Çatallanan bir yol ve seçim için bir ok.",
+        "layers": [
+          ["line", "cream", 50, 92, 50, 58, 24, 28],
+          ["line", "cream", 50, 58, 78, 28],
+          ["oval", "leaf", 24, 24, 20, 16],
+          ["oval", "sun", 78, 24, 20, 16],
+          ["arrow", "rose", 50, 40, 26]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir kurs başlamadan önce Pip senin ne kadar hızlı olacağını yalnızca tahmin edebilir. Sen öğrendikçe bu tahmin iyileşir. Her bölümden sonra Pip, yanıtlarını sıradaki derslerle karşılaştırır ve bir değişiklik önerebilir."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Pip bir dersi dışarıda bırakmayı öneriyor ve sen önerisine yanıt vermiyorsun. Sence ne olur?",
+          "guess": true,
+          "correct": 0,
+          "options": [
+            {
+              "text": "Hiçbir şey değişmez"
+            },
+            {
+              "text": "Ders ertesi gün kaybolur"
+            },
+            {
+              "text": "Ben karar verene kadar kurs durur"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Sen istemedikçe hiçbir şey değişmez. Her önerinin yanında nedeni yazar ve onu daha sonra geri alabilirsin. Kendin sormak istersen bir kursta **İçindekiler** sekmesini aç ve **Hâlâ bana uyuyor mu?** düğmesini seç.",
+          "title": "Kararı sen verirsin"
+        },
+        {
+          "type": "text",
+          "text": "Bir ders sana uymuyor mu? En üstündeki **⋯** menüsünü aç ve **Bu dersi başka türlü anlat** seçeneğini seç, örneğin günlük kelimelerle veya daha çok örnekle. Bir şey yanlış görünüyorsa onu da orada söyle. Dersler kontrol edilir, ama hiçbir kontrol her hatayı bulmaz.",
+          "title": "Bir dersi yeniden yazdır"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Neyi nerede değiştirirsin?",
+          "bins": ["Derste", "Planda"],
+          "items": [
+            {
+              "text": "Burada daha çok örneğe ihtiyacım var",
+              "bin": 0
+            },
+            {
+              "text": "Son bölüm ilgimi çekmiyor",
+              "bin": 1,
+              "why": "Bütün bir bölüm planın konusu. Onu “İçindekiler” altında bulursun."
+            },
+            {
+              "text": "Bu açıklama çok uzun",
+              "bin": 0,
+              "why": "Bu tek bir dersle ilgili. ⋯ menüsünden onu yeniden yazdırabilirsin."
+            },
+            {
+              "text": "Konuya daha erken gelmek istiyorum",
+              "bin": 1,
+              "why": "Bu, hangi derslerin önce geleceğini değiştirir. Yani planla ilgili."
+            }
+          ],
+          "why": "Tek bir ders: kendi ⋯ menüsü. Birkaç ders veya sıraları: “İçindekiler”.",
+          "hint": "Tek bir dersle mi ilgili, birkaç dersle mi?"
+        },
+        {
+          "type": "do",
+          "kind": "mind",
+          "text": "Bütün bunların ne kadarı hâlâ aklında? Sol üstteki okla dersten çık ve **Bildiklerin** sayfasını aç. Sonra **Devam et** ile geri dön.",
+          "done": "Orada her kavram için onu hâlâ bilme olasılığını görürsün. Kursun bir tarihi varsa o gün geriye ne kalacağını da görürsün."
+        },
+        {
+          "type": "text",
+          "text": "Soruların ne sıklıkta geri geleceğine de sen karar verirsin. Başlangıç sayfasında bir kursun **⋯** menüsünü aç ve **Hedef ve tempo** seçeneğini seç. Bir sınav için %95 hatırlamak isteyebilirsin, genel bir bakış için %85 yeter.",
+          "title": "Daha çok hatırla veya daha az soru al"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir kursu %90’dan %95’e getiriyorsun. Bunun sana bedeli ne?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Dersler uzar",
+              "why": "Dersler olduğu gibi kalır. Bu ayar yalnızca geri gelen sorularla ilgili."
+            },
+            {
+              "text": "Sorular daha sık geri gelir"
+            },
+            {
+              "text": "Öğrendiklerin sıfırdan başlar",
+              "why": "Öğrendiğin hiçbir şey kaybolmaz. Yalnızca aralar kısalır."
+            }
+          ],
+          "why": "Daha az unutmak istiyorsan soru, eğri o kadar inmeden gelmeli. Yani aralar kısalır.",
+          "hint": "Eğriyi düşün. %95’e ne zaman ulaşıyor, %90’a ne zaman?"
+        },
+        {
+          "type": "text",
+          "text": "Bir kursun sonunda, yapabildiğin her şeyin yazdığı bir sertifika var. Bir ay sonra hâlâ biliyorsan sertifikan bir mühür alır. Pip ayrıca küçük projeler önerir ki öğrendiklerinle bir şey yapasın. Bu kursun da bir sertifikası var ve onu almana tek bir soru kaldı.\n\nUygulamada seni rahatsız eden bir şey olursa sağ üstten ayarları aç ve **Sorun bildir** seçeneğini seç.",
+          "title": "Sonunda elinde ne olur"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir arkadaşının kursu ona fazla yavaş gelmeye başladı ve sorular çok sık geliyor. Neyi değiştirebilir?",
+          "answer": "“İçindekiler” sekmesini açar ve planın hâlâ uyup uymadığını sorar. Böylece dersler çıkarılabilir veya birleştirilebilir. “Hedef ve tempo” altında biraz daha az hatırlamayı seçer, o zaman sorular daha seyrek gelir. Bir derste de “Çok kolay” düğmesine basabilir.",
+          "points": [
+            "Planı değiştirmek veya “Çok kolay” ile atlamak",
+            "“Hedef ve tempo” altında daha az soru seçmek"
+          ],
+          "hint": "İki sorun var ve her birinin kendi yeri var."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Sınavın üç hafta öne alındı. Bunu uygulamaya nerede söylersin?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Kursun menüsünde, “Hedef ve tempo” altında"
+            },
+            {
+              "text": "Bir sonraki derste, “Çok zor” ile",
+              "why": "Bu, tek bir dersin sonraki adımını değiştirir. Uygulamanın tarihten haberi olmaz."
+            },
+            {
+              "text": "Aynı hedefle açtığın yeni bir kursta",
+              "why": "O zaman şimdiye kadar öğrendiklerin eski kursta kalırdı."
+            }
+          ],
+          "why": "Tarih kursa aittir. O zaman sorular ve “Bildiklerin” yeni güne uyar.",
+          "hint": "Tarih kursun tamamına aittir."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Bir ders bir şeyi senin takip edemediğin bir şekilde açıklıyor. Dersten vazgeçmeden ne yapabilirsin?",
+          "answer": "Daha küçük bir adım için “Çok zor” düğmesine basmak, cümleyi Pip’e sormak veya dersi ⋯ menüsünden başka türlü anlattırmak.",
+          "points": [
+            "En az bir yol söylemek, örneğin “Çok zor” veya Pip",
+            "Ders başka türlü anlatılabilir"
+          ],
+          "hint": "Her adımın altında, sayfanın altında ve üstünde bir şeyler var."
+        }
+      ]
+    }
+  ]
+}

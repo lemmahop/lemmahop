@@ -1,0 +1,1165 @@
+{
+  "version": 1,
+  "biome": "alpine",
+  "name": "İpuçları ve olasılıklar",
+  "intro": "Manşetler, testler ve söylentiler sana bir şey söyler, ama ne kadar? Onları küçük sayılarla tart.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "name": "Bir risk ne kadar büyük?",
+      "concept": "Mutlak risk",
+      "can": "bir riskle ilgili manşeti değerlendirmek",
+      "aliases": ["mutlak risk", "göreli risk"],
+      "requires": [],
+      "refresher": {
+        "term": "mutlak risk",
+        "meaning": "Herkesin içinden kaç kişinin etkilendiği, örneğin 1.000 kişide 3."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir manşet okuyorsun: “Bu atıştırmalık bir mide hastalığının riskini %50 artırıyor.” Sen ondan her gün yiyorsun."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Onu yiyen 1.000 kişiden kaçı bu yüzden fazladan hastalanır?",
+          "options": [
+            {
+              "text": "500"
+            },
+            {
+              "text": "50"
+            },
+            {
+              "text": "Manşet bunu söylemiyor"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Manşet bunu söylemiyor. Neye göre %50 fazla? Diyelim ki bu hastalığa zaten 1.000 kişiden 2’si yakalanıyor. O zaman bu sayı 1.000 kişide 3 olur. Diyelim ki 1.000 kişiden 200’ü yakalanıyor. O zaman 300 olur.",
+          "title": "Neyin %50’si?"
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Aynı manşet, farklı hastalıklar",
+          "task": "Kaydırıcıyı nadir bir hastalıktan yaygın bir hastalığa doğru oynat. Manşet aynı kalır. Son çubuğu izle.",
+          "max": 300,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Atıştırmalık olmadan hasta, 1.000 kişide",
+              "min": 2,
+              "max": 200,
+              "step": 2,
+              "value": 2,
+              "stops": [2, 40, 200]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Atıştırmalık olmadan hasta",
+              "value": "n"
+            },
+            {
+              "label": "Atıştırmalıkla hasta",
+              "value": "1.5*n"
+            },
+            {
+              "label": "Atıştırmalık yüzünden hasta",
+              "value": "0.5*n"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Başka bir sayının yüzdesi olarak söylenen risk **göreli risktir**. İki grubu karşılaştırır. **Mutlak risk** ise insanları sayar: 1.000 kişide 2 yerine 3. Bunun senin için ne anlama geldiğini ancak ikincisi söyler.",
+          "title": "Aynı şeyi söylemenin iki yolu"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Belirli bir hap kullanılmadığında 10.000 kişiden 4’ünde kan pıhtısı oluşuyor. Bir manşet şöyle diyor: “Hap riski ikiye katlıyor.” Hapla birlikte 10.000 kişide fazladan kaç kişide pıhtı oluşur?",
+          "answer": 4,
+          "tolerance": 0.01,
+          "unit": "kişi",
+          "traps": [
+            {
+              "value": 8,
+              "why": "8, hapla birlikte pıhtı oluşan herkesin sayısı. Bunların 4’ünde zaten oluşurdu."
+            },
+            {
+              "value": 100,
+              "why": "%100 fazla, göreli sayıdır. Soru ise kişi sayısını soruyor."
+            }
+          ],
+          "why": "4’ün iki katı 8 eder ve $8-4=4$. Yani 10.000 kişide 4 kişi daha.",
+          "hint": "Önce hapla birlikte kaç kişide pıhtı oluştuğunu hesapla."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Hangi cümle sana kaç kişinin etkilendiğini söylüyor?",
+          "bins": ["Söylüyor", "Yalnızca karşılaştırıyor"],
+          "items": [
+            {
+              "text": "“10.000 kişide 3 kişi daha hastalanıyor.”",
+              "bin": 0
+            },
+            {
+              "text": "“İki kat daha sık görülüyor.”",
+              "bin": 1,
+              "why": "Neyin iki katı? Milyonda iki de milyonda birin iki katıdır."
+            },
+            {
+              "text": "“Hastaların payı %6’dan %4’e düştü.”",
+              "bin": 0,
+              "why": "İki pay da verilmiş, yani sayabilirsin: 100 kişide 2 kişi daha az."
+            },
+            {
+              "text": "“Tehlikeyi üçte bir azaltıyor.”",
+              "bin": 1
+            }
+          ],
+          "why": "Bir karşılaştırmanın başlangıç noktasına ihtiyacı vardır. O olmadan kimseyi sayamazsın.",
+          "hint": "Her cümleden bir kişi sayısı hesaplamayı dene."
+        },
+        {
+          "type": "example",
+          "title": "İki ilaç",
+          "steps": [
+            {
+              "text": "A ilacı kalp krizlerini %50 azaltıyor: 1.000 kişide 2’den 1’e."
+            },
+            {
+              "text": "B ilacı inmeleri %10 azaltıyor: 1.000 kişide 300’den 270’e."
+            },
+            {
+              "text": "A, 1.000 kişiden 1’ini bundan koruyor. B ise 30’unu.",
+              "ask": "Küçük olan yüzde neden daha çok insana yardım ediyor?"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Kask, kafa yaralanması riskini %60 azaltıyor. Bu, hangi yolda 1.000 sürüş başına en çok yaralanmayı önler?",
+          "options": [
+            {
+              "text": "Sakin yolda, 1.000 sürüşte 1 yaralanma",
+              "why": "1’in %60’ı bir yaralanmadan azdır."
+            },
+            {
+              "text": "Dik patikada, 1.000 sürüşte 20 yaralanma"
+            },
+            {
+              "text": "İkisinde de aynı, çünkü her seferinde %60",
+              "why": "Yüzde aynı, ama kişi sayısı aynı değil."
+            }
+          ],
+          "correct": 1,
+          "why": "20’nin %60’ı 12 yaralanma eder, 1’in %60’ı ise bir tane bile etmez. Aynı yüzde, riskin yüksek olduğu yerde daha çok işe yarar.",
+          "hint": "Her sayının %60’ını al."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Biri şöyle diyor: “Bunu bırakacağım, riski ikiye katlıyormuş!” Ne sorardın ve neden?",
+          "answer": "O şey olmadan riskin ne kadar yüksek olduğunu veya 1.000 kişiden kaçının etkilendiğini sorardım. Çok küçük bir risk iki katına çıksa da çok küçük kalır, büyük bir riskte ise bu önemlidir.",
+          "points": [
+            "O şey olmadan riskin ne olduğunu kişi sayısı olarak sormak",
+            "Aynı ikiye katlanma çok az veya çok fazla şey ifade edebilir"
+          ],
+          "hint": "Kaydırıcıyı düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "“Riski %80 artırıyor” demek neden bir karar vermeye yetmez?",
+          "answer": "Yalnızca iki grubu karşılaştırır. Zaten kaç kişinin etkilendiğini bilmeden kaç kişi ekleneceğini söyleyemezsin.",
+          "points": [
+            "Bu yalnızca bir karşılaştırma",
+            "Başlangıçtaki risk eksik"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Risk 1.000 kişide 10’dan 12’ye çıkıyor. Yüzde kaç artıyor?",
+          "answer": 20,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 2,
+              "why": "2, kişi sayısı. 10 ile karşılaştırınca %20 eder."
+            },
+            {
+              "value": 0.2,
+              "why": "Bu, ondalık sayı olarak pay. Yüzde olarak 20 eder."
+            }
+          ],
+          "why": "10’a göre 2 fazla, %20 eder. Kişi olarak ise 1.000 kişide yalnızca 2."
+        },
+        {
+          "kind": "gap",
+          "prompt": "“1.000 kişide 2 yerine 3” demek ___ riski belirtir.",
+          "accept": ["mutlak"],
+          "why": "İnsanları sayıyor. “%50 fazla” ise göreli risk olurdu."
+        }
+      ],
+      "scene": {
+        "cue": "Birçok noktanın arasında tek bir nokta.",
+        "layers": [
+          ["oval", "cream", 22, 30, 12, 12],
+          ["oval", "cream", 42, 30, 12, 12],
+          ["oval", "cream", 62, 30, 12, 12],
+          ["oval", "cream", 82, 30, 12, 12],
+          ["oval", "cream", 22, 52, 12, 12],
+          ["oval", "rose", 42, 52, 16, 16],
+          ["oval", "cream", 62, 52, 12, 12],
+          ["oval", "cream", 82, 52, 12, 12],
+          ["oval", "cream", 22, 74, 12, 12],
+          ["oval", "cream", 42, 74, 12, 12],
+          ["oval", "cream", 62, 74, 12, 12],
+          ["oval", "cream", 82, 74, 12, 12]
+        ]
+      }
+    },
+    {
+      "name": "Bir test evet dediğinde",
+      "concept": "Temel oran",
+      "can": "pozitif bir testin ne anlama geldiğini söylemek",
+      "aliases": ["temel oran", "yanlış pozitif"],
+      "requires": ["Bir risk ne kadar büyük?"],
+      "refresher": {
+        "term": "temel oran",
+        "meaning": "Hiçbir teste bakmadan önce bir şeyin ne kadar yaygın olduğu."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Telefonun, gelen mesajlarda dolandırıcılık arıyor. 10 sahte mesajdan 9’unu yakalıyor. Ama 10 gerçek mesajdan 1’ini de yanlışlıkla işaretliyor. Şimdi bankandan gelen bir mesajı işaretledi."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bu mesajın sahte olma olasılığı ne kadar?",
+          "options": [
+            {
+              "text": "Yaklaşık %90"
+            },
+            {
+              "text": "Aşağı yukarı yarı yarıya"
+            },
+            {
+              "text": "Sahte mesajların ne kadar yaygın olduğuna bağlı"
+            }
+          ],
+          "correct": 2,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Kimsenin sözünü etmediği bir şeye bağlı: mesajların kaçının sahte olduğuna. Buna **temel oran** denir. Diyelim ki 200 mesaj alıyorsun ve bunların 10’u sahte. Telefonun onlarla ne yaptığını say.",
+          "title": "Kimsenin söylemediği sayı"
+        },
+        {
+          "type": "figure",
+          "kind": "cases",
+          "title": "200 mesaj, her biri için bir nokta",
+          "a": "sahte",
+          "b": "işaretli",
+          "both": 9,
+          "onlyA": 1,
+          "onlyB": 19,
+          "neither": 171,
+          "caption": "10 sahte mesajdan 9’u işaretleniyor. 190 gerçek mesajdan 19’u da işaretleniyor."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Yalnızca işaretli mesajlara bak. Bunların yüzde kaçı sahte?",
+          "answer": 32.1,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 90,
+              "why": "Sahte mesajların %90’ı işaretleniyor. Soru ise tersini soruyor: İşaretlenenlerin kaçı sahte?"
+            },
+            {
+              "value": 4.5,
+              "why": "200 mesajın hepsine böldün. Burada yalnızca işaretliler sayılır."
+            },
+            {
+              "value": 47.4,
+              "why": "9’u 19’a böldün. 9 sahte mesaj da işaretli mesajların arasında."
+            }
+          ],
+          "why": "$9+19=28$ mesaj işaretli ve bunların $9/28\\approx \\%32$ kadarı sahte. Üç alarmdan ikisi yanlış.",
+          "hint": "Toplam kaç mesaj işaretli?"
+        },
+        {
+          "type": "text",
+          "text": "Telefon kötü değil. Yalnızca çok daha fazla gerçek mesaj var, bu yüzden aralarındaki birkaç hata sahte mesajlardan daha fazla ediyor."
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Bir işaretin değeri",
+          "task": "Eğri, işaretli bir mesajın sahte olma olasılığını gösterir. Önce sol tarafa bak, orada sahte mesajlar nadirdir. Sonra yanlış alarmları azalt.",
+          "x": [0, 50],
+          "y": [0, 100],
+          "xLabel": "bütün mesajlar içinde sahte olanlar, %",
+          "yLabel": "işaretli mesajlar içinde sahte olanlar, %",
+          "sliders": [
+            {
+              "id": "f",
+              "label": "Yanlışlıkla işaretlenen gerçek mesajlar",
+              "min": 1,
+              "max": 30,
+              "step": 1,
+              "value": 10,
+              "stops": [1, 10, 30],
+              "unit": "%"
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9*x/(0.9*x+f/100*(100-x))",
+              "label": "10 sahte mesajdan 9’u yakalanıyor"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "%1’i sahteyse, %",
+              "value": "100*0.9*1/(0.9*1+f/100*99)",
+              "digits": 0
+            },
+            {
+              "label": "%5’i sahteyse, %",
+              "value": "100*0.9*5/(0.9*5+f/100*95)",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Sahte mesajlar nadir kalıyor, 200 mesajda 10. Bir işareti daha güvenilir yapan nedir?",
+          "options": [
+            {
+              "text": "9 yerine 10 sahte mesajın hepsini yakalamak",
+              "why": "O zaman 29 işaretten 10’u doğru olur. Bu, %32 yerine %34 demek."
+            },
+            {
+              "text": "Yarısı kadar yanlış alarm vermek"
+            },
+            {
+              "text": "İki kat daha çok mesajı kontrol etmek",
+              "why": "O zaman iki kat sahte mesaj ve iki kat yanlış alarm olur."
+            }
+          ],
+          "correct": 1,
+          "why": "19 yerine yaklaşık 10 yanlış alarmla işaretlerin aşağı yukarı yarısı doğru olur. Bir şey nadirse belirleyici olan yanlış alarmlardır.",
+          "hint": "İşaretli mesajların hangi grubu daha büyük?"
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Çalınmış bir hesap 200 mesaj alıyor ve bunların 100’ü sahte. Aynı telefon 10 sahte mesajdan 9’unu ve 10 gerçek mesajdan 1’ini işaretliyor. Şimdi işaretlilerin yüzde kaçı sahte?",
+          "answer": 90,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 32,
+              "why": "Bu, 200 mesajda 10 sahte mesajın sonucuydu. 100 ile yeniden say."
+            },
+            {
+              "value": 45,
+              "why": "200’de 90 bütün mesajlara göre. Yalnızca işaretliler sayılır."
+            }
+          ],
+          "why": "90 sahte ve 10 gerçek mesaj işaretli, yani 100’de 90. Telefon aynı, yalnızca temel oran değişti.",
+          "hint": "Önce işaretli sahte mesajları, sonra işaretli gerçek mesajları say."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Çok nadir bir hastalığın testi 100 kişiden 95’inde doğru sonuç veriyor. Birinin testi pozitif çıkıyor. Neden hâlâ umutlu olabilir?",
+          "answer": "Hastalık çok nadir olduğu için test edilenlerin çoğu sağlıklıdır. Bu kadar çok sağlıklı kişide yapılan birkaç hata, hasta sayısından daha çok yanlış alarm verir. Yani pozitif sonuçların çoğu yanlıştır.",
+          "points": [
+            "Sağlıklı insanlar hastalardan çok daha fazla",
+            "Bu yüzden yanlış alarmlar gerçek vakalardan fazla"
+          ],
+          "hint": "Gerçek mesajların noktalarını düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "1.000 çanta bir tarayıcıdan geçiyor ve 10’unda bıçak var. Tarayıcı bu 10 çantanın hepsinde ve 40 zararsız çantada ötüyor. Alarmların yüzde kaçı doğru?",
+          "answer": 20,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 100,
+              "why": "Bütün bıçaklar bulunuyor, ama alarmların çoğu zararsız çantalardan geliyor."
+            },
+            {
+              "value": 25,
+              "why": "40’ta 10 dersen, bıçaklı 10 çantanın da öttüğünü unutmuş olursun."
+            },
+            {
+              "value": 1,
+              "why": "Bu temel oran, yani 1.000 çantanın hepsi içinde 10."
+            }
+          ],
+          "why": "50 alarm var, 10’u doğru: %20."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Aynı test iki yerde kullanılıyor. Pozitif bir sonuca nerede daha çok güvenebilirsin?",
+          "options": [
+            {
+              "text": "Hastalığın yaygın olduğu yerde"
+            },
+            {
+              "text": "Hastalığın nadir olduğu yerde",
+              "why": "Orada pozitif sonuçların çoğu sağlıklı insanlardan gelir."
+            },
+            {
+              "text": "Her yerde aynı, çünkü test aynı test",
+              "why": "Test aynı, ama insanların karışımı aynı değil."
+            }
+          ],
+          "correct": 0,
+          "why": "Hastalık ne kadar yaygınsa pozitif sonuçların o kadar çoğu gerçektir."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Temel oran nedir ve bir testi yorumlamak için ona neden ihtiyacın var?",
+          "answer": "Bir şeyin testten önce ne kadar yaygın olduğu. Nadirse iyi bir test bile doğru sonuçtan çok yanlış alarm verir.",
+          "points": [
+            "Testten önce ne kadar yaygın olduğu",
+            "Nadirse yanlış alarmlar ağır basar"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Birçok mesaj, içlerinden biri işaretli.",
+        "layers": [
+          ["box", "cream", 26, 34, 26, 18],
+          ["box", "cream", 60, 34, 26, 18],
+          ["box", "rose", 26, 64, 26, 18],
+          ["box", "cream", 60, 64, 26, 18],
+          ["lens", "sky", 80, 70, 44]
+        ]
+      }
+    },
+    {
+      "name": "Bir ipucu ne kadar güçlü?",
+      "concept": "İpucunun gücü",
+      "can": "bir ipucunun fikrini ne kadar değiştirmesi gerektiğini söylemek",
+      "aliases": ["olabilirlik oranı", "Bayes teoremi", "odds"],
+      "requires": ["Bir test evet dediğinde"],
+      "refresher": {
+        "term": "ipucunun gücü",
+        "meaning": "Tahminin doğruysa onu görme olasılığının, yanlışsa görme olasılığının kaç katı olduğu."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Uyanıyorsun ve sokak ıslak. Yağmur mu yağdı, yoksa temizlik aracı mı geçti? Yaşadığın şehirde 5 gecenin 1’inde yağmur yağıyor."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "Sabahları onu ne sıklıkta görürsün",
+          "head": ["İpucu", "Yağmurdan sonra", "Yağmur yokken"],
+          "rows": [
+            ["Sokak ıslak", "100’de 100", "100’de 20"],
+            ["Çatılar ıslak", "100’de 100", "100’de 2"],
+            ["Günlerden salı", "100’de 14", "100’de 14"]
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Hangi ipucu yağmuru en çok destekliyor?",
+          "options": [
+            {
+              "text": "Islak sokak"
+            },
+            {
+              "text": "Islak çatılar"
+            },
+            {
+              "text": "İkisi eşit, yağmurdan sonra ikisi de hep ıslak"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Çatılar. Yağmur yoksa neredeyse hiç ıslak olmazlar. İki sütunu karşılaştır: Yağmurdan sonra sokağın ıslak olması 5 kat, çatıların ıslak olması 50 kat daha olası. Günün salı olması ise iki durumda da aynı derecede olası. Bu sayıya ipucunun **gücü** denir.",
+          "title": "İki dünyayı karşılaştır"
+        },
+        {
+          "type": "text",
+          "text": "Bakmadan önce, yağmurlu 1 geceye yağmursuz 4 gece düşer. Bunu 1 : 4 diye yaz ve buna **oran** de (İngilizcesi odds). Bir ipucu, desteklediği tarafı kendi gücüyle çarpar."
+        },
+        {
+          "type": "example",
+          "title": "Islak sokaktan olasılığa",
+          "steps": [
+            {
+              "text": "Bakmadan önce: yağmur için 1 : 4."
+            },
+            {
+              "text": "Islak sokağın gücü 5, yani $1\\cdot 5 : 4 = 5 : 4$."
+            },
+            {
+              "text": "Yağmur olasılığı $5/(5+4)\\approx \\%56$.",
+              "ask": "Neden 4’e değil de 9’a bölüyoruz?"
+            }
+          ]
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Bir ipucundan önce ve sonra",
+          "task": "İpucunu güçlendir. Sonra yağmuru daha nadir yap ve bir ipucunun ne kadar güçlü olması gerektiğine bak.",
+          "max": 1,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Yağmurlu geceler, 100 gecede",
+              "min": 1,
+              "max": 60,
+              "step": 1,
+              "value": 20,
+              "stops": [1, 20, 50]
+            },
+            {
+              "id": "s",
+              "label": "İpucunun gücü",
+              "min": 1,
+              "max": 50,
+              "step": 1,
+              "value": 5,
+              "stops": [1, 5, 50]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Önceki olasılık",
+              "value": "n/100"
+            },
+            {
+              "label": "Sonraki olasılık",
+              "value": "n*s/(n*s+100-n)"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Bir arkadaşının tatilde olduğunu düşünüyorsun, oran 1 : 3. Sonra, tatildeyse 9 kat daha olası olan bir ipucu görüyorsun. Şimdi olasılık yüzde kaç?",
+          "answer": 75,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 90,
+              "why": "Bu, 1 : 1 ile başlasaydın çıkacak olasılık. Sen 1 : 3 ile başladın."
+            },
+            {
+              "value": 300,
+              "why": "9 : 3 bir oran. Olasılığı bulmak için 9’u iki tarafın toplamına böl."
+            },
+            {
+              "value": 25,
+              "why": "Bu, ipucundan önceki olasılıktı."
+            }
+          ],
+          "why": "$1\\cdot 9 : 3 = 9 : 3$ ve $9/(9+3)=\\%75$.",
+          "hint": "Önce çarp, sonra oranı olasılığa çevir."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Komşuların evde mi diye merak ediyorsun. Her ipucu ne söylüyor?",
+          "bins": ["Bunu destekliyor", "Bir şey söylemiyor"],
+          "items": [
+            {
+              "text": "Duvardan müzik sesi geliyor",
+              "bin": 0
+            },
+            {
+              "text": "Kapıda adları yazıyor",
+              "bin": 1,
+              "why": "Evde olsalar da olmasalar da orada yazar."
+            },
+            {
+              "text": "Işık yanıp sönüyor",
+              "bin": 0
+            },
+            {
+              "text": "Posta kutuları mavi",
+              "bin": 1
+            }
+          ],
+          "why": "Bir ipucu ancak öbür durumda onu daha seyrek göreceksen bir şey söyler.",
+          "hint": "Evde olmasalardı onu görür müydün?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "“Burç yorumum doğru çıktı: Bugün iyi ve kötü anlar yaşayacağımı söylüyordu.” Bu ipucu burç yorumlarını ne kadar güçlü destekliyor?",
+          "options": [
+            {
+              "text": "Güçlü, çünkü doğru çıktı",
+              "why": "Hiç burç yorumu olmasa da doğru çıkardı."
+            },
+            {
+              "text": "Bir şey söylemiyor, gücü 1"
+            },
+            {
+              "text": "Burç yorumlarının aleyhine",
+              "why": "Bunun için, burç yorumları işe yarasaydı daha az olası olması gerekirdi."
+            }
+          ],
+          "correct": 1,
+          "why": "Herkes her gün iyi ve kötü anlar yaşar. Bu iki dünyada da aynı derecede olası, yani hiçbir şey değişmez.",
+          "hint": "İşe yarayan bir burç yorumu olmasa bu ne kadar olasıydı?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir ipucunun ne kadar güçlü olduğunu nasıl anlarsın?",
+          "answer": "Tahminim doğruysa onu görme olasılığım ne, yanlışsa ne, diye sorarım. Bu ikisi ne kadar farklıysa ipucu o kadar güçlüdür. Eşitlerse bir şey söylemez.",
+          "points": [
+            "Tahmin doğruysa ne kadar olası olduğu",
+            "Tahmin yanlışsa ne kadar olası olduğu",
+            "Önemli olan ikisini karşılaştırmak"
+          ],
+          "hint": "Tablonun iki sütununu düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "Oran 1 : 2. Gücü 4 olan bir ipucu bunu destekliyor. Olasılık yüzde kaç?",
+          "answer": 66.7,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 80,
+              "why": "Bu 1 : 2 ile değil, 1 : 1 ile başlıyor."
+            },
+            {
+              "value": 33.3,
+              "why": "Bu, ipucundan önceki olasılıktı."
+            }
+          ],
+          "why": "$4 : 2$ oranından $4/6\\approx \\%67$ çıkar."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Bir ipucu ne zaman hiçbir şey söylemez?",
+          "options": [
+            {
+              "text": "Nadir olduğunda",
+              "why": "Nadir bir ipucu, öbür durumda daha da nadirse çok güçlü olabilir."
+            },
+            {
+              "text": "İki durumda da aynı derecede olası olduğunda"
+            },
+            {
+              "text": "Onu zaten beklediğinde",
+              "why": "Onu bekliyor olabilirsin ve o yine de iki durumu birbirinden ayırabilir."
+            }
+          ],
+          "correct": 1,
+          "why": "O zaman gücü 1 olur ve 1 ile çarpmak hiçbir şeyi değiştirmez."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Biri öksürüyor. Bunun gribi destekleyip desteklemediğini anlamak için neyi karşılaştırırsın?",
+          "answer": "Grip olanların ne sıklıkta öksürdüğünü ve grip olmayanların ne sıklıkta öksürdüğünü.",
+          "points": [
+            "Grip olanların ne sıklıkta öksürdüğü",
+            "Grip olmayanların ne sıklıkta öksürdüğü"
+          ]
+        }
+      ],
+      "scene": {
+        "cue": "Açık bir sabah göğünün altında ıslak çatılar.",
+        "layers": [
+          ["poly", "rose", 12, 58, 34, 34, 56, 58],
+          ["box", "cream", 34, 72, 34, 28],
+          ["poly", "rose", 50, 58, 70, 38, 90, 58],
+          ["box", "cream", 70, 72, 30, 28],
+          ["oval", "sky", 30, 44, 6, 9],
+          ["oval", "sky", 42, 52, 6, 9],
+          ["oval", "sky", 72, 48, 6, 9],
+          ["oval", "sun", 86, 20, 18, 18]
+        ]
+      }
+    },
+    {
+      "name": "Bir ipucu mu, üç ipucu mu?",
+      "concept": "Bağımsız ipuçları",
+      "can": "bir ipucunun iki kez sayıldığını fark etmek",
+      "aliases": ["bağımsızlık", "bağımsız ipuçları"],
+      "requires": ["Bir ipucu ne kadar güçlü?"],
+      "refresher": {
+        "term": "bağımsız ipuçları",
+        "meaning": "Birbirinden veya aynı kaynaktan gelmeyen ipuçları."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Üç arkadaşın sana köşedeki kafenin temelli kapandığını söylüyor. Bunu nereden duyduklarını soruyorsun. Üçü de aynı grup sohbetinde okumuş."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Elinde kaç ipucu var?",
+          "options": [
+            {
+              "text": "Üç"
+            },
+            {
+              "text": "Bir"
+            },
+            {
+              "text": "Hiç"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Bir. Sohbetteki mesaj yanlışsa üçü birden yanlıştır. Onu yeniden duymak bir şey eklemez. İpuçları ancak **bağımsız** iseler birbirini güçlendirir: Her biri, öbürleri ne derse desin, farklı çıkabilirdi.",
+          "title": "Nereden geliyor?"
+        },
+        {
+          "type": "example",
+          "title": "Oradan kendisi geçmiş üç kişi",
+          "steps": [
+            {
+              "text": "Önce: 1 : 1, açık da olabilir, kapalı da."
+            },
+            {
+              "text": "Birincisi onu kapalı görmüş. Bunun gücü 4, yani 4 : 1."
+            },
+            {
+              "text": "İkincisi başka bir gün geçmiş: 16 : 1.",
+              "ask": "Neden toplamıyor da yeniden çarpıyoruz?"
+            },
+            {
+              "text": "Üçüncüsü de öyle: 64 : 1."
+            }
+          ]
+        },
+        {
+          "type": "try",
+          "kind": "bars",
+          "title": "Sayılan sesler",
+          "task": "İnsan ekle. Hangi çubuğun büyüdüğüne bak.",
+          "max": 1,
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Sana bunu söyleyen insanlar",
+              "min": 1,
+              "max": 5,
+              "step": 1,
+              "value": 1,
+              "stops": [1, 3, 5]
+            }
+          ],
+          "bars": [
+            {
+              "label": "Her biri kendi gözüyle baktı",
+              "value": "4^n/(4^n+1)"
+            },
+            {
+              "label": "Hepsi aynı mesajı okudu",
+              "value": "4/5"
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Oran 1 : 1. İki bağımsız ipucunun gücü 3 ve 5. Şimdi oran kaç? İlk sayıyı yaz: ? : 1",
+          "answer": 15,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 8,
+              "why": "Güçler çarpılır. Birinci ipucundan sonra oran 3 : 1 olur, ikincisi onu 5 katına çıkarır."
+            },
+            {
+              "value": 5,
+              "why": "Yalnızca güçlü olan değil, iki ipucu da sayılır."
+            }
+          ],
+          "why": "$1\\cdot 3\\cdot 5=15$, yani 15 : 1.",
+          "hint": "İpuçlarını birbiri ardına uygula."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "İkisi de gerçekten yeni bir şey ekliyor mu?",
+          "bins": ["İki ipucu", "Aynı ipucu iki kez"],
+          "items": [
+            {
+              "text": "Farklı odalarda iki termometre",
+              "bin": 0
+            },
+            {
+              "text": "Aynı haber ajansını kaynak gösteren iki gazete",
+              "bin": 1,
+              "why": "Ajans yanılıyorsa iki gazete de yanılıyordur."
+            },
+            {
+              "text": "Bir tanık ve karşı kaldırımdaki bir kamera",
+              "bin": 0
+            },
+            {
+              "text": "İki sitede aynı yorum",
+              "bin": 1
+            }
+          ],
+          "why": "İkisini birden neyin yanıltacağını sor. Böyle tek bir şey varsa bu tek bir ipucudur.",
+          "hint": "Biri yanlışken öbürü doğru olabilir mi?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Şirketin hakkında bir söylenti 400 kez paylaşıldı. Doğru olup olmadığını en iyi ne gösterir?",
+          "options": [
+            {
+              "text": "1.000 kez paylaşılana kadar beklemek",
+              "why": "Paylaşmak aynı kaynağı tekrarlar."
+            },
+            {
+              "text": "Onu paylaşan üç iş arkadaşına sormak",
+              "why": "Onlar da bunu seninle aynı paylaşımdan biliyor."
+            },
+            {
+              "text": "O sırada odada olan birine sormak"
+            }
+          ],
+          "correct": 2,
+          "why": "Odada olan biri söylentinin yanlış olduğunu söyleyebilir. Öbürleri yalnızca paylaşılanı bilir.",
+          "hint": "Paylaşımda yazmayan bir şeyi sana kim söyleyebilir?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "On site aynı şaşırtıcı bilgiyi veriyor. Bu neden yalnızca tek bir ipucu olabilir?",
+          "answer": "Hepsi aynı kaynaktan kopyalamış olabilir. Kaynak yanlışsa onu birden yanlıştır. Ancak her biri bilgiyi kendisi araştırdıysa on ipucu sayılırlar.",
+          "points": [
+            "Kaynakları aynı olabilir",
+            "O zaman hepsi birlikte doğru veya yanlıştır"
+          ],
+          "hint": "Grup sohbetini düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "İki ipucunun bağımsız olup olmadığını nasıl kontrol edersin?",
+          "answer": "Her birinin nereden geldiğini ve tek bir hatanın ikisini birden yanlış yapıp yapamayacağını sorarım.",
+          "points": [
+            "Her birinin nereden geldiği",
+            "Tek bir hatanın ikisini birden yanlış yapıp yapmayacağı"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Oran 1 : 1 ve her birinin gücü 2 olan üç bağımsız ipucu var. Oran kaç olur? İlk sayıyı yaz: ? : 1",
+          "answer": 8,
+          "tolerance": 0.01,
+          "unit": "",
+          "traps": [
+            {
+              "value": 6,
+              "why": "Toplamak yerine çarp: 2, sonra 4, sonra 8."
+            }
+          ],
+          "why": "$2\\cdot 2\\cdot 2=8$."
+        },
+        {
+          "kind": "choice",
+          "prompt": "Tartın şaşırtıcı bir kilo gösteriyor. Sana en çok bilgiyi ne verir?",
+          "options": [
+            {
+              "text": "Üç kez daha üzerine çıkmak",
+              "why": "Tartı bozuksa her seferinde bozuktur."
+            },
+            {
+              "text": "Başka bir tartı kullanmak"
+            },
+            {
+              "text": "Ekranın fotoğrafını çekmek",
+              "why": "Fotoğraf yalnızca sayıyı tekrarlar."
+            }
+          ],
+          "correct": 1,
+          "why": "Başka bir tartıda birincinin hatası yoktur."
+        }
+      ],
+      "scene": {
+        "cue": "Üç ses, tek kaynak.",
+        "layers": [
+          ["line", "cream", 50, 72, 20, 34],
+          ["line", "cream", 50, 72, 50, 30],
+          ["line", "cream", 50, 72, 80, 34],
+          ["oval", "sky", 20, 28, 20, 16],
+          ["oval", "leaf", 50, 22, 20, 16],
+          ["oval", "rose", 80, 28, 20, 16],
+          ["oval", "sun", 50, 78, 26, 20]
+        ]
+      }
+    },
+    {
+      "name": "Ne beklemelisin?",
+      "concept": "Beklenen değer",
+      "can": "sonuç belirsizken seçenekleri karşılaştırmak",
+      "aliases": ["beklenen değer", "ortalama sonuç"],
+      "requires": ["Bir risk ne kadar büyük?"],
+      "refresher": {
+        "term": "beklenen değer",
+        "meaning": "Aynı durum tekrar tekrar yaşansaydı ortalamada elde edeceğin şey."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir telefon alıyorsun. Mağaza yılda 60 € karşılığında bir koruma paketi sunuyor. Paket, ekran kırılırsa 200 € tutan onarımı ödüyor. Yaklaşık 10 telefondan 1’inin ekranı bir yıl içinde kırılıyor."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Paket ortalamada kârlı mı?",
+          "options": [
+            {
+              "text": "Evet, 200 €, 60 €’dan çok daha fazla"
+            },
+            {
+              "text": "Hayır, ortalamada ödediğinden pahalı"
+            }
+          ],
+          "correct": 1,
+          "guess": true
+        },
+        {
+          "type": "text",
+          "text": "Bu telefonu kullanan 10 kişi düşün. Birinin 200 €’ya ihtiyacı oluyor. 10 kişiye paylaştırınca kişi başına 20 € eder. Bu ortalamaya **beklenen değer** denir. Paket ise 60 € istiyor.",
+          "title": "Çok kişiye paylaştır"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Paket ne zaman kendini çıkarır?",
+          "task": "Yükselen çizginin 60 € çizgisini kestiği noktayı bul. Sonra onarımı daha pahalı yap.",
+          "x": [0, 100],
+          "y": [0, 200],
+          "xLabel": "ekranın kırılma olasılığı, %",
+          "yLabel": "yılda €",
+          "sliders": [
+            {
+              "id": "r",
+              "label": "Onarım ücreti",
+              "min": 80,
+              "max": 400,
+              "step": 20,
+              "value": 200,
+              "stops": [100, 200, 400],
+              "unit": "€"
+            }
+          ],
+          "curves": [
+            {
+              "y": "r*x/100",
+              "label": "Ortalama onarım gideri"
+            },
+            {
+              "y": "60",
+              "label": "Paketin fiyatı"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "kârlı olduğu en düşük olasılık, %",
+              "value": "60/r*100",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Birden çok sonuç varsa her tutarı kendi olasılığıyla çarp ve hepsini topla. Kayıplar eksi sayılır."
+        },
+        {
+          "type": "example",
+          "title": "Panayırda bir oyun",
+          "steps": [
+            {
+              "text": "2 € ödüyor ve zar atıyorsun. Altı gelirse 6 €, beş gelirse 3 € alıyorsun."
+            },
+            {
+              "text": "Ortalamada $\\frac16\\cdot 6+\\frac16\\cdot 3=1{,}50$ € kazanırsın.",
+              "ask": "Öbür dört sayı neden görünmüyor?"
+            },
+            {
+              "text": "Ödediğin 2 € çıkınca: oyun başına $-0{,}50$ €."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Bir çekiliş bileti 3 €. 10 biletten 1’i 20 € kazanıyor, öbürleri hiçbir şey kazanmıyor. Bilet başına ortalama kaç euro kazanırsın? Kayıp eksi yazılır.",
+          "answer": -1,
+          "tolerance": 0.01,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 2,
+              "why": "Bu ortalama ödül. Bilet ise yine de 3 € tutuyor."
+            },
+            {
+              "value": 1,
+              "why": "Büyüklük doğru, ama bunu kaybediyorsun: 3 € veriyor, 2 € geri alıyorsun."
+            },
+            {
+              "value": 17,
+              "why": "Bu, kazanan birinin kârı. On kişiden dokuzu hiçbir şey kazanmıyor."
+            }
+          ],
+          "why": "$\\frac1{10}\\cdot 20-3=-1$. Her bilet ortalamada 1 € kaybettirir.",
+          "hint": "10 bilet kaça mal olur ve ne getirir?"
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Belirsiz bir teklifin değerini bul. Adımları sıraya koy.",
+          "items": [
+            "Neler olabileceğini yaz",
+            "Her sonuca bir olasılık ve bir tutar ver",
+            "Olasılık ile tutarı çarp",
+            "Sonuçları topla",
+            "Fiyatı çıkar"
+          ],
+          "why": "Ancak her sonucun bir olasılığı ve bir tutarı olunca çarpabilirsin.",
+          "hint": "Hesaplayabilmen için önce neye ihtiyacın var?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir evi sigortalamak da ortalamada geri ödediğinden pahalıdır. Yine de ne zaman mantıklıdır?",
+          "options": [
+            {
+              "text": "Hiçbir zaman, beklenen değer eksi",
+              "why": "Ortalama ancak her sonucu göze alabiliyorsan işe yarar."
+            },
+            {
+              "text": "Kayıp seni mahvedecekse"
+            },
+            {
+              "text": "İçinden bir ses yanacağını söylüyorsa",
+              "why": "Bir his olasılığı değiştirmez."
+            }
+          ],
+          "correct": 1,
+          "why": "Bir kez yaşıyorsun, ortalamada değil. Küçük ve kesin bir kayıp, her şeyi kaybetmenin çok küçük olasılığından iyi olabilir. Bir telefon ekranı ise kimseyi mahvetmez.",
+          "hint": "Bir ekranla bir ev arasındaki fark nedir?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bisiklet için bir hırsızlık sigortasının fiyatına değip değmediğine nasıl karar verirsin?",
+          "answer": "Çalınma olasılığını bisikletin değeriyle çarpar ve fiyatla karşılaştırırım. Kayıp beni çok zorlayacaksa sigorta bundan pahalı olsa bile mantıklı olabilir.",
+          "points": ["Olasılığı kayıpla çarpmak", "Fiyatla karşılaştırmak"],
+          "hint": "Telefonu olan 10 kişi ne yaptı?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "4’te 1 olasılıkla 12 € kazanıyorsun. Bunun ortalama değeri kaç €?",
+          "answer": 3,
+          "tolerance": 0.01,
+          "unit": "€",
+          "traps": [
+            {
+              "value": 12,
+              "why": "Bu, kazanırsan alacağın tutar. Dört seferin üçünde hiçbir şey almazsın."
+            },
+            {
+              "value": 48,
+              "why": "Olasılıkla çarp: 12’nin dörtte biri."
+            }
+          ],
+          "why": "$\\frac14\\cdot 12=3$."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Beklenen değer sana ne söyler, ne söylemez?",
+          "answer": "Birçok tekrarda ortalama ne çıkacağını söyler. Bu tek seferde ne olacağını veya en kötü durumu kaldırıp kaldıramayacağını söylemez.",
+          "points": [
+            "Birçok tekrarın ortalaması",
+            "Bu tek seferde ne olacağı değil"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Bu tekliflerden hangisi ortalamada en değerlidir?",
+          "options": [
+            {
+              "text": "Kesin 10 €",
+              "why": "50 €’luk şans ortalamada 15 € değerindedir."
+            },
+            {
+              "text": "%30 olasılıkla 50 €"
+            },
+            {
+              "text": "%1 olasılıkla 1.000 €",
+              "why": "Bu ortalamada 10 € değerindedir."
+            }
+          ],
+          "correct": 1,
+          "why": "10 €, 15 € ve 10 €. Bu riski almak isteyip istemediğin ise ayrı bir soru."
+        }
+      ],
+      "scene": {
+        "cue": "Büyük bir madenî paraya karşı birkaç küçük madenî para.",
+        "layers": [
+          ["line", "cream", 50, 24, 50, 74],
+          ["line", "cream", 22, 36, 78, 28],
+          ["coin", "sun", 22, 54, 24],
+          ["coin", "sun", 32, 60, 20],
+          ["coin", "orange", 78, 50, 38],
+          ["box", "cream", 50, 80, 30, 8]
+        ]
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@ The app keeps a forgetting curve for every idea. _Today_, the start page, asks a
 
 ## Get it
 
-**[Download for Windows, macOS or Linux](https://lemmahop.github.io/lemmahop/)**, or [try it in the browser](https://lemmahop.github.io/lemmahop/app/) first. The app is available in English and German.
+**[Download for Windows, macOS or Linux](https://lemmahop.github.io/lemmahop/)**, or [try it in the browser](https://lemmahop.github.io/lemmahop/app/) first. The app is available in English, German, Spanish, French and Turkish.
 
 Three courses are included and work right away. For your own courses and for Pip, the tutor, choose **Connect an AI** in the app: your ChatGPT plan, pay as you go through OpenRouter, or a model on your computer. Claude Code, Codex and your own API key work too. Lessons that are already written and recalls also work offline and without an AI.
 

@@ -1,0 +1,1140 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Kalıcı öğrenme",
+  "intro": "Neden bazı çalışma saatleri yıllarca kalır, bazıları ise bir gün.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "learning-recall",
+      "name": "Hatırlamak yeniden okumaktan iyidir",
+      "concept": "Hatırlama alıştırması",
+      "can": "bir sayfayı gelecek hafta hâlâ bilecek şekilde çalışmak",
+      "aliases": ["hatırlama alıştırması", "test etkisi"],
+      "requires": [],
+      "refresher": {
+        "term": "hatırlama alıştırması",
+        "meaning": "Bir şeyi aklından bulup çıkarmak, örneğin kitap kapalıyken bir soruyu yanıtlayarak."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Mia ile Jo bir hafta sonraki sınav için aynı iki sayfayı okuyor. Sonra ikisinin de on dakikası kalıyor. Mia sayfaları yeniden okuyor. Jo kitabı kapatıyor, hatırladığı her şeyi yazıyor, sonra eksik kalanlara kitaptan bakıyor."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir hafta sonra büyük olasılıkla kim daha çok şey bilir?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Mia, çünkü her şeyi iki kez gördü"
+            },
+            {
+              "text": "Jo, çünkü hatırlaması gerekti"
+            },
+            {
+              "text": "İkisi de aynı, çünkü süre eşitti"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "text",
+          "text": "Büyük olasılıkla Jo. Bir şeyi hatırlamaya çalışınca onu sonradan da daha iyi bilirsin. Psikolojide buna **hatırlama alıştırması** denir: bir şeyi yeniden okumak yerine aklından bulup çıkarmak.",
+          "title": "Hatırlamak da alıştırmadır"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Sonraki test ne kadar daha iyi geçti, standart sapma cinsinden",
+          "bars": [
+            {
+              "label": "Doğru yanıtlar gösterilmeyen sorular",
+              "value": 0.37
+            },
+            {
+              "label": "Ardından doğru yanıtlar gösterilen sorular",
+              "value": 0.54
+            }
+          ],
+          "caption": "Gerçek sınıflarda yapılan 222 araştırmanın ortalaması, diğer bütün çalışma yollarıyla karşılaştırmalı. Yang ve diğerleri, 2021."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Grafik, Jo’nun hikâyesine ne ekliyor?",
+          "options": [
+            {
+              "text": "Eksik kalanlara bakmak alıştırmayı daha iyi yapar"
+            },
+            {
+              "text": "Sorular ancak kimse yanıtları göstermezse işe yarar",
+              "why": "Tam tersi. Yanıtların gösterildiği çubuk daha uzun."
+            },
+            {
+              "text": "Sorular yalnızca zaten çok şey bilenlerde işe yarar",
+              "why": "Grafik iki tür soruyu karşılaştırıyor. Onları kimin yanıtladığını söylemiyor."
+            }
+          ],
+          "correct": 0,
+          "why": "İki çubuk da bir kazanç gösteriyor. Ardından doğru yanıt gelirse kazanç daha büyük, çünkü o zaman hata düzeltilmeden kalmaz.",
+          "hint": "İki etiketi karşılaştır."
+        },
+        {
+          "type": "text",
+          "text": "Peki yeniden okumak neden bu kadar iyi hissettirir? İkinci seferde her cümle tanıdık gelir ve bunu bilmekle karıştırmak kolaydır. Sınavda ise bilgiyi aklından kendin bulup çıkarman gerekir."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Bunlardan hangisi hatırlama alıştırmasıdır?",
+          "bins": ["Hatırlama alıştırması", "Yeniden içeri koymak"],
+          "items": [
+            {
+              "text": "Bir arkadaşına notlara bakmadan bir ispatı anlatmak",
+              "bin": 0
+            },
+            {
+              "text": "Önemli cümleleri sarıyla işaretlemek",
+              "bin": 1,
+              "why": "Cümle önünde duruyor. Hafızana yapacak iş kalmıyor."
+            },
+            {
+              "text": "Bir şemayı aklından çizmek",
+              "bin": 0
+            },
+            {
+              "text": "Ders videosunu ikinci kez izlemek",
+              "bin": 1,
+              "why": "Verimli gibi gelir, ama hafızandan hiçbir şey çıkarman gerekmez."
+            },
+            {
+              "text": "Eski bir sınavı kitap kapalıyken çözmek",
+              "bin": 0
+            }
+          ],
+          "why": "Yanıtın nerede olduğuna bak. Önünde duruyorsa hafızana yapacak iş kalmaz.",
+          "hint": "Her birinde yanıt nereden geliyor?"
+        },
+        {
+          "type": "example",
+          "title": "Bir sayfadan alıştırma çıkarmak",
+          "steps": [
+            {
+              "text": "Aşıların nasıl çalıştığı üzerine bir sayfa oku."
+            },
+            {
+              "text": "Kapat. Bir arkadaşına anlatacağın üç şeyi yaz.",
+              "ask": "Neden önce kapatıyorsun?"
+            },
+            {
+              "text": "Yeniden aç ve karşılaştır. Yalnızca eksik veya yanlış olanları işaretle."
+            },
+            {
+              "text": "Her eksikten yarın için bir soru çıkar."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "İyi bir çalışma turunu sıraya koy.",
+          "items": [
+            "Kısa bir kısmı oku",
+            "Kapat ve hatırladıklarını yaz",
+            "Metinle karşılaştır",
+            "Eksikleri soru olarak not et"
+          ],
+          "why": "Önce okumak gelir, çünkü hatırlanacak bir şey olmalı. Karşılaştırmak ancak kendin denedikten sonra işe yarar.",
+          "hint": "Karşılaştırabilmen için önce ne olmalı?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Kartlarla kelime çalıştın ve 10 kelimeden 6’sını bildin. En çok ne işe yaradı?",
+          "options": [
+            {
+              "text": "Bildiğin 6 kart, çünkü başarı motive eder",
+              "why": "Başarı iyi hissettirir, ama diğerleri de boşa gitmedi. Onları hatırlamaya çalıştın, sonra yanıtı gördün."
+            },
+            {
+              "text": "10 denemenin hepsi, doğru yanıtları gördüğün sürece"
+            },
+            {
+              "text": "Bilemediğin 4 kartı hızlıca çevirmek",
+              "why": "Hızlıca çevirirsen denemeyi atlarsın. Oysa hafızanı çalıştıran şey denemektir."
+            }
+          ],
+          "correct": 1,
+          "why": "Her deneme hafızanı çalıştırır. Ardından yanıtı görürsen başarısız bir deneme bile işe yarar.",
+          "hint": "Jo’nun her şeyi yazdıktan sonra ne yaptığını düşün."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir arkadaşın sınavdan önce her bölümü üç kez okuyor. Onun yerine ne önerirsin ve neden?",
+          "answer": "Bir kez oku, sonra kitabı kapat, hatırladıklarını yaz ve karşılaştır. Kendi aklından çıkardığın şey daha uzun kalır. Yeniden okumak ise daha çok tanıdık gelmesini sağlar.",
+          "points": [
+            "Yeniden okumak yerine aklından hatırlamak",
+            "Sonra metinle karşılaştırmak",
+            "Yeniden okumak tanıdık hissettirir, ama bilgiyi kendin söyleyebilmeni sağlamaz"
+          ],
+          "hint": "Jo on dakikasında ne yaptı?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "explain",
+          "prompt": "Bir metin ikinci okuyuşta neden daha kolay gelir ve bu seni neden yanıltabilir?",
+          "answer": "Tanıdık gelir. Bir cümleyi tanımak, düşünceyi o cümle olmadan kendin söylemekten kolaydır. Bu yüzden bildiğini olduğundan fazla sanırsın.",
+          "points": [
+            "Metin tanıdık gelmeye başlar",
+            "Tanımak, kendin söylemekten kolaydır"
+          ]
+        },
+        {
+          "kind": "choice",
+          "prompt": "Bir dersin sonunda beş dakikan kaldı. Gelecek hafta için sana en çok ne yardım eder?",
+          "options": [
+            {
+              "text": "Notlarını bir kez daha baştan sona okumak",
+              "why": "İşi notlar yapardı. Hafızan boş dururdu."
+            },
+            {
+              "text": "Ana noktaları bakmadan yazmak"
+            },
+            {
+              "text": "Notlarını temiz bir yazıyla yeniden yazmak",
+              "why": "Temize çekerken yanıt hep önünde durur."
+            }
+          ],
+          "correct": 1,
+          "why": "Noktaları aklından yazmak hatırlama alıştırmasıdır. Sonra notlarınla karşılaştırabilirsin."
+        },
+        {
+          "kind": "gap",
+          "prompt": "Bilgiyi yeniden okumak yerine aklından bulup çıkarmaya ___ alıştırması denir.",
+          "accept": [
+            "hatırlama",
+            "geri çağırma",
+            "geri getirme",
+            "test",
+            "sınama"
+          ],
+          "why": "Hatırlamak, bir şeyi yeniden dışarı çıkarmaktır. Denemenin kendisi hafızayı güçlendirir."
+        },
+        {
+          "kind": "sort",
+          "prompt": "Hafızan nerede çalışmak zorunda?",
+          "bins": ["Hafıza çalışır", "Hafıza dinlenir"],
+          "items": [
+            {
+              "text": "Seçeneklere bakmadan önce bir soruyu yanıtlamak",
+              "bin": 0
+            },
+            {
+              "text": "Bir özeti yeniden okumak",
+              "bin": 1
+            },
+            {
+              "text": "Etiketsiz bir çizimde kemiklerin adını söylemek",
+              "bin": 0
+            },
+            {
+              "text": "Yemek yaparken bir ses kaydı dinlemek",
+              "bin": 1
+            }
+          ],
+          "why": "Yanıt önünde durduğu sürece hiçbir şey hatırlaman gerekmez."
+        }
+      ],
+      "scene": {
+        "cue": "Kapalı bir kitap. Bilginin senin kafandan çıkması gerekiyor.",
+        "layers": [
+          ["book", "sky", 36, 66, 58],
+          ["star", "sun", 74, 28, 34],
+          ["line", "cream", 46, 48, 58, 38],
+          ["line", "cream", 52, 56, 66, 46]
+        ]
+      }
+    },
+    {
+      "id": "learning-spacing",
+      "name": "Geri dönmek için doğru an",
+      "concept": "Aralıklı çalışma",
+      "can": "bir şeye ne zaman yeniden bakacağına karar vermek",
+      "aliases": ["aralıklı tekrar", "aralık etkisi"],
+      "requires": ["Hatırlamak yeniden okumaktan iyidir"],
+      "refresher": {
+        "term": "aralıklı çalışma",
+        "meaning": "Alıştırmayı bir seferde yapmak yerine birkaç güne yaymak."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Yirmi İspanyolca kelime için bir saatin var. Hepsini pazar akşamı kullanabilirsin. Ya da dört ayrı günde on beşer dakika ayırırsın. Toplam süre aynı."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Test bir ay sonraysa hangisi daha iyi?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Tek seferde bir saat"
+            },
+            {
+              "text": "Dört kez on beş dakika"
+            },
+            {
+              "text": "Fark etmez, bir saat bir saattir"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "text",
+          "text": "Ortalamada dört kısa oturum daha iyi sonuç verir. Bir aradan sonra biraz unutmuş olursun. Kelimeyi geri bulmak o zaman daha zordur ve bu çaba hatırladığını daha kalıcı yapar. Buna **aralıklı çalışma** denir.",
+          "title": "Biraz unutmak işe yarar"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Bir bilgi hafızadan nasıl silinir",
+          "task": "Kaydırıcıyı oynat. Kaç gün sonra hâlâ %90 olasılıkla hatırladığını söyler. Bilgi hafızada daha sağlam olunca eğrinin nasıl değiştiğine bak.",
+          "x": [0, 60],
+          "y": [0, 100],
+          "xLabel": "çalışmadan geçen günler",
+          "yLabel": "hatırlama olasılığı, %",
+          "sliders": [
+            {
+              "id": "s",
+              "label": "Olasılık %90 olana kadar geçen gün",
+              "min": 1,
+              "max": 40,
+              "step": 1,
+              "value": 2,
+              "stops": [2, 8, 30],
+              "unit": "gün"
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/s)",
+              "label": "Bu bilgi"
+            },
+            {
+              "y": "90",
+              "label": "90 %"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "bir hafta sonra, %",
+              "value": "100*0.9^(7/s)",
+              "digits": 0
+            },
+            {
+              "label": "bir ay sonra, %",
+              "value": "100*0.9^(30/s)",
+              "digits": 0
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Eğri basit bir model, ama gösterdiği düzen gerçek. Başarılı her hatırlama bir sonraki eğriyi yatıklaştırır. Bu yüzden aralar büyüyebilir: önce günler, sonra haftalar, sonra aylar."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Yukarıdaki deneyde kaydırıcıyı 30 güne getir. 30 gün sonra hatırlama olasılığı yüzde kaçtır?",
+          "answer": 90,
+          "tolerance": 1,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 100,
+              "why": "Kaydırıcı, 30 gün boyunca hiçbir şey kaybolmaz demiyor. %90’a ne zaman inildiğini söylüyor."
+            },
+            {
+              "value": 10,
+              "why": "%10 kaybolan kısımdır. Soru geriye kalanı soruyor."
+            }
+          ],
+          "why": "Kaydırıcının anlamı tam da bu: bu kadar gün sonra olasılık hâlâ %90.",
+          "hint": "Kaydırıcının etiketini bir kez daha oku."
+        },
+        {
+          "type": "text",
+          "text": "Bir ara ne kadar uzun olmalı? Bir deneyde 1.354 kişi tuhaf bilgiler öğrendi, onları bir kez tekrarladı ve daha sonra teste girdi. En iyi ara, testin ne zaman olduğuna bağlıydı."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "title": "Tek bir tekrardan önce denenen araların en iyisi",
+          "head": ["Tekrardan sonraki test", "En iyi ara"],
+          "rows": [
+            ["7 gün", "1 gün"],
+            ["35 gün", "11 gün"],
+            ["70 gün", "21 gün"],
+            ["350 gün", "21 gün"]
+          ],
+          "caption": "Cepeda ve diğerleri, 2008. Yalnızca birkaç ara denendi, bu yüzden onu kaba bir yol gösterici olarak oku."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tablo aralar hakkında ne söylüyor?",
+          "options": [
+            {
+              "text": "Daha uzak bir hedef daha uzun bir araya izin verir"
+            },
+            {
+              "text": "En iyi ara her hedef için aynıdır",
+              "why": "Bir hafta için en iyisi bir gündü, çok daha uzak hedefler için üç hafta."
+            },
+            {
+              "text": "En kısa ara her zaman en güvenlisidir",
+              "why": "70 gün sonraki bir test için en iyisi 21 günlük bir araydı."
+            }
+          ],
+          "correct": 0,
+          "why": "Gelecek haftaki bir test için en iyisi bir gündü. Aylar sonraki testler için yaklaşık üç haftaydı.",
+          "hint": "Birinci satırla üçüncü satırı karşılaştır."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Bugün bir kelime öğreniyorsun ve onu aklında tutmak istiyorsun. Bu araları mantıklı bir sıraya koy.",
+          "items": ["2 gün", "bir hafta", "bir ay", "üç ay"],
+          "why": "Başarılı her hatırlama bilgiyi sağlamlaştırır, bu yüzden bir sonraki ara daha uzun olabilir.",
+          "hint": "Bilgi hafızada ne zaman en zayıftır?"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bekliyorsun ve bir bilgiyi hatırlamak istiyorsun, ama aklından çıkmış. Bir sonraki araya ne olmalı?",
+          "options": [
+            {
+              "text": "Kısalmalı, çünkü bu bilgi henüz sağlam değil"
+            },
+            {
+              "text": "Aynı kalmalı, plan plandır",
+              "why": "O zaman bilgi bir dahaki sefere de büyük olasılıkla aklından çıkmış olurdu."
+            },
+            {
+              "text": "Uzamalı ki çaba artsın",
+              "why": "Çaba ancak bilgiyi hâlâ geri bulabiliyorsan işe yarar."
+            }
+          ],
+          "correct": 0,
+          "why": "Hatırlayamamak, aranın bu bilgi için fazla uzun olduğunu gösterir. Yanıta bak ve daha erken geri dön.",
+          "hint": "Hatırlayamaman sana eğri hakkında ne söylüyor?"
+        },
+        {
+          "type": "text",
+          "text": "Bunu kendin planlaman gerekmez. Lemmahop, öğrendiğin her kavram için böyle bir eğri tahmin eder ve olasılık yaklaşık %90’a inince kavramı geri getirir."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir şeyi neredeyse unutana kadar beklemek neden işe yarar?",
+          "answer": "Çünkü o zaman onu geri bulmak çaba ister ve çabayla başarılan bir hatırlama bilgiyi daha kalıcı yapar. Öğrendikten hemen sonra hatırlamak o kadar kolaydır ki pek bir şey katmaz.",
+          "points": [
+            "Bir aradan sonra hatırlamak daha çok çaba ister",
+            "O zaman başarılı bir hatırlama bilgiyi daha kalıcı yapar"
+          ],
+          "hint": "Başarılı her hatırlamadan sonra eğriye ne olur?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Sınav on hafta sonra. Temel bilgileri bugün öğrendin. İlk tekrar için iyi zaman hangisi?",
+          "options": [
+            {
+              "text": "Bir saat sonra, henüz tazeyken",
+              "why": "O zaman hâlâ kolaydır, bu yüzden hatırlamak pek bir şey katmaz."
+            },
+            {
+              "text": "Birkaç gün sonra, biraz solmuşken"
+            },
+            {
+              "text": "Sınavdan önceki akşam",
+              "why": "O zamana kadar çoğu aklından çıkmış olabilir ve ikinci bir tur için vakit kalmaz."
+            }
+          ],
+          "correct": 1,
+          "why": "Birkaç günde biraz unutursun, ama çoğunu hâlâ hatırlayabilirsin. Sonraki aralar daha uzun olabilir."
+        },
+        {
+          "kind": "explain",
+          "prompt": "İki kişi otuz kuşun adını öğreniyor. İkisi de toplam bir saat çalışıyor. Biri hepsini tek akşamda yapıyor, öbürü dört kısa oturumda. Bir ay sonra kim daha çok hatırlar ve neden?",
+          "answer": "Büyük olasılıkla dört oturumda çalışan. Oturumların arasında biraz unutulur ve geri bulmak hafızayı güçlendirir.",
+          "points": [
+            "Günlere yayılan oturumlar daha iyi sonuç verir",
+            "Biraz unuttuktan sonra hatırlamak hafızayı güçlendirir"
+          ]
+        },
+        {
+          "kind": "number",
+          "prompt": "Bir bilgiyi 8 gün sonra %90 olasılıkla hatırlıyorsun. Basit modelde geçen her 8 gün bu olasılığı yeniden 0,9 ile çarpar. 16 gün sonra olasılık yüzde kaçtır?",
+          "answer": 81,
+          "tolerance": 0.5,
+          "unit": "%",
+          "traps": [
+            {
+              "value": 80,
+              "why": "İki kez 10 çıkardın. İkinci kayıp, kalanın %10’u, yani 90’ın %10’u."
+            }
+          ],
+          "why": "$0{,}9\\cdot 0{,}9=0{,}81$. Eğri giderek yatıklaşır, çünkü her kayıp kalanın bir payıdır."
+        }
+      ],
+      "scene": {
+        "cue": "Tekrarlar arasındaki boşluklar büyüyen atlama taşları.",
+        "layers": [
+          ["oval", "cream", 10, 70, 14, 10],
+          ["oval", "cream", 28, 66, 14, 10],
+          ["oval", "cream", 53, 58, 15, 11],
+          ["oval", "sun", 87, 44, 18, 13]
+        ]
+      }
+    },
+    {
+      "id": "learning-guess",
+      "name": "Önce tahmin et, sonra öğren",
+      "concept": "Ön soru",
+      "can": "yanlış yanıtlardan daha çok şey öğrenmek",
+      "aliases": ["ön test", "ön soru etkisi"],
+      "requires": ["Hatırlamak yeniden okumaktan iyidir"],
+      "refresher": {
+        "term": "ön test",
+        "meaning": "Yanıtını henüz öğrenmediğin bir soruyu yanıtlamak."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Okumaya devam etmeden önce, büyük olasılıkla yanıtlayamayacağın bir soru var. Yine de tahmin et."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Bir ahtapotun birden çok kalbi vardır. Kaç tane?",
+          "guess": true,
+          "answer": 3,
+          "tolerance": 0
+        },
+        {
+          "type": "text",
+          "text": "Üç kalbi vardır. İkisi kanı solungaçlara, biri vücudun geri kalanına pompalar. Tahminin yanlış olsa bile, bunu büyük olasılıkla yalnızca okumuş olmandan daha iyi hatırlayacaksın.",
+          "title": "Tahmin ne işe yaradı"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Sonradan daha iyi hatırlama, standart sapma cinsinden",
+          "bars": [
+            {
+              "label": "Önceden sorulanlar",
+              "value": 0.54
+            },
+            {
+              "label": "Metindeki diğer her şey",
+              "value": 0.04
+            }
+          ],
+          "caption": "Öğrenmeden önce tahmin etmek, yalnızca öğrenmekle karşılaştırmalı. St. Hilaire ve diğerleri, 2024."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir bölümden önce üç sorunun yanıtını tahmin ediyorsun. Grafiğe göre bu neye yarar?",
+          "options": [
+            {
+              "text": "Bütün bölüme aşağı yukarı eşit ölçüde",
+              "why": "İkinci çubuk sıfıra yakın. Sorulmayan şeyler neredeyse hiç kazanmıyor."
+            },
+            {
+              "text": "En çok sana sorulan üç şeye"
+            },
+            {
+              "text": "Yalnızca doğru çıkan tahminlere",
+              "why": "Grafik doğru ve yanlış tahminleri birlikte sayıyor. Ardından yanıt gelirse yanlışlar da işe yarar."
+            }
+          ],
+          "correct": 1,
+          "why": "Kazanç, sorulanlarda büyük, gerisinde sıfıra yakın. Yani sorular en önemli şeylere yönelmeli.",
+          "hint": "İkinci çubuğa bak."
+        },
+        {
+          "type": "text",
+          "text": "Tek bir koşul var: doğru yanıtı öğrenmelisin. Düzeltilmeyen yanlış bir tahmin aklında kalabilir. Ayrıca bir yanıtın neden yanlış olduğunu bilmek, yalnızca yanlış olduğunu duymaktan daha çok işe yarar."
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Ne tür geri bildirim öğrenmeye yardım eder, standart sapma cinsinden",
+          "bars": [
+            {
+              "label": "Yalnızca doğru veya yanlış",
+              "value": 0.05
+            },
+            {
+              "label": "Doğru yanıt",
+              "value": 0.32
+            },
+            {
+              "label": "Bir açıklama",
+              "value": 0.49
+            }
+          ],
+          "caption": "Bilgisayarla öğrenmede geri bildirim. Van der Kleij ve diğerleri, 2015."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Geri bildirim türlerini ortalamada en az yardım edenden en çok yardım edene doğru sırala.",
+          "items": [
+            "“Bu yanlış.”",
+            "“Doğru yanıt üç.”",
+            "“Üç tane: ikisi solungaçlar, biri vücut için.”"
+          ],
+          "why": "Yalnızca doğru veya yanlış demek pek bir şey değiştirmez. Yanıt hatayı düzeltir, açıklama da hatanın nereden geldiğini gösterir.",
+          "hint": "Her cümleyi bir çubukla eşleştir."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir deneme sınavı sana 20 üzerinden 12 puanla ve hiç açıklama olmadan geri geliyor. En iyi sonraki adım nedir?",
+          "options": [
+            {
+              "text": "Dosyaya kaldırmak, artık durumunu biliyorsun",
+              "why": "Puanını biliyorsun, ama tek bir hata bile düzeltilmedi."
+            },
+            {
+              "text": "Kaybettiğin her puan için neden yanlış olduğunu bulmak"
+            },
+            {
+              "text": "Daha çok puan toplamak için hemen bir sınav daha çözmek",
+              "why": "Büyük olasılıkla aynı hatalar geri gelirdi, çünkü onları düzelten bir şey olmadı."
+            }
+          ],
+          "correct": 1,
+          "why": "Tek başına puan, grafikteki en kısa çubuk. Nedenler ise en uzunu.",
+          "hint": "Şu anda hangi çubuk sende ve hangisini alabilirsin?"
+        },
+        {
+          "type": "check",
+          "kind": "gap",
+          "prompt": "Öğrenmeden önce tahmin etmek, ardından doğru ___ gelirse işe yarar.",
+          "accept": [
+            "yanıt",
+            "cevap",
+            "çözüm",
+            "yanıtlar",
+            "cevaplar",
+            "açıklama"
+          ],
+          "why": "Onsuz, yanlış bir tahmin hafızanda kalabilir.",
+          "hint": "Ahtapotla ilgili tahmininden sonra ne geldi?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Yanlış bir tahmin neden sorun olmak zorunda değil?",
+          "answer": "Çünkü hemen ardından doğru yanıtı görürsün. Tahmin sana neyi bilmediğini gösterir ve düzeltme, yalnızca okumuş olmandan daha iyi aklında kalır.",
+          "points": [
+            "Ardından doğru yanıt veya bir açıklama gelir",
+            "Sorulanlar sonradan daha iyi hatırlanır"
+          ],
+          "hint": "Ahtapotu düşün."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Bir dersten önce tahmin etmeyi kullanmak istiyorsun. Hangi soruları seçmelisin?",
+          "options": [
+            {
+              "text": "Rastgele soruları, nasıl olsa konuya ısındırırlar",
+              "why": "Sorulmayan kısımlarda ortalamada bir kazanç olmaz."
+            },
+            {
+              "text": "En çok aklında tutmak istediğin şeyler hakkındaki soruları"
+            },
+            {
+              "text": "Yalnızca zaten yanıtlayabildiğin soruları",
+              "why": "O zaman dolduracak bir eksik yok. Kazanç, henüz bilmemekten gelir."
+            }
+          ],
+          "correct": 1,
+          "why": "Kazanç çoğunlukla sorulan şeylerle sınırlı kalır."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Bir öğretmen ödevleri yalnızca doğru ve yanlış işaretleriyle geri veriyor. Ne eksik ve bu neden önemli?",
+          "answer": "Doğru yanıtlar ve nedenleri. Yalnızca bir şeyin yanlış olduğunu bilmek pek bir şey değiştirmez, bir açıklama ise hatanın nasıl düzeltileceğini gösterir.",
+          "points": [
+            "Doğru yanıt veya bir açıklama eksik",
+            "Yalnızca doğru veya yanlış demek öğrenmeyi neredeyse hiç iyileştirmez"
+          ]
+        },
+        {
+          "kind": "sort",
+          "prompt": "Hangi geri bildirim bir hatayı düzeltir?",
+          "bins": ["Düzeltir", "Yalnızca işaretler"],
+          "items": [
+            {
+              "text": "“Paydaları topladın. Önce ortak bir payda bul.”",
+              "bin": 0
+            },
+            {
+              "text": "“5 sorudan 3’ü doğru”",
+              "bin": 1
+            },
+            {
+              "text": "“Hayır: örümceklerin sekiz, böceklerin altı bacağı vardır.”",
+              "bin": 0
+            },
+            {
+              "text": "4. satırın yanında kırmızı bir çarpı",
+              "bin": 1
+            }
+          ],
+          "why": "Geri bildirim, doğrunun ne olduğunu gösterirse hatayı düzeltir. Nedenini de gösterirse daha da iyi."
+        }
+      ],
+      "scene": {
+        "cue": "Hâlâ açık olan bir sorunun üzerinde bir büyüteç.",
+        "layers": [
+          ["lens", "sky", 48, 50, 84],
+          ["star", "sun", 38, 41, 26]
+        ]
+      }
+    },
+    {
+      "id": "learning-mixing",
+      "name": "Soruları karıştır",
+      "concept": "Karışık çalışma",
+      "can": "alıştırma sorularını, yenilerini de çözebilecek şekilde sıralamak",
+      "aliases": ["harmanlanmış çalışma", "karışık alıştırma"],
+      "requires": ["Geri dönmek için doğru an"],
+      "refresher": {
+        "term": "harmanlanmış çalışma",
+        "meaning": "Önce bir türün hepsini yapmak yerine farklı soru türlerini karıştırmak."
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir çalışma kâğıdında dokuz soru var: üçü çemberlerle, üçü grafiklerle, üçü eşitsizliklerle ilgili. Onları blok blok da çözebilirsin, karışık da."
+        },
+        {
+          "type": "figure",
+          "kind": "table",
+          "head": ["Bloklar hâlinde", "Karışık"],
+          "rows": [
+            ["çember, çember, çember", "çember, grafik, eşitsizlik"],
+            ["grafik, grafik, grafik", "eşitsizlik, çember, grafik"],
+            ["eşitsizlik, eşitsizlik, eşitsizlik", "grafik, eşitsizlik, çember"]
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Çalışırken hangi sıra daha kolay gelir?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Bloklar hâlinde"
+            },
+            {
+              "text": "Karışık"
+            }
+          ],
+          "correct": 0
+        },
+        {
+          "type": "text",
+          "text": "Bloklar daha kolay gelir. İlk çemberden sonra ikincisinde ne yapacağını bilirsin, çünkü başlık hangi yöntemi kullanacağını zaten söylemiştir. Sınavda bunu kimse yapmaz.",
+          "title": "Gizli adım"
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Bir ay sonraki habersiz testte doğru yanıtlar",
+          "unit": "%",
+          "bars": [
+            {
+              "label": "Bloklar hâlinde çalışanlar",
+              "value": 38
+            },
+            {
+              "label": "Karışık çalışanlar",
+              "value": 61
+            }
+          ],
+          "caption": "787 öğrencili 54 yedinci sınıf matematik şubesi. Rohrer ve diğerleri, 2020."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Karışık çalışan sınıflar kaç yüzde puanı daha iyiydi?",
+          "answer": 23,
+          "tolerance": 0,
+          "unit": "puan",
+          "traps": [
+            {
+              "value": 61,
+              "why": "Bu, karışık çalışan sınıfların sonucu. Soru farkı soruyor."
+            }
+          ],
+          "why": "$61-38=23$. İki grup da aynı tür soruları çalıştı. Değişen, başlıca sıraydı.",
+          "hint": "Bir çubuğu öbüründen çıkar."
+        },
+        {
+          "type": "text",
+          "text": "Karıştırmak her türü daha çok güne de yayar, yani işin bir kısmını aralıklı çalışma yapar. İkisinin ayrı ayrı ne kadar katkı sağladığını ayırmak zor."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Hangi alıştırmada yöntemi kendin seçmen gerekir?",
+          "bins": ["Sen seçersin", "Verilmiştir"],
+          "items": [
+            {
+              "text": "Bütün konuları içeren eski bir sınav",
+              "bin": 0
+            },
+            {
+              "text": "“Bölüm kuralı” başlığı altında on soru",
+              "bin": 1,
+              "why": "Başlık yöntemi zaten söylüyor."
+            },
+            {
+              "text": "Üç üniteden karıştırılmış kartlar",
+              "bin": 0
+            },
+            {
+              "text": "Bir örneğin hemen ardındaki alıştırmalar",
+              "bin": 1,
+              "why": "Örnek hangi yöntemi kullanacağını gösteriyor."
+            }
+          ],
+          "why": "Yöntemi seçmek, bir soruyu çözmenin parçasıdır. Bunu ancak hiçbir şey yöntemi ele vermediğinde çalışırsın.",
+          "hint": "Yöntemi söyleyen bir başlık veya komşu soru ara."
+        },
+        {
+          "type": "text",
+          "text": "Karıştırmak her yerde işe yarar mı? En sağlam kanıtlar çözülmesi gereken sorular için var, özellikle matematikte. Birbiriyle ilgisiz dersler arasında geçiş yapmak, bir dizi deneyde güvenilir bir fark yaratmadı. Bir yöntem tamamen yeniyse önce onu aynı türden bir iki soruda dene."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bugün integraller için yeni bir yöntem öğrendin. İyi bir çalışma planı hangisi?",
+          "options": [
+            {
+              "text": "Bugün yeni yöntemle yirmi soru, sonra bitti",
+              "why": "Rahat ilerlerdi, ama yöntemin ne zaman uyduğunu hiç fark etmen gerekmezdi."
+            },
+            {
+              "text": "Yeni yöntemle iki soru, sonra eskilerle karışık"
+            },
+            {
+              "text": "Yalnızca eski sorular, yenisi bekleyebilir",
+              "why": "Yeni bir yöntemin önce denenmesi gerekir. Yoksa karıştıracak bir şey olmaz."
+            }
+          ],
+          "correct": 1,
+          "why": "İki soru yöntemin nasıl çalıştığını gösterir. Karışım ise ne zaman uyduğunu görmeyi öğretir.",
+          "hint": "İkisine de ihtiyacın var: nasıl çalıştığına ve ne zaman uyduğuna."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Karışık çalışmak neden daha kötü hissettirip yine de daha iyi olabilir?",
+          "answer": "Çünkü her soruya hangi yöntemin uyduğunu bulman gerekir. Bu seni yavaşlatır ve daha çok hataya yol açar. Ama gerçek bir sınav tam da bunu ister, yani gizli adımı çalışmış olursun.",
+          "points": [
+            "Her seferinde yöntemi seçmen gerekir ve bu daha zordur",
+            "Sınavlar da bu seçimi ister"
+          ],
+          "hint": "Bir bloğun başlığı sana ne söyler?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Bir arkadaşın arka arkaya 15 yüzde sorusu çözüyor ve hepsini doğru yapıyor. Bu neyi gösterir?",
+          "options": [
+            {
+              "text": "Yöntemi, gerektiğini bildiğinde uygulayabildiğini"
+            },
+            {
+              "text": "Sınavda yüzde sorularını tanıyacağını",
+              "why": "Bu hiç çalışılmadı. Her soru kendini önceden belli ediyordu."
+            },
+            {
+              "text": "Artık yüzde çalışmasına gerek kalmadığını",
+              "why": "Karışık bir testte yöntemi seçmek hâlâ eksik."
+            }
+          ],
+          "correct": 0,
+          "why": "Bir blok, birinin bir yöntemi uygulayabildiğini gösterir. Yöntemin ne zaman uyduğunu fark ettiğini göstermez."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Üç üniteden soruların var. Çalışmak için onları nasıl sıralarsın ve bu neyi geliştirir?",
+          "answer": "Karışık sıralarım, öyle ki her soru bir öncekinden farklı bir üniteden gelir. Bu, yöntemi yalnızca uygulamayı değil, seçmeyi de geliştirir.",
+          "points": ["Onları karıştırmak", "Doğru yöntemi seçmeyi geliştirir"]
+        },
+        {
+          "kind": "order",
+          "prompt": "Yeni bir soru türü çalışmalarının parçası olacak. Adımları sıraya koy.",
+          "items": [
+            "Çözümlü bir örneği incele",
+            "Aynı türden bir iki soru çöz",
+            "Eski türlerle karıştır",
+            "Eski bir sınavı dene"
+          ],
+          "why": "Önce yöntemin nasıl çalıştığını, sonra ne zaman uyduğunu bilmen gerekir. Eski bir sınav sana hiç ipucu vermez."
+        }
+      ],
+      "scene": {
+        "cue": "Üç tür soru, karıştırılmış.",
+        "layers": [
+          ["oval", "rose", 20, 30, 20, 20],
+          ["box", "sky", 50, 30, 20, 20],
+          ["poly", "sun", 80, 20, 90, 40, 70, 40],
+          ["box", "sky", 20, 68, 20, 20],
+          ["poly", "sun", 50, 58, 60, 78, 40, 78],
+          ["oval", "rose", 80, 68, 20, 20]
+        ]
+      }
+    },
+    {
+      "id": "learning-ai",
+      "name": "Yapay zekâ seni düşündürsün",
+      "concept": "Yapay zekâ ile öğrenmek",
+      "can": "bir yapay zekâ öğretmenini kendini kandırmadan kullanmak",
+      "aliases": [],
+      "requires": ["Hatırlamak yeniden okumaktan iyidir"],
+      "steps": [
+        {
+          "type": "text",
+          "text": "Türkiye’deki bir lisede yaklaşık 1.000 öğrenci bir sınav için matematik çalıştı. Bazılarında her soruyu yanıtlayan sıradan bir yapay zekâ sohbeti vardı. Diğerlerinde yalnızca kitapları vardı. Sınavda yapay zekâ kimsede yoktu."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Sohbeti kullanan gruba, kitaplı gruba göre ne oldu?",
+          "guess": true,
+          "options": [
+            {
+              "text": "Hem alıştırmada hem sınavda daha iyi"
+            },
+            {
+              "text": "Alıştırmada daha iyi, sınavda daha kötü"
+            },
+            {
+              "text": "İkisinde de daha kötü"
+            }
+          ],
+          "correct": 1
+        },
+        {
+          "type": "figure",
+          "kind": "bars",
+          "title": "Sohbetle alınan puan, kitaplı grup 100 sayılırsa",
+          "bars": [
+            {
+              "label": "Onunla alıştırma yaparken",
+              "value": 148
+            },
+            {
+              "label": "Onsuz girilen sınavda",
+              "value": 83
+            }
+          ],
+          "caption": "Bastani ve diğerleri, 2025. Tek bir okul. Başka denemelerde öğrenciler hiçbir şey kaybetmedi, hatta kazandı."
+        },
+        {
+          "type": "text",
+          "text": "Düşünme işini sohbet yaptı. Bu yüzden alıştırmalar iyi gitti, ama akılda az şey kaldı. Öğrenciler daha az öğrendiklerini fark etmedi.",
+          "title": "Ödünç bilgi"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Grafik, yapay zekâ yardım ederken alınan iyi sonuçlar hakkında ne söylüyor?",
+          "options": [
+            {
+              "text": "Onsuz ne kadar bileceğini gösterirler",
+              "why": "İki çubuk zıt yönleri gösteriyor."
+            },
+            {
+              "text": "Tek başına ne yapabildiğin hakkında az şey söylerler"
+            },
+            {
+              "text": "Yapay zekânın öğrenmeye hep zarar verdiğini kanıtlarlar",
+              "why": "Bu, tek bir okul ve tek bir sohbet türüydü. Başka denemelerde kayıp görülmedi veya kazanç görüldü."
+            }
+          ],
+          "correct": 1,
+          "why": "Yardımla yapılan alıştırma iyileşti, yardımsız girilen sınav kötüleşti. Ne yapabildiğini görmek için tek başına denemen gerekir.",
+          "hint": "İki çubuğun yönlerini karşılaştır."
+        },
+        {
+          "type": "text",
+          "text": "Kendi hislerin de güvenilmez bir yargıçtır. Bir fizik dersinde, sınıfta soru çözmek zorunda kalan öğrenciler, iyi bir anlatımı dinleyenlerden daha yüksek puan aldı. Ama daha az öğrendiklerini hissettiler."
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Hangi istek seni düşündürür, hangisi senin yerine düşünür?",
+          "bins": ["Beni düşündürür", "Benim yerime düşünür"],
+          "items": [
+            {
+              "text": "“Bana bu ünite hakkında üç soru sor.”",
+              "bin": 0
+            },
+            {
+              "text": "“4. soruyu çöz.”",
+              "bin": 1
+            },
+            {
+              "text": "“Benim çözümüm bu. Hangi satır yanlış?”",
+              "bin": 0
+            },
+            {
+              "text": "“Okuyabileceğim bir özet yaz.”",
+              "bin": 1,
+              "why": "Kullanışlı, ama neyin önemli olduğunu bulma işi senin yerine yapılmış olur."
+            },
+            {
+              "text": "“Bana yanıtı değil, bir ipucu ver.”",
+              "bin": 0
+            }
+          ],
+          "why": "Fikri kimin bulması gerektiğini kendine sor. Bunu yapay zekâ yapıyorsa sen yalnızca okuyorsun.",
+          "hint": "Yanıtı kimin bulması gerekiyor?"
+        },
+        {
+          "type": "example",
+          "title": "Bir soruda takılınca iyi bir yol",
+          "steps": [
+            {
+              "text": "Birkaç dakika tek başına dene ve nerede takıldığını yaz."
+            },
+            {
+              "text": "Yapay zekâya denemeni göster ve ilk hatanın ne olduğunu sor.",
+              "ask": "Neden önce kendi denemeni gösteriyorsun?"
+            },
+            {
+              "text": "Hatayı kendin düzelt."
+            },
+            {
+              "text": "Benzer bir soruyu hiç yardım almadan çöz."
+            }
+          ]
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Yapay zekâ bir ispatı açıkladı ve ispat sana açık geliyor. Onu anlayıp anlamadığını nasıl öğrenirsin?",
+          "options": [
+            {
+              "text": "Yapay zekâya, onu anlayıp anlamadığımı sorarım",
+              "why": "O yalnızca yazdıklarını görür. Kafanın içine bakamaz."
+            },
+            {
+              "text": "Sohbeti kapatır ve ispatı kendim yazarım"
+            },
+            {
+              "text": "Açıklamayı kolay gelene kadar yeniden okurum",
+              "why": "Bir açıklamayı okumak kolay olabilir ve sen onu yine de kendin yapamayabilirsin."
+            }
+          ],
+          "correct": 1,
+          "why": "Onu yardımsız yazdığında neyi kendin yapabildiğini görürsün.",
+          "hint": "Araştırmadaki sınav ne yaptı?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Çalışırken yapay zekâyı, sonra onsuz da yapabilecek şekilde nasıl kullanırsın?",
+          "answer": "Önce kendin denemek, çözüm yerine ipucu istemek veya denemendeki hataları sormak ve sonra kendini yardımsız sınamak.",
+          "points": [
+            "Önce kendin düşünmek veya denemek",
+            "Hazır yanıt değil, ipucu, soru veya geri bildirim istemek",
+            "Kendini yapay zekâ olmadan sınamak"
+          ],
+          "hint": "İki çubuğu ve örneği hatırla."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Yapay zekâyla geçen bir akşamın sonunda bütün alıştırmaları çözdün. Şimdi sınav hakkında ne biliyorsun?",
+          "options": [
+            {
+              "text": "İyi hazırlandın, bütün alıştırmalar doğruydu",
+              "why": "Sonuçlar yardımla geldi. Sınav ise yardımsız olacak."
+            },
+            {
+              "text": "Henüz pek bir şey, birkaç alıştırmayı tek başına dene"
+            },
+            {
+              "text": "Yapay zekâsız çalışmış olsan daha iyi yapardın",
+              "why": "Bu iki türlü de olabilir. Düşünme işini kimin yaptığına bağlı."
+            }
+          ],
+          "correct": 1,
+          "why": "Yardımla alınan sonuçlar, tek başına ne yapabildiğini güvenilir biçimde göstermez."
+        },
+        {
+          "kind": "explain",
+          "prompt": "“Bana fotosentezi açıkla” isteğini seni düşündüren bir isteğe çevir. Seninki neden daha iyi?",
+          "answer": "Örneğin: “Fotosentezi ben anlatacağım, sen neyin eksik veya yanlış olduğunu söyle.” O zaman bilgiyi kendim bulup çıkarmam gerekir ve yanlışlarım düzeltilir.",
+          "points": [
+            "Öğrenenin önce kendisinin bir şey ortaya koyduğu bir istek",
+            "Kendin ortaya koyduğun şeyi daha iyi hatırlarsın"
+          ]
+        },
+        {
+          "kind": "sort",
+          "prompt": "Düşünen kim?",
+          "bins": ["Sen", "Yapay zekâ"],
+          "items": [
+            {
+              "text": "Sen anlatıyorsun, o eksikleri arıyor",
+              "bin": 0
+            },
+            {
+              "text": "Senin kompozisyonunu yeniden yazıyor",
+              "bin": 1
+            },
+            {
+              "text": "Sınavdan önce sana sorular soruyor",
+              "bin": 0
+            },
+            {
+              "text": "Çözüm kâğıdını dolduruyor",
+              "bin": 1
+            }
+          ],
+          "why": "Fikri kendin bulmak zorunda kaldığında öğrenirsin."
+        }
+      ],
+      "scene": {
+        "cue": "Baykuş yolu gösteriyor, anahtar ise sende.",
+        "layers": [
+          ["owl", "plum", 32, 44, 56],
+          ["arrow", "sun", 62, 74, 24],
+          ["key", "leaf", 82, 74, 30]
+        ]
+      }
+    }
+  ]
+}

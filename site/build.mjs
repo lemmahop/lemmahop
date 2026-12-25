@@ -13,7 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { legal } from "./legal.mjs";
 import { OPERATOR } from "./operator.mjs";
-import { LANGUAGES, page } from "./page.mjs";
+import { LANGUAGES, LEGAL, folder, page } from "./page.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url)),
   main = join(here, ".."),
@@ -28,20 +28,21 @@ const here = dirname(fileURLToPath(import.meta.url)),
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "fonts"), { recursive: true });
 for (const language of LANGUAGES) {
-  const first = language === LANGUAGES[0],
-    folder = first ? out : join(out, language);
-  mkdirSync(folder, { recursive: true });
+  const own = folder(language),
+    place = join(out, own),
+    root = own ? "../" : "./";
+  mkdirSync(place, { recursive: true });
   writeFileSync(
-    join(folder, "index.html"),
-    page({ language, repo, site, root: first ? "./" : "../", operator }),
+    join(place, "index.html"),
+    page({ language, repo, site, root, operator }),
   );
-  if (!operator) continue;
-  mkdirSync(join(folder, "imprint"));
+  if (!operator || !LEGAL.includes(language)) continue;
+  mkdirSync(join(place, "imprint"));
   writeFileSync(
-    join(folder, "imprint/index.html"),
+    join(place, "imprint/index.html"),
     legal({
       language,
-      root: first ? "../" : "../../",
+      root: own ? "../../" : "../",
       site,
       source: `https://github.com/${repo}`,
       operator,
@@ -59,9 +60,14 @@ buildSync({
 });
 for (const [name, file] of [
   ["@fontsource/young-serif", "young-serif-latin-400-normal.woff2"],
+  ["@fontsource/young-serif", "young-serif-latin-ext-400-normal.woff2"],
   [
     "@fontsource-variable/atkinson-hyperlegible-next",
     "atkinson-hyperlegible-next-latin-wght-normal.woff2",
+  ],
+  [
+    "@fontsource-variable/atkinson-hyperlegible-next",
+    "atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
   ],
 ])
   cpSync(

@@ -5,7 +5,7 @@ import fs from "node:fs";
 import test from "node:test";
 import { changes, release } from "../.github/manifest.mjs";
 import { verify } from "../.github/verify.mjs";
-import { LANGUAGES, page, wanted } from "../site/page.mjs";
+import { LANGUAGES, page, sayings, wanted } from "../site/page.mjs";
 
 const built = (v) => [
     `builds/Lemmahop for Windows/nsis/Lemmahop_${v}_x64-setup.exe`,
@@ -79,17 +79,46 @@ test("the first address speaks the language of the visitor", () => {
       });
   assert.equal(ask(["de-AT", "en"]), "de");
   assert.equal(ask(["en-GB", "de"]), "en");
-  assert.equal(ask(["fr", "DE"]), "de");
-  assert.equal(ask(["fr"]), "en");
+  assert.equal(ask(["pl", "DE"]), "de");
+  assert.equal(ask(["pl"]), "en");
+  assert.equal(ask(["fr-CA", "de"]), "fr");
+  assert.equal(ask(["tr"]), "tr");
   assert.equal(ask([]), "en");
   // A choice counts more than the browser, and a link to the other language is one.
   assert.equal(ask(["de"], { saved: "en" }), "en");
   assert.equal(ask(["en"], { saved: "de" }), "de");
-  assert.equal(ask(["de"], { saved: "fr" }), "de");
+  assert.equal(ask(["de"], { saved: "pl" }), "de");
   assert.equal(ask(["de"], { saved: "de", from: base + "de/" }), "en");
   // Inside the page nothing changes by itself. The short address is not part of it.
   assert.equal(ask(["de"], { from: base + "imprint/" }), "en");
   assert.equal(ask(["de"], { from: "https://a.github.io/" }), "de");
+});
+test("the landing page says everything in every language", () => {
+  const lists = LANGUAGES.slice(1).map((language) => [
+      language,
+      sayings[language],
+    ]),
+    code = fs.readFileSync(new URL("../site/site.ts", import.meta.url), "utf8"),
+    values = (text) => (text.match(/\{\d?\}|<[^>]+>/g) || []).sort().join(" ");
+  assert.ok(lists.length > 3);
+  for (const [language, list] of lists) {
+    const used = new Set();
+    page({
+      language,
+      repo: "a/b",
+      site: "https://a.github.io/b/",
+      root: "../",
+      operator: {},
+      say: (text) => (used.add(text), text),
+    });
+    assert.deepEqual([...used].sort(), Object.keys(list.page).sort(), language);
+    for (const text of Object.keys(list.play))
+      assert.ok(code.includes(JSON.stringify(text)), text);
+    for (const part of ["page", "play"])
+      for (const [text, other] of Object.entries(list[part]))
+        assert.equal(values(other), values(text), text);
+    assert.deepEqual(Object.keys(list.play), Object.keys(lists[0][1].play));
+  }
 });
 test("a preview has new names every time", () => {
   const version = "0.2.1-preview.312",

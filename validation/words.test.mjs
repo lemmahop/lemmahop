@@ -10,7 +10,7 @@ const app = new URL("../app/", import.meta.url),
   read = (name) => fs.readFileSync(new URL(name, app), "utf8"),
   flat = (text) => text.replace(/\s+/g, " ").replace(/&amp;/g, "&").trim(),
   said = new Set(), // every text in the code
-  marked = new Map(); // tr`…` and tr("…"), which are certainly shown
+  marked = new Map(); // tr`…`, tr("…") and woven("…"), which are certainly shown
 const html = (text) => {
   for (const [, t] of text.matchAll(/>([^<>]+)</g)) said.add(flat(t));
   for (const [, t] of text.matchAll(
@@ -33,7 +33,7 @@ function walk(x, file) {
   }
   if (
     x.type === "CallExpression" &&
-    x.callee.name === "tr" &&
+    ["tr", "woven"].includes(x.callee.name) &&
     x.arguments[0]?.type === "StringLiteral"
   )
     marked.set(x.arguments[0].value.trim(), file);
@@ -53,12 +53,14 @@ for (const dir of ["../core/src/", "../src-tauri/src/"])
         said.add(text);
 
 const values = (text) => (text.match(/\{\d?\}/g) || []).length;
+const lists = {};
 for (const file of fs.readdirSync(new URL("words/", app))) {
   const language = file.replace(".ts", "");
   let words;
   vm.runInNewContext(await script(["words/" + language]), {
     Words: { add: (name, list) => (words = name === language && list) },
   });
+  lists[language] = words;
   test(`${file} has the same values in every line`, () => {
     for (const [text, other] of Object.entries(words)) {
       assert.equal(values(other), values(text), text);
@@ -79,6 +81,16 @@ for (const file of fs.readdirSync(new URL("words/", app))) {
   });
 }
 
+test("every language has the same texts", () => {
+  const all = [...new Set(Object.values(lists).flatMap(Object.keys))];
+  for (const language in lists)
+    assert.deepEqual(
+      all.filter((text) => !Object.hasOwn(lists[language], text)),
+      [],
+      language,
+    );
+  assert.ok(Object.keys(lists).length > 3);
+});
 test("the best language wins, in whatever order the lists come", async () => {
   const code = await script(["words"]),
     // What somebody gets who starts the app for the first time.

@@ -39,6 +39,10 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
         p.goto(URL + path)
         return p
 
+    def choose(p, language):
+        p.click("nav summary")
+        p.click(f"nav details a:text-is('{language}')")
+
     # The lesson: a wrong guess is explained, then use it, then from memory.
     p = open_page(user_agent=WINDOWS)
     assert p.inner_text("#get") == "Download for Windows"
@@ -66,15 +70,35 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     assert not p.problems, p.problems
 
     # German has the same page. A phone gets the browser version first, because there is no app for it yet.
-    p.click("nav >> text=Deutsch")
+    choose(p, "Deutsch")
     assert p.get_attribute("html", "lang") == "de" and p.inner_text("#play .kind") == "Hier ist eine Frage zum Ausprobieren. Rate einfach mal."
     parts = "[...document.querySelectorAll('main > section, main h2, main li, main a, dt')].map((x) => x.tagName).join()"
     german = p.evaluate(parts)
-    p.click("nav >> text=English")
+    choose(p, "English")
     assert p.evaluate(parts) == german
     p = open_page("de/", user_agent=IPHONE, viewport={"width": 360, "height": 740})
     assert p.locator(".actions a").first.inner_text() == "Im Browser ausprobieren"
     assert p.evaluate("document.documentElement.scrollWidth") <= 360 and not p.problems, p.problems
+
+    # Every other language has the same page, and nothing sticks out on a phone or a tablet.
+    for language in ("es", "fr", "tr"):
+        p = open_page(language + "/", viewport={"width": 360, "height": 740})
+        assert p.get_attribute("html", "lang") == language and p.evaluate(parts) == german
+        p.click("nav summary")
+        box = p.locator("nav details div").bounding_box()
+        assert p.evaluate("[...document.querySelectorAll('nav details a')].every((x) => x.scrollWidth <= x.clientWidth)")
+        assert box["x"] >= 0 and box["x"] + box["width"] <= 360, (language, box)
+        for width in (360, 620, 900, 1280):
+            p.set_viewport_size({"width": width, "height": 800})
+            assert p.evaluate("document.documentElement.scrollWidth") <= width, (language, width)
+        p.keyboard.press("Escape")
+        assert not p.locator("nav details div").is_visible()
+        # The lesson and the curve speak it, too.
+        p.locator("#play .choices button").nth(1).click()
+        p.fill("#recalls", "3")
+        said = p.inner_text("#play") + p.inner_text("#outcome")
+        assert not re.search(r"\b(the|you|and|{\d})\b", said), (language, said)
+        assert not p.problems, p.problems
 
     # The moon stands clear of the words, which would be unreadable in front of it.
     for width in (360, 390, 560, 700, 860):
@@ -88,7 +112,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
             for (let i = 0; i < d.length; i += 4) n += d[i] > 240 && d[i + 1] > 225 && d[i + 2] > 195;
             return n / scale ** 2;
           };
-          const box = document.querySelector('.promise').getBoundingClientRect(), nav = [...document.querySelectorAll('header a')].map((a) => a.getBoundingClientRect());
+          const box = document.querySelector('.promise').getBoundingClientRect(), nav = [...document.querySelectorAll('header a, header summary')].filter((a) => a.checkVisibility({ visibilityProperty: true, contentVisibilityAuto: true })).map((a) => a.getBoundingClientRect());
           return [bright(0, 0, lake.clientWidth, box.bottom), bright(box.left, box.top, box.width, box.height), Math.max(...nav.map((a) => bright(a.left, a.top, a.width, a.height)))];
         }""")
         assert moon[0] > 900 and moon[1] < 60 and moon[2] < 60, (width, moon)
@@ -100,7 +124,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     # Nothing is saved by that. The app in the next folder looks for itself.
     assert p.evaluate("localStorage.length") == 0
     # Whoever chooses English gets it, now and next time, and the app follows.
-    p.click("nav >> text=English")
+    choose(p, "English")
     p.wait_for_selector("html[lang=en]")
     p.goto("about:blank")
     p.goto(URL)
@@ -118,12 +142,12 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     p.goto("about:blank")
     p.goto(URL)
     p.wait_for_selector("html[lang=de]")
-    p.click("nav >> text=English")
+    choose(p, "English")
     p.wait_for_selector("html[lang=en]")
     p.click(".brand")
     assert p.url == URL and p.get_attribute("html", "lang") == "en" and not p.problems, p.problems
     p = open_page(locale="de-DE", java_script_enabled=False)
-    assert p.url == URL and p.locator("nav >> text=Deutsch").count() == 1
+    assert p.url == URL and p.locator("nav details a").count() == 5
 
     # Somebody else's copy does not carry our imprint. Ours does, on the page and in the app, in both languages.
     assert "mprint" not in p.content() and not Path(folder, "fork/imprint").exists()
@@ -134,7 +158,7 @@ with tempfile.TemporaryDirectory() as folder, sync_playwright() as pw:
     assert p.url.endswith("own/imprint/#privacy") and "§ 5" in p.inner_text("main")
     count = "document.querySelectorAll('main h2, main h3, main p, main li, main tr, main a').length"
     english = p.evaluate(count)
-    p.click("nav >> text=Deutsch")
+    p.click("nav a:text-is('Deutsch')")
     assert p.url.endswith("own/de/imprint/") and p.inner_text("h1") == "Impressum und Datenschutz"
     assert p.evaluate(count) == english and p.evaluate("document.documentElement.scrollWidth") <= 360
     p.click(".brand")

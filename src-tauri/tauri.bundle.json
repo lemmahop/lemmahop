@@ -9,7 +9,7 @@
     },
     "windows": {
       "nsis": {
-        "languages": ["English", "German"],
+        "languages": ["English", "German", "Spanish", "French", "Turkish"],
         "installerIcon": "icons/icon.ico",
         "uninstallerIcon": "icons/icon.ico",
         "sidebarImage": "icons/installer.bmp"

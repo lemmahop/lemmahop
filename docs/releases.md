@@ -58,8 +58,8 @@ The app learns at build time where it comes from (`LEMMAHOP_RELEASES`), so a for
 
 ## The landing page
 
-`site/page.mjs` holds its text in English and German. `pnpm build:ui && pnpm run site` builds it into `site/out`, with the app for the browser in `app/`. `python3 site/pictures.py` takes the pictures from the real app, so run it after a visible change and look at them.
+`site/page.mjs` holds its text in English, and `site/words/` has a list for every other language. `pnpm build:ui && pnpm run site` builds it into `site/out`, with the app for the browser in `app/`. `python3 site/pictures.py` takes the pictures from the real app, so run it after a visible change and look at them.
 
-The imprint and the privacy policy are in `site/legal.mjs`, the names and numbers in `site/operator.mjs`. They are only built for the account named there, so a fork has to write its own. Whoever connects the app to another service adds it to the privacy policy.
+The imprint and the privacy policy are in English and German only, in `site/legal.mjs`, the names and numbers in `site/operator.mjs`. They are only built for the account named there, so a fork has to write its own. Whoever connects the app to another service adds it to the privacy policy.
 
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) publishes it after each change on `main`. A fork chooses **Settings → Pages → Source: GitHub Actions** once. The website is only built for a public repository. The short address https://lemmahop.github.io/ forwards to it from a repository of its own, [lemmahop.github.io](https://github.com/lemmahop/lemmahop.github.io). The download buttons lead to the newest release, so make the first release before you tell people about the page.

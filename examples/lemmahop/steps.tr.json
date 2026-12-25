@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "İlk adımlar",
+  "intro": "Dersler, sorular, Pip ve Lemma birlikte nasıl çalışır.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "lemmahop-lesson",
+      "name": "Bir ders nasıl işler",
+      "concept": "Lemmahop’ta dersler",
+      "can": "bir dersi çalışırken zorlaştırmak veya kolaylaştırmak",
+      "aliases": [],
+      "requires": [],
+      "scene": {
+        "cue": "Suyun üzerinde taşlar, her adım için bir tane.",
+        "layers": [
+          ["oval", "sky", 50, 66, 96, 44],
+          ["oval", "cream", 18, 72, 20, 12],
+          ["oval", "cream", 42, 62, 20, 12],
+          ["oval", "sun", 66, 68, 20, 12],
+          ["rabbit", "rose", 66, 44, 36]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Hoş geldin! Bir derste kısa bir şey okur, sonra onunla bir şey yaparsın. Yukarıdaki taşlar ne kadar ilerlediğini gösterir. **Devam et** seni bir sonrakine götürür. **Enter** tuşuna da basabilirsin."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Taşların üzerindeki tavşanın adı Lemma. Sence burada ne yapıyor?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Sana her şeyi açıklıyor"
+            },
+            {
+              "text": "Senden bir şeyler anlatmanı istiyor"
+            },
+            {
+              "text": "Hatalarını sayıyor"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Lemma senden bir şeyler anlatmanı ister. Konun hakkında hiçbir şey bilmez, böylece onu anlatıp anlatamadığını görürsün. Birçok ders böyle bir tahminle başlar. Tahminine not verilmez, ama tahmin edersen yanıtı sonradan daha kolay hatırlarsın.",
+          "title": "Tahmin etmek bedava"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "2 + 2 kaç eder? Lütfen ilk seferde **yanlış** yanıtla.",
+          "play": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "22",
+              "why": "İki rakamı yan yana koydun. Toplamak, saymaya devam etmek demektir: 2, sonra 3, 4."
+            },
+            {
+              "text": "4"
+            },
+            {
+              "text": "5",
+              "why": "Bir fazla. 2’den başla ve iki tane daha say: 3, 4."
+            }
+          ],
+          "why": "Yanlış yanıtladıysan tam da senin hatana göre bir açıklama gördün. Bilemediğin bir soru, ders bitmeden bir kez daha gelir.",
+          "hint": "4 olmayan birini seç."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bu hayvanlardan birini düşünüyorum. Hangisi olduğunu bilemezsin, bu yüzden önce **İpucu** düğmesine bas.",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Tavşan",
+              "why": "Tavşanın bir kalbi var, kolu ise yok."
+            },
+            {
+              "text": "Baykuş",
+              "why": "Baykuşun bir kalbi ve iki kanadı var."
+            },
+            {
+              "text": "Ahtapot"
+            }
+          ],
+          "why": "Bir derste istediğin zaman ipucu alabilirsin. Bu hata sayılmaz.",
+          "hint": "Sekiz kolu ve üç kalbi var."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "37 × 43 kaç eder? Hesap makinesi altta, baykuşun yanında. İşlemi oraya yaz ve sonucu seç.",
+          "answer": 1591,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 80,
+              "why": "Bu, 37 + 43. Burada ise çarpman gerekiyor."
+            }
+          ],
+          "why": "Sonuç doğrudan yanıta geçer. Hesap makinesi adları ve yüzdeleri de tanır, her adım için bir satır.",
+          "hint": "Hesap makinesine 37*43 yaz ve sağdaki sayıyı seç."
+        },
+        {
+          "type": "text",
+          "text": "Her adımın altında iki düğme var. **Çok zor** dersen Pip sana önce daha küçük bir adım yazar. **Çok kolay** dersen kalan en zor soruya geçersin. Onu çözersen gerisi atlanır.\n\nHemen dene ve **Çok kolay** düğmesine bas.",
+          "title": "Tempoyu sen belirlersin"
+        },
+        {
+          "type": "text",
+          "text": "Bu, atlayacağın adımlardan biriydi. Belki burada ne olduğunu görmek istedin, belki de zor soru gerçekten zordu. İkisi de olur."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir dersin konusunu zaten biliyorsun ve üç dakikan var. Ders yine de nasıl öğrenilmiş sayılır?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "“Çok kolay” düğmesine basar ve en zor soruyu çözersin"
+            },
+            {
+              "text": "Sona gelene kadar “Devam et” düğmesine basarsın",
+              "why": "Yoldaki sorular yine yanıt ister. Yani bu, dersin tamamı kadar sürer."
+            },
+            {
+              "text": "Nasıl olsa bildiğin için dersi kapatırsın",
+              "why": "O zaman uygulama bildiğini bilemez. Ders açık kalır."
+            }
+          ],
+          "why": "Zor bir soru, beş kolay sorudan daha çok şey gösterir. Ondan sonra yalnızca son soru kalır, aklından yanıtladığın soru.",
+          "hint": "En zor soruya hangi düğme götürür?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Biri Lemmahop’u ilk kez açıyor. Ders çok kolaysa ne yapmasını söylersin, takılırsa ne yapmasını?",
+          "answer": "Çok kolaysa “Çok kolay” düğmesine basıp en zor soruyu çözsün. O zaman gerisi atlanır. Takılırsa ipucu alsın, “Çok zor” ile daha küçük bir adım istesin veya Pip’e sorsun.",
+          "points": [
+            "“Çok kolay” en zor soruya götürür ve gerisini atlatır",
+            "Takılınca ipucu, “Çok zor” veya Pip yardım eder"
+          ],
+          "hint": "Her adımın altında iki düğme, bir de ipuçları için bir düğme vardı."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Bir soru geliyor ve hiçbir fikrin yok. Sana en çok ne yardım eder?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "“Bilmiyorum” düğmesine basar ve açıklamayı okursun"
+            },
+            {
+              "text": "Geçip gitmek için hızlıca bir şey seçersin",
+              "why": "Şans eseri doğruysa uygulama bildiğini sanır ve çok daha geç sorar."
+            },
+            {
+              "text": "Uygulamayı kapatır ve daha kolay bir soru umarsın",
+              "why": "Geri döndüğünde aynı soru seni bekler."
+            }
+          ],
+          "why": "O zaman açıklamayı görürsün ve soru daha erken geri gelir. Şans eseri doğru bir yanıt eksiğini gizlerdi.",
+          "hint": "Uygulama senin hakkında ne öğrenmeli?"
+        },
+        {
+          "kind": "sort",
+          "prompt": "Hangi düğmeye ne zaman basarsın?",
+          "bins": ["Takıldım", "Bunu zaten biliyorum"],
+          "items": [
+            {
+              "text": "İpucu",
+              "bin": 0
+            },
+            {
+              "text": "Çok kolay",
+              "bin": 1
+            },
+            {
+              "text": "Çok zor",
+              "bin": 0,
+              "why": "Bu sana önce daha küçük bir adım verir."
+            },
+            {
+              "text": "Bildiklerimi atla",
+              "bin": 1,
+              "why": "Bu, ihtiyaç duymadığın dersleri arar."
+            }
+          ],
+          "why": "Yardım iki yönde de var. Hangisine ihtiyacın olduğuna sen karar verirsin.",
+          "hint": "Düğme sana daha çok yardım mı veriyor, yoksa daha az iş mi?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-recall",
+      "name": "Sorular neden geri gelir",
+      "concept": "Unutma eğrisi",
+      "can": "bir soruyu doğru zamanda geri getiren düğmeyi seçmek",
+      "aliases": ["unutma eğrisi"],
+      "requires": ["Bir ders nasıl işler"],
+      "refresher": {
+        "term": "unutma eğrisi",
+        "meaning": "Bir şeyi hâlâ bilme olasılığın, gün gün. Onu her hatırladığında eğri daha yavaş iner."
+      },
+      "scene": {
+        "cue": "İnen ve yeniden yükseltilen bir eğri.",
+        "layers": [
+          ["line", "sky", 8, 24, 20, 46, 34, 60],
+          ["line", "rose", 34, 60, 34, 24],
+          ["line", "sky", 34, 24, 54, 42, 72, 52],
+          ["line", "rose", 72, 52, 72, 24],
+          ["line", "sky", 72, 24, 94, 34],
+          ["star", "sun", 34, 20, 22],
+          ["star", "sun", 72, 20, 22]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bir dersi bitirdin. Hiç çalışmazsan birkaç gün içinde büyük bir kısmını unuturdun, herkes gibi. Lemmahop bu yüzden sana yeniden sorar."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Sana yeniden sorulması en çok ne zaman işe yarar?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Dersten hemen sonra"
+            },
+            {
+              "text": "Unutmama az kala"
+            },
+            {
+              "text": "Unuttuktan sonra"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Uygulama her kavram için bir **unutma eğrisi** tahmin eder: onu hâlâ bilme olasılığın. Bu olasılık yaklaşık %90’a inince soru geri gelir. Bilirsen bir sonraki ara daha uzun olur.",
+          "title": "Unutmadan hemen önce"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Her hatırlama eğriyi yatıklaştırır",
+          "task": "Kaydırıcıyı oynat ve eğrinin %90’a ne zaman ulaştığına bak.",
+          "x": [0, 60],
+          "y": [0, 100],
+          "xLabel": "soru gelmeden geçen günler",
+          "yLabel": "bilme olasılığın, %",
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Kaç kez bildin",
+              "min": 0,
+              "max": 3,
+              "step": 1,
+              "value": 0,
+              "stops": [0, 1, 2, 3]
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/(2*3^n))"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "Bir sonraki soruya kalan gün",
+              "value": "2*3^n"
+            }
+          ],
+          "caption": "Bu bir örnek. Senin eğrilerin kendi yanıtlarından çıkar."
+        },
+        {
+          "type": "text",
+          "text": "Kendi sözlerinle yanıtladıktan sonra nasıl gittiğini söylersin: **Unuttum**, **Zorlandım**, **Hatırladım** veya **Kolaydı**. Her düğmenin altında sorunun ne zaman geri geleceğini görürsün.",
+          "title": "Dört dürüst düğme"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Yanıtı buldun, ama uzun uzun düşündükten sonra. Hangi düğme uyar?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Unuttum",
+              "why": "Yanıt hâlâ oradaydı, yalnızca onu arayıp bulman gerekti. Bu düğme hiç akla gelmeyen yanıtlar için."
+            },
+            {
+              "text": "Zorlandım"
+            },
+            {
+              "text": "Kolaydı",
+              "why": "O zaman bir sonraki ara uzun olurdu ve sonunda yanıt büyük olasılıkla aklından çıkmış olurdu."
+            }
+          ],
+          "why": "Yanıt orada, ama henüz sağlam değil. Bu yüzden soru biraz daha erken geri gelir.",
+          "hint": "Yanıt ne kadar yavaş geldiyse soru o kadar erken dönmeli."
+        },
+        {
+          "type": "text",
+          "text": "**Bugün** başlangıç sayfasıdır. Bütün kurslarından zamanı gelen soruları toplar ve yeni bir ders ekler. Kaç dakika ve kaç gün ayıracağına sen karar verirsin. Bunu o sayfanın altında ayarlarsın.",
+          "title": "Günde birkaç dakika"
+        },
+        {
+          "type": "do",
+          "kind": "leave",
+          "text": "Şimdi bu dersten çık, tam ortasında. Sol üstteki ok haritaya götürür. Etrafa bak ve **Devam et** ile geri dön.",
+          "done": "Her dersin ortasında durabilirsin. Uygulama kaldığın yeri aklında tutar, kapatsan bile."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Bir kavramın başına neler gelir? Sıraya koy.",
+          "items": [
+            "Onu bir derste öğrenirsin",
+            "Solmaya başlar",
+            "Başlangıç sayfasında bir soru onu geri çağırır",
+            "Bir sonraki ara uzar"
+          ],
+          "why": "Her turda ara büyür, günlerden haftalara, haftalardan aylara.",
+          "hint": "Soru, sen unutmadan hemen önce gelir."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "**Kolaydı** düğmesine basmak istesen bile neden dört düğmede dürüst olmalısın?",
+          "answer": "Çünkü sorunun ne zaman geri geleceğini düğme belirler. Zorlanarak verilen bir yanıt kolay sayılırsa ara fazla uzar ve kavram o zamana kadar akıldan çıkar.",
+          "points": [
+            "Sorunun ne zaman geri geleceğini düğme belirler",
+            "Fazla uzun bir aradan sonra kavram akıldan çıkmış olur"
+          ],
+          "hint": "Her düğmenin altında ne yazıyor?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "Sorular, onları bilme olasılığın yaklaşık %90 olduğunda geri gelir. 20 sorudan ortalama kaçını bilemezsin?",
+          "answer": 2,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 18,
+              "why": "Bu, bileceklerinin sayısı. Soru diğerlerini soruyor."
+            },
+            {
+              "value": 0,
+              "why": "O zaman her soru fazla erken gelirdi. Ara sıra birini bilememek planın parçası."
+            }
+          ],
+          "why": "20 sorunun %10’u 2 eder. Yani ara sıra birini bilememen kötü öğrendiğin anlamına gelmez.",
+          "hint": "100’e kadar yüzde kaç eksik?"
+        },
+        {
+          "kind": "choice",
+          "prompt": "İki hafta tatildeydin ve 60 soru birikti. Başlangıç sayfası ne yapar?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Devam etmeden önce 60 sorunun hepsini sorar",
+              "why": "Bu çok uzun bir gün olurdu. Sayfa, seçtiğin dakikalara uyar."
+            },
+            {
+              "text": "Bir kısmını bugün alır, gerisini sonraya bırakır"
+            },
+            {
+              "text": "Zamanı geçmiş olanları siler",
+              "why": "Hiçbir şey silinmez. Bugüne sığmayan başka bir gün gelir."
+            }
+          ],
+          "why": "Seçtiğin dakikaları doldurur ve büyük olasılıkla hâlâ bildiklerinle başlar. Onları kurtarmak çabuk olur. İstersen her zaman daha fazlasını alabilirsin.",
+          "hint": "Günde kaç dakika ayıracağına sen karar verirsin."
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-pip",
+      "name": "Pip yardım eder, Lemma dinler",
+      "concept": "Pip ve Lemma",
+      "can": "Pip’ten yardım alıp yanıtı yine de kendin bulmak",
+      "aliases": [],
+      "requires": ["Bir ders nasıl işler"],
+      "scene": {
+        "cue": "Açıklayan bir baykuş ve dinleyen bir tavşan.",
+        "layers": [
+          ["owl", "orange", 30, 46, 52],
+          ["rabbit", "cream", 72, 58, 46],
+          ["star", "sun", 52, 18, 18]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Lemma’yı zaten tanıyorsun. Pip ise baykuş ve senin öğretmenin. Pip hangi sayfada olduğunu ve ne yanıtladığını bilir. Düşünmek için bir yapay zekâya ihtiyacı var, örneğin zaten sahip olduğun ChatGPT aboneliğine. Bu kurs onsuz da çalışır."
+        },
+        {
+          "type": "do",
+          "kind": "pip",
+          "text": "Alttaki baykuşu seç veya **A** tuşuna bas. Henüz bir yapay zekâ yoksa hemen orada bağlayabilirsin. Acelesi yok.",
+          "done": "Pip her dersin altında durur. Bir cümleyi seçip tam onu da sorabilirsin."
+        },
+        {
+          "type": "do",
+          "kind": "word",
+          "text": "Bazı şeyler için Pip’e hiç ihtiyacın yok. Bir derste gördüğün kelimelerin altı daha sonra noktalı olur. Şunu seç: unutma eğrisi.",
+          "done": "Altı noktalı bir kelime sana anlamını hatırlatır ve kendi dersine geri götürür."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Bir soru açık ve Pip’ten yanıtı istiyorsun. Sence ne olur?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Pip yanıtı söyler"
+            },
+            {
+              "text": "Pip bana bir ipucu verir"
+            },
+            {
+              "text": "Pip yanıt vermez"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Pip sana bir ipucu verir ve yanıtı kendine saklar, çünkü yanıtı kendin bularak öğrenirsin. Anladığında **Anladım, soruya dön** konuşmayı bitirir.",
+          "title": "Yanıt yerine ipucu"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Pip’e gönderilen bu mesajlarda düşünen kim?",
+          "bins": ["Ben", "Pip"],
+          "items": [
+            {
+              "text": "“Şimdiye kadar böyle yaptım. Nerede yanlış gidiyor?”",
+              "bin": 0
+            },
+            {
+              "text": "“Lemma için açıklamamı sen yaz.”",
+              "bin": 1,
+              "why": "O zaman Lemma senin değil, Pip’in bildiklerini duyar."
+            },
+            {
+              "text": "“Bana bununla ilgili üç soru sor.”",
+              "bin": 0
+            },
+            {
+              "text": "“Bana yalnızca sonucu söyle.”",
+              "bin": 1,
+              "why": "Sonuç elinde olurdu, ama bir sonrakini tek başına yapamazdın."
+            }
+          ],
+          "why": "Bir şeyi kendin bulman gerekiyorsa alıştırma yapıyorsun demektir.",
+          "hint": "Bir sonraki cümleyi kimin bulması gerekiyor?"
+        },
+        {
+          "type": "text",
+          "text": "Birbirine ait dersler bir bölüm oluşturur. Sonunda o bölümü Lemma’ya anlatırsın. Atladığın yerleri sorar. Bir şey yanlışsa Pip araya girer. Birkaç mesajdan sonra hangi konuların hâlâ açık olduğunu görürsün.",
+          "title": "Sonra öğretme sırası sende"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Anlatıyorsun ve Lemma unuttuğun bir şeyi soruyor. Şimdi ne olacak?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Bütün anlatmaya baştan başlarsın",
+              "why": "Söylediklerin zaten sayıldı. Yalnızca açık konular kaldı."
+            },
+            {
+              "text": "Metni dersten kopyalarsın",
+              "why": "Lemma memnun olurdu, ama sen hâlâ ne bildiğini öğrenemezdin."
+            },
+            {
+              "text": "Bir ipucu alır ve kendi sözlerinle söylersin"
+            }
+          ],
+          "why": "**Bana bir ipucu ver** açık konuları gösterir. Her biri için bir iki cümle yeter.",
+          "hint": "Bunun için bir düğme var, tıpkı derslerdeki gibi."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Bir soru açıkken Pip neden yanıtı doğrudan söylemez?",
+          "answer": "Çünkü asıl alıştırma yanıtı bulmaktır. Bir ipucu seni yeniden yola koyar ve sonra bunu yardımsız yapabilirsin.",
+          "points": [
+            "Asıl alıştırma, yanıtı kendin bulmak",
+            "Sonra yardımsız başarman gerekir"
+          ],
+          "hint": "Pip yapmış olsaydı yarın ne yapabilirdin?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Bir dersteki bir cümleyi anlamıyorsun. Onu en hızlı nasıl sorarsın?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Kopyalar, Pip’i açar ve oraya yapıştırırım",
+              "why": "Bu da olur, ama seçmek yeterli."
+            },
+            {
+              "text": "Seçer ve “Bunu Pip’e sor” derim"
+            },
+            {
+              "text": "Derse en baştan yeniden başlarım",
+              "why": "Cümle yine aynı olurdu. Onun yerine Pip’e sor."
+            }
+          ],
+          "why": "Pip o zaman cümleyi ve çevresinde yazanları görür. Sana yalnızca neyin net olmadığını söylemek kalır.",
+          "hint": "Hiçbir şey kopyalaman gerekmez."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Lemma yalnızca çizilmiş bir tavşan. Ona bir bölümü anlatmak yine de neden sana yardım eder?",
+          "answer": "Bakmadan, kendi sözlerinle söylemen gerekir. Takıldığın yerde neyin eksik olduğunu görürsün.",
+          "points": [
+            "Kendi sözlerinle ve aklından söylersin",
+            "Takılmak neyin eksik olduğunu gösterir"
+          ],
+          "hint": "Takıldığın noktada ne olur?"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "id": "learning",
+  "name": "Öğrenme nasıl işler",
+  "about": "Sonradan da hatırlayacak şekilde çalışmak üzerine beş kısa ders. Bu uygulamanın neden böyle öğrettiğini de açıklarlar.",
+  "paths": [
+    {
+      "id": "learning-1",
+      "title": "Öğrenme nasıl işler",
+      "file": "learning.json"
+    }
+  ]
+}

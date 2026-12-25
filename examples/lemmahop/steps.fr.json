@@ -1,0 +1,545 @@
+{
+  "version": 1,
+  "biome": "woodland",
+  "name": "Premiers pas",
+  "intro": "Comment les leçons, les questions, Pip et Lemma vont ensemble.",
+  "buildsOn": "",
+  "lessons": [
+    {
+      "id": "lemmahop-lesson",
+      "name": "Comment marche une leçon",
+      "concept": "Les leçons dans Lemmahop",
+      "can": "rendre une leçon plus difficile ou plus facile pendant que tu la suis",
+      "aliases": [],
+      "requires": [],
+      "scene": {
+        "cue": "Des pierres pour traverser l’eau, une par étape.",
+        "layers": [
+          ["oval", "sky", 50, 66, 96, 44],
+          ["oval", "cream", 18, 72, 20, 12],
+          ["oval", "cream", 42, 62, 20, 12],
+          ["oval", "sun", 66, 68, 20, 12],
+          ["rabbit", "rose", 66, 44, 36]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Bienvenue ! Dans une leçon, tu lis quelque chose de court, puis tu en fais quelque chose. Les pierres en haut montrent où tu en es. **Continuer** t’emmène à la suivante, ou appuie sur **Entrée**."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "La lapine sur les pierres s’appelle Lemma. À ton avis, que fait-elle ici ?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Elle t’explique tout"
+            },
+            {
+              "text": "Elle écoute tes explications"
+            },
+            {
+              "text": "Elle compte tes erreurs"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Lemma te demande de lui expliquer des choses. Elle ne sait rien de ton sujet, tu découvres donc si tu sais l’expliquer. Beaucoup de leçons commencent par une question à deviner comme celle-ci. Elle n’est jamais notée, mais grâce à elle, la réponse est plus facile à retenir.",
+          "title": "Deviner ne coûte rien"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Combien font 2 + 2 ? Pour ton premier essai, choisis une réponse **fausse**, s’il te plaît.",
+          "play": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "22",
+              "why": "Tu as mis les deux chiffres l’un à côté de l’autre. Additionner, c’est continuer à compter : 2, puis 3, 4."
+            },
+            {
+              "text": "4"
+            },
+            {
+              "text": "5",
+              "why": "Un de trop. Pars de 2 et compte deux de plus : 3, 4."
+            }
+          ],
+          "why": "Si ta réponse était fausse, tu as reçu une explication sur ton erreur précise. Une question ratée revient aussi avant la fin de la leçon.",
+          "hint": "Prends une réponse qui n’est pas 4."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Je pense à l’un de ces animaux. Tu ne peux pas savoir lequel, alors appuie d’abord sur **Indice**.",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Lapin",
+              "why": "Un lapin a un cœur et pas de bras."
+            },
+            {
+              "text": "Hibou",
+              "why": "Un hibou a un cœur et deux ailes."
+            },
+            {
+              "text": "Pieuvre"
+            }
+          ],
+          "why": "Dans une leçon, tu peux prendre un indice quand tu veux. Ça ne compte pas comme une erreur.",
+          "hint": "Cet animal a huit bras et trois cœurs."
+        },
+        {
+          "type": "check",
+          "kind": "number",
+          "prompt": "Combien font 37 × 43 ? La calculatrice est en bas, à côté du hibou. Tape le calcul dedans et sélectionne le résultat.",
+          "answer": 1591,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 80,
+              "why": "Ça, c’est 37 + 43. Ici, il faut multiplier."
+            }
+          ],
+          "why": "Le résultat va directement dans la réponse. La calculatrice connaît aussi les noms et les pourcentages, une ligne par étape.",
+          "hint": "Écris 37*43 dans la calculatrice et sélectionne le nombre à droite."
+        },
+        {
+          "type": "text",
+          "text": "Sous chaque étape, il y a deux boutons. Avec **Trop difficile**, Pip t’écrit d’abord une étape plus petite. Avec **Trop facile**, tu vas directement à la question la plus difficile qui reste. Si tu la réussis, tu passes tout le reste.\n\nEssaie tout de suite et appuie sur **Trop facile**.",
+          "title": "C’est toi qui donnes le rythme"
+        },
+        {
+          "type": "text",
+          "text": "C’est une des étapes que tu aurais pu passer. Peut-être que tu voulais voir ce qu’il y a ici, ou que la question difficile était vraiment difficile. Les deux sont très bien."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tu connais déjà le sujet d’une leçon et tu as trois minutes. Comment faire pour qu’elle compte quand même comme apprise ?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Avec « Trop facile » et la question la plus difficile"
+            },
+            {
+              "text": "En appuyant sur « Continuer » jusqu’à la fin",
+              "why": "Les questions en chemin attendent quand même une réponse, il te faudrait donc toute la leçon."
+            },
+            {
+              "text": "En la fermant, puisque tu connais déjà le sujet",
+              "why": "L’appli ne sait alors pas que tu le connais. La leçon reste ouverte."
+            }
+          ],
+          "why": "Une question difficile en dit plus que cinq faciles. Après elle, il ne reste que la dernière question, celle de mémoire.",
+          "hint": "Quel bouton mène à la question la plus difficile ?"
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Quelqu’un ouvre Lemmahop pour la première fois. Que lui conseilles-tu quand une leçon est trop facile, et quand ça coince ?",
+          "answer": "Si c’est trop facile, appuie sur « Trop facile » et réussis la question la plus difficile. Tu passes alors le reste. Si ça coince, prends un indice, demande une étape plus petite avec « Trop difficile » ou demande à Pip.",
+          "points": [
+            "« Trop facile » mène à la question la plus difficile et fait passer le reste",
+            "Un indice, « Trop difficile » ou Pip aident quand ça coince"
+          ],
+          "hint": "Il y avait deux boutons sous chaque étape et un pour les indices."
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Une question arrive et tu n’as aucune idée de la réponse. Qu’est-ce qui t’aide le plus ?",
+          "correct": 0,
+          "options": [
+            {
+              "text": "Appuyer sur « Je ne sais pas » et lire l’explication"
+            },
+            {
+              "text": "Choisir vite quelque chose pour passer à la suite",
+              "why": "Si tu tombes juste par hasard, l’appli croit que tu sais et ne redemande que bien plus tard."
+            },
+            {
+              "text": "Fermer l’appli et espérer une question plus facile",
+              "why": "La même question t’attend quand tu reviens."
+            }
+          ],
+          "why": "Tu vois alors l’explication, et la question revient plus tôt. Un coup de chance cacherait la lacune.",
+          "hint": "Qu’est-ce que l’appli doit apprendre sur toi ?"
+        },
+        {
+          "kind": "sort",
+          "prompt": "Quel bouton pour quelle situation ?",
+          "bins": ["Je n’avance plus", "Je sais déjà ça"],
+          "items": [
+            {
+              "text": "Indice",
+              "bin": 0
+            },
+            {
+              "text": "Trop facile",
+              "bin": 1
+            },
+            {
+              "text": "Trop difficile",
+              "bin": 0,
+              "why": "Celui-ci te donne d’abord une étape plus petite."
+            },
+            {
+              "text": "Passer ce que je sais",
+              "bin": 1,
+              "why": "Celui-ci cherche les leçons dont tu n’as pas besoin."
+            }
+          ],
+          "why": "Il y a de l’aide dans les deux sens. C’est toi qui décides laquelle il te faut.",
+          "hint": "Ce bouton te donne-t-il plus d’aide, ou moins à faire ?"
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-recall",
+      "name": "Pourquoi les questions reviennent",
+      "concept": "Courbe de mémoire",
+      "can": "choisir le bouton qui ramène une question au bon moment",
+      "aliases": ["courbe de mémoire"],
+      "requires": ["Comment marche une leçon"],
+      "refresher": {
+        "term": "courbe de mémoire",
+        "meaning": "La probabilité que tu saches encore quelque chose, jour après jour. Chaque fois que tu le retrouves, la courbe devient plus plate."
+      },
+      "scene": {
+        "cue": "Une courbe qui descend, puis qui remonte.",
+        "layers": [
+          ["line", "sky", 8, 24, 20, 46, 34, 60],
+          ["line", "rose", 34, 60, 34, 24],
+          ["line", "sky", 34, 24, 54, 42, 72, 52],
+          ["line", "rose", 72, 52, 72, 24],
+          ["line", "sky", 72, 24, 94, 34],
+          ["star", "sun", 34, 20, 22],
+          ["star", "sun", 72, 20, 22]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tu as terminé une leçon. Sans entraînement, tu en oublierais une bonne partie en quelques jours, comme tout le monde. C’est pour ça que Lemmahop te repose des questions."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "À quel moment est-ce le plus utile de te reposer une question ?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Juste après la leçon"
+            },
+            {
+              "text": "Peu avant que je l’oublie"
+            },
+            {
+              "text": "Une fois que je l’ai oublié"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Pour chaque notion, l’appli estime une **courbe de mémoire**, qu’on appelle aussi courbe de l’oubli : la probabilité que tu la saches encore. Quand elle descend à environ 90 %, la question revient. Si tu sais répondre, la pause suivante est plus longue.",
+          "title": "Peu avant l’oubli"
+        },
+        {
+          "type": "try",
+          "kind": "plot",
+          "title": "Chaque rappel aplatit la courbe",
+          "task": "Déplace le curseur et regarde quand la courbe atteint 90 %.",
+          "x": [0, 60],
+          "y": [0, 100],
+          "xLabel": "jours sans question",
+          "yLabel": "chances que tu le saches, en %",
+          "sliders": [
+            {
+              "id": "n",
+              "label": "Nombre de fois où tu le savais",
+              "min": 0,
+              "max": 3,
+              "step": 1,
+              "value": 0,
+              "stops": [0, 1, 2, 3]
+            }
+          ],
+          "curves": [
+            {
+              "y": "100*0.9^(x/(2*3^n))"
+            }
+          ],
+          "readouts": [
+            {
+              "label": "Jours jusqu’à la prochaine question",
+              "value": "2*3^n"
+            }
+          ],
+          "caption": "C’est un exemple. Tes courbes à toi viennent de tes propres réponses."
+        },
+        {
+          "type": "text",
+          "text": "Après une réponse avec tes propres mots, tu dis comment ça s’est passé : **Oublié**, **Fragile**, **Je savais** ou **Facile**. Sous chaque bouton, tu vois quand la question reviendrait.",
+          "title": "Quatre boutons honnêtes"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tu as trouvé la réponse, mais il t’a fallu réfléchir longtemps. Quel bouton convient ?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Oublié",
+              "why": "Elle était encore là, il fallait juste aller la chercher. Ce bouton sert pour les réponses qui ne sont pas venues du tout."
+            },
+            {
+              "text": "Fragile"
+            },
+            {
+              "text": "Facile",
+              "why": "La pause suivante serait alors longue, et à la fin, la réponse aurait sans doute disparu."
+            }
+          ],
+          "why": "La réponse est là, mais elle n’est pas encore solide. La question revient donc un peu plus tôt.",
+          "hint": "Plus la réponse a mis de temps à venir, plus la question devrait revenir tôt."
+        },
+        {
+          "type": "text",
+          "text": "**Aujourd’hui** est la page d’accueil. Elle rassemble les questions à réviser de tous tes cours et ajoute une nouvelle leçon. Combien de minutes et de jours tu veux y passer, c’est toi qui vois. Ça se règle en bas de cette page.",
+          "title": "Quelques minutes par jour"
+        },
+        {
+          "type": "do",
+          "kind": "leave",
+          "text": "Quitte cette leçon maintenant, en plein milieu. La flèche en haut à gauche mène à la carte. Fais un petit tour et reviens avec **Continuer**.",
+          "done": "Tu peux t’arrêter au milieu de n’importe quelle leçon. L’appli retient où tu en es, même si tu la fermes."
+        },
+        {
+          "type": "check",
+          "kind": "order",
+          "prompt": "Que devient une notion ? Mets les étapes dans l’ordre.",
+          "items": [
+            "Tu l’apprends dans une leçon",
+            "Elle commence à s’effacer",
+            "Une question sur la page d’accueil la fait revenir",
+            "La pause suivante s’allonge"
+          ],
+          "why": "À chaque tour, la pause grandit : des jours, puis des semaines, puis des mois.",
+          "hint": "La question arrive peu avant que tu oublies."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Pourquoi vaut-il mieux être honnête avec les quatre boutons, même quand tu as envie d’appuyer sur **Facile** ?",
+          "answer": "Parce que c’est le bouton qui décide quand la question revient. Si une réponse fragile compte comme facile, la pause est trop longue, et la notion a disparu entre-temps.",
+          "points": [
+            "Le bouton décide quand la question revient",
+            "Après une pause trop longue, la notion a disparu"
+          ],
+          "hint": "Qu’est-ce qui est écrit sous chaque bouton ?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "number",
+          "prompt": "Les questions reviennent quand tu as encore environ 90 % de chances de savoir répondre. Sur 20 questions, combien vas-tu en rater en moyenne ?",
+          "answer": 2,
+          "tolerance": 0,
+          "traps": [
+            {
+              "value": 18,
+              "why": "Ça, c’est le nombre de questions que tu sauras. On cherche les autres."
+            },
+            {
+              "value": 0,
+              "why": "Alors chaque question arriverait trop tôt. En rater une de temps en temps fait partie du plan."
+            }
+          ],
+          "why": "10 % de 20, ça fait 2. En rater une de temps en temps ne veut donc pas dire que tu apprends mal.",
+          "hint": "Combien manque-t-il pour aller jusqu’à 100 % ?"
+        },
+        {
+          "kind": "choice",
+          "prompt": "Après deux semaines de vacances, tu as 60 questions à réviser. Que fait la page d’accueil ?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "Elle pose les 60 avant de te laisser continuer",
+              "why": "Ce serait une très longue journée. La page s’en tient aux minutes que tu as choisies."
+            },
+            {
+              "text": "Elle en prend quelques-unes et garde le reste pour plus tard"
+            },
+            {
+              "text": "Elle supprime celles qui sont en retard",
+              "why": "Rien n’est supprimé. Ce qui ne tient pas aujourd’hui vient un autre jour."
+            }
+          ],
+          "why": "Elle remplit les minutes que tu as choisies et commence par ce que tu sais sans doute encore. C’est vite sauvé. Tu peux toujours en demander plus.",
+          "hint": "C’est toi qui décides combien de minutes tu veux y passer chaque jour."
+        }
+      ]
+    },
+    {
+      "id": "lemmahop-pip",
+      "name": "Pip aide, Lemma écoute",
+      "concept": "Pip et Lemma",
+      "can": "demander de l’aide à Pip et trouver quand même la réponse par toi-même",
+      "aliases": [],
+      "requires": ["Comment marche une leçon"],
+      "scene": {
+        "cue": "Un hibou qui explique et une lapine qui écoute.",
+        "layers": [
+          ["owl", "orange", 30, 46, 52],
+          ["rabbit", "cream", 72, 58, 46],
+          ["star", "sun", 52, 18, 18]
+        ]
+      },
+      "steps": [
+        {
+          "type": "text",
+          "text": "Tu connais déjà Lemma. Pip, c’est le hibou, ton tuteur. Pip sait sur quelle page tu es et ce que tu as répondu. Pour réfléchir, Pip a besoin d’une IA, par exemple avec l’abonnement ChatGPT que tu as déjà. Ce cours marche aussi sans IA."
+        },
+        {
+          "type": "do",
+          "kind": "pip",
+          "text": "Sélectionne le hibou en bas, ou appuie sur **A**. S’il manque encore une IA, tu peux en connecter une directement là. Rien ne presse.",
+          "done": "Pip est en bas de chaque leçon. Tu peux aussi sélectionner une phrase et poser une question précisément sur celle-là."
+        },
+        {
+          "type": "do",
+          "kind": "word",
+          "text": "Parfois, tu n’as même pas besoin de Pip. Les mots que tu as rencontrés dans une leçon sont ensuite soulignés en pointillé. Sélectionne ceux-ci : courbe de mémoire.",
+          "done": "Un mot en pointillé te rappelle ce qu’il veut dire et ramène à sa leçon."
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Une question est ouverte, et tu demandes la réponse à Pip. À ton avis, que se passe-t-il ?",
+          "guess": true,
+          "correct": 1,
+          "options": [
+            {
+              "text": "Pip me donne la réponse"
+            },
+            {
+              "text": "Pip me donne un indice"
+            },
+            {
+              "text": "Pip ne répond pas"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Pip te donne un indice et garde la réponse, parce que tu t’entraînes en la trouvant toi-même. Quand c’est clair, **Compris, retour à la question** met fin à la conversation.",
+          "title": "Des indices plutôt que des réponses"
+        },
+        {
+          "type": "check",
+          "kind": "sort",
+          "prompt": "Avec ces messages à Pip, qui réfléchit ?",
+          "bins": ["Moi", "Pip"],
+          "items": [
+            {
+              "text": "« Voilà où j’en suis. À quel endroit est-ce que ça déraille ? »",
+              "bin": 0
+            },
+            {
+              "text": "« Écris mon explication pour Lemma. »",
+              "bin": 1,
+              "why": "Lemma entend alors ce que Pip sait, pas ce que tu sais."
+            },
+            {
+              "text": "« Pose-moi trois questions là-dessus. »",
+              "bin": 0
+            },
+            {
+              "text": "« Donne-moi juste le résultat. »",
+              "bin": 1,
+              "why": "Tu aurais le résultat, mais tu ne saurais pas faire le suivant sans aide."
+            }
+          ],
+          "why": "Quand c’est à toi de trouver quelque chose, tu t’entraînes.",
+          "hint": "Qui doit trouver la phrase suivante ?"
+        },
+        {
+          "type": "text",
+          "text": "Les leçons qui vont ensemble forment un chapitre. À la fin, tu expliques le chapitre à Lemma. Elle te questionne sur ce que tu as laissé de côté, et si quelque chose est faux, Pip intervient. Après quelques messages, tu vois quels sujets sont encore ouverts.",
+          "title": "Ensuite, c’est à toi d’enseigner"
+        },
+        {
+          "type": "check",
+          "kind": "choice",
+          "prompt": "Tu expliques, et Lemma demande quelque chose que tu as oublié. Que faire ?",
+          "correct": 2,
+          "options": [
+            {
+              "text": "Reprendre toute l’explication depuis le début",
+              "why": "Ce que tu as dit compte déjà. Il ne reste que les sujets ouverts."
+            },
+            {
+              "text": "Copier le texte de la leçon",
+              "why": "Lemma serait contente, mais tu ne verrais pas ce que tu sais encore."
+            },
+            {
+              "text": "Prendre un indice et le dire avec tes propres mots"
+            }
+          ],
+          "why": "**Donne-moi un indice** montre les sujets ouverts. Une ou deux phrases sur chacun suffisent.",
+          "hint": "Il y a un bouton pour ça, comme dans une leçon."
+        },
+        {
+          "type": "check",
+          "kind": "explain",
+          "prompt": "Pourquoi est-ce que Pip ne te donne pas simplement la réponse tant qu’une question est ouverte ?",
+          "answer": "Parce que l’entraînement, c’est de chercher la réponse. Un indice te relance, et plus tard, tu y arrives sans aide.",
+          "points": [
+            "Trouver la réponse toi-même, c’est ça, l’entraînement",
+            "Plus tard, tu dois y arriver sans aide"
+          ],
+          "hint": "Que saurais-tu faire demain si Pip l’avait fait à ta place ?"
+        }
+      ],
+      "cards": [
+        {
+          "kind": "choice",
+          "prompt": "Dans une leçon, il y a une phrase que tu ne comprends pas. Quel est le moyen le plus rapide de demander ce qu’elle veut dire ?",
+          "correct": 1,
+          "options": [
+            {
+              "text": "La copier, ouvrir Pip et la coller là",
+              "why": "Ça marche, mais il suffit de la sélectionner."
+            },
+            {
+              "text": "La sélectionner et choisir « En parler à Pip »"
+            },
+            {
+              "text": "Recommencer la leçon depuis le début",
+              "why": "La phrase serait toujours la même. Parles-en plutôt à Pip."
+            }
+          ],
+          "why": "Pip reçoit alors la phrase et ce qui l’entoure. Il ne te reste plus qu’à dire ce qui n’est pas clair.",
+          "hint": "Tu n’as rien à copier."
+        },
+        {
+          "kind": "explain",
+          "prompt": "Pourquoi est-ce que ça t’aide d’expliquer un chapitre à Lemma, alors que ce n’est qu’une lapine dessinée ?",
+          "answer": "Il faut tout dire avec tes propres mots, sans regarder. Là où ça bloque, tu vois ce qui te manque encore.",
+          "points": [
+            "Tu le dis avec tes propres mots, de mémoire",
+            "Là où ça bloque, on voit ce qui manque"
+          ],
+          "hint": "Que se passe-t-il à l’endroit où ça bloque ?"
+        }
+      ]
+    }
+  ]
+}
