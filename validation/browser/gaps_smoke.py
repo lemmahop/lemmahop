@@ -72,7 +72,10 @@ with sync_playwright() as pw:
         p.keyboard.press("Control+a")
         p.keyboard.insert_text(code)
         p.click("#deck .primary")
-        p.wait_for_function("![...document.querySelectorAll('#lesson .feedback.plain')].some((x) => x.innerText.includes(' runs your code.'))")
+        # The first run starts Python, also after a reload. A busy machine needs time for that.
+        p.wait_for_function(
+            "![...document.querySelectorAll('#lesson .feedback.plain')].some((x) => x.innerText.includes(' runs your code.'))", timeout=60000
+        )
 
     def task(p, *tries):
         p.evaluate("App.go('lesson', { course: 'x', lesson: 't2', fresh: true })")

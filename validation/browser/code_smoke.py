@@ -189,7 +189,8 @@ def pip(page):
     sent = ask("Is this right?")
     assert sent["their_work"]["code"] == own and sent["open_question"]["prompt"] == TASK["prompt"], sent
     p.click("#deck .primary")
-    p.wait_for_function("document.querySelectorAll('#lesson .feedback.right').length === 2")
+    # The first run starts Python, and a busy machine needs time for that.
+    p.wait_for_function("document.querySelectorAll('#lesson .feedback.right').length === 2", timeout=60000)
     # Solved, and Pip still knows what they wrote.
     sent = ask("Do I write good code?")
     first, task = [x for x in sent["seen_so_far"] if "question" in x]

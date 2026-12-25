@@ -70,7 +70,8 @@ with sync_playwright() as pw:
     # ":w" runs it, ":q" leaves the editor.
     p.keyboard.type(":w")
     p.keyboard.press("Enter")
-    p.wait_for_selector(".tests")
+    # The first run starts Python, and a busy machine needs time for that.
+    p.wait_for_selector(".tests", timeout=60000)
     assert "gives 2, but should give 4" in p.inner_text(".tests")
     p.keyboard.type("A * 2")
     p.keyboard.press("Escape")
@@ -99,7 +100,7 @@ with sync_playwright() as pw:
     p.locator("#labCells .cm-content:visible").first.click()
     p.keyboard.type("ggdGiprint(6 * 7)")
     p.keyboard.press("Shift+Enter")
-    p.wait_for_function("document.querySelector('#labCells').innerText.includes('42')")
+    p.wait_for_function("document.querySelector('#labCells').innerText.includes('42')", timeout=60000)
     p.click("#leaveLab")
 
     # And back to ordinary keys.
