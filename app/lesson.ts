@@ -55,6 +55,15 @@ const bare = (s: unknown) =>
     .trim()
     .replace(/^(`+|\*\*|\$)(.+)\1$/s, "$2")
     .trim();
+// In code every sign counts, and so does one that is the whole answer. In other
+// words signs are only punctuation.
+const signs = /[&*<>=|^~@#\\[\]{}_]|^[^\p{L}\p{N}]+$/u;
+const asCode = (s: unknown) =>
+  bare(s)
+    .replace(/[“”„]/g, '"')
+    .replace(/[’‘]/g, "'")
+    .replace(/\s+/g, " ")
+    .replace(/ ?([^\p{L}\p{N}_ ]) ?/gu, "$1");
 const positional =
   /\b(?:all|none|both) of the above|\b(?:first|second|third|last|middle) (?:choice|option|answer)\b|\b(?:choice|option|answer) [ABCD]\b/i;
 
@@ -770,7 +779,15 @@ function grade(s: Check, answer: any): Grading {
   if (s.kind === "gap") {
     const said = plain(bare(answer)),
       words = s.accept.map((x) => plain(bare(x))),
-      right = words.some((x) => said === x || typo(said, x));
+      right = s.accept.some((x, i) =>
+        !bare(answer)
+          ? false
+          : s.code
+            ? asCode(answer) === asCode(x)
+            : signs.test(bare(x))
+              ? asCode(answer).toLowerCase() === asCode(x).toLowerCase()
+              : said === words[i] || typo(said, words[i]),
+      );
     return {
       right,
       close:

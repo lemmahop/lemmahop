@@ -266,6 +266,59 @@ test("a typo is forgiven, a different term is not", () => {
     assert.ok(!right(b, a), b + " / " + a);
   }
 });
+test("in code every sign of an answer counts", () => {
+  const right = (accept, said, more) =>
+    Lesson.grade(
+      { kind: "gap", prompt: "a ___ b", accept, why: "w", ...more },
+      said,
+    ).right;
+  for (const [word, said] of [
+    ["&", " & "],
+    ["`&`", "&"],
+    ["&mut", "&mut"],
+    ["=>", "=>"],
+    ["::", "::"],
+    ["**", "**"],
+    ["well-known", "well known"],
+    ["don't", "don’t"],
+    ["**lemma**", "lemma"],
+  ])
+    assert.equal(right([word], said), true, word);
+  for (const [word, said] of [
+    ["&", "*"],
+    ["&", ""],
+    ["&", "::"],
+    ["&mut", "mut"],
+    ["<=", "<"],
+    ["?", "!"],
+  ])
+    assert.equal(right([word], said), false, word + " / " + said);
+  // Another accepted answer can be a word.
+  assert.equal(right(["&", "ampersand"], "Ampersand"), true);
+  const code = { prompt: "What is missing?", code: "let ___ n = 0;" };
+  assert.equal(right(["mut"], "mut", code), true);
+  assert.equal(right(["mut"], "Mut", code), false);
+  assert.equal(right(["unwrap_or"], "unwrap or", code), false);
+  assert.equal(right(["a + b"], "a+b", code), true);
+  assert.equal(right(['"a"'], "“a”", code), true);
+  const problem = (more) =>
+    Lesson.problem({
+      type: "check",
+      kind: "gap",
+      prompt: "What is missing?",
+      code: "let ___ n = 0;",
+      accept: ["mut"],
+      why: "w",
+      ...more,
+    });
+  assert.equal(problem({}), "");
+  assert.match(problem({ code: "let n = 0;" }), /exactly one ___ in its code/);
+  assert.match(problem({ prompt: "Fill ___ in." }), /only in the code/);
+  assert.match(
+    Lesson.asked({ kind: "gap", prompt: "What?", code: "f(___x)" }),
+    /^What\?\n\n```\nf\(…x\)\n```$/,
+  );
+});
 test("a line of an example has a text or a piece of code", () => {
   const problem = (...steps) => Lesson.problem({ type: "example", steps });
   assert.equal(problem({ code: "x = 1", text: "One." }, { code: "x" }), "");
