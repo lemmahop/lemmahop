@@ -37,7 +37,7 @@ with sync_playwright() as pw:
     p.click("#lesson button.primary:has-text('Weiter')")
     p.click("#lesson button:has-text('Mia, sie hat alles zweimal gesehen')")
     p.keyboard.press("Enter")
-    p.wait_for_selector("#lesson .feedback:has-text('Behalte diesen Gedanken.')")
+    p.wait_for_selector("#lesson .feedback:has-text('Behalte deine Vermutung im Kopf.')")
     assert p.evaluate("Memory.distance(5)") == "in 5 Tagen"
     p.evaluate("Courses.update('learning', c => ({...c, done: ['learning-recall']}))")
 

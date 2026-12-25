@@ -370,11 +370,11 @@ async function play(
 // The usual messages in words that help somebody who sees them for the first time.
 const words: Record<string, string> = {
   Timeout:
-    "Your code did not come to an end in time. Is there a loop that never stops, or does it repeat the same work very often?",
+    "Your code took too long and was stopped. Is there a loop that never ends, or does it repeat the same work very often?",
   SyntaxError:
     "Python cannot read this line, or the one before it. Look for a missing colon, bracket or quote.",
   IndentationError:
-    "The spaces at the beginning of this line do not fit. Lines that belong together start at the same place.",
+    "The indentation of this line is not right. Lines that belong together start at the same place.",
   TabError: "This line mixes tabs and spaces.",
   NameError:
     "Python does not know this name here. Check the spelling, and whether it is defined before this line.",

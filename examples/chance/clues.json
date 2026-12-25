@@ -864,7 +864,7 @@
             }
           ],
           "correct": 2,
-          "why": "Only somebody with their own view can contradict the rumour. That is what makes the answer worth something.",
+          "why": "Someone who was in the room can contradict the rumour. The others only know what was shared.",
           "hint": "Who could tell you something that is not in the post?"
         },
         {

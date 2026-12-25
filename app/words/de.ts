@@ -674,8 +674,8 @@ Words.add("de", {
   "Start a new conversation": "Neues Gespräch beginnen",
   "New conversation": "Neues Gespräch",
   "Close Pip": "Pip schließen",
-  "Pip needs an AI to think with. Your ChatGPT plan is enough. Lessons and recalls also work without one.":
-    "Pip braucht eine KI zum Denken. Dein Abo von ChatGPT genügt. Lektionen und Wiederholungen gehen auch ohne.",
+  "Pip needs an AI to work. Your ChatGPT plan is enough. Lessons and recalls also work without one.":
+    "Pip funktioniert nur mit einer KI. Dein Abo von ChatGPT genügt. Lektionen und Wiederholungen gehen auch ohne.",
   "Explain this": "Erklär mir das",
   "Give me an example": "Gib mir ein Beispiel",
   "Why is that true?": "Warum stimmt das?",
@@ -780,7 +780,8 @@ Words.add("de", {
   "Here is how it works": "So funktioniert es",
   "The answer is **{}**.": "Die Antwort ist **{}**.",
   "Keep that number in mind.": "Behalte diese Zahl im Kopf.",
-  "Keep that thought. Now look.": "Behalte diesen Gedanken. Jetzt sieh hin.",
+  "Keep your guess in mind. The answer comes next.":
+    "Behalte deine Vermutung im Kopf. Gleich kommt die Antwort.",
   "Now it fits": "Jetzt passt es",
   "Not yet": "Noch nicht",
   "This question comes again at the end of the lesson.":
@@ -810,8 +811,8 @@ Words.add("de", {
   "The hardest question": "Die schwerste Frage",
   "A smaller step": "Ein kleinerer Schritt",
   "Show the lesson again": "Lektion wieder zeigen",
-  "The lesson is hidden, so this comes from you.":
-    "Die Lektion ist verborgen, damit es aus deinem Kopf kommt.",
+  "The lesson is hidden so that you answer from memory.":
+    "Die Lektion ist verborgen, damit du aus dem Kopf antwortest.",
   "Back to the lesson": "Zurück zur Lektion",
   "Finish lesson": "Lektion abschließen",
   "Your turn": "Du bist dran",
@@ -846,8 +847,8 @@ Words.add("de", {
   "All of it is still there": "Es ist alles noch da",
   "Good that you checked": "Gut, dass du nachgesehen hast",
   "Each of these can now rest longer.": "Jede davon hat jetzt länger Ruhe.",
-  "What slipped comes back tomorrow. Forgetting and recalling again is how it sticks.":
-    "Was dir entfallen ist, kommt morgen wieder. Vergessen und wieder erinnern: So bleibt es hängen.",
+  "What you missed comes back tomorrow. That’s normal, and remembering it then helps you keep it.":
+    "Was dir entfallen ist, kommt morgen wieder. Das ist normal, und wenn es dir dann wieder einfällt, behältst du es länger.",
   "“{}” earned its seal": "„{}“ hat sein Siegel bekommen",
   "A month later you still know it.":
     "Einen Monat später weißt du es immer noch.",
@@ -946,8 +947,8 @@ Words.add("de", {
   "Your own idea": "Deine eigene Idee",
   "I would like to …": "Ich möchte gern …",
   "A project of your own": "Dein eigenes Projekt",
-  "Take what you learned and make something with it that you care about. This is where separate ideas become a skill.":
-    "Nimm, was du gelernt hast, und mach etwas daraus, das dir wichtig ist. Hier werden aus einzelnen Ideen Fähigkeiten.",
+  "Use what you learned to make something you care about. You practise putting the separate ideas together.":
+    "Mach aus dem, was du gelernt hast, etwas, das dir wichtig ist. Dabei übst du, die einzelnen Ideen zusammen zu benutzen.",
   "Take this one": "Das nehme ich",
   "In the Python notebook": "Im Python-Notebook",
   "On paper, in a text or out in the world":
@@ -1170,12 +1171,12 @@ Words.add("de", {
   "Spoken or written answer": "Gesprochene oder geschriebene Antwort",
   "Explain it in your own words…": "Erkläre es in deinen eigenen Worten …",
   "a plot was drawn": "ein Diagramm wurde gezeichnet",
-  "Your code did not come to an end in time. Is there a loop that never stops, or does it repeat the same work very often?":
-    "Dein Code ist nicht rechtzeitig fertig geworden. Gibt es eine Schleife, die nie aufhört, oder macht er dieselbe Arbeit sehr oft?",
+  "Your code took too long and was stopped. Is there a loop that never ends, or does it repeat the same work very often?":
+    "Dein Code hat zu lange gebraucht und wurde angehalten. Gibt es eine Schleife, die nie aufhört, oder macht er dieselbe Arbeit sehr oft?",
   "Python cannot read this line, or the one before it. Look for a missing colon, bracket or quote.":
     "Python kann diese Zeile oder die davor nicht lesen. Suche nach einem fehlenden Doppelpunkt, einer Klammer oder einem Anführungszeichen.",
-  "The spaces at the beginning of this line do not fit. Lines that belong together start at the same place.":
-    "Die Leerzeichen am Anfang dieser Zeile passen nicht. Zeilen, die zusammengehören, beginnen an derselben Stelle.",
+  "The indentation of this line is not right. Lines that belong together start at the same place.":
+    "Die Einrückung dieser Zeile stimmt nicht. Zeilen, die zusammengehören, beginnen an derselben Stelle.",
   "This line mixes tabs and spaces.":
     "Diese Zeile mischt Tabs und Leerzeichen.",
   "Python does not know this name here. Check the spelling, and whether it is defined before this line.":
@@ -1233,8 +1234,8 @@ Words.add("de", {
     "Diese Ideen verblassen bald. Danach:",
   "it fades": "sie verblasst",
   "they fade": "sie verblassen",
-  "Answer from memory. That is what makes it stay.":
-    "Antworte aus dem Gedächtnis. Dadurch bleibt es.",
+  "Answer from memory. You remember it longer that way.":
+    "Antworte aus dem Gedächtnis. So merkst du es dir länger.",
   "About {}": "Etwa {}",
   "The next lesson in {}.": "Die nächste Lektion in {}.",
   "Start your first lesson": "Erste Lektion starten",
@@ -1935,7 +1936,7 @@ Words.add("de", {
   "Tell Pip how the course fits you": "Pip sagen, wie der Kurs zu dir passt",
   "Tell Pip what should change": "Pip sagen, was sich ändern soll",
   "How does the course fit you?": "Wie passt der Kurs zu dir?",
-  "How does the course fit you? Pip changes the lessons that come, and you decide what stays.":
+  "How does the course fit you? Pip suggests changes to the coming lessons, and you decide.":
     "Wie passt der Kurs zu dir? Pip schlägt Änderungen an den nächsten Lektionen vor, und du entscheidest.",
   "What should be different?": "Was soll anders werden?",
   "This is too easy for me, except …": "Das ist mir zu leicht, außer …",
@@ -1961,8 +1962,8 @@ Words.add("de", {
     "Eine schwere Frage. Löst du sie, überspringst du die Lektion.",
   "Up to {} hard questions, one for each lesson. You skip what you solve.":
     "Bis zu {} schwere Fragen, eine für jede Lektion. Was du löst, überspringst du.",
-  "If you don’t know something, say so. Then the lesson stays, and nothing is lost.":
-    "Wenn du etwas nicht weißt, sag es. Dann bleibt die Lektion, und nichts ist verloren.",
+  "If you don’t know something, just say so. Then the lesson stays in your course.":
+    "Wenn du etwas nicht weißt, sag es einfach. Dann bleibt die Lektion in deinem Kurs.",
   "You go on with": "Du machst weiter mit",
   "Good to know. The lessons stay, and they address what you just missed.":
     "Gut zu wissen. Die Lektionen bleiben und gehen auf das ein, was dir gerade gefehlt hat.",

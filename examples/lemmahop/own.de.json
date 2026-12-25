@@ -125,7 +125,7 @@
             },
             {
               "text": "Jede Lektion weglassen, die bekannt klingt",
-              "why": "Bekannt ist nicht dasselbe wie gekonnt. Die Fragen finden heraus, was davon stimmt."
+              "why": "Etwas kann bekannt klingen, und du kannst es trotzdem nicht. Die Fragen finden das heraus."
             }
           ],
           "why": "Löst du eine schwere Frage, kannst du wahrscheinlich auch, worauf sie aufbaut. Was du überspringst, kommt zur Sicherheit einmal als Frage wieder.",
@@ -228,7 +228,7 @@
         {
           "type": "text",
           "text": "Passt eine Lektion nicht zu dir? Öffne oben in ihr **⋯** und wähl **Diese Lektion anders erklären**, zum Beispiel mit Alltagswörtern oder mehr Beispielen. Sieht etwas falsch aus, sag es auch dort. Die Lektionen werden geprüft, aber keine Prüfung findet jeden Fehler.",
-          "title": "Für dich geschrieben, also ändere es"
+          "title": "Eine Lektion neu schreiben lassen"
         },
         {
           "type": "check",

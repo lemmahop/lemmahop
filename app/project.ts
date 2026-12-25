@@ -342,7 +342,7 @@ function choose(c: Course) {
     h("h1", "A project of your own"),
     h(
       "p.lead",
-      "Take what you learned and make something with it that you care about. This is where separate ideas become a skill.",
+      "Use what you learned to make something you care about. You practise putting the separate ideas together.",
     ),
     learned < all &&
       h(

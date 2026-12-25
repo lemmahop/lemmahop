@@ -122,7 +122,7 @@ function headline(plan: DayPlan, courses: Course[]) {
         "h1",
         tr`${count(n, "recall")} before ${n === 1 ? "it fades" : "they fade"}`,
       ),
-      h("p", "Answer from memory. That is what makes it stay."),
+      h("p", "Answer from memory. You remember it longer that way."),
       h(
         "div.actions",
         h("button.primary", { onclick: () => start(plan) }, "Start"),

@@ -41,7 +41,7 @@
         },
         {
           "type": "text",
-          "text": "Wahrscheinlich Jo. Sich erinnern zu müssen prüft nicht nur, was du weißt. Es verändert, was du später noch weißt. In der Psychologie heißt das **Abrufen**: etwas aus dem Gedächtnis herausholen, statt es noch einmal hineinzustecken.",
+          "text": "Wahrscheinlich Jo. Wenn du versuchst, dich an etwas zu erinnern, weißt du es auch später besser. In der Psychologie heißt das **Abrufen**: etwas aus dem Gedächtnis herausholen, statt es noch einmal zu lesen.",
           "title": "Erinnern ist Üben"
         },
         {
@@ -83,7 +83,7 @@
         },
         {
           "type": "text",
-          "text": "Warum fühlt sich Wiederlesen dann so gut an? Beim zweiten Mal kommt dir jeder Satz bekannt vor. Bekannt lässt sich leicht mit gewusst verwechseln. Aber eine Prüfung fragt nicht, ob du einen Satz wiedererkennst. Sie verlangt, dass du ihn selbst hervorbringst."
+          "text": "Warum fühlt sich Wiederlesen dann so gut an? Beim zweiten Mal kommt dir jeder Satz bekannt vor, und das verwechselt man leicht mit Wissen. In einer Prüfung musst du den Gedanken aber selbst wiedergeben."
         },
         {
           "type": "check",
@@ -114,7 +114,7 @@
               "bin": 0
             }
           ],
-          "why": "Die Frage ist immer dieselbe: Steht die Antwort vor dir, oder muss sie von dir kommen?",
+          "why": "Schau, wo die Antwort steht. Hast du sie vor dir, muss dein Gedächtnis nichts tun.",
           "hint": "Woher kommt die Antwort in jedem dieser Fälle?"
         },
         {
@@ -163,18 +163,18 @@
             },
             {
               "text": "Die 4 falschen Karten schnell umzudrehen",
-              "why": "Wer schnell umdreht, überspringt den Versuch. Aber gerade der trainiert das Gedächtnis."
+              "why": "Wenn du schnell umdrehst, fällt der Versuch weg, und der trainiert dein Gedächtnis."
             }
           ],
           "correct": 1,
-          "why": "Der Versuch ist die Übung. Mit der Antwort danach hilft auch ein misslungener Versuch.",
+          "why": "Jeder Versuch trainiert dein Gedächtnis. Wenn du danach die Antwort siehst, hilft sogar ein misslungener.",
           "hint": "Denk daran, was Jo gemacht hat, nachdem er alles aufgeschrieben hatte."
         },
         {
           "type": "check",
           "kind": "explain",
           "prompt": "Jemand liest vor einer Prüfung jedes Kapitel dreimal. Was würdest du stattdessen raten, und warum?",
-          "answer": "Einmal lesen, dann das Buch zuklappen, aufschreiben, was noch da ist, und vergleichen. Was man aus dem Gedächtnis holt, bleibt. Wiederlesen macht es vor allem vertraut.",
+          "answer": "Einmal lesen, dann das Buch zuklappen, aufschreiben, was noch da ist, und vergleichen. Was man selbst aus dem Gedächtnis holt, bleibt länger. Beim Wiederlesen kommt es einem vor allem bekannt vor.",
           "points": [
             "Aus dem Gedächtnis abrufen, statt noch einmal zu lesen",
             "Danach mit dem Text vergleichen",
@@ -190,7 +190,7 @@
           "answer": "Er kommt dir bekannt vor. Einen Satz wiederzuerkennen ist leichter, als die Idee ohne ihn hervorzubringen. Deshalb überschätzt du, was du weißt.",
           "points": [
             "Er wird vertraut",
-            "Wiedererkennen ist nicht dasselbe wie selbst wiedergeben können"
+            "Wiedererkennen ist leichter, als es selbst wiederzugeben"
           ]
         },
         {
@@ -289,7 +289,7 @@
         },
         {
           "type": "text",
-          "text": "Im Durchschnitt gewinnt das Verteilen. Nach einer Pause hast du ein wenig vergessen. Dann ist es schwerer, das Wort wieder zu finden, und genau diese Mühe lässt die Erinnerung länger halten. Das nennt man **verteiltes Lernen**.",
+          "text": "Im Durchschnitt klappt es mit vier kurzen Terminen besser. Nach einer Pause hast du ein wenig vergessen. Dann ist es schwerer, das Wort wiederzufinden, und durch diese Mühe hält die Erinnerung länger. Das nennt man **verteiltes Lernen**.",
           "title": "Ein bisschen Vergessen hilft"
         },
         {
@@ -511,7 +511,7 @@
       "steps": [
         {
           "type": "text",
-          "text": "Bevor du weiterliest, kommt eine Frage, die du wahrscheinlich nicht beantworten kannst. Genau darum geht es."
+          "text": "Bevor du weiterliest, kommt eine Frage, die du wahrscheinlich nicht beantworten kannst. Rate trotzdem."
         },
         {
           "type": "check",
@@ -524,7 +524,7 @@
         {
           "type": "text",
           "text": "Es sind drei. Zwei pumpen Blut durch die Kiemen und eines durch den Rest des Körpers. Das wirst du dir jetzt wahrscheinlich besser merken, als wenn du es nur gelesen hättest, auch wenn du falsch geraten hast.",
-          "title": "Raten öffnet eine Lücke"
+          "title": "Wozu das Raten gut war"
         },
         {
           "type": "figure",
@@ -748,7 +748,7 @@
         },
         {
           "type": "text",
-          "text": "Blöcke fühlen sich leichter an. Nach dem ersten Kreis weißt du, was beim zweiten zu tun ist. Aber genau da ist der Haken: Die Überschrift hat dir schon verraten, welche Methode du brauchst. In einer Prüfung macht das niemand.",
+          "text": "Blöcke fühlen sich leichter an. Nach dem ersten Kreis weißt du, was beim zweiten zu tun ist, denn die Überschrift hat dir schon verraten, welche Methode du brauchst. In einer Prüfung macht das niemand.",
           "title": "Der versteckte Schritt"
         },
         {
@@ -954,7 +954,7 @@
         },
         {
           "type": "text",
-          "text": "Der Chat übernahm das Denken. Das Üben lief gut, und wenig blieb hängen. Die Jugendlichen merkten es nicht. Sie glaubten nicht, dass sie weniger gelernt hatten.",
+          "text": "Der Chat übernahm das Denken. Deshalb lief das Üben gut, aber es blieb wenig hängen. Die Jugendlichen merkten nicht, dass sie weniger gelernt hatten.",
           "title": "Geliehenes Wissen"
         },
         {
@@ -975,7 +975,7 @@
             }
           ],
           "correct": 1,
-          "why": "Das Üben mit Hilfe wurde besser, die Prüfung ohne Hilfe schlechter. Nur was du allein machst, zeigt, was du kannst.",
+          "why": "Das Üben mit Hilfe wurde besser, die Prüfung ohne Hilfe schlechter. Was du kannst, siehst du erst, wenn du es allein versuchst.",
           "hint": "Vergleiche die Richtungen der beiden Balken."
         },
         {
@@ -1010,7 +1010,7 @@
               "bin": 0
             }
           ],
-          "why": "Frag dich, wer die Idee hervorbringen muss. Bist du es, ist die KI ein Tutor. Ist es die KI, dann liest du nur.",
+          "why": "Frag dich, wer auf die Idee kommen muss. Wenn die KI das macht, liest du nur.",
           "hint": "Wer muss auf die Antwort kommen?"
         },
         {
@@ -1046,11 +1046,11 @@
             },
             {
               "text": "Die Erklärung lesen, bis sie leichtfällt",
-              "why": "Leicht zu lesen ist nicht dasselbe wie es zu können."
+              "why": "Eine Erklärung kann leicht zu lesen sein, und du kannst es trotzdem nicht selbst."
             }
           ],
           "correct": 1,
-          "why": "Nur ein Versuch ohne Hilfe zeigt, was dir gehört.",
+          "why": "Wenn du es ohne Hilfe aufschreibst, siehst du, was du selbst kannst.",
           "hint": "Was hat die Prüfung in der Studie gemacht?"
         },
         {
@@ -1092,7 +1092,7 @@
           "answer": "Zum Beispiel: „Ich erkläre dir die Fotosynthese, sag mir, was fehlt oder falsch ist.“ Dann muss ich die Idee selbst hervorbringen und bekomme sie korrigiert.",
           "points": [
             "Eine Bitte, bei der man zuerst selbst etwas hervorbringt",
-            "Es selbst hervorzubringen sorgt dafür, dass es bleibt"
+            "Man behält es besser, wenn man es selbst hervorbringt"
           ]
         },
         {
@@ -1117,11 +1117,11 @@
               "bin": 1
             }
           ],
-          "why": "Gelernt wird dort, wo die Idee hervorgebracht werden muss."
+          "why": "Du lernst, wenn du selbst auf die Idee kommen musst."
         }
       ],
       "scene": {
-        "cue": "Die Eule zeigt den Weg. Der Schlüssel ist in deiner Hand.",
+        "cue": "Die Eule zeigt den Weg, und du hältst den Schlüssel.",
         "layers": [
           ["owl", "plum", 32, 44, 56],
           ["arrow", "sun", 62, 74, 24],

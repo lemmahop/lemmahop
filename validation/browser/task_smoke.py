@@ -128,7 +128,7 @@ with sync_playwright() as pw:
     p.evaluate("""(() => { const run = CodeTask.run; CodeTask.run = (s, code) => run(s, code, 1500) })()""")
     write(p, "def mean(values):\n    while True:\n        pass")
     run(p)
-    assert "a loop that never stops" in p.inner_text("#lesson .feedback.wrong")
+    assert "a loop that never ends" in p.inner_text("#lesson .feedback.wrong")
     write(p, "def mean(values):\n    if len(values) == 0:\n        return 0\n    return sum(values) / len(values)")
     run(p)
     assert "Now it works" in p.inner_text("#lesson .feedback.right") and "All 2 hidden tests pass" in p.inner_text(".tests")

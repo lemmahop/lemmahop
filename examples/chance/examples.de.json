@@ -501,7 +501,7 @@
         },
         {
           "type": "text",
-          "text": "Was du auf der einen Seite gewinnst, verlierst du auf der anderen. „Wie viele Fehler?“ ist deshalb die falsche Frage. Frag, was jeder Fehler kostet."
+          "text": "Was du auf der einen Seite gewinnst, verlierst du auf der anderen. Es reicht deshalb nicht, die Fehler zu zählen. Du musst auch wissen, was jeder kostet."
         },
         {
           "type": "check",
@@ -770,7 +770,7 @@
             }
           ],
           "correct": 1,
-          "why": "An neuen Tagen hat sie den kleinsten Fehler, und morgen ist ein neuer Tag.",
+          "why": "An neuen Tagen hat sie den kleinsten Fehler, und morgen ist so ein Tag.",
           "hint": "Welche Spalte handelt von morgen?"
         },
         {
@@ -886,7 +886,7 @@
           "kind": "gap",
           "prompt": "Hat eine Regel die Zufälle ihrer Beispiele mitgelernt, nennt man das ___.",
           "accept": ["Überanpassung", "Overfitting", "Überanpassen"],
-          "why": "Sie passt zu gut zur Vergangenheit und zu schlecht zur Zukunft."
+          "why": "Sie passt zu genau zu ihren eigenen Beispielen und liegt bei neuen daneben."
         }
       ],
       "scene": {

@@ -47,7 +47,7 @@
         },
         {
           "type": "text",
-          "text": "Lemma lässt sich etwas erklären. Sie weiß nichts über dein Thema, und genau das ist eine gute Probe für dich. Viele Lektionen fangen mit so einer Vermutung an. Sie wird nie gewertet, aber die Antwort bleibt dadurch besser hängen.",
+          "text": "Lemma lässt sich etwas erklären. Sie weiß nichts über dein Thema. So findest du heraus, ob du es erklären kannst. Viele Lektionen fangen mit so einer Vermutung an. Sie wird nie gewertet, aber die Antwort bleibt dadurch besser hängen.",
           "title": "Raten kostet nichts"
         },
         {
@@ -440,7 +440,7 @@
         {
           "type": "text",
           "text": "Pip gibt dir einen Tipp und behält die Lösung für sich. Du übst, indem du selbst darauf kommst. Ist es klar, beendet **Alles klar, zurück zur Frage** das Gespräch.",
-          "title": "Hilfe, die dir die Arbeit lässt"
+          "title": "Tipps statt Lösungen"
         },
         {
           "type": "check",

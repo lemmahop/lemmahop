@@ -125,7 +125,7 @@
             },
             {
               "text": "Leave out every lesson that sounds familiar",
-              "why": "Familiar is not the same as known. The questions find out which it is."
+              "why": "Something can sound familiar and you still cannot do it. The questions find that out."
             }
           ],
           "why": "If you solve a hard question, you probably know what it is built on. What you skip comes back once as a question, to be sure.",
@@ -228,7 +228,7 @@
         {
           "type": "text",
           "text": "Does a lesson not suit you? Open **⋯** at the top of it and choose **Explain this lesson differently**, for example with everyday words or more examples. If something looks wrong, say that there too. The lessons are checked, but no check finds every mistake.",
-          "title": "Written for you, so change it"
+          "title": "Have a lesson rewritten"
         },
         {
           "type": "check",

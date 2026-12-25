@@ -111,7 +111,7 @@ def everyday(p, width):
     shown = p.locator("#lesson .steps > .step")
     p.click("#deck .primary")
     p.locator("#lesson .check .option").first.click()
-    assert "Now look" in p.locator("#lesson .feedback").inner_text()
+    assert "The answer comes next" in p.locator("#lesson .feedback").inner_text()
     while p.locator("#lesson .check").count() < 2:
         p.click("#deck .primary")
     question = [s for s in steps if s["type"] == "check"][1]

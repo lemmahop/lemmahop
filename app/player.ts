@@ -1279,7 +1279,7 @@ function check(s: Check, { recall, again, last, kind, test, finish }: Asking) {
           "",
           s.kind === "number"
             ? "Keep that number in mind."
-            : "Keep that thought. Now look.",
+            : "Keep your guess in mind. The answer comes next.",
         ),
       );
       return done("guess");
@@ -1785,7 +1785,7 @@ function showCheck(beat: Beat, s: Check) {
       h(
         "p.peek",
         { style: "margin-top:12px" },
-        h("small", "The lesson is hidden, so this comes from you. "),
+        h("small", "The lesson is hidden so that you answer from memory. "),
         peek,
       ),
     );
@@ -2367,7 +2367,7 @@ function finishRecall() {
       "p",
       kept === run!.results.length
         ? "Each of these can now rest longer."
-        : "What slipped comes back tomorrow. Forgetting and recalling again is how it sticks.",
+        : "What you missed comes back tomorrow. That’s normal, and remembering it then helps you keep it.",
     ),
     h("div.nextList", rows),
   );
@@ -2442,7 +2442,7 @@ function findStart() {
           ),
           h(
             "p",
-            "If you don’t know something, say so. Then the lesson stays, and nothing is lost.",
+            "If you don’t know something, just say so. Then the lesson stays in your course.",
           ),
         )
       : h(

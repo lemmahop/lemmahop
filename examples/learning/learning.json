@@ -44,7 +44,7 @@
         },
         {
           "type": "text",
-          "text": "Probably Jo. Trying to remember is not only a test of what you know. It changes what you will know later. Psychologists call it **retrieval practice**: pulling something out of your memory instead of putting it in again.",
+          "text": "Probably Jo. When you try to remember something, you also know it better later. Psychologists call it **retrieval practice**: pulling something out of your memory instead of reading it again.",
           "title": "Remembering is practice"
         },
         {
@@ -86,7 +86,7 @@
         },
         {
           "type": "text",
-          "text": "Why does rereading feel so good, then? The second time, every sentence looks familiar. Familiar is easy to confuse with known. But an exam does not ask whether you recognise a sentence. It asks you to produce it."
+          "text": "Why does rereading feel so good, then? The second time, every sentence looks familiar, and it is easy to mistake that for knowing it. In an exam you have to come up with the idea yourself."
         },
         {
           "type": "check",
@@ -120,7 +120,7 @@
               "bin": 0
             }
           ],
-          "why": "The question is always the same: is the answer in front of you, or does it have to come from you?",
+          "why": "Look at where the answer is. If it is in front of you, your memory has nothing to do.",
           "hint": "Where does the answer come from in each case?"
         },
         {
@@ -169,18 +169,18 @@
             },
             {
               "text": "Turning the 4 wrong cards over quickly",
-              "why": "Quickly turning them over skips the attempt. The attempt is what trains the memory."
+              "why": "If you turn them over quickly, you skip the attempt, and the attempt trains your memory."
             }
           ],
           "correct": 1,
-          "why": "The attempt is the practice. With the answer afterwards, a failed attempt helps as well.",
+          "why": "Every attempt trains your memory. If you see the answer afterwards, even a failed one helps.",
           "hint": "Think of what Jo did after writing everything down."
         },
         {
           "type": "check",
           "kind": "explain",
           "prompt": "A friend reads every chapter three times before an exam. What would you suggest instead, and why?",
-          "answer": "Read once, then close the book, write down what you remember and compare. Getting it out of memory makes it stay, while rereading mostly makes it look familiar.",
+          "answer": "Read once, then close the book, write down what you remember and compare. What you get out of your own memory stays longer, while rereading mostly makes it look familiar.",
           "points": [
             "Recall it from memory instead of reading again",
             "Compare with the text afterwards",
@@ -196,7 +196,7 @@
           "answer": "It looks familiar. Recognising a sentence is easier than producing the idea without it, so you overestimate what you know.",
           "points": [
             "It becomes familiar",
-            "Recognising is not the same as being able to produce it"
+            "Recognising it is easier than producing it yourself"
           ]
         },
         {
@@ -333,7 +333,7 @@
         },
         {
           "type": "text",
-          "text": "On average, spreading wins. After a pause you have forgotten a little. Getting the word back is harder then, and that effort makes the memory last longer. This is called **spacing**.",
+          "text": "On average, four short sessions work better. After a pause you have forgotten a little. Getting the word back is harder then, and that effort makes the memory last longer. This is called **spacing**.",
           "title": "A little forgetting helps"
         },
         {
@@ -618,7 +618,7 @@
       "steps": [
         {
           "type": "text",
-          "text": "Before you read on, here is a question you probably cannot answer. That is the point."
+          "text": "Before you read on, here is a question you probably cannot answer. Guess anyway."
         },
         {
           "type": "check",
@@ -631,7 +631,7 @@
         {
           "type": "text",
           "text": "It has three. Two pump blood through the gills and one through the rest of the body. You will probably remember this better now than if you had just read it, even if your guess was wrong.",
-          "title": "A guess opens a gap"
+          "title": "What the guess was for"
         },
         {
           "type": "figure",
@@ -888,7 +888,7 @@
         },
         {
           "type": "text",
-          "text": "Blocked feels easier. After the first circle you know what to do with the second. But that is the catch: the headline has already told you which method to use. In an exam nobody does that.",
+          "text": "Blocked feels easier. After the first circle you know what to do with the second, because the headline has already told you which method to use. In an exam nobody does that.",
           "title": "The hidden step"
         },
         {
@@ -1145,7 +1145,7 @@
         },
         {
           "type": "text",
-          "text": "The chat did the thinking, so the practice went well and little stayed. The pupils did not notice. They did not believe that they had learned less.",
+          "text": "The chat did the thinking, so the practice went well but little of it stayed. The pupils did not notice that they had learned less.",
           "title": "Borrowed knowledge"
         },
         {
@@ -1166,7 +1166,7 @@
             }
           ],
           "correct": 1,
-          "why": "Practice with help went up and the exam without help went down. Only what you do alone shows what you can do.",
+          "why": "Practice with help went up and the exam without help went down. To see what you can do, you have to try it alone.",
           "hint": "Compare the directions of the two bars."
         },
         {
@@ -1204,7 +1204,7 @@
               "bin": 0
             }
           ],
-          "why": "Ask who has to produce the idea. If it is you, the AI is a tutor. If it is the AI, you are reading.",
+          "why": "Ask yourself who has to come up with the idea. If the AI does it, you are only reading.",
           "hint": "Who has to come up with the answer?"
         },
         {
@@ -1240,11 +1240,11 @@
             },
             {
               "text": "Read the explanation again until it is easy",
-              "why": "Easy to read is not the same as being able to do it."
+              "why": "An explanation can be easy to read, and you still cannot do it yourself."
             }
           ],
           "correct": 1,
-          "why": "Only an attempt without help shows what is yours.",
+          "why": "When you write it down without help, you see what you can do yourself.",
           "hint": "What did the exam in the study do?"
         },
         {
@@ -1286,7 +1286,7 @@
           "answer": "For example: “I will explain photosynthesis, tell me what is missing or wrong.” Then I have to produce the idea myself and get it corrected.",
           "points": [
             "A request where the learner produces something first",
-            "Producing it yourself is what makes it stay"
+            "You remember it better if you produce it yourself"
           ]
         },
         {
@@ -1314,11 +1314,11 @@
               "bin": 1
             }
           ],
-          "why": "Learning happens where the idea has to be produced."
+          "why": "You learn when you have to come up with the idea yourself."
         }
       ],
       "scene": {
-        "cue": "The owl points the way. The key is in your hand.",
+        "cue": "The owl points the way, and you hold the key.",
         "layers": [
           [
             "owl",

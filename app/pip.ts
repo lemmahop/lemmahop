@@ -153,7 +153,7 @@ function connect() {
       h(
         "p",
         { style: "margin-bottom:10px" },
-        "Pip needs an AI to think with. Your ChatGPT plan is enough. Lessons and recalls also work without one.",
+        "Pip needs an AI to work. Your ChatGPT plan is enough. Lessons and recalls also work without one.",
       ),
       h(
         "button",
@@ -198,7 +198,7 @@ function suggest(ctx: Context) {
     return starters.replaceChildren(
       h(
         "p",
-        "How does the course fit you? Pip changes the lessons that come, and you decide what stays.",
+        "How does the course fit you? Pip suggests changes to the coming lessons, and you decide.",
       ),
       ...OPENINGS.map(tr<string>).map((text) =>
         h(

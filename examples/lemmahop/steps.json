@@ -47,7 +47,7 @@
         },
         {
           "type": "text",
-          "text": "Lemma lets you explain things to her. She knows nothing about your subject, and that is a good test for you. Many lessons start with a guess like this one. It is never marked, but it makes the answer easier to remember.",
+          "text": "Lemma lets you explain things to her. She knows nothing about your subject, so you find out whether you can explain it. Many lessons start with a guess like this one. It is never marked, but it makes the answer easier to remember.",
           "title": "Guessing costs nothing"
         },
         {
@@ -439,8 +439,8 @@
         },
         {
           "type": "text",
-          "text": "Pip gives you a hint and keeps the answer. You practise by finding it, so that part stays with you. When it is clear, **Got it, back to the question** ends the talk.",
-          "title": "Help that leaves you the work"
+          "text": "Pip gives you a hint and keeps the answer, because you practise by finding it yourself. When it is clear, **Got it, back to the question** ends the talk.",
+          "title": "Hints instead of answers"
         },
         {
           "type": "check",

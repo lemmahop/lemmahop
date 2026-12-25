@@ -79,7 +79,7 @@ with sync_playwright() as pw:
     p, errors = page()
     learn(p)
     p.click(".finish >> text=Tell Pip how the course fits you")
-    assert "you decide what stays" in p.inner_text("#dock")
+    assert "and you decide" in p.inner_text("#dock")
     # A beginning is only a beginning. What is missing is marked and gets typed over.
     p.click("#dock >> text=I have forgotten a lot of …")
     p.keyboard.type("Python.")
