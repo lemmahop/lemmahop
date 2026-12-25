@@ -1,5 +1,6 @@
 // What the buttons in the settings open.
 import { App } from "./app.ts";
+import { VimKeys } from "./code.ts";
 import { $ } from "./dom.ts";
 import { languageChoice } from "./language.ts";
 import { Plugins } from "./plugins.ts";
@@ -34,3 +35,6 @@ for (const [value, label] of Object.entries(Theme.names))
   theme.add(new Option(tr(label), value));
 theme.value = Theme.get();
 theme.onchange = () => Theme.set(theme.value);
+const vim = $<HTMLInputElement>("#vimKeys");
+vim.checked = VimKeys.on();
+vim.onchange = () => VimKeys.set(vim.checked);

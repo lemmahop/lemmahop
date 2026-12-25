@@ -9,7 +9,7 @@ import { Blocks } from "./blocks.ts";
 import { Calculator } from "./calculator.ts";
 import { Certificate } from "./certificate.ts";
 import { CloudRun } from "./cloud.ts";
-import { codeEditor, paintCode } from "./code.ts";
+import { VimKeys, codeEditor, paintCode } from "./code.ts";
 import { Courses } from "./courses.ts";
 import { courseMap } from "./course-map.ts";
 import { $, h, icon, math } from "./dom.ts";
@@ -964,7 +964,12 @@ const inputs: Makers = {
                 ),
               ),
             )
-          : h("small", "Shift + Enter runs your code."),
+          : h(
+              "small",
+              VimKeys.on()
+                ? "Shift + Enter or :w runs your code, :q leaves the editor."
+                : "Shift + Enter runs your code.",
+            ),
       ),
       answer: editor.text,
       ready: () => true,

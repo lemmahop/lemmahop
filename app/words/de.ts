@@ -1912,4 +1912,7 @@ Words.add("de", {
     "Lemmahop selbst ist freie Software unter der GNU AGPL, Version 3 oder neuer. Das hier sind die Lizenzen der anderen Teile.",
   "Lemmahop is built on the work of others":
     "Lemmahop baut auf der Arbeit anderer auf",
+  "Vim keys in code": "Vim-Tasten im Code",
+  "Shift + Enter or :w runs your code, :q leaves the editor.":
+    "Umschalt + Enter oder :w führt deinen Code aus, :q verlässt den Editor.",
 });

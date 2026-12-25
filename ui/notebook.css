@@ -84,6 +84,36 @@
 :is(#notebook, .codeTask) .cm-cursor {
   border-left: 2px solid var(--text);
 }
+/* Vim says its mode in a line below the code. */
+:is(#notebook, .codeTask) .cm-editor .cm-panels {
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+}
+:is(#notebook, .codeTask) .cm-editor .cm-vim-panel {
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  font: 14px/1.4 var(--mono);
+}
+:is(#notebook, .codeTask) .cm-vim-panel input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 0;
+  color: var(--text);
+  font: inherit;
+}
+:is(#notebook, .codeTask) .cm-editor .cm-fat-cursor {
+  border: 0;
+  background: var(--violet);
+  color: var(--ground) !important;
+}
+:is(#notebook, .codeTask) .cm-editor:not(.cm-focused) .cm-fat-cursor {
+  background: none;
+  outline: 1px solid var(--violet);
+  color: transparent !important;
+}
 :is(#notebook, .codeTask) .cm-gutters {
   background: transparent;
   color: var(--faint);

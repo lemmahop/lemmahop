@@ -1140,6 +1140,19 @@ body[data-view="lesson"] #places {
   display: grid;
   gap: 4px;
 }
+#preferences .switch {
+  grid-template-columns: 20px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+#preferences .switch input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--violet);
+}
 #sync {
   padding: 2px 4px 6px;
   color: var(--dim);

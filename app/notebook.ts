@@ -1,5 +1,6 @@
-import { codeEditor } from "./code.ts";
+import { VimKeys, codeEditor } from "./code.ts";
 import { courseMap } from "./course-map.ts";
+import { h } from "./dom.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
 import { showMath } from "./math.ts";
@@ -352,14 +353,23 @@ function render(appendOnly = false) {
       editors.set(row, editor);
       input = editor.dom;
     } else {
-      input = document.createElement("textarea");
-      (input as HTMLTextAreaElement).value = row.source;
-      (input as HTMLTextAreaElement).rows = Math.min(
-        16,
-        Math.max(3, row.source.split("\n").length + 1),
-      );
-      input.setAttribute("aria-label", label.textContent);
-      input.oninput = () => edited((input as HTMLTextAreaElement).value);
+      // Whoever writes code with vim wants it for the text between as well.
+      const words =
+        VimKeys.on() &&
+        codeEditor({
+          value: row.source,
+          label: label.textContent,
+          lang: "text",
+          onChange: edited,
+        });
+      input = words
+        ? words.dom
+        : h("textarea", {
+            value: row.source,
+            rows: Math.min(16, Math.max(3, row.source.split("\n").length + 1)),
+            "aria-label": label.textContent,
+            oninput: (e) => edited(e.target.value),
+          });
       showMath(preview, row.source);
       input.hidden = true;
       const b = button("Edit", () => {
@@ -367,6 +377,7 @@ function render(appendOnly = false) {
         preview.hidden = !input.hidden;
         b.textContent = tr(input.hidden ? "Edit" : "Done");
         if (input.hidden) showMath(preview, row.source);
+        else if (words) words.focus();
         else input.focus();
       });
     }
