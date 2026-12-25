@@ -69,7 +69,8 @@ function redraw() {
 function keepFocus(box: HTMLElement, draw: () => void) {
   const old = document.activeElement,
     name = (el: Element) =>
-      el.getAttribute("aria-label") || el.textContent.trim();
+      el.getAttribute("aria-label") ||
+      (el.closest("label") || el).textContent.trim();
   draw();
   if (!old || old === document.body || old.isConnected) return;
   if (document.activeElement !== document.body) return;

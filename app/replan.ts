@@ -41,6 +41,8 @@ const MOST = 4,
   running = new Map<string, AbortController>(), // course id → AbortController
   failed = new Map<string, string>(), // course id → text for the learner
   said = new Map<string, string>(), // course id → what the learner told Pip
+  // course id → what the learner has unticked in the suggestion from that time
+  refused = new Map<string, { time: number; keys: Set<string> }>(),
   // course id → the course before the last change, and the paths after it
   changed = new Map<string, { before: Course; after: string }>();
 const tell = () => window.dispatchEvent(new Event("replanning"));
@@ -562,8 +564,13 @@ function card(id: string) {
     const told = !!p.again,
       again = p.again || [],
       prove = p.prove || [],
-      chosen = new Set(p.changes);
-    let rewrite = again.length > 0;
+      key = (x: PlanChange) => (x.do === "add" ? x.id : x.lesson);
+    // The page draws the card anew while Pip writes. What was unticked stays so.
+    if (refused.get(id)?.time !== p.time)
+      refused.set(id, { time: p.time, keys: new Set() });
+    const no = refused.get(id)!.keys,
+      chosen = () => p.changes.filter((x) => !no.has(key(x))),
+      rewrite = () => again.length > 0 && !no.has("again");
     const close = (more?: (c: Course) => Course) =>
       Courses.update(id, (now) => settle(more ? more(now) : now));
     if (!p.changes.length && !again.length && !prove.length)
@@ -577,16 +584,15 @@ function card(id: string) {
       {
         onclick() {
           const before = Courses.get(id)!,
-            ids = p.changes
-              .filter((x) => chosen.has(x))
+            ids = chosen()
               .flatMap((x) => [x.do !== "add" && x.lesson, (x as Shown).with])
               .filter(Boolean) as string[];
           Writer.drop(id, ids);
           Courses.update(id, (now) => {
             const next = apply(
               now,
-              [...chosen],
-              told ? (rewrite ? again : []) : undefined,
+              chosen(),
+              told ? (rewrite() ? again : []) : undefined,
             );
             changed.set(id, {
               before,
@@ -607,17 +613,17 @@ function card(id: string) {
       },
       "Change the plan",
     );
-    const can = () => (accept.disabled = !chosen.size && !rewrite),
-      row = (paint: Child, onchange: (on: boolean) => void) =>
+    const can = () => (accept.disabled = !chosen().length && !rewrite()),
+      row = (paint: Child, key: string) =>
         h(
           "li",
           h(
             "label",
             h("input", {
               type: "checkbox",
-              checked: true,
+              checked: !no.has(key),
               onchange(e) {
-                onchange(e.currentTarget.checked);
+                no[e.currentTarget.checked ? "delete" : "add"](key);
                 can();
               },
             }),
@@ -630,6 +636,7 @@ function card(id: string) {
           name(lesson),
         ]);
     const changes = p.changes.length + again.length > 0;
+    can();
     box.replaceChildren(
       ...([
         ...undo,
@@ -645,9 +652,7 @@ function card(id: string) {
           h(
             "ul",
             p.changes.map((x) =>
-              row([line(c!, x), math("small", x.why)], (on) =>
-                chosen[on ? "add" : "delete"](x),
-              ),
+              row([line(c!, x), math("small", x.why)], key(x)),
             ),
             again.length > 0 &&
               row(
@@ -656,7 +661,7 @@ function card(id: string) {
                   all(again),
                   h("small", "So that they fit what you said."),
                 ],
-                (on) => (rewrite = on),
+                "again",
               ),
           ),
         changes &&

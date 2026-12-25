@@ -98,6 +98,12 @@ with sync_playwright() as pw:
     p.evaluate("App.go('course', { id: 'x' })")
     p.click("#planIdeas")
     p.locator(".replan label").nth(1).click()
+    # The page draws itself again while Pip writes. The choice and the keyboard stay.
+    p.evaluate("document.querySelector('.replan').old = true; window.dispatchEvent(new Event('writing'))")
+    p.wait_for_function("!document.querySelector('.replan').old")
+    ticks = "[...document.querySelectorAll('.replan input')].map((x) => x.checked)"
+    assert p.evaluate(ticks) == [True, False], p.evaluate(ticks)
+    assert p.evaluate("document.activeElement === document.querySelectorAll('.replan input')[1]")
     p.click(".replan >> text=Change the plan")
     assert p.evaluate(PLAN) == ["Idea 4", "Two in pictures", "Idea 5", "Idea 6", "Idea 7"], p.evaluate(PLAN)
     assert not p.evaluate("Courses.get('x').plan.proposal") and "The plan is changed" in p.inner_text(".replan")
