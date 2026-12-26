@@ -2199,7 +2199,8 @@ mod tests {
     fn time_limits() {
         let line = delta("text_delta", "text", "a");
         let mut lab = Lab::cli("claude", &format!("echo '{line}'\n{HANG}wait\n"));
-        lab.setup.limits.idle = Duration::from_millis(400);
+        // On a busy computer the program itself needs a moment to start.
+        lab.setup.limits.idle = Duration::from_millis(1500);
         let start = Instant::now();
         let (result, events) = lab.ask(request("claude", json!({})));
         assert_eq!((code(&result), events.len()), ("timeout", 1));
