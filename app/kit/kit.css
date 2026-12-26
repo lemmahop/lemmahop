@@ -2,6 +2,37 @@
 * {
   box-sizing: border-box;
 }
+:root {
+  --gap: 10px;
+  --round: 14px;
+  --mono: ui-monospace, "JetBrains Mono", "Cascadia Code", Menlo, monospace;
+  --info-soft: color-mix(in srgb, var(--info) 16%, var(--paper));
+}
+/* What a tone means for whatever has one. */
+[tone="accent"] {
+  --tone: var(--accent);
+  --tone-soft: var(--accent-soft);
+}
+[tone="good"] {
+  --tone: var(--good);
+  --tone-soft: var(--good-soft);
+}
+[tone="bad"] {
+  --tone: var(--bad);
+  --tone-soft: var(--bad-soft);
+}
+[tone="warn"] {
+  --tone: var(--warn);
+  --tone-soft: var(--warn-soft);
+}
+[tone="info"] {
+  --tone: var(--info);
+  --tone-soft: var(--info-soft);
+}
+[tone="quiet"] {
+  --tone: var(--dim);
+  --tone-soft: var(--soft);
+}
 html {
   background: transparent;
 }
@@ -16,7 +47,8 @@ body {
   overflow: hidden;
   -webkit-text-size-adjust: 100%;
 }
-p {
+p,
+pre {
   margin: 0;
 }
 main > * + *,
@@ -48,34 +80,145 @@ button,
 select,
 input[type="number"],
 input[type="text"] {
-  min-height: 40px;
-  padding: 6px 14px;
+  min-height: 42px;
+  padding: 7px 15px;
   background: var(--raised);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 13px;
 }
+/* The same buttons as around the tool. */
 button {
+  font-weight: 600;
+  line-height: 1.3;
   cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    transform 0.08s;
 }
 button:hover:not(:disabled) {
   background: var(--hover);
 }
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.5;
   cursor: default;
+}
+button[tone] {
+  background: var(--tone-soft);
+  border-color: var(--tone);
 }
 button[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: var(--accent);
 }
-input[type="number"] {
+button[look="primary"] {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+  box-shadow: 0 3px 0 var(--accent-edge);
+}
+button[look="primary"]:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 88%, white);
+}
+button[look="primary"]:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--accent-edge);
+}
+button[look="quiet"] {
+  background: none;
+  border-color: transparent;
+  color: var(--accent);
+}
+button[look="quiet"]:hover:not(:disabled) {
+  background: var(--hover);
+}
+select,
+input[type="number"],
+input[type="text"] {
+  background-color: var(--soft);
+}
+input[type="number"],
+input.short {
   width: 7em;
 }
 input[type="range"] {
+  display: block;
   width: 100%;
-  min-height: 32px;
+  height: 40px;
   margin: 0;
-  accent-color: var(--accent);
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: grab;
+}
+input[type="range"]:active {
+  cursor: grabbing;
+}
+input[type="range"]:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 8px;
+  background:
+    linear-gradient(
+      to right,
+      var(--accent) var(--at, 0%),
+      transparent var(--at, 0%)
+    ),
+    var(--rail);
+}
+input[type="range"]::-moz-range-track {
+  height: 8px;
+  border-radius: 8px;
+  background:
+    linear-gradient(
+      to right,
+      var(--accent) var(--at, 0%),
+      transparent var(--at, 0%)
+    ),
+    var(--rail);
+}
+/* The same drop of a handle as in the lessons. */
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 28px;
+  height: 24px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 52% 48% 46% 54% / 60% 58% 42% 40%;
+  background: var(--accent);
+  box-shadow:
+    inset 0 -4px 0 var(--accent-edge),
+    0 2px 4px #0004;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 28px;
+  height: 24px;
+  border: 0;
+  border-radius: 52% 48% 46% 54% / 60% 58% 42% 40%;
+  background: var(--accent);
+  box-shadow: inset 0 -4px 0 var(--accent-edge);
+}
+table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+th {
+  color: var(--dim);
+  font-weight: 600;
+  font-size: 15px;
 }
 :focus {
   outline: none;
@@ -91,6 +234,7 @@ nav {
 nav button {
   min-height: 34px;
   padding: 3px 12px;
+  font-weight: 400;
   font-size: 14px;
   color: var(--dim);
   background: none;
@@ -100,6 +244,10 @@ nav button {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+}
+/* Things with their name above them stand on one line with those without. */
+.row:has(> .k-field) {
+  align-items: end;
 }
 .slider,
 .choice {
@@ -116,13 +264,35 @@ nav button {
   flex-wrap: wrap;
   gap: 8px;
 }
+/* One piece out of several, as in the lessons. */
 .taps {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  overflow: hidden;
 }
 .taps button {
-  padding: 6px 12px;
+  min-height: 40px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 0;
+  background: var(--soft);
+}
+.taps button + button {
+  border-left: 1px solid var(--line);
+}
+.taps button:active:not(:disabled) {
+  transform: none;
+}
+.taps button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.taps button:focus-visible {
+  outline-offset: -4px;
+}
+.taps button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--on-accent);
 }
 .choice span,
 .slider span,
@@ -137,12 +307,15 @@ nav button {
   display: inline-block;
   min-width: 6em;
   padding: 8px 14px;
-  background: var(--soft);
-  border-radius: 12px;
+  background: var(--tone-soft, var(--soft));
+  border-radius: var(--round);
+  font-variant-numeric: tabular-nums;
 }
 .readout b {
   display: block;
-  font-size: 20px;
+  font-size: 21px;
+  line-height: 1.3;
+  color: var(--tone, inherit);
 }
 .readout span {
   color: var(--dim);
@@ -163,12 +336,342 @@ nav button {
   border-radius: 4px;
   vertical-align: 4px;
 }
+.legend .bars,
+.legend .dots {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.legend .dots {
+  border-radius: 50%;
+}
 .plot .grid {
   stroke: var(--line);
 }
 .plot text {
   fill: var(--dim);
   font-size: 13px;
+}
+/* The picture shrinks on a phone, and its letters would with it. */
+@media (max-width: 480px) {
+  .plot text {
+    font-size: 17px;
+  }
+  th,
+  td {
+    padding: 7px 8px;
+  }
+  .readout {
+    padding: 7px 12px;
+  }
+}
+
+/* the pieces in ui.ts */
+.k-stack,
+.k-columns {
+  display: grid;
+  gap: var(--gap);
+}
+.k-columns {
+  column-gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.k-stack > *,
+.k-columns > * {
+  min-width: 0;
+}
+.k-card {
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid var(--tone, var(--line));
+  border-radius: 16px;
+  background: var(--tone-soft, var(--raised));
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+.k-card > * + * {
+  margin-top: 6px;
+}
+.k-card > b:first-child {
+  display: block;
+  font-weight: 700;
+}
+button.k-card:hover:not(:disabled):not([tone], [aria-pressed="true"]) {
+  border-color: var(--dim);
+  background: var(--raised);
+}
+button.k-card:disabled {
+  opacity: 1;
+}
+button.k-card[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.k-message {
+  min-height: 46px;
+  padding: 11px 16px;
+  border-radius: var(--round);
+  background: var(--tone-soft, var(--soft));
+}
+.k-message[tone] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 45%, transparent);
+}
+/* It keeps its place, so nothing jumps while somebody tries things out. */
+.k-message:empty {
+  visibility: hidden;
+}
+.k-badge {
+  display: inline-block;
+  padding: 1px 10px;
+  border-radius: 20px;
+  background: var(--tone-soft, var(--soft));
+  color: var(--tone, var(--dim));
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.k-badge:empty {
+  display: none;
+}
+.k-bars {
+  display: grid;
+  gap: 12px;
+}
+.k-bars > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+}
+.k-bars b {
+  font-variant-numeric: tabular-nums;
+}
+.k-bars p {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 16px;
+  border-radius: 6px;
+  background: var(--soft);
+}
+.k-bars i {
+  display: block;
+  height: 100%;
+  border-radius: 6px;
+  background: var(--tone, var(--info));
+  transition: width 0.18s;
+}
+.k-bars u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.k-table {
+  overflow-x: auto;
+}
+.k-table table {
+  width: 100%;
+}
+.k-table.compact table {
+  width: auto;
+  margin: 0 auto;
+}
+.k-table.compact :is(th, td) {
+  text-align: center;
+}
+.k-table .strong {
+  font-weight: 700;
+}
+.k-table [tone] {
+  background: var(--tone-soft);
+}
+.k-table td[tone] {
+  color: var(--tone);
+  font-weight: 600;
+}
+.k-table td button {
+  min-height: 38px;
+  min-width: 44px;
+  padding: 4px 12px;
+}
+.k-code {
+  padding: 10px 0;
+  overflow-x: auto;
+  border-radius: var(--round);
+  background: var(--soft);
+  font: 15px/1.6 var(--mono);
+}
+.k-code span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 14px 0 11px;
+  border-left: 3px solid transparent;
+}
+.k-code .on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.k-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.k-toggle:hover:not(:disabled) {
+  background: none;
+}
+.k-toggle i {
+  flex: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border-radius: 26px;
+  background: var(--rail);
+  transition: background 0.15s;
+}
+.k-toggle i::before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: transform 0.15s;
+}
+.k-toggle[aria-checked="true"] i {
+  background: var(--accent);
+}
+.k-toggle[aria-checked="true"] i::before {
+  background: var(--on-accent);
+  transform: translateX(18px);
+}
+.k-field {
+  display: inline-grid;
+  gap: 4px;
+}
+.k-field > span {
+  color: var(--dim);
+  font-size: 15px;
+}
+.k-field > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.k-steps button {
+  width: 42px;
+  padding: 0;
+  font-size: 20px;
+}
+.k-steps b {
+  min-width: 2.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.k-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.k-player button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  padding: 0;
+}
+.k-player svg {
+  width: 20px;
+}
+.k-player input {
+  flex: 1;
+  min-width: 0;
+  margin: 0 4px;
+}
+.k-player b {
+  min-width: 3.2em;
+  text-align: right;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.k-trays {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 12px;
+}
+/* Two of them are a store and a line. Both need the room. */
+.k-trays.lines {
+  grid-template-columns: 1fr;
+}
+.k-trays.from > :first-child {
+  grid-column: 1 / -1;
+}
+.k-trays section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.k-trays section > span {
+  color: var(--dim);
+  font-size: 15px;
+}
+.k-tray {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
+  gap: 8px;
+  min-height: 62px;
+  padding: 8px;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: var(--soft);
+}
+.k-tray.free,
+.k-tray.over {
+  border-color: var(--accent);
+  cursor: pointer;
+}
+.k-tray.over {
+  background: var(--accent-soft);
+}
+.k-tile {
+  max-width: 100%;
+  border: 2px solid var(--tone, var(--line));
+  background: var(--tone-soft, var(--raised));
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  touch-action: none;
+}
+.k-tile:not(:disabled) {
+  cursor: grab;
+}
+.k-tile:disabled {
+  opacity: 1;
+}
+.k-tile.held {
+  position: relative;
+  z-index: 2;
+  border-color: var(--accent);
+  box-shadow: 0 8px 24px #0004;
+  transition: none;
+  cursor: grabbing;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
 
 /* the board */

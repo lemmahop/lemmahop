@@ -183,6 +183,11 @@ with sync_playwright() as pw:
     found = exam(beam.replace("function draw() {", "function draw() {\n      for (;;) {}"))
     assert any("never ends" in x or "too long" in x for x in found), found
     assert any("already" in x or "beginning" in x for x in exam(beam.replace("judge(state, goal, setup) {", "judge(state, goal, setup) {\n    return [{ ok: true, text: 'Yes' }];"))), "a judge that always agrees"
+    # Valid code that the parser of the app does not know, and a table that only fits a wide page.
+    assert not exam(beam.replace("function draw() {", "function draw() {\n      const two = [1, 2]; [two[0], two[1]] = [two[1], two[0]];"))
+    wide = exam(beam.replace("function draw() {", "root.append(kit.table({ rows: [Array(9).fill('eight')] }));\n    function draw() {"))
+    assert all("cut off" in x and "width of 320" in x for x in wide), wide
+    assert wide, "a table that is cut off"
     p.evaluate("window.reached = []; window.addEventListener('message', (e) => reached.push(e.data))")
     spy = """(() => { const out = [];
       const attempt = (name, run) => { try { const r = run(); out.push(name + ': ' + (r === undefined || r === null ? 'nothing' : 'REACHED')) } catch (e) { out.push(name + ': ' + e.name) } };
@@ -204,6 +209,85 @@ with sync_playwright() as pw:
       const m = Tools.mount({ tool: 'flight', setup: LEVEL.setup }); document.body.append(m.el);
       m.describe().catch(() => {}); await new Promise((r) => setTimeout(r, 800)); m.close(); m.el.remove() }""".replace("ELSEWHERE", f"http://127.0.0.1:{stranger.server_port}"), beam)
     assert not knocks and p.evaluate("location.pathname") == "/" and len(p.context.pages) == 1, knocks
+
+    # --- the pieces of the kit, in the hands of somebody who uses them
+    p.set_viewport_size({"width": 1000, "height": 1000})
+    p.evaluate("""() => {
+      const code = `tool({
+        start: () => ({ sort: { open: ["a", "b"], one: [], two: ["c"] }, line: { store: ["x", "y"], row: [] }, on: false, n: 1, age: null, at: 0 }),
+        show(root, { state, change, locked: disabled }) {
+          const set = (key) => (value) => { state[key] = value; change(state); };
+          kit.style(".mine { color: rgb(1, 2, 3) }"); kit.style("@import url(ELSEWHERE/style.css); .mine { background: url(ELSEWHERE/ground.png) }");
+          root.append(
+            kit.trays({ tiles: { a: "Rent", b: "Food", c: "Cinema" }, trays: [{ id: "open", label: "To sort" }, { id: "one", label: "Needs", most: 1 }, { id: "two", label: "Wants" }], state: state.sort, change: set("sort"), disabled }),
+            kit.trays({ tiles: { x: "NOT", y: "A" }, trays: [{ id: "store", label: "Tiles", supply: true }, { id: "row", label: "Formula" }], state: state.line, change: set("line"), disabled }),
+            kit.row(kit.toggle({ label: "Closed", value: state.on, change: set("on"), disabled }), kit.stepper({ label: "Coins", value: state.n, min: 0, max: 2, change: set("n"), disabled }),
+              kit.field({ label: "Age", unit: "years", value: state.age, max: 120, change: set("age"), disabled })),
+            kit.player({ at: state.at, end: 3, speed: 20, change: set("at"), disabled }),
+            kit.el("p", { class: "mine" }, "Mine"));
+        },
+        judge: (s) => [{ ok: s.n === 2, text: "Coins: " + s.n }],
+        describe: (s) => JSON.stringify(s),
+      });`.replaceAll("ELSEWHERE", "http://127.0.0.1:PORT");
+      Courses.update('x', (c) => ({ ...c, tools: [...c.tools, { ...c.tools[0], id: 'pieces', time: 4, code }] }));
+      window.m = Tools.mount({ tool: 'pieces', setup: {} }); m.el.id = 'pieces'; m.el.style = 'position:fixed;inset:0;z-index:99;background:white;padding:20px'; document.body.append(m.el) }""".replace("PORT", str(stranger.server_port)))
+    p.wait_for_selector("#pieces.tool:not(.starting), #pieces .tool:not(.starting)")
+    f = p.locator("#pieces iframe").content_frame
+    said = lambda: json.loads(p.evaluate("m.describe()"))
+    has = lambda key, value: p.wait_for_function("async ([key, value]) => JSON.stringify(JSON.parse(await m.describe())[key]) === value", arg=[key, json.dumps(value, separators=(",", ":"))])
+    tile = lambda name: f.get_by_role("button", name=name, exact=True)
+    # A tap chooses a tile, and a tap on a tray puts it there.
+    tile("Rent").click()
+    f.get_by_role("button", name="Put Rent here: Needs").click()
+    has("sort", {"open": ["b"], "one": ["a"], "two": ["c"]})
+    # With the keyboard. Only one fits, so the two change places.
+    tile("Food").focus()
+    p.keyboard.press("Enter")
+    f.get_by_role("button", name="Put Food here: Needs").focus()
+    p.keyboard.press("Enter")
+    has("sort", {"open": ["a"], "one": ["b"], "two": ["c"]})
+    # Pulled in front of another one.
+    a, b = tile("Rent").bounding_box(), tile("Cinema").bounding_box()
+    p.mouse.move(a["x"] + 10, a["y"] + 10)
+    p.mouse.down()
+    p.mouse.move(b["x"] - 30, b["y"] + 12, steps=4)
+    p.mouse.move(b["x"] + 6, b["y"] + 12, steps=4)
+    p.mouse.up()
+    has("sort", {"open": [], "one": ["b"], "two": ["a", "c"]})
+    tile("Rent").focus()
+    p.keyboard.press("ArrowRight")
+    has("sort", {"open": [], "one": ["b"], "two": ["c", "a"]})
+    f.get_by_text("Undo").click()
+    has("sort", {"open": [], "one": ["b"], "two": ["a", "c"]})
+    # Out of a store that never runs out, and back.
+    for name in ("NOT", "NOT", "A"):
+        tile(name).first.click()
+    has("line", {"store": ["x", "y"], "row": ["x", "x", "y"]})
+    tile("NOT").nth(1).click()
+    has("line", {"store": ["x", "y"], "row": ["x", "y"]})
+    f.get_by_role("switch", name="Closed").click()
+    f.get_by_role("button", name="Coins: More").click()
+    assert f.get_by_role("button", name="Coins: More").is_disabled()
+    age = f.get_by_role("textbox", name="Age, years")
+    age.fill("12.5")
+    has("age", 12.5)
+    age.fill("400")
+    age.press("Tab")
+    has("age", 120)
+    assert age.input_value() == "120"
+    age.fill("")
+    has("age", None)
+    f.get_by_role("button", name="Play").click()
+    has("at", 3)
+    f.get_by_role("button", name="Play").wait_for()
+    f.get_by_role("button", name="One step back").click()
+    has("at", 2)
+    assert [said()["on"], said()["n"]] == [True, 2] and p.evaluate("m.judge({}).then((r) => r[0].ok)")
+    # Its own styles count, and cannot fetch anything.
+    assert f.locator(".mine").evaluate("(el) => getComputedStyle(el).color") == "rgb(1, 2, 3)"
+    shot(p, "pieces")
+    assert not knocks, knocks
+    p.evaluate("m.close(); document.getElementById('pieces').remove()")
 
     assert not errors, errors
     p.context.close()

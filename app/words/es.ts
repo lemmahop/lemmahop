@@ -2201,4 +2201,10 @@ Words.add("es", {
     "La descarga está dañada. Inténtalo de nuevo.",
   "Show me where": "Muéstrame dónde",
   "Writing new questions": "Escribir preguntas nuevas",
+  "Put {} here: {}": "Pon {} aquí: {}",
+  Less: "Menos",
+  Play: "Reproducir",
+  Step: "Paso",
+  "One step back": "Un paso atrás",
+  "One step forward": "Un paso adelante",
 });

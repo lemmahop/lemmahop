@@ -2223,4 +2223,10 @@ Words.add("de", {
     "Der Download ist beschädigt. Versuch es noch einmal.",
   "Show me where": "Zeig mir, wo",
   "Writing new questions": "Neue Fragen schreiben",
+  "Put {} here: {}": "{} hierhin legen: {}",
+  Less: "Weniger",
+  Play: "Abspielen",
+  Step: "Schritt",
+  "One step back": "Ein Schritt zurück",
+  "One step forward": "Ein Schritt weiter",
 });

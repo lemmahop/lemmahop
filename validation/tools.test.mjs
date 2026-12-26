@@ -12,6 +12,7 @@ globalThis.tr = (parts, ...values) =>
   typeof parts === "string" ? parts : String.raw({ raw: parts }, ...values);
 await load(
   "kit/parts",
+  "kit/ui",
   "kit/examples",
   "tools",
   "toolsmith",
@@ -69,6 +70,61 @@ test("everything that wires connect has one name", () => {
   assert.notEqual(net("A.0"), net("A.1"));
 });
 
+test("a tile goes from one tray to another, and only where there is room", () => {
+  const trays = [
+      { id: "store", supply: true },
+      { id: "line" },
+      { id: "one", most: 1 },
+      { id: "two", most: 2 },
+    ],
+    lists = { store: ["a", "b"], line: ["a", "b", "c"], one: ["x"], two: [] },
+    go = (from, to) => moved(lists, trays, from, to);
+  // Out of a supply comes one more, and what goes back is gone.
+  assert.deepEqual(go(["store", 1], ["line", 0]), {
+    ...lists,
+    line: ["b", "a", "b", "c"],
+  });
+  assert.deepEqual(go(["line", 1], ["store", 0]), {
+    ...lists,
+    line: ["a", "c"],
+  });
+  assert.equal(go(["store", 0], ["store", 1]), null);
+  // The place counts from before the tile was taken out.
+  assert.deepEqual(go(["line", 0], ["line", 3]).line, ["b", "c", "a"]);
+  assert.deepEqual(go(["line", 2], ["line", 0]).line, ["c", "a", "b"]);
+  assert.equal(go(["line", 1], ["line", 2]), null);
+  // Where only one fits, they change places.
+  assert.deepEqual(go(["line", 1], ["one", 0]), {
+    ...lists,
+    line: ["a", "x", "c"],
+    one: ["b"],
+  });
+  assert.deepEqual(go(["store", 0], ["one", 0]).one, ["a"]);
+  assert.equal(
+    moved({ ...lists, two: ["y", "z"] }, trays, ["line", 0], ["two", 0]),
+    null,
+  );
+  assert.equal(go(["line", 9], ["two", 0]), null);
+  assert.deepEqual(lists.line, ["a", "b", "c"]);
+});
+
+test("numbers are understood the way people type them", () => {
+  for (const [text, n] of [
+    ["1.5", 1.5],
+    ["1,5", 1.5],
+    ["−3", -3],
+    ["1,234.5", 1234.5],
+    ["1.234,5", 1234.5],
+    ["1 000", 1000],
+    ["1,000", 1000],
+    ["1,000,000", 1000000],
+    ["0,125", 0.125],
+  ])
+    assert.equal(typed(text), n, text);
+  for (const text of ["", "-", ".", "five"])
+    assert.ok(Number.isNaN(typed(text)));
+});
+
 test("a loop without an end is stopped, whatever it looks like", () => {
   const endless = [
     "for (;;) {}",
@@ -103,6 +159,17 @@ test("the guard changes nothing else", () => {
   const plain = new Function(code)(),
     guarded = new Function("__tick", guard(code))(() => {});
   assert.deepEqual(guarded, plain);
+});
+
+test("the guard leaves code alone that its parser does not know", () => {
+  const code = `const a = [3, 1, 2];
+    for (let i = 0; i < 2; i++) if (a[i] > a[i + 1]) { [a[i], a[i + 1]] = [a[i + 1], a[i]]; }
+    const o = { l: 1, r: 2 }; [o.l, o.r] = [o.r, o.l];
+    return [a, o]`;
+  assert.deepEqual(
+    new Function("__tick", guard(code))(() => {}),
+    [[1, 2, 3], { l: 2, r: 1 }],
+  );
 });
 
 test("a mistake in the code is named with its line", () => {

@@ -57,7 +57,9 @@ export function guard(code: string) {
     out = out.slice(0, at) + text + out.slice(at);
   return out;
 }
-// The line that JavaScript cannot read. A browser does not say which one it is.
+// The line that JavaScript cannot read. A browser does not say which one it is. Only for
+// code that the browser has refused: this parser also refuses a little that is right,
+// such as [a[i], a[j]] = [a[j], a[i]].
 export function unreadable(code: string) {
   let at = -1;
   javascriptLanguage.parser.parse(code).iterate({
@@ -84,6 +86,14 @@ const words = [
   "Tap a part to change it.",
   "Turn",
   "Remove",
+  "Put {} here: {}",
+  "Less",
+  "More",
+  "Play",
+  "Pause",
+  "Step",
+  "One step back",
+  "One step forward",
 ];
 // The names a tool uses for the colours of the app.
 const colours: Record<string, string> = {
@@ -94,11 +104,17 @@ const colours: Record<string, string> = {
   hover: "hover",
   paper: "panel",
   soft: "ground",
+  rail: "shade",
   accent: "violet",
   "accent-soft": "violet-soft",
+  "accent-edge": "violet-shade",
+  "on-accent": "on-violet",
   good: "moss",
+  "good-soft": "moss-soft",
   bad: "berry",
+  "bad-soft": "berry-soft",
   warn: "amber",
+  "warn-soft": "amber-soft",
   info: "sky",
 };
 function look() {
@@ -371,15 +387,16 @@ async function exam(
   samples: Sample[],
   library?: CoursePicture[],
 ): Promise<Findings> {
-  const syntax = unreadable(code);
-  if (syntax) return { problems: [syntax], says: [] };
   const rows = await Promise.all(
     [320, 700].map(async (width) => {
       const f = hidden(code, library, width);
       try {
         return await f.ask<Findings>({ do: "exam", samples }, 90000);
       } catch (e) {
-        return { problems: [(e as Error).message], says: [] };
+        const { message } = e as Error,
+          line =
+            message.startsWith("JavaScript cannot read") && unreadable(code);
+        return { problems: [line || message], says: [] };
       } finally {
         f.close();
       }

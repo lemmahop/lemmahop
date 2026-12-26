@@ -2222,4 +2222,10 @@ Words.add("fr", {
     "Le fichier téléchargé est endommagé. Réessaie.",
   "Show me where": "Montre-moi où",
   "Writing new questions": "Écrire de nouvelles questions",
+  "Put {} here: {}": "Placer {} ici : {}",
+  Less: "Moins",
+  Play: "Lire",
+  Step: "Étape",
+  "One step back": "Un pas en arrière",
+  "One step forward": "Un pas en avant",
 });

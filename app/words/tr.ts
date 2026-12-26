@@ -2181,4 +2181,10 @@ Words.add("tr", {
   "The download is damaged. Try again.": "İndirilen dosya bozuk. Yeniden dene.",
   "Show me where": "Nerede olduğunu göster",
   "Writing new questions": "Yeni sorular yazılıyor",
+  "Put {} here: {}": "{} buraya koy: {}",
+  Less: "Azalt",
+  Play: "Oynat",
+  Step: "Adım",
+  "One step back": "Bir adım geri",
+  "One step forward": "Bir adım ileri",
 });

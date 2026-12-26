@@ -3,6 +3,7 @@
 // network, no files and no way to the page but this one port, over which only plain
 // data goes. app/tools.ts is the other end.
 import * as parts from "./parts.ts";
+import * as ui from "./ui.ts";
 import { board } from "./board.ts";
 import { exam } from "./exam.ts";
 import { picture } from "./picture.ts";
@@ -128,8 +129,8 @@ export function mount() {
 }
 function buttons() {
   bar.hidden = locked;
-  (undo as HTMLButtonElement).disabled = !past.length;
-  (again as HTMLButtonElement).disabled = state === first;
+  undo.set({ disabled: !past.length });
+  again.set({ disabled: state === first });
 }
 function change(next: any) {
   if (locked) return;
@@ -218,8 +219,12 @@ const running: (() => void)[] = [],
     },
   };
 
+// How a mistake in the grammar begins. The page looks for its line then.
+const UNREADABLE = "JavaScript cannot read the code";
+
 // --- loading ---------------------------------------------------------------------------
-const kit = { ...parts, board };
+const { typed: _, moved: __, ...pieces } = ui,
+  kit = { ...parts, ...pieces, board };
 function load(code: string) {
   let found: Spec | null = null;
   // Loops and functions count what they do, see guard() in app/tools.ts.
@@ -235,7 +240,16 @@ function load(code: string) {
       );
   };
   const names = ["tool", "kit", "__tick", ...Object.keys(clocks)];
-  new Function(...names, '"use strict";' + code + "\n//# sourceURL=tool.js")(
+  let run: Function;
+  try {
+    run = new Function(
+      ...names,
+      '"use strict";' + code + "\n//# sourceURL=tool.js",
+    );
+  } catch (e) {
+    throw Error(UNREADABLE + ": " + (e as Error).message);
+  }
+  run(
     (given: Spec) => {
       if (found) throw Error("Call tool() only once.");
       for (const name of ["start", "show", "judge", "describe"] as const)

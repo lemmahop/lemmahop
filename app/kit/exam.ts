@@ -220,6 +220,12 @@ export async function exam(samples: Sample[]): Promise<Report> {
       const seen = (what: string) => {
         const wide = document.documentElement.scrollWidth - width,
           tall = document.body.getBoundingClientRect().height,
+          narrow = Math.max(
+            0,
+            ...[...root().querySelectorAll(".k-table")].map(
+              (t) => t.scrollWidth - t.clientWidth,
+            ),
+          ),
           tiny = small(),
           two = crowded(),
           over = cut();
@@ -234,6 +240,11 @@ export async function exam(samples: Sample[]): Promise<Report> {
         if (tall > 1100)
           problems.add(
             `${name}, ${what}: it is ${Math.round(tall)} pixels high at a width of ${width}. Keep it below 1100, or learners cannot see all of it.`,
+          );
+        // Every engine rounds in its own way.
+        if (narrow > 6)
+          problems.add(
+            `${name}, ${what}: a table is ${narrow} pixels wider than there is room at a width of ${width}, so its last column is cut off. Fewer or shorter columns, or the rest in a line below.`,
           );
         if (tiny.length)
           problems.add(
