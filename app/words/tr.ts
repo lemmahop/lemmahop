@@ -2180,4 +2180,5 @@ Words.add("tr", {
   "The download broke off. Try again.": "İndirme yarıda kesildi. Yeniden dene.",
   "The download is damaged. Try again.": "İndirilen dosya bozuk. Yeniden dene.",
   "Show me where": "Nerede olduğunu göster",
+  "Writing new questions": "Yeni sorular yazılıyor",
 });

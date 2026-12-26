@@ -4,7 +4,6 @@
 - [ ] Measure learning with people. The research behind the design comes from other settings.
 - [ ] Run the material of a complete university course through the new writer and audit the lessons.
 - [ ] Fit the memory model to a learner once there are a few hundred answers. Until then it uses published default values.
-- [ ] Fresh recall questions from the tutor. The prompt exists (`Prompts.fresh`), the player accepts them, nothing asks for them yet.
 - [ ] Test the map on a slow laptop and on a packaged macOS build.
 - [ ] Test simultaneous edits on two physical devices.
 - [ ] On macOS, sign in, restart, verify Keychain access and reopen an existing course. Test PDF selection, microphone and bundled Any in a packaged build.

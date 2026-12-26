@@ -121,8 +121,10 @@ def at(p, days, hour=18):
     p.reload()
 
 
-def card(p, lesson, n):
-    return p.evaluate("([t,n])=>Lesson.cards(Courses.find(Courses.get('learning'),t).lesson)[n]", [lesson, n])
+def card(p, lesson):
+    """The question of this lesson that is open now."""
+    return p.evaluate("""(t)=>{const said=[...document.querySelectorAll('#lesson div.check')].at(-1).textContent,e=document.createElement('div');
+      return Lesson.cards(Courses.find(Courses.get('learning'),t).lesson).find((s)=>{showMath(e,s.prompt.split('___')[0]);return said.includes(e.textContent)})}""", lesson)
 
 
 # --- weeks with one course ------------------------------------------------------------
@@ -169,23 +171,31 @@ def weeks(p):
     assert p.locator("#map .stop[data-state=due]").count() == 2
     p.click("#back")
     p.click("#today .hero .primary")
-    asked = []
-    for grade in ("Forgot", "Got it", "Got it"):
+    asked, prompts = [], []
+    for round in range(3):
         box = p.locator(OPEN)
         origin = p.locator("#lesson .step > .kind").first
         text = box.inner_text()
-        lesson = next(t for t in (a, b) if p.evaluate("([t,said])=>{const e=document.createElement('div');showMath(e,Lesson.cards(Courses.find(Courses.get('learning'),t).lesson)[0].prompt);return said.includes(e.textContent)}", [t, text]))
+        lesson = next(t for t in (a, b) if names[t] in origin.text_content())
         asked.append(lesson)
+        s = card(p, lesson)
+        prompts.append(s["prompt"])
         assert ("One more look" if len(asked) == 3 else "From memory") in text
         assert origin.is_hidden() and p.locator("#lesson .step.text").count() == 0, "Neither the name nor the lesson is in view"
-        box.locator("textarea").fill("What I remember")
-        p.keyboard.press("Enter")
-        box = p.locator("#lesson div.check").last
-        assert "A complete answer" in box.inner_text() and names[lesson] in origin.inner_text()
-        assert box.locator(".grades button small").all_inner_texts()[0] == "tomorrow"
+        # The lessons ended with an explanation, so this is something else.
+        assert s["kind"] != "explain", s
+        if round:
+            solve(p, p.locator("#lesson div.check").last, s)
+        else:
+            p.click("#unsure")
+        p.wait_for_selector("#lesson div.check .feedback")
+        said = p.inner_text("#lesson div.check")
+        assert names[lesson] in origin.inner_text() and ("Next recall" in said) == (round < 2), said
+        assert ("Next recall tomorrow" in said) == (round == 0), said
         fits(p)
-        press(p, "1" if grade == "Forgot" else "3")
+        press(p, "Enter")
     lost, kept = asked[:2]
+    assert len(set(prompts)) == 3, "A missed idea is asked from another side"
     assert asked[2] == lost != kept
     said = p.inner_text("#lesson .finish")
     assert "1 of 2 still there" in said and names[c] in said
@@ -198,13 +208,14 @@ def weeks(p):
     at(p, 4, hour=8)
     assert p.inner_text("#today h1").startswith("1 recall")
     p.click("#today .hero .primary")
-    s = card(p, lost, 1)
+    s = card(p, lost)
+    assert s["prompt"] not in prompts
     if s["kind"] != "explain":
         solve(p, p.locator(OPEN), s)
         assert "Next recall" in p.inner_text("#lesson div.check")
         press(p, "Enter")
     else:
-        solve(p, p.locator(OPEN), s)
+        solve(p, p.locator("#lesson div.check"), s)
     assert "All of it is still there" in p.inner_text("#lesson .finish")
     p.click("#deck button:text-is('Enough for today')")
     if lost == a:

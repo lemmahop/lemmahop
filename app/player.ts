@@ -39,6 +39,7 @@ import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
 import { Project } from "./project.ts";
+import { Recall } from "./recall.ts";
 import { Replan } from "./replan.ts";
 import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
@@ -111,7 +112,9 @@ interface Beat {
   extra?: boolean;
   // In a recall, the lesson the question belongs to.
   from?: { course: Pick<Course, "id" | "name">; lesson: LessonData };
-  card?: number;
+  card?: number | string;
+  // This question has been asked before. A new one may take its place.
+  worn?: boolean;
   // A skipped idea was missed, so its lesson is back in the course.
   back?: boolean;
   did?: (() => void) | null;
@@ -1357,6 +1360,16 @@ function check(
       ? [Blocks.render(s.figure)!]
       : []),
     prompt,
+    ...(Lesson.program(s)
+      ? [
+          Blocks.render({
+            type: "figure",
+            kind: "code",
+            code: s.code!,
+            lang: s.lang,
+          })!,
+        ]
+      : []),
     item.el,
     notes,
   );
@@ -1867,6 +1880,7 @@ const goesOn = () => run!.at + 1 < run!.beats.length || !!run!.writing;
 function showBeat() {
   const beat = run!.beats[run!.at];
   if (!beat) return run!.writing ? keepUp(true) : finish();
+  renew(beat);
   const first: HTMLElement[] = [];
   let example: ReturnType<typeof Blocks.example> | undefined;
   for (const s of beat.steps) {
@@ -1907,6 +1921,13 @@ function showBeat() {
   pace();
   if (run!.at > run!.start || beat.extra) reach(first[0]);
   bookmark();
+}
+// Pip may have written a new question while the ones before it were answered.
+function renew(beat: Beat) {
+  const c = beat.worn && Courses.get(beat.from!.course.id),
+    next = c && Recall.next(c, beat.from!.lesson);
+  if (next && next.unseen)
+    Object.assign(beat, { steps: [next.step], card: next.card, worn: false });
 }
 // Something to try in the app itself. The page notices when it happened, and
 // whoever does not want to goes on without it.
@@ -2097,7 +2118,7 @@ function answered(
           : Memory.AGAIN;
     if (!beat.again) remember(beat, grade, r);
     if (grade === Memory.AGAIN && !beat.again && !beat.back)
-      run!.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
+      run!.beats.push(secondTry(beat));
     const when = h(
       "small",
       { style: "display:block;margin-top:14px" },
@@ -2240,7 +2261,7 @@ function rate(
     if (run!.mode === "recall") {
       if (!beat.again) remember(beat, g, r);
       if (g === Memory.AGAIN && !beat.again && !beat.back)
-        run!.beats.push({ steps: beat.steps, from: beat.from, again: 1 });
+        run!.beats.push(secondTry(beat));
     } else run!.grade = g;
     if (r.verdict?.misconception)
       run!.wrong.push({
@@ -2279,6 +2300,17 @@ function rate(
   };
   suggest();
 }
+const secondTry = ({ from, steps }: Beat): Beat => ({
+  steps: [
+    Recall.again(
+      Courses.get(from!.course.id)!,
+      from!.lesson,
+      steps[0] as Check,
+    ),
+  ],
+  from,
+  again: 1,
+});
 function remember(beat: Beat, grade: Grade, r: Finished) {
   const { course, lesson } = beat.from!,
     right = grade > Memory.AGAIN,
@@ -3092,29 +3124,6 @@ function tools(c: Course, t: LessonData): MenuItem[] {
       : []),
   ];
 }
-function pickCard(c: Course, t: LessonData) {
-  const cards = Lesson.cards(t),
-    asked = (c.evidence?.[t.id] || [])
-      .map((e) => e.q)
-      .filter((q) => q !== undefined);
-  // Prefer a question that has not come up yet, then the one asked longest ago.
-  const can = (i: number) => CodeTask.possible(cards[i]);
-  let index = cards.findIndex((_, i) => !asked.includes(i) && can(i));
-  // A skipped idea is first asked with a question that has a clear answer.
-  if (t.brief && !asked.length)
-    index = Math.max(
-      0,
-      cards.findIndex((s, i) => s.kind !== "explain" && can(i)),
-    );
-  if (index < 0)
-    index = cards
-      .map((_, i) => i)
-      .sort(
-        (a, b) =>
-          +can(b) - +can(a) || asked.lastIndexOf(a) - asked.lastIndexOf(b),
-      )[0];
-  return { step: cards[index], card: index };
-}
 const base = (mode: Run["mode"]): Run => ({
   mode,
   at: 0,
@@ -3148,11 +3157,19 @@ function show(data: any) {
       const c = Courses.get(course),
         found = c && Courses.find(c, lesson);
       if (!found) continue;
-      const { step, card } = data.fresh?.[lesson] || pickCard(c!, found.lesson);
+      const { step, card, unseen } =
+        data.fresh?.[lesson] ||
+        Recall.next(
+          c!,
+          found.lesson,
+          run!.beats.at(-1)?.steps[0] as Check | undefined,
+        ) ||
+        {};
       if (step)
         run!.beats.push({
           steps: [step],
           card,
+          worn: unseen === false,
           from: { course: { id: c!.id, name: c!.name }, lesson: found.lesson },
         });
     }

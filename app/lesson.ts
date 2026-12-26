@@ -407,6 +407,8 @@ function problem(s: any): string {
       : "needs something to do that the app notices, and what it was good for";
   if (s.type === "check") {
     if (!text(s.prompt, 900)) return "needs a question";
+    if (program(s) !== undefined && !text(s.code, 1500))
+      return "needs its program as text of up to 1,500 characters";
     const r = checks[s.kind] ? said(checks[s.kind](s)) : "has an unknown kind";
     return (
       r ||
@@ -415,6 +417,9 @@ function problem(s: any): string {
   }
   return "has an unknown type";
 }
+// The program that a question is about. In a gap it is the place to write.
+const program = (s: Check): string | undefined =>
+  ["gap", "code"].includes(s.kind) ? undefined : (s.code ?? undefined);
 const label = (s: any, i: number) =>
   "Step " + (i + 1) + " (" + [s?.type, s?.kind].filter(Boolean).join(" ") + ")";
 function issues(steps: any): string[] {
@@ -863,7 +868,7 @@ const line = (x: ExampleLine, lang?: string) =>
     .join(Languages.id(lang) === "python" ? "  # " : "  // ");
 // The question with its line of code, where it is only read.
 const asked = (s: Check, gap = "…") =>
-  s.kind === "gap" && s.code
+  s.kind !== "code" && s.code
     ? s.prompt + "\n\n```\n" + s.code.replace("___", gap) + "\n```"
     : s.prompt.replace("___", gap);
 // What somebody answered, in words.
@@ -923,6 +928,7 @@ function classic(steps: Step[]) {
   return out;
 }
 export const Lesson = {
+  program,
   steps,
   cards,
   minutes,

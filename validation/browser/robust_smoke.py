@@ -34,17 +34,17 @@ def rewrite(p):
 def late_verdict(p):
     """What the learner chose wins against a verdict that arrives later."""
     p.evaluate("""()=>{Tutor.ready=()=>true;Tutor.judge=()=>new Promise(r=>window.release=()=>r({points:[true],grade:3,feedback:'late'}));
-      const id=Courses.lessons(Courses.get('learning'))[0].id;Courses.update('learning',c=>({...c,done:[id]}));
-      App.go('lesson',{recall:[{course:'learning',lesson:id}]})}""")
+      const t=Courses.lessons(Courses.get('learning'))[0],id=t.id;Courses.update('learning',c=>({...c,done:[id]}));
+      App.go('lesson',{recall:[{course:'learning',lesson:id}],fresh:{[id]:{step:Lesson.cards(t)[0],card:0}}})}""")
     p.fill("#lesson .check textarea", "my answer")
     p.keyboard.press("Enter")
     p.click(".grades button:has-text('Forgot')")
-    p.wait_for_selector("#lesson .check textarea:enabled")
+    p.wait_for_selector("#lesson .check:has-text('One more look')")
     before = p.evaluate("JSON.stringify(Courses.get('learning'))")
     p.evaluate("release()")
     p.wait_for_timeout(100)
     assert p.evaluate("JSON.stringify(Courses.get('learning'))") == before
-    assert p.locator("#deck button:has-text('Compare')").count() == 1 and "late" not in p.inner_text("#lesson")
+    assert p.locator("#lesson .check:has-text('One more look')").count() == 1 and "late" not in p.inner_text("#lesson")
 
 
 def stop_reading(p):

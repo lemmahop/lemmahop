@@ -400,6 +400,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"why":"...","hint":"..."}
 {"type":"check","kind":"gap","prompt":"Which symbol lends \`values\` without giving it away?","code":"let n = count(___values);","lang":"rust","accept":["&"],"why":"...","hint":"..."}
   If something is missing in code, "prompt" is only the question and "code" the line, or a few lines, with the ___. Every sign counts, so "accept" holds exactly what belongs there, in every form that works.
+  A check of any other kind that asks about a program, such as what it prints, takes "code" and "lang" in the same way, without a gap. The program then stands below the question. Never put it into "prompt".
 {"type":"check","kind":"code","prompt":"What \`mean(values)\` must do, in words, and one example: \`mean([1, 2, 6])\` is \`3\`.","starter":"def mean(values):\\n    ...","solution":"def mean(values):\\n    return sum(values) / len(values)","tests":[{"call":"mean([1, 2, 6])","want":"3"},{"call":"mean([])","want":"0","why":"the mistake this test catches"}],"why":"...","hint":"..."}
   The learner completes code and runs it against tests, as in a coding interview. "starter" is valid code and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines.
   6 to 10 "tests": "call" is an expression, "want" the value as an expression that does not use the function. The learner sees the first test as the example, and one more if it has "show":true. All others are hidden and have to pass as well, so together they leave no way around a right solution: nothing in it, one element, repeated values, negative numbers or the border of a condition, whatever fits, and one larger input built by an expression. The prompt says what happens in every one of these cases, in words, such as "for an empty list 0", because nobody can guess it. Every hidden test has a "why" that names the mistake it catches, since the learner sees the first test that fails. A slow solution may only fail if the lesson is about speed.
@@ -1630,16 +1631,33 @@ Example for "Guess from the closest example":
 });
 
 // --- new questions for old ideas -------------------------------------------------------
-const fresh = (ideas: string[]) => ({
-  system: `You write recall questions for a study app. The learner took these lessons days or weeks ago. Your question is asked without the lesson in view.
+interface OldIdea {
+  n: number;
+  lesson: string;
+  can?: string;
+  // What the lesson said, shortened.
+  taught?: string;
+  asked: string[];
+  last_kind?: string;
+  // The error behind their last wrong answer.
+  missed?: string;
+  // The language of its programs, if the lesson lets them write some.
+  code?: string;
+}
+const fresh = (course: string, ideas: OldIdea[]) => ({
+  system: `You write recall questions for a learning app. The learner took these lessons days or months ago and has answered the questions in "asked" since. You write one new question for each idea, so that they have to use the idea again instead of remembering an answer.
 
-For each idea write one new check that needs the same idea in a situation the learner has not seen. It must stand alone and contain every number and fact it needs. If "missed" names an error the learner made before, build the question so that this error would lead to a wrong answer. Vary the kinds. Prefer "number", "choice", "order" and "explain" over "gap".
-
-Solve each one yourself before you write it down. There must be exactly one defensible answer.
+- "n" is the number of the idea. The question needs exactly what "can" says and nothing that "taught" does not contain, apart from everyday knowledge.
+- A new case, not an old one with other numbers. Change the situation, the objects and also what is asked for: go backwards from the result to the cause, find the mistake in somebody's solution, predict what happens if one thing changes, decide between two similar cases, put the steps in order. Whoever knows the answers to all of "asked" by heart must still have to think.
+- Take a situation that somebody likes to think about: a small puzzle, a surprising case, something from daily life or from the field of the course. One or two sentences are enough for it. No story around it and no jokes.
+- If "missed" is there, it is the error they made the last time. Build the question so that this error leads to a wrong answer, and let "why" say what is right instead. Do not mention that they were wrong before.
+- Use another kind than "last_kind". Prefer "number", "order", "sort", "gap" and "choice", because they are quick to answer. Use "explain" for at most one idea in three, and only for a why that no other kind can ask for. "order" and "sort" have at least 4 items. Use "code" only for an idea with "code", in that language, for at most one idea in three.
+- It takes about a minute: at most 70 words, numbers that work in the head. It stands alone, because the lesson is not in view. It contains every number and condition of its case. It never mentions the lesson or an earlier question, and does not teach the idea or name it if the name gives the answer away.
+- "why" explains the answer in 1 to 3 sentences to somebody who missed it.
 
 ${between('{"type":"check","kind":"choice"', "Math goes in")}
-Math goes in $...$ as LaTeX. ${inCode} Use the language of the lesson.`,
-  prompt: guard + "\n" + data({ ideas }),
+Solve each one yourself before you write it down. There must be exactly one defensible answer. Math goes in $...$ as LaTeX. ${inCode} Write in the language of the lessons.`,
+  prompt: guard + "\n" + data({ course, ideas }),
   schema: {
     type: "object",
     properties: {
@@ -1648,10 +1666,10 @@ Math goes in $...$ as LaTeX. ${inCode} Use the language of the lesson.`,
         items: {
           type: "object",
           properties: {
-            id: { type: "string" },
+            n: { type: "integer" },
             check: lessonSchema.properties.steps.items,
           },
-          required: ["id", "check"],
+          required: ["n", "check"],
         },
       },
     },

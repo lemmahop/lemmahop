@@ -140,6 +140,9 @@ interface CheckBase {
   // Asked before anything was explained. A wrong answer costs nothing.
   guess?: boolean;
   figure?: FigureStep;
+  // The program that the question is about. In a gap it holds the place to write.
+  code?: string;
+  lang?: string;
   // The lessons about Lemmahop itself. A wrong answer is asked for, and the
   // answer is a goal of the learner.
   play?: boolean;
@@ -168,9 +171,6 @@ export type SortCheck = CheckBase & {
 export type GapCheck = CheckBase & {
   kind: "gap";
   accept: string[];
-  // The gap is in here instead of in the question.
-  code?: string;
-  lang?: string;
 };
 export interface CodeTest {
   call: string;
@@ -557,6 +557,8 @@ export interface Course {
   activity?: Record<string, { xp: number; items: string[] }>;
   preferences?: Record<string, { style?: string; time: number }>;
   rewrites?: Record<string, LessonData>;
+  // The latest question that Pip wrote for a recall, and the texts of those before.
+  fresh?: Record<string, { time: number; check: Check; old?: string[] }>;
   scenery?: Record<string, Scene>;
   // Landscapes by path, from earlier versions.
   biomes?: Record<string, string>;

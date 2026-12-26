@@ -25,6 +25,8 @@ TUTOR = """(()=>{
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     if(cmd==='tutor_cancel'){gone.add(data.id);return null}
     if(cmd!=='tutor')return null;
+    // Pip also writes new questions for the next recall. This is not about them.
+    if(data.request.system.startsWith('You write recall questions'))throw {code:'failed',message:'Not today'};
     asked.push(data.request);
     while(hold&&!gone.has(data.request.id))await new Promise(r=>setTimeout(r,20));
     if(gone.has(data.request.id))throw {code:'cancelled',message:''};

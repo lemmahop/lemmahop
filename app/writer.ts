@@ -23,6 +23,7 @@ import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
+import { Recall } from "./recall.ts";
 import type { ToolGuide } from "./prompts.ts";
 import { Scenes } from "./scenes.ts";
 import { Sources } from "./sources.ts";
@@ -520,8 +521,9 @@ function tidy(s: any): any {
         if (typeof row[k] !== "string" || !row[k].trim()) delete row[k];
       return row;
     });
+  if (t.type === "check" && t.kind !== "code" && t.code)
+    t.code = plainCode(t.code);
   if (t.type === "check" && t.kind === "gap") {
-    if (t.code) t.code = plainCode(t.code);
     if (Array.isArray(t.accept)) t.accept = t.accept.map(Lesson.bare);
   }
   if (t.type === "check") {
@@ -1377,6 +1379,108 @@ async function fill(courseId: string) {
     timer = setTimeout(pump, 300);
   }
 }
+// New questions for ideas that come back soon, see recall.ts. Somebody else solves
+// each of them first. Without a tutor the old questions do.
+const stale = (c: Course) =>
+  c.plan?.write === "paused"
+    ? []
+    : Recall.wanted(c)
+        .filter((t) => (unlucky.get(key(c.id, t.id)) || 0) < 2)
+        .slice(0, 6);
+// Ideas for which no question passed. Nobody asks for them without end.
+const unlucky = new Map<string, number>();
+let asking = false;
+async function renew(courseId: string) {
+  const c = Courses.get(courseId)!,
+    list = stale(c),
+    scope = Progress.scope(),
+    k = key(courseId, "questions");
+  asking = true;
+  try {
+    if (!Courses.room()) throw full();
+    const { questions } = await Tutor.json(
+        {
+          ...Prompts.fresh(
+            c.name,
+            list.map((t, i) => ({
+              n: i + 1,
+              lesson: t.name,
+              can: t.can,
+              taught:
+                Lesson.steps(t)
+                  .flatMap((s) => (s.type === "text" ? [s.text] : []))
+                  .join("\n")
+                  .slice(0, 1800) || undefined,
+              asked: Recall.asked(c, t).map((x) => x.slice(0, 300)),
+              last_kind: Recall.lastKind(c, t),
+              missed: c.evidence?.[t.id]?.findLast((e) => e.type === "recall")
+                ?.confusion,
+              code: (
+                Lesson.steps(t).find((s) => CodeTask.is(s)) as
+                  { lang?: string } | undefined
+              )?.lang,
+            })),
+          ),
+          kind: "background",
+          title: "Writing new questions",
+        },
+        (v) =>
+          Array.isArray(v?.questions) && v.questions.length
+            ? []
+            : ["Return the list of questions."],
+      ),
+      made = questions.flatMap((q: any) => {
+        const t = list[q?.n - 1],
+          step = tidy({ ...q?.check, type: "check" });
+        // The question stands on its own, there is nothing to show with it.
+        delete step.figure;
+        delete step.guess;
+        return t &&
+          step.kind !== "tool" &&
+          !Lesson.problem(step) &&
+          !Recall.asked(c, t).includes(step.prompt)
+          ? [{ id: t.id, step: step as Check }]
+          : [];
+      }),
+      { found } = made.length
+        ? await reader(
+            c.name,
+            made.map((x: { step: Check }) => x.step),
+            { alone: true },
+          )
+        : { found: new Map<number, string[]>() };
+    const good = made.filter((_: unknown, i: number) => !found.has(i + 1));
+    if (scope !== Progress.scope() || !Courses.get(courseId)) return;
+    for (const { id } of list) {
+      const own = key(courseId, id);
+      if (good.some((x: { id: string }) => x.id === id)) unlucky.delete(own);
+      else unlucky.set(own, (unlucky.get(own) || 0) + 1);
+    }
+    trouble.delete(k);
+    if (!good.length) return;
+    Courses.update(courseId, (now) =>
+      good.reduce(
+        (all: Course, x: { id: string; step: Check }) =>
+          Recall.keep(all, x.id, x.step),
+        now,
+      ),
+    );
+  } catch (error: any) {
+    // What passes by itself, such as a used up limit, does not count.
+    const passes = ["limit", "offline", "login", "missing", "full"].includes(
+        error.code,
+      ),
+      count = (trouble.get(k)?.count || 0) + (passes ? 0 : 1);
+    trouble.set(k, {
+      count,
+      until: Date.now() + (passes ? 15 : 2 ** count) * 60000,
+    });
+  } finally {
+    asking = false;
+    clearTimeout(timer);
+    timer = setTimeout(pump, 300);
+  }
+}
 // Lessons in the making that nobody needs any more.
 function drop(courseId: string, ids: string[]) {
   for (const job of jobs.values())
@@ -1435,6 +1539,15 @@ function pump() {
     if (filling.has(c.id) || bad?.count! >= 3 || !bare(c).length) continue;
     if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
     else fill(c.id);
+  }
+  for (const c of asking ? [] : Courses.all()) {
+    const bad = trouble.get(key(c.id, "questions"));
+    if (bad?.count! >= 3 || !stale(c).length) continue;
+    if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
+    else {
+      renew(c.id);
+      break;
+    }
   }
   // One drawing request at a time, and not while the learner waits for a lesson.
   for (const c of painting || jobs.size ? [] : Courses.all()) {
@@ -1825,6 +1938,8 @@ window.addEventListener("tutorChanged", () => {
   pausedUntil = 0;
   pump();
 });
+// Other ideas come back tomorrow, and they may need a new question.
+window.addEventListener("newday", pump);
 Courses.onChange(() => {
   clearTimeout(timer);
   // Deleting a course makes room again.

@@ -2200,4 +2200,5 @@ Words.add("es", {
   "The download is damaged. Try again.":
     "La descarga está dañada. Inténtalo de nuevo.",
   "Show me where": "Muéstrame dónde",
+  "Writing new questions": "Escribir preguntas nuevas",
 });

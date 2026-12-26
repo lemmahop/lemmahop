@@ -132,11 +132,13 @@ def main(p):
         n = int(p.text_content("#lesson .step > .kind").split(" · ")[0].split()[-1])
         seen.add(n)
         if n == 1:
-            # Its lesson was written before it was skipped, so it asks the way that lesson does.
-            p.click("#unsure")
-            p.click(".grades button:has-text('Got it')")
-            continue
-        reply(p, None if n == 2 else n)
+            # Its lesson was written before it was skipped, so it asks a question of that lesson.
+            s = p.evaluate("Player.context().open")
+            assert s["kind"] == "choice", s
+            p.click(f"#lesson .option[data-index='{s['correct']}']")
+            p.wait_for_selector("#lesson .check .feedback")
+        else:
+            reply(p, None if n == 2 else n)
         if n == 2:
             assert "Its lesson is back in your course" in p.inner_text("#lesson")
         p.click("#deck button.primary")

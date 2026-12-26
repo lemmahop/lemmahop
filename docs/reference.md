@@ -91,6 +91,8 @@ Open **⋯ → Goal and pace** on a course card and choose **Recalls**. An idea 
 
 The dates of everything you have learned in the course change right away, and change back if you return to the earlier choice. An idea you missed still comes back the next day.
 
+A recall asks a question you have not seen, as long as there is one, and changes its form: a number today, an explanation the next time. Every lesson brings a few questions for this. When they are used up, or after you missed an idea, Pip writes a new one a day ahead, with another situation and aimed at your mistake. A second reader solves it before you see it. Without a tutor or a connection you get the question that was asked longest ago. If you miss an idea, a short question asks for it from another side at the end of the same round. **Pause** in the plan of a course also stops new questions.
+
 ## Certificate
 
 A course is complete when all of its lessons are learned, or skipped because you already knew them. Its last lesson then leads to the certificate. Later it is under **⋯ → Certificate** on the course card.
@@ -348,6 +350,7 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 | `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees    |
 | `core/src/python.rs`                              | Python on this computer, behind a fence               |
 | `app/session.ts`                                  | What is worth doing today                             |
+| `app/recall.ts`                                   | Which question brings an idea back                    |
 | `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it  |
 | `app/words.ts`, `app/words/`                      | The language of the app, one list for each            |
 | `app/prompts.ts`                                  | Every instruction the app sends to a tutor            |

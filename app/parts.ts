@@ -28,6 +28,7 @@ import { Player } from "./player.ts";
 import { Plugins } from "./plugins.ts";
 import { LocalPython } from "./plugins/pytorch.ts";
 import { Progress } from "./progress.ts";
+import { Recall } from "./recall.ts";
 import { Replan } from "./replan.ts";
 import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
@@ -69,6 +70,7 @@ Object.assign(window, {
   Player,
   Plugins,
   Progress,
+  Recall,
   Replan,
   Sources,
   Theme,

@@ -67,7 +67,17 @@ with sync_playwright() as pw:
         if kind in ("number", "gap"):
             box.locator("input").fill(str(s["answer"] if kind == "number" else s["accept"][0]))
             return p.keyboard.press("Enter")
-        p.click("#unsure") if p.locator("#unsure").count() else p.keyboard.press("Enter")
+        if kind == "sort":
+            for i, item in enumerate(s["items"]):
+                box.locator(f"[data-item='{i}'] button").nth(item["bin"]).click()
+        elif kind == "order":
+            while True:
+                at = box.evaluate("""(box, items) => { const plain = items.map((t) => { const e = document.createElement('span'); showMath(e, t); return e.textContent }),
+                  now = [...box.querySelectorAll('li .text')].map((x) => plain.indexOf(x.textContent)); return now.findIndex((v, j) => j && now[j - 1] > v) }""", s["items"])
+                if at < 0:
+                    break
+                box.locator("li").nth(at).locator("[aria-label='Move up']").click()
+        p.click("#deck .primary")
 
     def finish():
         for _ in range(80):

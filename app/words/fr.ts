@@ -2221,4 +2221,5 @@ Words.add("fr", {
   "The download is damaged. Try again.":
     "Le fichier téléchargé est endommagé. Réessaie.",
   "Show me where": "Montre-moi où",
+  "Writing new questions": "Écrire de nouvelles questions",
 });
