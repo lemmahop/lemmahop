@@ -361,7 +361,7 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 | `site/`                                           | The landing page, with the app in a folder below it   |
 | `examples/`                                       | The bundled courses                                   |
 
-`pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
+`pnpm test` runs the unit, Rust and browser tests. `python3 validation/browser/run.py --slow` runs the browser tests as on a busy computer. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 
 ### What Lemmahop wants to be
 

@@ -109,7 +109,8 @@ with sync_playwright() as pw:
         assert "Look at side twice as wide: both" in p.input_value("#notes textarea")
         # Words that are nowhere are only words.
         ask(p, "And?", "It is <show>not on this page</show>.")
-        p.wait_for_function("!document.querySelector('#talk .thinking') && document.querySelectorAll('#talk .place').length === 3")
+        p.wait_for_selector("#talk >> text=Keep in my notes")
+        assert p.locator("#talk .place").count() == 3
         p.click("#talk .place >> nth=2")
         p.wait_for_function("document.querySelectorAll('#talk .place').length === 2")
         assert "show>" not in p.evaluate("calls.at(-1).prompt")
