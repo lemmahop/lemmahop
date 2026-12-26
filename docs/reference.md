@@ -196,12 +196,23 @@ Open a lesson, then **⋯ → Draw and talk on the whiteboard**. From a source, 
 
 | Setting            | Configuration                                                                                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| On device          | Desktop uses whisper-cli with WHISPER_MODEL or the downloaded multilingual Tiny model. The iOS target uses whisper-rs with a cached model context. Download checks the upstream model checksum.                |
+| On device          | Four Whisper models to download, or the path to a file of your own. Desktop needs whisper-cli, the iOS target uses whisper-rs. See below.                                                                      |
 | whisper.cpp server | Default is http://127.0.0.1:8080/inference. Use the actual path and port on your server.                                                                                                                       |
 | OpenAI compatible  | Multipart WAV file, model and response_format=json. Supply a full URL ending in /v1/audio/transcriptions or your provider's equivalent.                                                                        |
 | OpenRouter         | Uses the [speech API](https://openrouter.ai/docs/guides/overview/multimodal/speech-to-text) with base64 WAV. Enter your key in the speech field. Tutor calls use a separate key field. Both may incur charges. |
 
 To use a laptop server on iPad, keep whisper-server on laptop loopback, restrict access to your devices in Tailscale, and use [Tailscale Serve](https://tailscale.com/kb/1312/serve) on the laptop. For example, run `tailscale serve http://127.0.0.1:8080` and append `/inference` to the HTTPS address it prints. Check that the proxy exposes only the intended service. The iPad's localhost refers to the iPad. Browser requests also require CORS on the service. No network service is started by Lemmahop.
+
+Models for **On device** are listed below **Transcribe with**. Without a choice, the app takes `WHISPER_MODEL` if it is set, and otherwise the largest model on the device.
+
+| Model       | Download | 20 seconds of speech on a fast desktop processor |
+| ----------- | -------- | ------------------------------------------------ |
+| Tiny        | 78 MB    | 1 s                                              |
+| Base        | 148 MB   | 1 s                                              |
+| Small       | 488 MB   | 2 to 3 s                                         |
+| Large Turbo | 574 MB   | 7 to 9 s                                         |
+
+They come from [ggerganov/whisper.cpp](https://huggingface.co/ggerganov/whisper.cpp) on Hugging Face in a fixed version, and each download is checked against its SHA-256. For any other one, such as `ggml-large-v3.bin` or a model for a single language, enter the path. It has to be in the ggml format of whisper.cpp. In a lesson, the model also gets the question that is being answered, which helps it with names and technical terms. Silent recordings are not transcribed.
 
 Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file removed after the process returns. No audio is stored in Any. Remote providers may log submissions. System speech synthesis may use a network voice.
 
@@ -222,19 +233,6 @@ If a request fails, the message contains what the service itself said, for examp
 Open **⚙ → Tutor settings** from any course or the course list. **ChatGPT** and **ChatGPT · Codex CLI** are the two ways to use a ChatGPT plan. Settings show the email when it is known. Use **Refresh account and models** after switching accounts. Choose a Codex model, a Claude alias, or enter a custom model ID. **CLI default** leaves the model flag unset, and **Automatic** takes the model that OpenAI lists first for your plan. The choice applies to new tutor requests, including planning and deadline extraction. Check the account before using **Sign in with ChatGPT**, which launches the official `codex login` browser flow and changes the desktop CLI login. Lemmahop never reads the tokens of a CLI. Codex uses ephemeral read-only exec in a temporary directory, with user config ignored. Claude Code uses the installed signed-in `claude -p`. Its only tool is the web search, and only for requests that need it. Availability, limits and billing follow your CLI account and provider terms. Neither CLI supplies the transcription service. Use a vision-capable model for photos or sketches.
 
 Browser and iPad users can choose OpenRouter or an OpenAI-compatible chat completions endpoint. The desktop CLI, Any server launcher, media import tools and GitHub CLI are desktop features. The iOS target requires macOS, Xcode, CMake, Rust iOS targets and Tauri iOS project generation and signing. Run `pnpm ios:init` then `pnpm ios:dev` or `pnpm ios:build` after installing the frontend dependencies. Native iPad capture and local inference are experimental and have not yet been device-tested.
-
-### Voice providers
-
-| Setting            | Configuration                                                                                                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| On device          | Desktop uses whisper-cli with WHISPER_MODEL or the downloaded multilingual Tiny model. The iOS target uses whisper-rs with a cached model context. Download checks the upstream model checksum.                |
-| whisper.cpp server | Default is http://127.0.0.1:8080/inference. Use the actual path and port on your server.                                                                                                                       |
-| OpenAI compatible  | Multipart WAV file, model and response_format=json. Supply a full URL ending in /v1/audio/transcriptions or your provider's equivalent.                                                                        |
-| OpenRouter         | Uses the [speech API](https://openrouter.ai/docs/guides/overview/multimodal/speech-to-text) with base64 WAV. Enter your key in the speech field. Tutor calls use a separate key field. Both may incur charges. |
-
-To use a laptop server on iPad, keep whisper-server on laptop loopback, restrict access to your devices in Tailscale, and use [Tailscale Serve](https://tailscale.com/kb/1312/serve) on the laptop. For example, run `tailscale serve http://127.0.0.1:8080` and append `/inference` to the HTTPS address it prints. Check that the proxy exposes only the intended service. The iPad's localhost refers to the iPad. Browser requests also require CORS on the service. No network service is started by Lemmahop.
-
-Audio is 16 kHz mono. Desktop whisper-cli uses a temporary WAV and text file removed after the process returns. No audio is stored in Any. Remote providers may log submissions. System speech synthesis may use a network voice.
 
 ## Sync with Any
 

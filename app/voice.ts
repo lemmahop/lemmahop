@@ -100,10 +100,12 @@ async function start(pulse: boolean): Promise<Stop> {
 }
 // What is missing before a recording can be transcribed, or "" if nothing is.
 // The answer comes before anybody speaks, so nothing is said for nothing.
-const missing: Record<string, string> = {
+export const missing: Record<string, string> = {
   model:
     "To speak, the app needs a speech model on this device. It is downloaded once.",
   cli: "To speak, whisper-cli has to be installed on this computer. It is part of whisper.cpp. You can also choose another service.",
+  path: "The speech model you chose is not in its place any more.",
+  format: "The speech model you chose cannot be read by whisper.cpp.",
   key: "The speech service you chose needs an API key.",
   server: "The speech server on this device does not answer. Is it running?",
   app: "Speech on the device works only in the app. Choose a web service instead.",
@@ -133,6 +135,8 @@ export interface VoiceRequest {
   url?: string;
   key?: string;
   model?: string;
+  // A speech model of the learner's own, on this device.
+  path?: string;
   useSaved?: boolean;
   account?: string;
   prompt?: string;
@@ -165,10 +169,7 @@ async function send(
     tutorUsage.record(provider!, usage);
     return answer;
   }
-  if (
-    ["local", "chatgpt", "codex", "claude"].includes(provider!) ||
-    op === "download"
-  )
+  if (["local", "chatgpt", "codex", "claude"].includes(provider!))
     throw Error("Open the native app or select a web service in Settings.");
   const router = provider === "router";
   const url = new URL(

@@ -691,8 +691,6 @@ Words.add("fr", {
   Speak: "Parler",
   "Speak your answer": "Dire ta réponse",
   "Voice settings": "Réglages de la voix",
-  "Download it (75 MB)": "Télécharger (75 Mo)",
-  "Downloading …": "Téléchargement…",
   "Ready. Press Speak and talk.": "C’est prêt. Appuie sur « Parler » et vas-y.",
   "Writing it down": "Transcription",
   "Listening. Press to finish": "J’écoute. Appuie pour terminer",
@@ -1004,8 +1002,6 @@ Words.add("fr", {
     "Cette action demande l’appli de bureau.",
   "Finish sign-in in your browser…":
     "Termine la connexion dans ton navigateur…",
-  "Downloading and checking the model…":
-    "Téléchargement et vérification du modèle…",
   "Use Select and choose a drawing or text on the board first.":
     "Prends « Sélectionner » et choisis d’abord un dessin ou un texte sur le tableau.",
   "This topic now takes you back to the selected object.":
@@ -1110,9 +1106,6 @@ Words.add("fr", {
   "Transcribe with": "Transcrire avec",
   "On device · Whisper": "Sur l’appareil · Whisper",
   "whisper.cpp server": "Serveur whisper.cpp",
-  "Use WHISPER_MODEL on desktop, or install multilingual Whisper Tiny from Hugging Face.":
-    "Utilise WHISPER_MODEL sur ordinateur, ou installe la version multilingue de Whisper Tiny depuis Hugging Face.",
-  "Download Tiny · 75 MiB": "Télécharger Tiny · 75 Mio",
   "Full transcription URL": "Adresse complète de transcription",
   "Speech model": "Modèle vocal",
   "Speech API key": "Clé API pour la voix",
@@ -2189,4 +2182,42 @@ Words.add("fr", {
   "Ask Pip for pictures": "Demander des images à Pip",
   "Pip may search {}. It gets a few words to search for and sees your internet address.":
     "Pip peut chercher sur {}. Ce site reçoit quelques mots de recherche et voit ton adresse internet.",
+  "The fastest, but it often mishears.":
+    "Le plus rapide, mais il comprend souvent mal.",
+  "Fast, and fine for short, clear sentences.":
+    "Rapide, et suffisant pour des phrases courtes et claires.",
+  "A good choice for most computers.":
+    "Un bon choix pour la plupart des ordinateurs.",
+  "Understands the most, also technical terms. It takes several seconds.":
+    "Comprend le mieux, y compris les termes techniques. Il lui faut quelques secondes.",
+  "There is no file at this path.":
+    "Il n’y a pas de fichier à cet emplacement.",
+  "This is not a Whisper model for whisper.cpp. Such files usually are called ggml-….bin.":
+    "Ce n’est pas un modèle Whisper pour whisper.cpp. Ces fichiers s’appellent en général ggml-….bin.",
+  "Path to a Whisper model": "Chemin d’un modèle Whisper",
+  Download: "Télécharger",
+  "Download {}": "Télécharger {}",
+  "Remove from this device": "Supprimer de cet appareil",
+  "Remove {} from this device": "Supprimer {} de cet appareil",
+  "In use: {} (WHISPER_MODEL)": "Utilisé : {} (WHISPER_MODEL)",
+  "Your own model is in use:": "Ton propre modèle est utilisé :",
+  "Do you already have a model? Any Whisper model for whisper.cpp works:":
+    "Tu as déjà un modèle ? Tout modèle Whisper pour whisper.cpp convient :",
+  "Use this file": "Utiliser ce fichier",
+  "Stop using it": "Ne plus l’utiliser",
+  "The speech model you chose is not in its place any more.":
+    "Le modèle vocal que tu as choisi n’est plus à sa place.",
+  "The speech model you chose cannot be read by whisper.cpp.":
+    "whisper.cpp ne peut pas lire le modèle vocal que tu as choisi.",
+  "Choose a larger model": "Choisir un modèle plus grand",
+  "Did it mishear you? A larger speech model understands more.":
+    "Il t’a mal compris ? Un modèle vocal plus grand comprend mieux.",
+  "Another model is being downloaded. Wait for it or stop it.":
+    "Un autre modèle est en cours de téléchargement. Attends-le ou arrête-le.",
+  "There is not enough space on this device.":
+    "Il n’y a pas assez de place sur cet appareil.",
+  "The download broke off. Try again.":
+    "Le téléchargement s’est interrompu. Réessaie.",
+  "The download is damaged. Try again.":
+    "Le fichier téléchargé est endommagé. Réessaie.",
 });

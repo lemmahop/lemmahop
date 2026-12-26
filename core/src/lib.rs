@@ -10,6 +10,7 @@ mod storage;
 pub mod studio;
 pub mod tutor;
 mod vault;
+mod whisper;
 use serde_json::{json, Value};
 use std::time::Duration;
 

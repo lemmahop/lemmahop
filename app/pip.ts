@@ -18,6 +18,7 @@ import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
+import { Speech } from "./speech.ts";
 import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
 import { Writer } from "./writer.ts";
@@ -626,7 +627,12 @@ input.oninput = () => {
 };
 
 // --- speaking instead of typing -------------------------------------------------
-function microphone(area: HTMLTextAreaElement, box: HTMLElement) {
+// `asked` is what the answer is about. A model on this device then hears its terms better.
+function microphone(
+  area: HTMLTextAreaElement,
+  box: HTMLElement,
+  asked = () => "",
+) {
   const { possible } = courseTutor.speech?.() || {};
   if (!possible) return;
   const label = h("span", "Speak"),
@@ -654,36 +660,44 @@ function microphone(area: HTMLTextAreaElement, box: HTMLElement) {
   const settings = () =>
     h(
       "button",
-      { type: "button", onclick: () => courseTutor.configure(() => say("")) },
+      { type: "button", onclick: () => courseTutor.settings(() => say("")) },
       "Voice settings",
     );
-  const download = () => {
-    const get = h("button.primary", { type: "button" }, "Download it (75 MB)");
-    get.onclick = async () => {
-      get.disabled = true;
-      get.textContent = tr("Downloading …");
-      try {
-        await voiceIO.send({ op: "download" });
-        say("Ready. Press Speak and talk.");
-      } catch (e: any) {
-        say(String(e.message || e), download(), settings());
-      }
-    };
-    return get;
-  };
+  const models = () =>
+    note.lastElementChild!.before(
+      Speech.panel(() => say("Ready. Press Speak and talk.")),
+    );
   async function write(sound: Awaited<ReturnType<Stop>>) {
     button.disabled = true;
     label.textContent = tr("Writing it down");
     try {
-      const text = await voiceIO.send(
-        { ...courseTutor.speech().config, op: "voice" },
-        sound,
-      );
+      const { config } = courseTutor.speech(),
+        text = await voiceIO.send(
+          {
+            ...config,
+            op: "voice",
+            ...(config.provider === "local"
+              ? { prompt: asked().replace(/[$`*_\\]/g, "") }
+              : {}),
+          },
+          sound,
+        );
       say("");
       if (text && !area.disabled) {
         area.value = (area.value + " " + text.trim()).trim();
         area.dispatchEvent(new Event("input"));
         area.focus();
+      }
+      if (config.provider === "local" && (await Speech.better())) {
+        const more = h("button", { type: "button" }, "Choose a larger model");
+        more.onclick = () => {
+          more.remove();
+          models();
+        };
+        say(
+          "Did it mishear you? A larger speech model understands more.",
+          more,
+        );
       }
     } catch (e: any) {
       // What was said is not lost. It can be sent again.
@@ -707,12 +721,11 @@ function microphone(area: HTMLTextAreaElement, box: HTMLElement) {
       if (!stop) {
         say("");
         const lack = await voiceIO.lacks(courseTutor.speech().config);
-        if (lack)
-          return say(
-            lack.text,
-            lack.need === "model" && download(),
-            settings(),
-          );
+        if (lack) {
+          say(lack.text, settings());
+          if (["model", "path", "format"].includes(lack.need)) models();
+          return;
+        }
         stop = await voiceIO.start(courseTutor.speech().pulse);
         button.setAttribute("aria-pressed", "true");
         label.textContent = tr("Listening. Press to finish");

@@ -11,6 +11,7 @@ import { persist, state } from "./state.ts";
 import { Theme } from "./theme.ts";
 import { Travel } from "./travel.ts";
 import { tutorUsage } from "./usage.ts";
+import { Speech } from "./speech.ts";
 import { voiceIO } from "./voice.ts";
 import type { Meter, Stop } from "./voice.ts";
 import type { Board } from "./board.ts";
@@ -59,7 +60,7 @@ d.innerHTML = `
 <div><strong>Voice input</strong>
 <label><input type="checkbox" id="pulse"> Use Linux microphone via parec</label>
 <label>Transcribe with<select id="speech"><option value="local">On device · Whisper</option><option value="server">whisper.cpp server</option><option value="api">OpenAI compatible</option><option value="router">OpenRouter</option></select></label>
-<div id="localSetup"><small>Use WHISPER_MODEL on desktop, or install multilingual Whisper Tiny from Hugging Face.</small><button id="downloadVoice">Download Tiny · 75 MiB</button></div>
+<div id="localSetup"></div>
 <label>Full transcription URL<input type="url" id="speechUrl"></label>
 <label>Speech model<input id="speechModel"></label>
 <label>Speech API key<input id="speechKey" type="password" autocomplete="off"></label>
@@ -245,13 +246,15 @@ interface Choice {
   account?: string;
 }
 function config(k: string) {
-  const provider = el<HTMLSelectElement>(k).value;
+  const provider = el<HTMLSelectElement>(k).value,
+    here = k === "speech" && provider === "local";
   return {
     provider,
     url: el<HTMLInputElement>(k + "Url").value.trim(),
     key: el<HTMLInputElement>(k + "Key").value.trim(),
     useSaved: el<HTMLInputElement>(k + "Saved").checked,
-    model: el<HTMLInputElement>(k + "Model").value.trim(),
+    model: here ? "" : el<HTMLInputElement>(k + "Model").value.trim(),
+    ...(here ? Speech.choice() : {}),
   };
 }
 function destinations() {
@@ -395,6 +398,7 @@ function settings(show: boolean) {
   if (show) {
     tutorUsage.render();
     refreshCLI();
+    el("localSetup").replaceChildren(Speech.panel());
   } else lookup++;
   el("settings").hidden = !show;
   el("session").hidden = show;
@@ -406,25 +410,18 @@ click("applySettings", () => {
   settings(false);
   if (configuring) d.close();
 });
-for (const [id, op] of [
-  ["login", "login"],
-  ["downloadVoice", "download"],
-])
-  click(id, async () => {
-    if (!native) throw Error("This action requires the native app.");
-    el<HTMLButtonElement>(id).disabled = true;
-    status(
-      op === "login"
-        ? "Finish sign-in in your browser…"
-        : "Downloading and checking the model…",
-    );
-    try {
-      status(await voiceIO.send({ op }));
-      if (op === "login") await refreshCLI();
-    } finally {
-      el<HTMLButtonElement>(id).disabled = false;
-    }
-  });
+click("login", async () => {
+  if (!native) throw Error("This action requires the native app.");
+  const button = el<HTMLButtonElement>("login");
+  button.disabled = true;
+  status("Finish sign-in in your browser…");
+  try {
+    status(await voiceIO.send({ op: "login" }));
+    await refreshCLI();
+  } finally {
+    button.disabled = false;
+  }
+});
 // A topic of the map, linked to a spot on the board if the learner chose one.
 interface Spot {
   label: string;
@@ -930,10 +927,15 @@ async function finish(cancel: boolean): Promise<void> {
       return;
     }
     status("Transcribing…");
-    const result = await voiceIO.send(
-      { ...config("speech"), op: "voice" },
-      audio,
-    );
+    const asked = config("speech"),
+      result = await voiceIO.send(
+        {
+          ...asked,
+          op: "voice",
+          ...(asked.provider === "local" ? { prompt: question } : {}),
+        },
+        audio,
+      );
     if (!result?.trim()) throw Error("No speech detected.");
     const draft = el<HTMLTextAreaElement>("draft");
     draft.value = (draft.value + " " + result.trim()).trim();

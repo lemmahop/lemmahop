@@ -1,7 +1,8 @@
 // Audio never enters the Any API. Cloud requests are explicit and never redirected.
+use crate::whisper;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use serde_json::{json, Value};
-use sha1::{Digest, Sha1};
+use sha2::Digest;
 use std::{
     io::{Read, Write},
     path::Path,
@@ -34,60 +35,12 @@ fn http(e: ureq::Error) -> String {
         _ => "Connection failed. Check the server and TLS certificate.".into(),
     }
 }
-fn model(dir: &Path) -> Result<String, String> {
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let target = dir.join("ggml-tiny.bin");
-    let response = ureq::AgentBuilder::new()
-        .timeout(Duration::from_secs(300))
-        .build()
-        .get("https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin")
-        .call()
-        .map_err(http)?;
-    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
-    let mut source = response.into_reader().take(85_000_000);
-    let mut hash = Sha1::new();
-    let mut buf = [0; 32768];
-    loop {
-        let n = source.read(&mut buf).map_err(|e| e.to_string())?;
-        if n == 0 {
-            break;
-        }
-        hash.update(&buf[..n]);
-        file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
-    }
-    if format!("{:x}", hash.finalize()) != "bd577a113a864445d4c299885e0cb97d4ba92b5f" {
-        return Err("Whisper model checksum mismatch".into());
-    }
-    file.persist(target).map_err(|e| e.to_string())?;
-    Ok("Whisper Tiny installed".into())
-}
-
-fn whisper_model(dir: &Path) -> std::path::PathBuf {
-    std::env::var_os("WHISPER_MODEL")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| dir.join("ggml-tiny.bin"))
-}
-
 /// Can a recording be transcribed? Asked before anybody starts to speak.
-/// Returns "ready" or what is missing: "model", "cli", "key" or "server".
+/// Returns "ready" or what is missing: "model", "path", "format", "cli", "key" or "server".
 fn voice_ready(v: &Value, dir: &Path) -> Result<String, String> {
     let provider = field(v, "provider");
     if provider == "local" {
-        if !whisper_model(dir).is_file() {
-            return Ok("model".into());
-        }
-        #[cfg(not(feature = "whisper-rs"))]
-        if crate::command("whisper-cli")
-            .arg("--help")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .is_err()
-        {
-            return Ok("cli".into());
-        }
-        return Ok("ready".into());
+        return Ok(whisper::ready(v, dir).into());
     }
     let url = service_url("voice", provider, field(v, "url"))?;
     let parsed = url::Url::parse(&url).map_err(|e| e.to_string())?;
@@ -104,65 +57,6 @@ fn voice_ready(v: &Value, dir: &Path) -> Result<String, String> {
         || !field(v, "key").is_empty()
         || (v["useSaved"] == true && crate::vault::read(&key_name("voice", &url))?.is_some());
     Ok(if keyless { "ready" } else { "key" }.into())
-}
-
-#[cfg(feature = "whisper-rs")]
-fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
-    use std::sync::Mutex;
-    use whisper_rs::{FullParams, SamplingStrategy, WhisperContext, WhisperContextParameters};
-    static CACHE: Mutex<Option<WhisperContext>> = Mutex::new(None);
-    let mut cache = CACHE.lock().map_err(|_| "Restart Lemmahop")?;
-    if cache.is_none() {
-        *cache = Some(
-            WhisperContext::new_with_params(
-                path.to_str().ok_or("Invalid path")?,
-                WhisperContextParameters::default(),
-            )
-            .map_err(|_| "Download Whisper Tiny first")?,
-        );
-    }
-    let mut state = cache
-        .as_ref()
-        .unwrap()
-        .create_state()
-        .map_err(|e| e.to_string())?;
-    let mut params = FullParams::new(SamplingStrategy::Greedy { best_of: 1 });
-    params.set_language(None);
-    params.set_print_progress(false);
-    params.set_print_realtime(false);
-    params.set_print_timestamps(false);
-    let samples: Vec<_> = wav[44..]
-        .as_chunks::<2>()
-        .0
-        .iter()
-        .map(|p| i16::from_le_bytes([p[0], p[1]]) as f32 / 32768.)
-        .collect();
-    state.full(params, &samples).map_err(|e| e.to_string())?;
-    Ok(state
-        .as_iter()
-        .map(|s| s.to_string())
-        .collect::<String>()
-        .trim()
-        .into())
-}
-#[cfg(not(feature = "whisper-rs"))]
-fn local(path: &Path, wav: &[u8]) -> Result<String, String> {
-    if !path.is_file() {
-        return Err("Download Whisper Tiny or set WHISPER_MODEL".into());
-    }
-    let dir = tempfile::tempdir().map_err(|e| e.to_string())?;
-    std::fs::write(dir.path().join("voice.wav"), wav).map_err(|e| e.to_string())?;
-    let result = crate::command("whisper-cli")
-        .current_dir(dir.path())
-        .arg("-m")
-        .arg(path)
-        .args(["-l", "auto", "-otxt", "-f", "voice.wav"])
-        .output()
-        .map_err(|_| "Install whisper-cli")?;
-    if !result.status.success() {
-        return Err("Whisper failed to transcribe".into());
-    }
-    std::fs::read_to_string(dir.path().join("voice.wav.txt")).map_err(|e| e.to_string())
 }
 
 pub(crate) fn cli_model(cmd: &mut Command, model: &str) -> Result<(), String> {
@@ -587,8 +481,17 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
             std::thread::sleep(Duration::from_millis(150))
         }
     }
-    if op == "download" {
-        return model(dir);
+    match op {
+        "speechModels" => return Ok(whisper::about(&v, dir).to_string()),
+        "speechDownload" => {
+            return whisper::download(field(&v, "model"), dir).map(|()| String::new())
+        }
+        "speechStop" => {
+            whisper::stop();
+            return Ok(String::new());
+        }
+        "speechRemove" => return whisper::remove(field(&v, "model"), dir).map(|()| String::new()),
+        _ => {}
     }
     if op == "voiceReady" {
         return voice_ready(&v, dir);
@@ -634,7 +537,7 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
             return Err("Invalid or oversized recording".into());
         }
         if provider == "local" {
-            return local(&whisper_model(dir), &data);
+            return whisper::listen(&v, &data, dir);
         }
         data
     } else if op == "chat" {
@@ -745,11 +648,8 @@ mod tests {
     fn voice_is_checked_before_recording() {
         let dir = tempfile::tempdir().unwrap();
         let ask = |v: Value| run(v, dir.path()).unwrap();
-        if std::env::var_os("WHISPER_MODEL").is_none() {
-            assert_eq!(ask(json!({"op":"voiceReady","provider":"local"})), "model");
-            std::fs::write(dir.path().join("ggml-tiny.bin"), "x").unwrap();
-            assert_ne!(ask(json!({"op":"voiceReady","provider":"local"})), "model");
-        }
+        let missing = ask(json!({"op":"voiceReady","provider":"local","model":"small"}));
+        assert!(missing == "model" || missing == "cli");
         let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}/inference", server.local_addr().unwrap());
         let check = json!({"op":"voiceReady","provider":"server","url":url});

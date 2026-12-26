@@ -19,14 +19,24 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 APP = """(()=>{
-  window.ops=[];window.lack='model';window.broken=false;
+  window.ops=[];window.sent=[];window.broken=false;
+  // What lies on the disk, and how far a download is.
+  const sizes={tiny:77691713,base:147951465,small:487601967,turbo:574041195};
+  window.disk={here:[],files:['/models/large.bin','/models/other.bin'],loading:null,end:null};
+  const chosen=(r)=>r.path||r.model||['turbo','small','base','tiny'].find((m)=>disk.here.includes(m))||'tiny',
+    need=(r)=>{const c=chosen(r);return r.path?(!disk.files.includes(c)?'path':c.includes('other')?'format':'ready'):disk.here.includes(c)?'ready':'model'};
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
     if(cmd==='tutor_tools')return {claude:null,codex:null};
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     if(cmd!=='studio')return null;
-    const op=data.request.op;ops.push(op);
-    if(op==='voiceReady')return lack;
-    if(op==='download'){lack='ready';return 'Whisper Tiny installed'}
+    const r=data.request,op=r.op;ops.push(op);
+    if(op==='voiceReady')return need(r);
+    if(op==='speechModels')return JSON.stringify({models:Object.entries(sizes).map(([id,bytes])=>({id,bytes,here:disk.here.includes(id)})),need:need(r),using:r.path?null:chosen(r),preset:null,loading:disk.loading});
+    if(op==='speechDownload'){disk.loading={id:r.model,done:sizes[r.model]/4};
+      return new Promise((done,fail)=>{disk.end=(why)=>{disk.loading=null;if(why)fail(why);else{disk.here.push(r.model);done('')}}})}
+    if(op==='speechStop'){disk.end('The download was stopped.');return ''}
+    if(op==='speechRemove'){disk.here=disk.here.filter((m)=>m!==r.model);return ''}
+    if(op==='voice')sent.push({model:r.model,path:r.path,prompt:r.prompt});
     if(op==='voice'){if(broken)throw 'Server gone.';return ' Because the goal was met. '}
     return null}}};
 })()"""
@@ -41,7 +51,11 @@ def speaking(p):
     # Nothing is recorded until it can be written down.
     p.wait_for_selector("#teach .notice:has-text('speech model')")
     assert "voiceReady" in p.evaluate("ops") and "start" not in p.evaluate("ops"), p.evaluate("ops")
-    p.click("#teach .notice button:has-text('Download it')")
+    assert p.locator("#teach .speechModel").count() == 4
+    p.click("#teach button[aria-label='Download Base']")
+    p.wait_for_function("document.querySelector('#teach progress')?.value > 1e7")
+    assert p.is_disabled("#teach button[aria-label='Download Small']")
+    p.evaluate("disk.end()")
     p.wait_for_selector("#teach .notice:has-text('Ready')")
     p.evaluate("broken=true")
     speak.click()
@@ -53,7 +67,61 @@ def speaking(p):
     p.evaluate("broken=false")
     p.click("#teach .notice button:text-is('Try again')")
     p.wait_for_function("document.querySelector('#teach textarea').value==='Because the goal was met.'")
-    assert p.is_hidden("#teach .notice") and p.evaluate("ops.filter(x=>x==='start').length") == 1
+    assert p.evaluate("ops.filter(x=>x==='start').length") == 1
+    # The question helps the model with names and terms.
+    [heard] = p.evaluate("sent.slice(-1)")
+    assert heard["model"] == "base" and len(heard["prompt"]) > 20, heard
+    # Once, whoever uses a small model hears that there are larger ones.
+    p.wait_for_selector("#teach .notice:has-text('Did it mishear you?')")
+    speak.click()
+    p.wait_for_selector("#teach button:has-text('Listening')")
+    speak.click()
+    p.wait_for_function("sent.length===3 && !document.querySelector('#teach button[title=\"Speak your answer\"]').disabled")
+    assert p.is_hidden("#teach .notice")
+
+
+def choosing(p, shot):
+    # The settings: a larger model, a stopped download, a file of one's own.
+    p.click("#gear")
+    p.click("#tutorSettings")
+    row = lambda name: p.locator(f"#localSetup .speechModel:has(strong:text-is('{name}'))")
+    assert row("Base").locator("input").is_checked()
+    row("Large Turbo").locator("button").click()
+    p.wait_for_selector("#localSetup progress")
+    if shot:
+        p.locator("#localSetup").scroll_into_view_if_needed()
+        p.wait_for_timeout(300)
+        p.screenshot(path=shot)
+    row("Large Turbo").locator("button:text-is('Stop')").click()
+    p.wait_for_selector("#localSetup button[aria-label='Download Large Turbo']")
+    assert p.locator("#localSetup .notice").count() == 0
+    row("Small").locator("button").click()
+    p.wait_for_selector("#localSetup progress")
+    # The page may close in between. The download goes on, and the list knows it.
+    p.click("#applySettings")
+    p.click("#gear")
+    p.click("#tutorSettings")
+    p.wait_for_selector("#localSetup progress")
+    p.evaluate("disk.end()")
+    p.wait_for_function("document.querySelectorAll('#localSetup input[type=radio]').length===2")
+    assert row("Small").locator("input").is_checked()
+    path = p.locator("#localSetup .speechOwn input")
+    for wrong, why in (("/models/none.bin", "There is no file at this path."), ("/models/other.bin", "This is not a Whisper model")):
+        path.fill(wrong)
+        path.press("Enter")
+        p.wait_for_selector(f"#localSetup .notice:has-text('{why}')")
+        assert row("Small").locator("input").is_checked() and path.input_value() == wrong
+    path.fill("/models/large.bin")
+    path.press("Enter")
+    p.wait_for_selector("#localSetup:has-text('Your own model is in use')")
+    assert p.evaluate("courseTutor.speech().config.path") == "/models/large.bin"
+    row("Base").locator("input").check()
+    p.wait_for_function("courseTutor.speech().config.model==='base'")
+    row("Base").locator("button").click()
+    p.wait_for_function("courseTutor.speech().config.model===''")
+    # Without a choice, the largest one on the device listens.
+    assert row("Small").locator("input").is_checked() and p.evaluate("disk.here") == ["small"]
+    p.click("#applySettings")
 
 
 def cheering(p, moves):
@@ -85,6 +153,7 @@ for motion in ("no-preference", "reduce"):
         shelf.examples(p)
         p.wait_for_timeout(300)
         speaking(p)
+        choosing(p, motion == "reduce" and os.environ.get("SHOTS") and os.environ["SHOTS"] + "/speech.png")
         cheering(p, motion != "reduce")
         assert not errors, errors
         browser.close()

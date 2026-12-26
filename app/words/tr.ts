@@ -686,8 +686,6 @@ Words.add("tr", {
   Speak: "Konuş",
   "Speak your answer": "Yanıtını sesli söyle",
   "Voice settings": "Ses ayarları",
-  "Download it (75 MB)": "İndir (75 MB)",
-  "Downloading …": "İndiriliyor…",
   "Ready. Press Speak and talk.": "Hazır. “Konuş” düğmesine bas ve anlat.",
   "Writing it down": "Yazıya dökülüyor",
   "Listening. Press to finish": "Dinliyorum. Bitirmek için bas",
@@ -990,8 +988,6 @@ Words.add("tr", {
   "This action requires the native app.":
     "Bu işlem için masaüstü uygulaması gerekir.",
   "Finish sign-in in your browser…": "Girişi tarayıcında tamamla…",
-  "Downloading and checking the model…":
-    "Model indiriliyor ve kontrol ediliyor…",
   "Use Select and choose a drawing or text on the board first.":
     "Önce “Seç” ile tahtadan bir çizim veya metin seç.",
   "This topic now takes you back to the selected object.":
@@ -1092,9 +1088,6 @@ Words.add("tr", {
   "Transcribe with": "Şununla yazıya dök",
   "On device · Whisper": "Cihazda · Whisper",
   "whisper.cpp server": "whisper.cpp sunucusu",
-  "Use WHISPER_MODEL on desktop, or install multilingual Whisper Tiny from Hugging Face.":
-    "Masaüstünde WHISPER_MODEL kullan veya Hugging Face’ten çok dilli Whisper Tiny modelini kur.",
-  "Download Tiny · 75 MiB": "Tiny modelini indir · 75 MiB",
   "Full transcription URL": "Tam yazıya dökme adresi",
   "Speech model": "Konuşma modeli",
   "Speech API key": "Konuşma için API anahtarı",
@@ -2153,4 +2146,37 @@ Words.add("tr", {
   "Ask Pip for pictures": "Pip’ten resim iste",
   "Pip may search {}. It gets a few words to search for and sees your internet address.":
     "Pip {} üzerinde arama yapabilir. Oraya birkaç arama sözcüğü gider ve internet adresin görünür.",
+  "The fastest, but it often mishears.":
+    "En hızlısı, ama sık sık yanlış duyar.",
+  "Fast, and fine for short, clear sentences.":
+    "Hızlı, kısa ve net cümleler için yeterli.",
+  "A good choice for most computers.": "Çoğu bilgisayar için iyi bir seçim.",
+  "Understands the most, also technical terms. It takes several seconds.":
+    "En çok bu anlar, teknik terimleri de. Birkaç saniye sürer.",
+  "There is no file at this path.": "Bu yolda bir dosya yok.",
+  "This is not a Whisper model for whisper.cpp. Such files usually are called ggml-….bin.":
+    "Bu, whisper.cpp için bir Whisper modeli değil. Böyle dosyaların adı genellikle ggml-….bin olur.",
+  "Path to a Whisper model": "Whisper modelinin yolu",
+  Download: "İndir",
+  "Download {}": "{} modelini indir",
+  "Remove from this device": "Bu cihazdan kaldır",
+  "Remove {} from this device": "{} modelini bu cihazdan kaldır",
+  "In use: {} (WHISPER_MODEL)": "Kullanılan: {} (WHISPER_MODEL)",
+  "Your own model is in use:": "Kendi modelin kullanılıyor:",
+  "Do you already have a model? Any Whisper model for whisper.cpp works:":
+    "Zaten bir modelin var mı? whisper.cpp için her Whisper modeli olur:",
+  "Use this file": "Bu dosyayı kullan",
+  "Stop using it": "Kullanmayı bırak",
+  "The speech model you chose is not in its place any more.":
+    "Seçtiğin konuşma modeli artık yerinde değil.",
+  "The speech model you chose cannot be read by whisper.cpp.":
+    "whisper.cpp seçtiğin konuşma modelini okuyamıyor.",
+  "Choose a larger model": "Daha büyük bir model seç",
+  "Did it mishear you? A larger speech model understands more.":
+    "Seni yanlış mı duydu? Daha büyük bir konuşma modeli daha iyi anlar.",
+  "Another model is being downloaded. Wait for it or stop it.":
+    "Başka bir model indiriliyor. Bekle ya da durdur.",
+  "There is not enough space on this device.": "Bu cihazda yeterli yer yok.",
+  "The download broke off. Try again.": "İndirme yarıda kesildi. Yeniden dene.",
+  "The download is damaged. Try again.": "İndirilen dosya bozuk. Yeniden dene.",
 });

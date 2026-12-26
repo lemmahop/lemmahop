@@ -697,8 +697,6 @@ Words.add("de", {
   Speak: "Sprechen",
   "Speak your answer": "Antwort sprechen",
   "Voice settings": "Einstellungen der Stimme",
-  "Download it (75 MB)": "Herunterladen (75 MB)",
-  "Downloading …": "Wird geladen …",
   "Ready. Press Speak and talk.": "Bereit. Drücke auf „Sprechen“ und rede los.",
   "Writing it down": "Wird aufgeschrieben",
   "Listening. Press to finish": "Ich höre zu. Drücke, wenn du fertig bist",
@@ -1009,8 +1007,6 @@ Words.add("de", {
   Study: "Lernen",
   "This action requires the native app.": "Dafür brauchst du die Desktop-App.",
   "Finish sign-in in your browser…": "Schließe die Anmeldung im Browser ab …",
-  "Downloading and checking the model…":
-    "Das Modell wird geladen und geprüft …",
   "Use Select and choose a drawing or text on the board first.":
     "Nimm „Auswählen“ und wähle zuerst eine Zeichnung oder Text auf der Tafel.",
   "This topic now takes you back to the selected object.":
@@ -1116,9 +1112,6 @@ Words.add("de", {
   "Transcribe with": "Aufschreiben mit",
   "On device · Whisper": "Auf dem Gerät · Whisper",
   "whisper.cpp server": "whisper.cpp-Server",
-  "Use WHISPER_MODEL on desktop, or install multilingual Whisper Tiny from Hugging Face.":
-    "Nutze WHISPER_MODEL auf dem Computer, oder installiere das mehrsprachige Whisper Tiny von Hugging Face.",
-  "Download Tiny · 75 MiB": "Tiny herunterladen · 75 MiB",
   "Full transcription URL": "Vollständige Adresse zum Aufschreiben",
   "Speech model": "Sprachmodell",
   "Speech API key": "API-Schlüssel für Sprache",
@@ -2191,4 +2184,41 @@ Words.add("de", {
   "Ask Pip for pictures": "Pip um Bilder bitten",
   "Pip may search {}. It gets a few words to search for and sees your internet address.":
     "Pip darf {} durchsuchen. Dorthin gehen ein paar Suchwörter, und deine Internetadresse ist dort sichtbar.",
+  "The fastest, but it often mishears.":
+    "Am schnellsten, verhört sich aber oft.",
+  "Fast, and fine for short, clear sentences.":
+    "Schnell und gut genug für kurze, deutliche Sätze.",
+  "A good choice for most computers.":
+    "Für die meisten Computer eine gute Wahl.",
+  "Understands the most, also technical terms. It takes several seconds.":
+    "Versteht am meisten, auch Fachbegriffe. Braucht ein paar Sekunden.",
+  "There is no file at this path.": "Unter diesem Pfad gibt es keine Datei.",
+  "This is not a Whisper model for whisper.cpp. Such files usually are called ggml-….bin.":
+    "Das ist kein Whisper-Modell für whisper.cpp. Solche Dateien heißen meistens ggml-….bin.",
+  "Path to a Whisper model": "Pfad zu einem Whisper-Modell",
+  Download: "Herunterladen",
+  "Download {}": "{} herunterladen",
+  "Remove from this device": "Von diesem Gerät entfernen",
+  "Remove {} from this device": "{} von diesem Gerät entfernen",
+  "In use: {} (WHISPER_MODEL)": "In Benutzung: {} (WHISPER_MODEL)",
+  "Your own model is in use:": "Dein eigenes Modell wird benutzt:",
+  "Do you already have a model? Any Whisper model for whisper.cpp works:":
+    "Hast du schon ein Modell? Jedes Whisper-Modell für whisper.cpp geht:",
+  "Use this file": "Diese Datei benutzen",
+  "Stop using it": "Nicht mehr benutzen",
+  "The speech model you chose is not in its place any more.":
+    "Das gewählte Sprachmodell liegt nicht mehr an seinem Platz.",
+  "The speech model you chose cannot be read by whisper.cpp.":
+    "whisper.cpp kann das gewählte Sprachmodell nicht lesen.",
+  "Choose a larger model": "Ein größeres Modell wählen",
+  "Did it mishear you? A larger speech model understands more.":
+    "Hat es sich verhört? Ein größeres Sprachmodell versteht mehr.",
+  "Another model is being downloaded. Wait for it or stop it.":
+    "Es wird schon ein anderes Modell geladen. Warte darauf oder stoppe es.",
+  "There is not enough space on this device.":
+    "Auf diesem Gerät ist nicht genug Platz.",
+  "The download broke off. Try again.":
+    "Der Download ist abgebrochen. Versuch es noch einmal.",
+  "The download is damaged. Try again.":
+    "Der Download ist beschädigt. Versuch es noch einmal.",
 });

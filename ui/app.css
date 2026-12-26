@@ -2714,6 +2714,64 @@ body:is(.docked, .noted) main > #lesson {
   display: grid;
   gap: 8px;
 }
+/* The models that write down what somebody says. Also inside #studio, which has its own
+   look for buttons and labels. */
+.speechModels {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+  font-size: 16px;
+}
+:is(#studio, body) .speechModel {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+  color: var(--text);
+  font: inherit;
+}
+label.speechModel {
+  cursor: pointer;
+}
+:is(#studio, body) .speechModel input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--violet);
+}
+.speechDot {
+  width: 20px;
+  height: 20px;
+  border: 2px dashed var(--line);
+  border-radius: 50%;
+}
+:is(#studio, body) .speechModel small {
+  display: inline;
+}
+:is(#studio, body) .speechModel .speechNote {
+  display: block;
+}
+.speechModel progress {
+  display: block;
+  margin: 8px 0 4px;
+}
+:is(#studio, body) .speechModel button {
+  margin: 0;
+}
+.speechOwn {
+  display: grid;
+  gap: 8px;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.speechOwn input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+}
 .answerBox.said > :not(textarea) {
   display: none;
 }

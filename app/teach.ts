@@ -248,7 +248,12 @@ function show(data: { course: string; path: string; fresh?: boolean }) {
   box.hidden = controls.hidden = false;
   area.value = "";
   area.disabled = go.disabled = end.disabled = false;
-  if (!box.querySelector("button")) Pip.microphone(area, box);
+  if (!box.querySelector("button"))
+    Pip.microphone(
+      area,
+      box,
+      () => run?.turns.findLast((t) => "lemma" in t)?.lemma || "",
+    );
   draw();
   if (again) {
     said.append(

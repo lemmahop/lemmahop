@@ -1103,7 +1103,7 @@ const inputs: Makers = {
       }
     };
     const box = h("div.answerBox", area);
-    Pip.microphone?.(area, box);
+    Pip.microphone?.(area, box, () => s.prompt);
     return {
       el: box,
       answer: () => area.value.trim(),
