@@ -62,6 +62,7 @@ type Request = { id: number } & (
   | { do: "pictures"; pictures: parts.Picture[] }
   | { do: "focus" }
   | { do: "where"; key: string }
+  | { do: "things" }
   | { do: "exam"; samples: any[] }
   | { do: "picture" }
 );
@@ -276,6 +277,28 @@ function dress({ dark, colours }: Look) {
     style.setProperty("--" + name, value);
 }
 
+// What can be pointed at, with what a screen reader or the eye reads there.
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+const things = () =>
+  [...root.querySelectorAll("[data-key], [aria-label]")]
+    .map((el) => ({
+      el,
+      key: el.getAttribute("data-key") || "",
+      name: (el.getAttribute("aria-label") || el.textContent || "")
+        .trim()
+        .slice(0, 60),
+    }))
+    // A frame around parts is not a part.
+    .filter(
+      ({ el, key }) =>
+        el.getBoundingClientRect().width > 0 &&
+        (key || !el.querySelector("[data-key]")),
+    )
+    .slice(0, 60);
 const answers: {
   [K in Request["do"]]: (r: Extract<Request, { do: K }>) => unknown;
 } = {
@@ -310,13 +333,24 @@ const answers: {
   },
   focus: () =>
     root.querySelector<HTMLElement>("button,select,input,[tabindex]")?.focus(),
-  // Where Pip has to fly to.
+  // Where Pip has to fly to: a part by its key, or by the name that it goes by.
   where(r) {
-    const thing = root.querySelector(`[data-key="${CSS.escape(r.key)}"]`);
-    if (!thing) return null;
-    const { x, y, width, height } = thing.getBoundingClientRect();
-    return { x, y, width, height };
+    const all = things(),
+      name = plain(r.key),
+      thing =
+        all.find((x) => x.key && x.key === r.key) ||
+        all.find((x) => plain(x.name) === name) ||
+        all.find((x) => plain(x.el.textContent || "") === name) ||
+        all.find((x) => (" " + plain(x.name) + " ").includes(` ${name} `));
+    if (!thing) return [];
+    const box = ({ el }: { el: Element }) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    // The thing comes first, then all that Pip should not sit on.
+    return [thing, ...all.filter((x) => !x.el.contains(thing.el))].map(box);
   },
+  things: () => things().map((x) => x.name || x.key),
   exam: (r) => exam(r.samples),
   picture: () => picture(root),
 };

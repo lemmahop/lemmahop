@@ -608,6 +608,8 @@ export interface Judgement {
   points: boolean[];
   grade: Grade;
   feedback: string;
+  // What the feedback is about, as it stands in the answer.
+  words?: string;
   misconception: string;
 }
 // The marks and the words are handed over while they are written.

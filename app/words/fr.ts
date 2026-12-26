@@ -2220,4 +2220,5 @@ Words.add("fr", {
     "Le téléchargement s’est interrompu. Réessaie.",
   "The download is damaged. Try again.":
     "Le fichier téléchargé est endommagé. Réessaie.",
+  "Show me where": "Montre-moi où",
 });

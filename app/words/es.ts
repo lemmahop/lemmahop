@@ -2199,4 +2199,5 @@ Words.add("es", {
     "La descarga se interrumpió. Inténtalo de nuevo.",
   "The download is damaged. Try again.":
     "La descarga está dañada. Inténtalo de nuevo.",
+  "Show me where": "Muéstrame dónde",
 });

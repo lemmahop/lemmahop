@@ -10,6 +10,7 @@ import { Library } from "./library.ts";
 import { Theme } from "./theme.ts";
 import { Words, tr } from "./words.ts";
 import type { Report as Findings, Sample } from "./kit/exam.ts";
+import type { Spot } from "./flight.ts";
 import type { Row } from "./kit/frame.ts";
 import type { CoursePicture, CourseTool, Step, ToolStep } from "./types.ts";
 
@@ -512,8 +513,9 @@ export interface Mounted {
   // Shows another state. Locked, it is a picture.
   show: (state: unknown, locked?: boolean) => Promise<unknown>;
   focus: () => void;
-  // The place of a part on the page.
-  where: (key: string) => Promise<DOMRect | null>;
+  // The place of a part on the page, by its key or its name, and the names of all.
+  where: (key: string) => Promise<Spot>;
+  things: () => Promise<string[]>;
   works: () => boolean;
   close: () => void;
 }
@@ -549,7 +551,8 @@ function mount(o: MountOptions): Mounted {
       describe: () => Promise.resolve(o.instead || ""),
       show: none,
       focus: () => {},
-      where: () => Promise.resolve(null),
+      where: () => Promise.resolve({ rects: [] }),
+      things: () => Promise.resolve([]),
       works: () => false,
       close: () => {},
     };
@@ -614,13 +617,16 @@ function mount(o: MountOptions): Mounted {
       f.ask({ do: "focus" }).catch(() => {});
     },
     async where(key) {
-      const at = await f
-        .ask<DOMRect | null>({ do: "where", key })
-        .catch(() => null);
-      if (!at) return null;
-      const box = f.el.getBoundingClientRect();
-      return new DOMRect(box.x + at.x, box.y + at.y, at.width, at.height);
+      const all = await f
+          .ask<DOMRect[]>({ do: "where", key })
+          .catch((): DOMRect[] => []),
+        box = f.el.getBoundingClientRect(),
+        [at, ...others] = all.map(
+          (r) => new DOMRect(box.x + r.x, box.y + r.y, r.width, r.height),
+        );
+      return { rects: at ? [at] : [], others: at ? [at, ...others] : [] };
     },
+    things: () => f.ask<string[]>({ do: "things" }),
     works: () => works,
     close: f.close,
   };

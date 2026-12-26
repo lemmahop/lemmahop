@@ -16,6 +16,7 @@ import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
 import { Figures } from "./figures.ts";
+import { Flight } from "./flight.ts";
 import { Library } from "./library.ts";
 import { Material } from "./material.ts";
 import { showMath } from "./math.ts";
@@ -56,6 +57,7 @@ Object.assign(window, {
   Journey,
   Languages,
   Lesson,
+  Flight,
   Library,
   LocalPython,
   Figures,

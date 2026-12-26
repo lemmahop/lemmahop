@@ -32,6 +32,8 @@ import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
 import { Memory } from "./memory.ts";
 import { openPythonNotebook } from "./notebook.ts";
+import { Flight } from "./flight.ts";
+import type { Place } from "./flight.ts";
 import { Pip } from "./pip.ts";
 import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
@@ -182,6 +184,9 @@ interface Run {
   hint?: Act | null;
   tested?: Outcome | null;
   work?: (() => string) | null;
+  // In a practice tool: itself, and what has a name in it.
+  tool?: Mounted;
+  things?: (() => string[]) | null;
   // Which conditions of a task in a practice tool held at the last check.
   rows?: Row[] | null;
 }
@@ -457,6 +462,7 @@ function later(s: Step, again: number) {
 let row: HTMLElement | null = null,
   helping: AbortController | null = null;
 function letGo() {
+  Flight.home();
   helping?.abort();
   helping = null;
 }
@@ -703,11 +709,25 @@ const face = (name: keyof typeof Flora.face) => {
   return pic;
 };
 
+// Only as wide as what is written there.
+function boxOf(el?: Element | null) {
+  const range = document.createRange();
+  if (el) range.selectNodeContents(el);
+  return { rects: el ? [...range.getClientRects()] : [] };
+}
+// Once the page has made room for what was just said.
+const after = (run: () => unknown) =>
+  requestAnimationFrame(() => requestAnimationFrame(run));
+
 // --- checks ------------------------------------------------------------------
 // Each kind returns { el, answer(), show(result), lock() }. `submit` is called
 // by the control itself when choosing is already the answer.
 interface Control {
   el: HTMLElement;
+  // The first place that is wrong, after show().
+  spot?: Place;
+  // What has a name in a practice tool.
+  things?(): string[];
   // Instead of the usual one, for a gap inside the question.
   prompt?: HTMLElement;
   answer?(): Answer;
@@ -902,6 +922,7 @@ const inputs: Makers = {
       el: ul,
       answer: () => [...order],
       ready: () => true,
+      spot: () => boxOf(ul.querySelector("li.wrong .text")),
       show(result: Grading) {
         for (const [at, i] of order.entries()) {
           const bad = !result.right && result.wrong!.includes(at);
@@ -958,6 +979,8 @@ const inputs: Makers = {
       });
     const by = (i: number) => rows.find((r) => Number(r.dataset.item) === i)!;
     return {
+      spot: () =>
+        boxOf(rows.find((r) => r.matches(".wrong"))?.firstElementChild),
       el: h("div.sortItems", rows),
       answer: () => [...picks],
       ready: () => picks.every((p) => p !== null),
@@ -1038,6 +1061,7 @@ const inputs: Makers = {
       focus: () =>
         matchMedia("(pointer: fine)").matches && editor.focus(language.gap),
       show: editor.mark,
+      spot: () => boxOf(editor.dom.querySelector(".cm-trouble")),
       lock() {
         editor.lock();
         (this.el.lastElementChild as HTMLElement).hidden = true;
@@ -1047,13 +1071,14 @@ const inputs: Makers = {
   tool(s: ToolCheck, submit, changed, old) {
     let state: unknown,
       says = "",
+      things: string[] = [],
       timer: number | undefined;
     try {
       state = old ? JSON.parse(old) : undefined;
     } catch {}
     const look = () =>
-        tool.describe().then(
-          (text) => (says = text),
+        Promise.all([tool.describe(), tool.things()]).then(
+          (all) => ([says, things] = all),
           () => {},
         ),
       tool = Tools.mount({
@@ -1062,6 +1087,7 @@ const inputs: Makers = {
         now: state,
         // It reports every step of a movement.
         change() {
+          Flight.home();
           clearTimeout(timer);
           timer = setTimeout(() => {
             changed();
@@ -1078,6 +1104,7 @@ const inputs: Makers = {
       tool,
       // For Pip, in words.
       answer: () => says,
+      things: () => things,
       ready: () => true,
       show() {},
       lock(reveal) {
@@ -1450,6 +1477,11 @@ function check(
       feedback("wrong", result.close ? "Close" : "Not quite", result.why),
     );
     update();
+    point();
+  }
+  // Pip sits down beside the first thing that is wrong, where that has a place.
+  function point(place = item.spot) {
+    if (place) after(() => box.isConnected && Flight.to(place, true));
   }
   // Code runs against the examples. Trying is part of programming, so there is
   // no limit in a lesson, and a slip of the pen is never a wrong answer.
@@ -1512,6 +1544,7 @@ function check(
     }
     notes.replaceChildren(...parts);
     update();
+    point();
   }
   // The tool says which conditions hold. Trying is what it is there for, so there is
   // no limit in a lesson either.
@@ -1566,6 +1599,8 @@ function check(
     }
     notes.replaceChildren(all);
     update();
+    const at = rows.find((r) => !r.ok && r.at)?.at;
+    if (at) point(() => item.tool!.where(at));
   }
   function unmet(rows: Row[]) {
     const first = rows.find((r) => !r.ok);
@@ -1652,6 +1687,8 @@ function check(
       verdict = { failed: Tutor.explainError(error) };
     }
     show(verdict);
+    const { words } = verdict;
+    if (words && box.isConnected) point(Flight.words(() => [item.el], words));
     if (verdict.grade! >= 3) box.classList.add("won");
     r.verdict = verdict;
     r.suggested = verdict.grade || 0;
@@ -1755,6 +1792,8 @@ function check(
   run!.hint = () => !over && !test && hint();
   run!.tested = null;
   run!.rows = null;
+  run!.tool = item.tool;
+  run!.things = item.things || null;
   run!.work = ["code", "tool"].includes(s.kind)
     ? () => item.answer!() as string
     : null;
@@ -3450,6 +3489,7 @@ function context() {
       open?.kind === "tool" && run!.work
         ? {
             what_is_there: run!.work(),
+            things: run!.things?.(),
             conditions: run!.rows?.map((r) => ({
               holds: r.ok,
               the_app_says: r.text,
@@ -3477,8 +3517,29 @@ function context() {
         : null,
   };
 }
+// Where these words stand in the lesson: in the open question first, above all in what
+// the learner made there, then in the steps from the last one up.
+const spot = (quote: string): Place => {
+  const inText = Flight.words(
+    () => [
+      ...[...list.querySelectorAll(".check")].reverse().slice(0, 1),
+      ...[...list.children].reverse(),
+      $("#content"),
+    ],
+    quote,
+  );
+  return async () => {
+    const { tool } = run || {};
+    if (tool?.works() && tool.el.isConnected) {
+      const part = await tool.where(quote);
+      if (part.rects.length) return part;
+    }
+    return inText();
+  };
+};
 export const Player = {
   context,
+  spot,
   did,
   // Back from a talk with Pip, the cursor waits in the open question.
   resume: () => run?.focus?.(),

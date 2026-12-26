@@ -2179,4 +2179,5 @@ Words.add("tr", {
   "There is not enough space on this device.": "Bu cihazda yeterli yer yok.",
   "The download broke off. Try again.": "İndirme yarıda kesildi. Yeniden dene.",
   "The download is damaged. Try again.": "İndirilen dosya bozuk. Yeniden dene.",
+  "Show me where": "Nerede olduğunu göster",
 });

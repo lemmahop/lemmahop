@@ -18,6 +18,7 @@ import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
+import { Flight } from "./flight.ts";
 import { Speech } from "./speech.ts";
 import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
@@ -137,7 +138,8 @@ function close(focus?: boolean) {
   running?.abort();
   dock.hidden = true;
   quote = telling = "";
-  document.body.classList.remove("docked");
+  document.body.classList.remove("docked", "pointed");
+  Flight.home();
   if (focus) $("#askPip")?.focus();
 }
 function clear() {
@@ -321,11 +323,16 @@ function bubble(turn: Exchange) {
   if (turn.answer) talk.append(reply(turn));
 }
 function reply(turn: Exchange) {
-  const box = h(
-    "div",
-    Sources.number(Blocks.prose(turn.answer!), turn.sources),
-    Sources.list(turn.sources),
-  );
+  const { text, quotes } = Flight.hold(turn.answer!),
+    box = h(
+      "div",
+      Flight.chips(
+        Sources.number(Blocks.prose(text), turn.sources),
+        quotes,
+        Player.spot,
+      ),
+      Sources.list(turn.sources),
+    );
   (box.firstChild as HTMLElement).classList.add("prose");
   box.append(
     h(
@@ -338,7 +345,7 @@ function reply(turn: Exchange) {
               "\n\n" +
               turn.question +
               "\n" +
-              turn.answer!.replace(/⁅(\d+)⁆/g, " [$1]") +
+              Flight.strip(turn.answer!).replace(/⁅(\d+)⁆/g, " [$1]") +
               (turn.sources || [])
                 .map((p, i) => `\n[${i + 1}] ${p.title} ${p.url}`.trimEnd())
                 .join("");
@@ -359,16 +366,23 @@ const COURSE = "[[course]]";
 // Answers grow while they arrive. Redrawing on every word would flicker.
 function grow(host: HTMLElement, numbered: boolean) {
   let text = "",
-    timer: number | null;
+    timer: number | null,
+    flown = false;
   const draw = () => {
     timer = null;
     const near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
     // An unfinished formula stays plain text until its closing dollar arrives.
-    const seen = Sources.growing(text.replaceAll(COURSE, ""), numbered),
+    const { text: held, quotes } = Flight.hold(text.replaceAll(COURSE, "")),
+      seen = Sources.growing(held, numbered),
       odd = (seen.match(/(?<!\\)\$/g) || []).length % 2;
     const shown = odd ? seen.slice(0, seen.lastIndexOf("$")) : seen;
-    const next = Blocks.prose(shown);
+    const next = Flight.chips(Blocks.prose(shown), quotes, Player.spot);
     next.classList.add("prose");
+    // To the first place as soon as it is named. The others wait for a click.
+    if (quotes.length && !flown) {
+      flown = true;
+      Flight.to(Player.spot(quotes[0]));
+    }
     host.replaceChildren(next);
     if (near) talk.scrollTop = talk.scrollHeight;
   };
@@ -467,6 +481,7 @@ async function submit(question: string) {
     ask = (places: Place[] = [], picture?: string) =>
       Prompts.chat({
         steer: Replan.able(c || undefined),
+        points: !!ctx,
         material: places,
         picture,
         course: c?.name,
@@ -478,7 +493,7 @@ async function submit(question: string) {
         about: c?.target?.background,
         turns: mine.turns.slice(-6).map(({ question, answer }) => ({
           learner: question,
-          pip: Sources.plain(answer!),
+          pip: Flight.strip(Sources.plain(answer!)),
         })),
         question,
         research: Tutor.searches(),
