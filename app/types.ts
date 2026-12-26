@@ -1,5 +1,6 @@
 // The shapes of everything that is saved, synced or answered by a tutor.
 // Saved data may come from an earlier version, so whatever was added later is optional.
+import type { Sample } from "./kit/exam.ts";
 
 // --- steps of a lesson -----------------------------------------------------------
 // lesson.ts explains the kinds and checks them. A step never reaches the page unchecked.
@@ -46,8 +47,18 @@ export type OriginalFigure = FigureBase & {
   // What can be seen, for everybody who does not see it.
   shows: string;
 };
+// What a lesson hands to a practice tool of its course. Only the tool knows what the
+// data means, see tools.ts.
+interface ToolUse {
+  kind: "tool";
+  tool: string;
+  setup?: any;
+  // What can be seen, for the tutor and for a device without the tool.
+  shows?: string;
+}
 export type FigureStep = FigureBase &
   (
+    | (ToolUse & { state?: any })
     | { kind: "original"; from: Spot; shows: string }
     | { kind: "flow"; items: string[] }
     | { kind: "bars"; bars: Bar[]; unit?: string; max?: number }
@@ -97,7 +108,9 @@ export type NeighborsStep = TryBase & {
   star?: [number, number];
   k?: number;
 };
-export type TryStep = PlotStep | TryBarsStep | TryCasesStep | NeighborsStep;
+export type TryToolStep = TryBase & ToolUse & { state?: any };
+export type TryStep =
+  PlotStep | TryBarsStep | TryCasesStep | NeighborsStep | TryToolStep;
 export interface ExampleStep {
   type: "example";
   kind?: undefined;
@@ -178,7 +191,13 @@ export type ExplainCheck = CheckBase & {
   answer: string;
   points: string[];
 };
+// Something to do in a practice tool until its goal is reached.
+export type ToolCheck = CheckBase & ToolUse & { goal: any; solved: any };
+// A practice tool in any of its three roles.
+export type ToolStep =
+  Extract<FigureStep, { kind: "tool" }> | TryToolStep | ToolCheck;
 export type Check =
+  | ToolCheck
   | ChoiceCheck
   | NumberCheck
   | OrderCheck
@@ -310,6 +329,19 @@ export interface Proposal {
   // Lessons they may know already. A hard question for each one decides.
   prove?: string[];
 }
+// An interactive element that a tutor wrote for this course.
+export interface CourseTool {
+  // Its own in every course, because reviews mix the courses.
+  id: string;
+  name: string;
+  about: string;
+  code: string;
+  // What setup, state and goal look like, for whoever writes a lesson.
+  guide: string;
+  // Tasks that it has to pass after every change.
+  samples: Sample[];
+  time: number;
+}
 export type WriteMode = "ahead" | "all" | "paused";
 export interface Plan {
   // Only the device that made the plan writes its lessons.
@@ -317,6 +349,8 @@ export interface Plan {
   write?: WriteMode;
   about?: string;
   addons?: string[];
+  // False if Pip should not build practice tools for this course.
+  tools?: boolean;
   paths: PlannedPath[];
   // When the tutor last looked at the plan, by path or reason.
   checked?: Record<string, number>;
@@ -485,6 +519,7 @@ export interface Course {
   started?: string[];
   areas?: Area[];
   plan?: Plan;
+  tools?: CourseTool[];
   target?: Target;
   evidence?: Record<string, Evidence[]>;
   gaps?: Record<string, Gap>;

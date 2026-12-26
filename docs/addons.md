@@ -64,7 +64,7 @@ It needs no setup, so it is always `"on"` and has no `when` and no `open`.
 
 **A Python with more packages** in `python`: `brings` lists what it could offer, `packages()` what lessons may use right now, and `kernel()` starts it. `pytorch.ts` shows it. The desktop app installs a fixed list of packages in `core/src/python.rs`, so another list needs a change there too.
 
-New kinds of figures and exercises cannot come from an add-on yet.
+New kinds of figures and exercises do not come from an add-on. For those the tutor builds [practice tools](reference.md#practice-tools).
 
 ## Before you send it
 

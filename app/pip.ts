@@ -233,30 +233,36 @@ function suggest(ctx: Context) {
         ? []
         : quote
           ? ["Explain this", "Give me an example", "Why is that true?"]
-          : ctx.open?.kind === "code"
+          : ctx.open?.kind === "tool"
             ? [
-                "What is wrong with my code?",
+                "What is wrong here?",
                 "Give me a hint",
-                "Show me a similar example",
+                "How does this tool work?",
               ]
-            : ctx.open
+            : ctx.open?.kind === "code"
               ? [
+                  "What is wrong with my code?",
                   "Give me a hint",
-                  "What is the question asking?",
-                  "Remind me of the idea",
+                  "Show me a similar example",
                 ]
-              : ctx.last && ctx.last.result !== "right"
+              : ctx.open
                 ? [
-                    "Why was my answer wrong?",
-                    "Explain it another way",
-                    "Give me an example",
+                    "Give me a hint",
+                    "What is the question asking?",
+                    "Remind me of the idea",
                   ]
-                : [
-                    "Explain it another way",
-                    "Give me an example",
-                    "Where would I use this?",
-                    "Quiz me on this",
-                  ];
+                : ctx.last && ctx.last.result !== "right"
+                  ? [
+                      "Why was my answer wrong?",
+                      "Explain it another way",
+                      "Give me an example",
+                    ]
+                  : [
+                      "Explain it another way",
+                      "Give me an example",
+                      "Where would I use this?",
+                      "Quiz me on this",
+                    ];
   starters.replaceChildren(
     // The learner decides when a talk is over.
     ...(about(ctx).length
@@ -596,6 +602,8 @@ const compact = ({ seen, answers }: NonNullable<Context>) =>
               }
             : {}),
         };
+      if (s.kind === "tool")
+        return { interactive_element: s.title, what_it_shows: s.shows };
       const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
       return { picture: rest };
     });

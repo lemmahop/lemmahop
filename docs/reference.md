@@ -135,6 +135,18 @@ The app has no Rust compiler. It asks once whether Compiler Explorer, a free pub
 - If the service cannot be reached, the task stays open and your code stays where it is. New tasks then appear without the proof.
 - `app/cloud.ts` is the only file that knows the service. Another one needs an address, a request and a way to read the answer. Another language is an [add-on](addons.md).
 
+## Practice tools
+
+Some things are learned by doing them: wiring a circuit, routing a board, working the gates of a canal lock. The app brings no such tools for single subjects. The tutor builds them when a lesson needs one, and the app tests them before anybody sees them.
+
+- The writer of a lesson may answer with an order instead of a lesson: what it needs, and what later lessons will want from it. The first lesson of a course does not wait for that. The finished tool belongs to the course. Later lessons know its guide and only store a task: what is there at the beginning, what has to be reached, and one solution.
+- A tool is JavaScript with four functions: `start`, `show`, `judge` and `describe`. `app/kit/` is what it is built from: controls, dragging, plots, number formats, and a board on which parts are placed, turned and wired. `app/kit/examples.ts` holds two small complete ones.
+- `app/kit/exam.ts` tests every draft on the width of a phone and on a wide one. The start must not reach the goal, the solution has to, and typical wrong states must not. It looks for letters that are too small, cut off or on top of each other, and it presses, pulls and types at random. What it finds goes back to the tutor, up to four times. A second request checks the subject itself, with a picture if the tutor can see.
+- Every task that a lesson sets in a tool is played through once before the lesson is shown, like a coding task.
+- Tools run in a sandboxed frame without network, storage or a way to the rest of the app. Only plain data goes in and out. A loop that does not end is stopped.
+- **Contents → Practice tools** beside the map lists them. There you can play with a tool, have it changed, ask for a new one, remove one, or keep Pip from building any. After a change, all tasks that lessons have set in the tool still have to work.
+- Pip gets what the tool says about its state in words, for example which parts are connected, and which conditions hold. It does not get the solution of an open task.
+
 ## PyTorch on this computer
 
 The Python in the page has no PyTorch. The desktop app can set up a second Python for it: **Settings → Add-ons → PyTorch**, or the offer in a plan about neural networks.
@@ -321,6 +333,7 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 | `app/calculator.ts`                               | Calculator scratchpad                                |
 | `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language        |
 | `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch    |
+| `app/toolsmith.ts`, `app/tools.ts`, `app/kit/`    | Builds, tests and shows practice tools               |
 | `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees   |
 | `core/src/python.rs`                              | Python on this computer, behind a fence              |
 | `app/session.ts`                                  | What is worth doing today                            |

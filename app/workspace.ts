@@ -785,6 +785,7 @@ function page(t: LessonData) {
           .join("\n"),
       );
     else if (s.kind === "code") out.push("```\n" + s.code + "\n```");
+    else if (s.kind === "tool" && s.shows) out.push(s.shows);
     if (s.caption) out.push(s.caption);
   }
   return (

@@ -463,6 +463,9 @@ function place(steps: Step[], figures: Found[] = [], shown: Step[] = steps) {
     }
     if (s?.type !== "check" || s.figure?.from || s.figure === undefined)
       return s;
+    // A picture that a practice tool draws, for a question about it.
+    if (s.figure?.kind === "tool")
+      return { ...s, figure: { ...s.figure, type: "figure" } };
     const { figure, ...rest } = s,
       from = known(figure?.number ?? figure),
       same = all.find((x) => from && key(x.from) === key(from));

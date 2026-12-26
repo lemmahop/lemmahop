@@ -7,6 +7,7 @@ import { Figures } from "./figures.ts";
 import { Formula } from "./formula.ts";
 import { readMarkdown } from "./markdown.ts";
 import { Scenes } from "./scenes.ts";
+import { Tools } from "./tools.ts";
 import { Words, tr } from "./words.ts";
 import type {
   Bar,
@@ -150,6 +151,8 @@ function figure(s: FigureStep) {
         return scene(s);
       case "original":
         return Figures.show(s);
+      case "tool":
+        return Tools.figure(s);
     }
   };
   return h(
@@ -716,7 +719,9 @@ function experiment(s: TryStep) {
         ? tryBars(s)
         : s.kind === "cases"
           ? tryCases(s)
-          : neighbors(s);
+          : s.kind === "tool"
+            ? Tools.figure(s)
+            : neighbors(s);
   return h(
     "figure.figure",
     s.title && math("div.figTitle", s.title),

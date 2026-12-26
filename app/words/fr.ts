@@ -2102,4 +2102,63 @@ Words.add("fr", {
     "Ça marche. Elle prend le relais quand les autres ne peuvent pas répondre.",
   "{} {} takes over.": "{} {} prend le relais.",
   "Lemmahop does not know this account.": "Lemmahop ne connaît pas ce compte.",
+  "What is wrong here?": "Qu’est-ce qui ne va pas ici ?",
+  "How does this tool work?": "Comment marche cet outil ?",
+  "Make it work": "Fais-le marcher",
+  "This is one solution": "Voici une solution",
+  "What the task asks for": "Ce que demande l’exercice",
+  "This exercise needs a practice tool":
+    "Cet exercice a besoin d’un outil d’exercice",
+  "Pip is at work.": "Pip y travaille.",
+  "Should it be different?": "Tu veux le changer ?",
+  "For example: add a switch, or show the values in larger letters.":
+    "Par exemple : ajoute un interrupteur, ou affiche les valeurs en plus grand.",
+  "Let Pip change it": "Demander à Pip de le changer",
+  "The lessons that use it stay, but you can only read the solution of its exercises.":
+    "Les leçons qui l’utilisent restent, mais pour ses exercices tu ne pourras plus que lire la solution.",
+  "No lesson uses it yet.": "Aucune leçon ne l’utilise encore.",
+  "Remove this tool": "Retirer cet outil",
+  "Another example": "Un autre exemple",
+  "Used in: {}": "Utilisé dans : {}",
+  "“{}” is ready.": "« {} » est prêt.",
+  "This one did not pass its tests. Try it again, or describe something smaller.":
+    "Celui-ci n’a pas passé ses tests. Réessaie, ou décris quelque chose de plus petit.",
+  "Something to practise with": "De quoi s’exercer",
+  "Describe what you would like to do with your hands: connect, arrange, adjust, try out. Pip builds it, tests it, and lessons that are written from now on can use it too.":
+    "Décris ce que tu voudrais faire de tes mains : relier, ranger, régler, essayer. Pip le construit et le teste, et les prochaines leçons pourront aussi l’utiliser.",
+  "For example: a keyboard on which I can build chords and see their notes.":
+    "Par exemple : un clavier sur lequel je construis des accords et vois leurs notes.",
+  "Let Pip build it": "Demander à Pip de le construire",
+  "This takes some minutes and counts towards your AI plan.":
+    "Cela prend quelques minutes et compte dans ton forfait d’IA.",
+  "Practice tools": "Outils d’exercice",
+  "being changed": "en cours de changement",
+  "If a lesson is better understood by doing, Pip builds something for it that you can move, connect or adjust.":
+    "Quand on comprend mieux en faisant, Pip construit pour la leçon quelque chose que tu peux déplacer, relier ou régler.",
+  "Ask Pip for a tool": "Demander un outil à Pip",
+  "Pip may build tools for new lessons":
+    "Pip peut construire des outils pour les nouvelles leçons",
+  "Start again": "Recommencer",
+  Board: "Plan de travail",
+  Parts: "Pièces",
+  "Wire from {} to {}": "Fil de {} à {}",
+  "{}, connection {}": "{}, borne {}",
+  "Add {}": "Ajouter {}",
+  "Now tap where the wire should go.":
+    "Touche maintenant l’endroit où le fil doit aller.",
+  "Tap two connections to wire them.": "Touche deux bornes pour les relier.",
+  "Tap a part to change it.": "Touche une pièce pour la modifier.",
+  Turn: "Tourner",
+  "The practice tool for this is not on this device.":
+    "L’outil d’exercice qu’il faut n’est pas sur cet appareil.",
+  "Practice tool: {}": "Outil d’exercice : {}",
+  "Something in this tool went wrong. Undo your last step, or start again.":
+    "Quelque chose a mal tourné dans cet outil. Annule ta dernière action, ou recommence.",
+  "This practice tool does not start.": "Cet outil d’exercice ne démarre pas.",
+  "Checking “{}”": "Vérification de « {} »",
+  "New practice tool": "Nouvel outil d’exercice",
+  "Building “{}”": "Construction de « {} »",
+  "Testing “{}”": "Test de « {} »",
+  "“{}” did not pass its tests. {}": "« {} » n’a pas passé ses tests. {}",
+  "Waiting for “{}”": "En attente de « {} »",
 });

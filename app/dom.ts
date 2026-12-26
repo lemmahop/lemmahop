@@ -134,6 +134,7 @@ export const icon = (() => {
     code: "M9 7l-5 5 5 5M15 7l5 5-5 5",
     branch: "M7 4v16M7 14c8 0 10-3 10-8M14 8l3-3 3 3",
     leaf: "M5 19C5 9 11 5 19 5c0 9-5 14-13 13M5 19c3-6 6-8 9-9",
+    tool: "M5 8h4.2a2.3 2.3 0 1 1 3.6 0H17v4.2a2.3 2.3 0 1 1 0 3.6V20H5z",
     home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z",
     link: "M10 14l4-4M9 9l-2 2a4 4 0 006 6l2-2M15 15l2-2a4 4 0 00-6-6L9 9",
     calculator:

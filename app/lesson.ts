@@ -3,10 +3,10 @@
 // so the player, the reviews and the tests only know one format.
 //
 //   text      one idea in at most a few sentences
-//   figure    flow | bars | table | cases | code | scene
-//   try       plot | bars | cases | neighbors, something to change and watch
+//   figure    flow | bars | table | cases | code | scene | tool
+//   try       plot | bars | cases | neighbors | tool, something to change and watch
 //   example   a worked example that is uncovered line by line
-//   check     choice | number | order | sort | gap | explain
+//   check     choice | number | order | sort | gap | code | tool | explain
 //   do        something to try in the app itself, only in the course about it
 import { Formula } from "./formula.ts";
 import { Languages } from "./languages.ts";
@@ -99,7 +99,25 @@ const figures: Rules = {
     (text(s.shows, 1500) && list(s.from?.box, 4, 4, number)) ||
     "needs the number of a figure from the material and what it shows",
   scene: (s) => !Scenes || Scenes.valid(s.scene) || "has an invalid drawing",
+  tool: practice,
 };
+// The data for a practice tool. Whether it works there is tried out in tools.ts.
+const LARGEST = 30000;
+const data = (x: unknown) =>
+  !!x &&
+  typeof x === "object" &&
+  !Array.isArray(x) &&
+  JSON.stringify(x).length <= LARGEST;
+function practice(s: any) {
+  if (!text(s.tool, 80)) return "needs the id of a practice tool";
+  if (s.setup !== undefined && !data(s.setup))
+    return "needs its setup as an object, as the guide of the tool says";
+  return (
+    s.state === undefined ||
+    data(s.state) ||
+    "needs its state as an object, as the guide of the tool says"
+  );
+}
 function cases(s: any) {
   const n = [s.both, s.onlyA, s.onlyB, s.neither];
   if (!n.every((v) => Number.isInteger(v) && v >= 0))
@@ -215,6 +233,7 @@ const tries: Rules = {
   },
   cases,
   neighbors: () => true,
+  tool: practice,
 };
 const checks: Rules = {
   choice(s) {
@@ -339,6 +358,13 @@ const checks: Rules = {
       list(s.uses, 0, 5, (u) => /^[a-z][\w.]{0,40}$/i.test(u)) ||
       "has an invalid package name"
     );
+  },
+  tool(s) {
+    const ok = practice(s);
+    if (ok !== true) return ok;
+    if (!data(s.goal))
+      return "needs a goal as an object, as the guide of the tool says";
+    return data(s.solved) || "needs “solved”, a state that reaches the goal";
   },
   explain: (s) =>
     (text(s.answer, 900) && list(s.points, 1, 5, (x) => text(x, 220))) ||
@@ -647,11 +673,11 @@ function minutes(t: LessonData) {
       seconds += s.steps.length * 4;
     }
     if (s.type === "figure") seconds += 10;
-    if (s.type === "try") seconds += 45;
+    if (s.type === "try") seconds += s.kind === "tool" ? 60 : 45;
     if (s.type === "do") seconds += 25;
     if (s.type === "check") {
       words += s.prompt.split(/\s+/).length;
-      seconds += s.kind === "explain" ? 50 : s.kind === "code" ? 150 : 25;
+      seconds += { explain: 50, code: 150, tool: 90 }[s.kind as string] || 25;
     }
   }
   return Math.max(2, Math.round(((words / 170) * 60 + seconds) / 60));
@@ -824,7 +850,9 @@ const solution = (s: Check) =>
             ? bare(s.accept[0])
             : s.kind === "code"
               ? "```" + Languages.id(s.lang) + "\n" + s.solution + "\n```"
-              : s.answer;
+              : s.kind === "tool"
+                ? s.shows || ""
+                : s.answer;
 // A line of a worked example as text. What code does is a comment behind it.
 const line = (x: ExampleLine, lang?: string) =>
   [x.code, x.text]

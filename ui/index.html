@@ -6,6 +6,11 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+    <!-- Code from a tutor runs in frames. They cannot turn into another website. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="frame-src https://www.youtube-nocookie.com"
+    />
     <title>Lemmahop</title>
     <link rel="icon" href="lemmahop.png" />
     <script src="build/first-paint.js"></script>

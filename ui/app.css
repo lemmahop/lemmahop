@@ -1877,6 +1877,98 @@ body:is(.docked, .noted) main > #lesson {
   color: var(--dim);
   font-size: 15.5px;
 }
+/* A practice tool in its sealed frame. It says how high it has to be. */
+.tool iframe {
+  display: block;
+  width: 100%;
+  height: 260px;
+  border: 0;
+  background: transparent;
+}
+.tool.starting iframe {
+  opacity: 0;
+}
+.tool.starting {
+  border-radius: 14px;
+  background: var(--ground);
+}
+.tool:not(.starting) iframe {
+  transition: opacity 0.2s;
+}
+/* The tools of a course beside its contents, and one of them opened. */
+.toolList {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.toolList h3 {
+  margin-bottom: 4px;
+}
+.toolList .lessonRow .i {
+  margin: auto;
+  color: var(--dim);
+}
+.toolList p {
+  margin: 0;
+}
+.toolList .link {
+  margin-top: 8px;
+}
+.toolList .notice {
+  margin: 8px 0;
+}
+.toolSite {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+}
+.toolSwitch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.toolDialog {
+  width: min(760px, calc(100vw - 24px));
+}
+.toolDialog .row {
+  justify-content: space-between;
+}
+.toolDialog .figure {
+  margin: 14px 0;
+}
+.toolMore {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.toolWish {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin: 10px 0 14px;
+}
+.toolWish .answerBox {
+  width: 100%;
+}
+.toolWish textarea {
+  min-height: 84px;
+}
+.toolNote {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+.toolNote:empty {
+  display: none;
+}
+.toolInstead {
+  margin: 0;
+}
+.toolTask {
+  margin-top: 16px;
+}
 .original {
   display: grid;
   place-items: center;

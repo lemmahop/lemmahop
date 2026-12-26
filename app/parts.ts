@@ -30,6 +30,8 @@ import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
+import { Tools } from "./tools.ts";
+import { Toolsmith } from "./toolsmith.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
 import { Updates } from "./updates.ts";
@@ -62,6 +64,8 @@ Object.assign(window, {
   Replan,
   Sources,
   Theme,
+  Tools,
+  Toolsmith,
   Travel,
   Tutor,
   Updates,

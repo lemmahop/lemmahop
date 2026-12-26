@@ -2068,4 +2068,61 @@ Words.add("tr", {
     "Çalışıyor. Diğerleri yanıt veremediğinde devralır.",
   "{} {} takes over.": "{} {} devralıyor.",
   "Lemmahop does not know this account.": "Lemmahop bu hesabı tanımıyor.",
+  "What is wrong here?": "Burada yanlış olan ne?",
+  "How does this tool work?": "Bu araç nasıl çalışıyor?",
+  "Make it work": "Çalıştır onu",
+  "This is one solution": "Bu bir çözüm",
+  "What the task asks for": "Görevin istediği şeyler",
+  "This exercise needs a practice tool":
+    "Bu alıştırma için bir alıştırma aracı gerekiyor",
+  "Pip is at work.": "Pip üzerinde çalışıyor.",
+  "Should it be different?": "Farklı mı olsun?",
+  "For example: add a switch, or show the values in larger letters.":
+    "Örneğin: bir anahtar ekle ya da değerleri daha büyük göster.",
+  "Let Pip change it": "Pip değiştirsin",
+  "The lessons that use it stay, but you can only read the solution of its exercises.":
+    "Onu kullanan dersler kalır, ama alıştırmalarının yalnızca çözümünü okuyabilirsin.",
+  "No lesson uses it yet.": "Henüz hiçbir ders onu kullanmıyor.",
+  "Remove this tool": "Bu aracı kaldır",
+  "Another example": "Başka bir örnek",
+  "Used in: {}": "Kullanıldığı yer: {}",
+  "“{}” is ready.": "“{}” hazır.",
+  "This one did not pass its tests. Try it again, or describe something smaller.":
+    "Bu, testlerden geçemedi. Yeniden dene ya da daha küçük bir şey anlat.",
+  "Something to practise with": "Alıştırma yapacak bir şey",
+  "Describe what you would like to do with your hands: connect, arrange, adjust, try out. Pip builds it, tests it, and lessons that are written from now on can use it too.":
+    "Kendi ellerinle ne yapmak istediğini anlat: bağlamak, düzenlemek, ayarlamak, denemek. Pip onu yapar ve test eder. Bundan sonra yazılan dersler de onu kullanabilir.",
+  "For example: a keyboard on which I can build chords and see their notes.":
+    "Örneğin: akorlar kurup notalarını görebileceğim bir klavye.",
+  "Let Pip build it": "Pip yapsın",
+  "This takes some minutes and counts towards your AI plan.":
+    "Bu birkaç dakika sürer ve yapay zekâ planından düşer.",
+  "Practice tools": "Alıştırma araçları",
+  "being changed": "değiştiriliyor",
+  "If a lesson is better understood by doing, Pip builds something for it that you can move, connect or adjust.":
+    "Bir konu yaparak daha iyi anlaşılıyorsa, Pip o ders için taşıyabileceğin, bağlayabileceğin ya da ayarlayabileceğin bir şey yapar.",
+  "Ask Pip for a tool": "Pip’ten bir araç iste",
+  "Pip may build tools for new lessons": "Pip yeni dersler için araç yapabilir",
+  "Start again": "Baştan başla",
+  Board: "Çalışma alanı",
+  Parts: "Parçalar",
+  "Wire from {} to {}": "{} ile {} arasındaki kablo",
+  "{}, connection {}": "{}, bağlantı {}",
+  "Add {}": "{} ekle",
+  "Now tap where the wire should go.": "Şimdi kablonun gideceği yere dokun.",
+  "Tap two connections to wire them.": "Bağlamak için iki bağlantıya dokun.",
+  "Tap a part to change it.": "Değiştirmek için bir parçaya dokun.",
+  Turn: "Döndür",
+  "The practice tool for this is not on this device.":
+    "Bunun için gereken alıştırma aracı bu cihazda yok.",
+  "Practice tool: {}": "Alıştırma aracı: {}",
+  "Something in this tool went wrong. Undo your last step, or start again.":
+    "Bu araçta bir şey ters gitti. Son adımını geri al ya da baştan başla.",
+  "This practice tool does not start.": "Bu alıştırma aracı başlamıyor.",
+  "Checking “{}”": "“{}” gözden geçiriliyor",
+  "New practice tool": "Yeni alıştırma aracı",
+  "Building “{}”": "“{}” yapılıyor",
+  "Testing “{}”": "“{}” test ediliyor",
+  "“{}” did not pass its tests. {}": "“{}” testlerden geçemedi. {}",
+  "Waiting for “{}”": "“{}” bekleniyor",
 });

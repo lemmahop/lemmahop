@@ -42,6 +42,8 @@ import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
+import { Tools } from "./tools.ts";
+import type { Mounted, Row } from "./tools.ts";
 import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
 import { Words, tr } from "./words.ts";
@@ -62,6 +64,7 @@ import type {
   PlacementQuestion,
   SortCheck,
   Step,
+  ToolCheck,
 } from "./types.ts";
 
 type Act = () => unknown;
@@ -179,6 +182,8 @@ interface Run {
   hint?: Act | null;
   tested?: Outcome | null;
   work?: (() => string) | null;
+  // Which conditions of a task in a practice tool held at the last check.
+  rows?: Row[] | null;
 }
 // A lesson that is open, and a search for the starting point.
 type Studying = Run & { course: string; lesson: LessonData };
@@ -227,6 +232,7 @@ const kinds = {
   gap: "Fill the gap",
   explain: "In your own words",
   code: "Write it yourself",
+  tool: "Make it work",
 };
 // Enter checks the answer. This must not return false: the browser would then
 // throw away every other key, and nobody could type.
@@ -711,6 +717,8 @@ interface Control {
   // How it was graded, "guess", or for code the line where it stopped.
   show(result: Grading | "guess" | number | null, answer?: Answer): void;
   lock(reveal?: boolean): void;
+  // The practice tool that the task is done in.
+  tool?: Mounted;
 }
 type Maker<S extends Check> = (
   s: S,
@@ -1036,6 +1044,49 @@ const inputs: Makers = {
       },
     };
   },
+  tool(s: ToolCheck, submit, changed, old) {
+    let state: unknown,
+      says = "",
+      timer: number | undefined;
+    try {
+      state = old ? JSON.parse(old) : undefined;
+    } catch {}
+    const look = () =>
+        tool.describe().then(
+          (text) => (says = text),
+          () => {},
+        ),
+      tool = Tools.mount({
+        tool: s.tool,
+        setup: s.setup,
+        now: state,
+        // It reports every step of a movement.
+        change() {
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            changed();
+            look();
+          }, 250);
+        },
+        submit: () => primary?.(),
+        failed: () => box.dispatchEvent(new Event("failed")),
+      }),
+      box = h("div.toolTask", tool.el);
+    look();
+    return {
+      el: box,
+      tool,
+      // For Pip, in words.
+      answer: () => says,
+      ready: () => true,
+      show() {},
+      lock(reveal) {
+        clearTimeout(timer);
+        const last = reveal ? s.solved : tool.state();
+        if (tool.works()) tool.show(last, true).catch(() => {});
+      },
+    };
+  },
   explain(s: ExplainCheck, submit, changed) {
     const area = h("textarea", {
       rows: 4,
@@ -1070,15 +1121,18 @@ const inputs: Makers = {
     };
   },
 };
-// What was typed into a coding task survives closing the app, and so do the tries
-// that failed.
+// What was typed into a coding task or built in a practice tool survives closing the
+// app, and so do the tries that failed.
 const draftKey = () => "lemmahop-code:" + Progress.scope() + ":" + run!.course;
 interface Draft {
+  // For a practice tool its state as JSON.
   code: string;
   trail: Try[];
 }
+const kept = (s: Check) =>
+  ["code", "tool"].includes(s.kind) && run?.mode === "learn";
 function drafted(s: Check): Draft | null {
-  if (s.kind !== "code" || run?.mode !== "learn") return null;
+  if (!kept(s)) return null;
   try {
     const old = JSON.parse(localStorage.getItem(draftKey()) || "null");
     return old?.prompt === s.prompt && typeof old.code === "string"
@@ -1089,7 +1143,7 @@ function drafted(s: Check): Draft | null {
   }
 }
 function draft(s: Check, now: Draft | null) {
-  if (s.kind !== "code" || run?.mode !== "learn") return;
+  if (!kept(s)) return;
   try {
     if (!now) localStorage.removeItem(draftKey());
     else
@@ -1097,12 +1151,23 @@ function draft(s: Check, now: Draft | null) {
         draftKey(),
         JSON.stringify({
           prompt: s.prompt,
-          code: now.code.slice(0, 20000),
+          code: now.code.slice(0, 32000),
           trail: now.trail,
         }),
       );
   } catch {}
 }
+const testRow = (right: boolean, content: Child) =>
+  h(
+    "li",
+    { data: { hit: right ? "yes" : "no" } },
+    h(
+      "span.mark",
+      { "aria-label": right ? "works" : "does not work" },
+      right ? "✓" : "✕",
+    ),
+    h("span", content),
+  );
 // Which examples work, which do not, and where Python stopped.
 function outcome(s: CodeCheck, r: Outcome) {
   const parts: HTMLElement[] = [];
@@ -1137,17 +1202,7 @@ function outcome(s: CodeCheck, r: Outcome) {
   else {
     const v = CodeTask.view(s, r),
       inside = v.examples.includes(v.first!),
-      row = (right: boolean, content: Child) =>
-        h(
-          "li",
-          { data: { hit: right ? "yes" : "no" } },
-          h(
-            "span.mark",
-            { "aria-label": right ? "works" : "does not work" },
-            right ? "✓" : "✕",
-          ),
-          h("span", content),
-        ),
+      row = testRow,
       test = (t: TestRow) => {
         const x = t.result!;
         const note = x.right
@@ -1303,6 +1358,12 @@ function check(
       );
       return done("unsure");
     }
+    if (s.kind === "tool") {
+      if (run!.rows) unmet(run!.rows);
+      draft(s, null);
+      notes.replaceChildren(feedback("plain", "This is one solution", s.why));
+      return done("unsure");
+    }
     notes.replaceChildren(
       feedback(
         "plain",
@@ -1341,6 +1402,7 @@ function check(
     }
     if (s.kind === "explain") return judge(answer as string);
     if (s.kind === "code") return execute(answer as string);
+    if (s.kind === "tool") return examine(s);
     const result = Lesson.grade(s, answer);
     if (result.invalid) {
       notes.replaceChildren(feedback("plain", "", result.why));
@@ -1450,6 +1512,81 @@ function check(
     }
     notes.replaceChildren(...parts);
     update();
+  }
+  // The tool says which conditions hold. Trying is what it is there for, so there is
+  // no limit in a lesson either.
+  async function examine(s: ToolCheck) {
+    busy = true;
+    update();
+    let rows: Row[];
+    try {
+      rows = await item.tool!.judge(s.goal);
+    } catch {
+      busy = false;
+      if (!over && box.isConnected) absent();
+      return;
+    }
+    if (over || !box.isConnected) return;
+    busy = false;
+    tries++;
+    run!.rows = rows;
+    const all = h(
+        "ul.tests",
+        { "aria-label": "What the task asks for" },
+        rows.map((r) => testRow(r.ok, math("span", r.text))),
+      ),
+      answer = item.answer!();
+    if (rows.every((r) => r.ok)) {
+      item.lock(false);
+      draft(s, null);
+      const good = feedback(
+        "right",
+        tries === 1 ? praise() : "Now it works",
+        s.why,
+      );
+      notes.replaceChildren(good, all);
+      box.classList.add("won");
+      cheer(good.querySelector<HTMLElement>(".mark"), tries === 1);
+      return done(tries === 1 || test ? "right" : "fixed", { answer });
+    }
+    if ((recall || test) && tries >= 3) {
+      item.lock(!test);
+      if (!test) unmet(rows);
+      notes.replaceChildren(
+        all,
+        test
+          ? feedback(
+              "plain",
+              "",
+              "This task comes again at the end of the lesson.",
+            )
+          : feedback("plain", "This is one solution", s.why),
+      );
+      return done("wrong", { answer });
+    }
+    notes.replaceChildren(all);
+    update();
+  }
+  function unmet(rows: Row[]) {
+    const first = rows.find((r) => !r.ok);
+    run!.wrong.push({
+      prompt: s.prompt,
+      thought: first?.text || (item.answer!() as string),
+      why: s.why,
+    });
+  }
+  // The tool is on another device, or it does not start here.
+  function absent() {
+    if (over) return;
+    item.lock(false);
+    notes.replaceChildren(
+      feedback(
+        "plain",
+        "This exercise needs a practice tool",
+        [Lesson.solution(s), s.why].filter(Boolean).join("\n\n"),
+      ),
+    );
+    done("seen");
   }
   // Without the packages of a task there is still something to read.
   function unavailable() {
@@ -1588,6 +1725,8 @@ function check(
     if (over) return;
     const open = s.kind === "explain";
     if (s.kind === "code") draft(s, { code: item.answer!() as string, trail });
+    if (item.tool?.state())
+      draft(s, { code: JSON.stringify(item.tool.state()), trail });
     controls({
       label:
         s.kind === "choice"
@@ -1608,15 +1747,22 @@ function check(
       hint: !s.guess && s.hint && !hinted && !test ? hint : null,
       unsure: s.guess ? null : unsure,
       busy,
-      ...(s.kind === "code" ? { key: "⇧ ↵" } : {}),
+      ...(["code", "tool"].includes(s.kind) ? { key: "⇧ ↵" } : {}),
     });
   }
   run!.key = (n) => !over && item.key?.(n);
   run!.focus = () => !over && item.focus?.();
   run!.hint = () => !over && !test && hint();
   run!.tested = null;
-  run!.work = s.kind === "code" ? () => item.answer!() as string : null;
+  run!.rows = null;
+  run!.work = ["code", "tool"].includes(s.kind)
+    ? () => item.answer!() as string
+    : null;
   box.start = () => {
+    if (item.tool) {
+      if (!item.tool.works()) return absent();
+      item.el.addEventListener("failed", absent);
+    }
     if (!CodeTask.possible(s)) {
       if (!CodeTask.asks(s as CodeCheck)) return unavailable();
       const ask = Plugins.ask(Plugins.needed(s as CodeCheck)!, {
@@ -1861,8 +2007,8 @@ function answered(
     ? "right"
     : ["said", "seen"].includes(r.result)
       ? null
-      : // Code that works in the end was worked out, not missed.
-        s.kind === "code" && r.result === "fixed"
+      : // What works in the end was worked out, not missed.
+        ["code", "tool"].includes(s.kind) && r.result === "fixed"
         ? "right"
         : "missed";
   beat.answer = r;
@@ -3296,14 +3442,27 @@ function context() {
               CodeTask.open(open).includes(t) ? t : { ...t, hidden: true },
             ),
           }
-        : open,
+        : open?.kind === "tool"
+          ? // One solution in words is shorter than the data of it.
+            { ...open, solved: undefined }
+          : open,
     work:
-      open?.kind === "code" && run!.work
+      open?.kind === "tool" && run!.work
         ? {
-            code: run!.work(),
-            result: run!.tested ? CodeTask.brief(open, run!.tested) : undefined,
+            what_is_there: run!.work(),
+            conditions: run!.rows?.map((r) => ({
+              holds: r.ok,
+              the_app_says: r.text,
+            })),
           }
-        : undefined,
+        : open?.kind === "code" && run!.work
+          ? {
+              code: run!.work(),
+              result: run!.tested
+                ? CodeTask.brief(open, run!.tested)
+                : undefined,
+            }
+          : undefined,
     wrong: [
       ...gaps.map((g) => ({ prompt: g.idea, why: g.wrong })),
       ...run!.wrong.slice(-4),

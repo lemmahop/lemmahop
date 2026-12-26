@@ -21,11 +21,14 @@ import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
+import type { ToolGuide } from "./prompts.ts";
 import { Scenes } from "./scenes.ts";
 import { Sources } from "./sources.ts";
 import { state } from "./state.ts";
 import { courseTutor } from "./studio.ts";
 import { CodeTask } from "./task.ts";
+import { Tools } from "./tools.ts";
+import { Toolsmith } from "./toolsmith.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
 import { tr } from "./words.ts";
@@ -46,6 +49,7 @@ import type {
   Report,
   Row,
   Step,
+  ToolStep,
   WebPage,
   Work,
   WriteMode,
@@ -96,10 +100,15 @@ export interface LessonInput {
   // The figures on the pages it is based on, and all of them in one picture.
   originals?: Found[];
   sheet?: string;
+  // The practice tools of the course, and how to get one that is missing. Afterwards
+  // it returns all there are.
+  tools?: ToolGuide[];
+  build?: (order: unknown, work: Work) => Promise<ToolOffer>;
   strict?: boolean;
   previous?: { steps: Step[] };
   wish?: string;
 }
+type ToolOffer = Pick<LessonInput, "tools" | "build">;
 // A lesson that was written and checked.
 export interface Written {
   steps: Step[];
@@ -478,6 +487,19 @@ function tidy(s: any): any {
   const t = { ...s };
   for (const k of Object.keys(t)) if (t[k] === null || t[k] === "") delete t[k];
   if (typeof t.lang === "string") t.lang = Languages.id(t.lang);
+  if (t.kind === "tool") {
+    // Some models write JSON into a string here.
+    for (const k of ["setup", "state", "goal", "solved"])
+      if (typeof t[k] === "string")
+        try {
+          t[k] = JSON.parse(t[k]);
+        } catch {}
+    t.setup ??= {};
+  }
+  if (t.figure?.kind === "tool") {
+    t.figure = tidy({ ...t.figure, type: "figure" });
+    if (Lesson.problem(t.figure)) delete t.figure;
+  }
   const plainCode = (x: unknown) =>
     typeof x === "string"
       ? x
@@ -541,8 +563,8 @@ function tidy(s: any): any {
 }
 // Compares the reader's answer with the key. Returns "" when they agree.
 function disagrees(s: Check, said: unknown) {
-  // Code is proved by running it.
-  if (s.guess || ["explain", "code"].includes(s.kind)) return "";
+  // Code is proved by running it, and so is a task in a practice tool.
+  if (s.guess || ["explain", "code", "tool"].includes(s.kind)) return "";
   const p = Lesson.plain,
     parts = String(said)
       .split(/\s*[|\n]\s*/)
@@ -593,6 +615,18 @@ function disagrees(s: Check, said: unknown) {
       : off;
   return "";
 }
+// Plays the tasks in practice tools through. What the tool shows then is noted in the
+// step, for the tutor and for a device that does not have the tool.
+async function played(s: Step): Promise<string[]> {
+  const uses = [s, (s as Check).figure].filter(
+      (x): x is ToolStep => Tools.uses(x as Step) && !Lesson.problem(x),
+    ),
+    rows = await Promise.all(uses.map((x) => Tools.examine(x)));
+  rows.forEach(({ shows }, i) => {
+    if (shows) uses[i].shows = shows;
+  });
+  return rows.flatMap((r) => r.problems);
+}
 async function reader(
   name: string,
   all: Step[],
@@ -602,14 +636,17 @@ async function reader(
     alone,
     originals,
     sheet,
+    tools,
   }: {
     signal?: AbortSignal;
     later?: number;
     alone?: boolean;
     originals?: Found[];
     sheet?: string;
+    tools?: ToolGuide[];
   },
 ) {
+  const games = await Promise.all(all.map(played));
   const tasks = Promise.all(
     all.map((s) =>
       CodeTask.is(s) && !Lesson.problem(s) ? CodeTask.verify(s) : [],
@@ -621,6 +658,7 @@ async function reader(
         name,
         alone,
         pictures: !!sheet && all.some(Figures.used),
+        tools: all.some((s) => Tools.uses(s)) ? tools : undefined,
         steps: Prompts.blind(Figures.number(all, originals)).map((s, i) =>
           i >= later ? { ...s, later: true } : s,
         ),
@@ -645,6 +683,11 @@ async function reader(
     for (const text of problems.slice(0, 3)) {
       wrong.add(i + 1);
       add(i + 1, text + ".");
+    }
+  for (const [i, problems] of games.entries())
+    for (const text of problems) {
+      wrong.add(i + 1);
+      add(i + 1, text.replace(/\.?$/, "."));
     }
   for (const row of report.checks) {
     const s = all[row.step - 1];
@@ -720,14 +763,13 @@ async function compose(
     return written({ ...input, originals: undefined, sheet: undefined }, work);
   }
 }
-async function written(
+// Asks for the lesson, and for a practice tool before it if there has to be one.
+async function draft(
   input: LessonInput,
   { signal, report, onSteps }: Work & { onSteps?: OnSteps },
-): Promise<Written> {
+): Promise<Reply> {
   const { originals, sheet } = input,
     image = sheet ? { image: sheet } : {};
-  const { facts, sources } = await research(input, { signal, report });
-  if (facts.length) input = { ...input, facts };
   report?.("Writing");
   let raw = "",
     count = 0;
@@ -737,7 +779,7 @@ async function written(
     onSteps?.(0, []);
   };
   anew();
-  const value = await Tutor.json(
+  const value: Reply = await Tutor.json(
     {
       ...Prompts.lesson(input),
       ...image,
@@ -754,8 +796,29 @@ async function written(
       },
     },
     (v) =>
-      stepsOf(v).length >= 5 ? [] : ["Return the lesson as a list of steps."],
+      stepsOf(v).length >= 5 || (input.build && Toolsmith.wanted(v))
+        ? []
+        : ["Return the lesson as a list of steps."],
   );
+  if (!input.build || stepsOf(value).length >= 5)
+    return { ...value, tools: input.tools };
+  // Something to practise with is missing. It is built first.
+  return draft(
+    { ...input, ...(await input.build(value.build, { signal, report })) },
+    { signal, report, onSteps },
+  );
+}
+async function written(
+  input: LessonInput,
+  { signal, report, onSteps }: Work & { onSteps?: OnSteps },
+): Promise<Written> {
+  const { originals, sheet } = input,
+    image = sheet ? { image: sheet } : {};
+  const { facts, sources } = await research(input, { signal, report });
+  if (facts.length) input = { ...input, facts };
+  const value = await draft(input, { signal, report, onSteps });
+  // It may have been built only now.
+  const { tools } = value;
   let steps: Step[] = stepsOf(value, originals),
     cards: Check[] = cardsOf(value, originals, steps).filter(
       (s) => !Lesson.problem(s),
@@ -772,6 +835,7 @@ async function written(
     later: steps.length,
     originals,
     sheet,
+    tools,
   });
   const findings = [
     ...shapeIssues(),
@@ -798,6 +862,7 @@ async function written(
           material,
           facts,
           originals,
+          tools,
         }),
         ...image,
         kind: "write",
@@ -832,8 +897,15 @@ async function written(
     }
     audit.repaired = changed.size;
     for (const i of changed)
-      if (CodeTask.is(all[i]) && (await CodeTask.verify(all[i])).length)
+      if (
+        (CodeTask.is(all[i]) && (await CodeTask.verify(all[i])).length) ||
+        (await played(all[i])).length
+      )
         drop.add(i);
+    // What does not work in its tool goes, even if nobody repaired it.
+    for (const n of wrong)
+      if (!changed.has(n - 1) && (await played(all[n - 1])).length)
+        drop.add(n - 1);
     // A question where key and reader disagreed is solved once more.
     if ([...wrong].some((n) => !drop.has(n - 1))) {
       const again = await reader(input.name, all, {
@@ -841,6 +913,7 @@ async function written(
         later: steps.length,
         originals,
         sheet,
+        tools,
       });
       for (const n of again.wrong)
         if (wrong.has(n) || changed.has(n - 1)) drop.add(n - 1);
@@ -929,6 +1002,26 @@ const idea = (t: LessonData) =>
   Lesson.steps(t).findLast(
     (s): s is ExplainCheck => (s as Check).kind === "explain",
   )?.answer;
+// What the writer of a lesson can use, and order if it is missing. The first lesson of
+// a course is there at once, so nothing is built for it.
+const workshop = (
+  c: Course,
+  row: { id: string; name: string },
+  orders = 2,
+): ToolOffer => ({
+  tools: c.tools,
+  ...(orders && Toolsmith.may(c, row.id)
+    ? {
+        build: async (order: unknown, work: Work) => {
+          await Toolsmith.fulfil(c.id, row, order, work);
+          return {
+            build: undefined,
+            ...workshop(Courses.get(c.id)!, row, orders - 1),
+          };
+        },
+      }
+    : {}),
+});
 async function brief(
   c: Course,
   path: Pick<PlannedPath, "name" | "intro" | "strict">,
@@ -1012,6 +1105,7 @@ async function brief(
       ? { originals: figures.figures, sheet: figures.sheet }
       : {}),
     strict: path.strict,
+    ...workshop(c, row, before.length && Courses.get(c.id) ? 2 : 0),
     reference,
   };
 }
@@ -1601,6 +1695,7 @@ async function rewrite(
       material: source.material || [],
       originals: source.originals,
       sheet: source.sheet,
+      ...workshop(c, lesson),
       previous: {
         steps: Figures.number(Lesson.steps(lesson), source.originals),
       },

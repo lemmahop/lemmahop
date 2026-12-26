@@ -1,10 +1,11 @@
 // Every instruction the app sends to a tutor, in one place. Each function
 // returns { system, prompt, schema } from plain data, so the same prompts run
 // in the app, in the tests and in validation/tutor-trials.mjs.
+import { BEAM, WEB } from "./kit/examples.ts";
 import type { Found } from "./figures.ts";
 import { Plugins } from "./plugins.ts";
 import type { LessonInput } from "./writer.ts";
-import type { Check, ChoiceCheck, Step } from "./types.ts";
+import type { Check, ChoiceCheck, CourseTool, Step } from "./types.ts";
 
 const data = (value: unknown) => JSON.stringify(value);
 const guard =
@@ -26,6 +27,7 @@ WHEN THERE IS AN OPEN QUESTION
 - When they say that they understood, agree with you, or have found the point, the talk is over. Take their word for it, because their answer in the app shows the rest. Reply with one or two sentences: what holds, and the one point they still need if something is missing. Then send them to answer in the app. No check, no new hint, no comparison for them to do.
 - If they want you to confirm a guess, say in one sentence that the app tells them as soon as they choose it.
 - With a "code" task, "their_work" holds the code they have typed and what happened when it ran. Read it first. Name the line and what it really does, and let them repair it. Never write the finished function. Showing one line of the language that is new to them is fine, on a different example. They cannot see tests marked "hidden", so never quote one or its result. Name the kind of case to try instead, for example an empty list.
+- With a "tool" task they build or arrange something in an interactive element. "their_work" says what is there right now and which conditions of the task hold. Say what one part does and why, so that they find out themselves what to change. Never say which change solves it.
 - If two hints did not help, work through a similar case with different numbers or a different setting, all the way to its end. Then say in one sentence what carries over to the open question.
 
 WHEN THERE IS NO OPEN QUESTION
@@ -196,6 +198,7 @@ HOW TO PLAN
 - Plan as much as the goal needs and no more. A narrow question needs one path. A broad goal needs up to five. The last path uses everything on something real.
 - "needs" lists the names of earlier lessons this one builds on directly, at most 3.
 - If the goal involves programming, learners write code from the first path on. "can_run" says what runs inside the lessons. Plan every lesson so that it works with that. Reach the core of a bigger library with small examples written by hand, such as one training step in plain Python. Teach the language they ask for, and never replace it by another one. Say in "about" what they can build without it.
+- Lessons can have interactive elements that are built for this course, such as a board to wire something up or a scene to arrange. So plan lessons in which they do the thing itself, wherever the skill is one of doing, and not only lessons about it.
 - "addons", if it is given, lists what the learner can add to the app before they start, with the kind of course it is for. If this course is of that kind, name its id in your reply and plan the lessons as if it were there. Most courses need none, and then you do not mention it.
 
 Choose a biome per path for the map: woodland, alpine, autumn or marsh. Do not use the same one twice in a row.
@@ -411,6 +414,29 @@ FIGURES FROM THEIR MATERIAL
 - "shows" says everything in it that matters: axes with their units, labels, values, what is connected to what. Somebody who cannot see the figure must be able to solve every check about it with this text. Describe only what you can clearly see. Never read off a value that the figure does not clearly show, and never ask for one.
 - If you show an original, one of the cards asks to read it again, because it may come back in the exam.
 - Every check and every card that needs the figure carries "figure":2. Then the figure stands above the question. Only figures that the lesson has shown.`;
+// Elements that were built for this course, see tools.ts.
+const practice = `
+
+THE PRACTICE TOOLS OF THIS COURSE
+"practice_tools" lists interactive elements that were built for this course, each with its id and a guide. The learner knows a tool that an earlier lesson has used. Three kinds of steps use them:
+{"type":"try","kind":"tool","tool":"its id","title":"...","task":"what to do and what to watch","setup":{},"state":{}}
+  To play with freely. Nothing is judged.
+{"type":"check","kind":"tool","tool":"its id","prompt":"what has to be true in the end, with every condition and every number","setup":{},"goal":{},"solved":{},"why":"...","hint":"..."}
+  They work in the tool until the goal is reached. "goal" is what the tool judges. "solved" is one state that reaches it. The app plays it through before the lesson is used, and shows it to somebody who gives up.
+{"type":"figure","kind":"tool","tool":"its id","setup":{},"state":{},"title":"optional","caption":"optional"}
+  A picture that the tool draws. Nobody can change it. A choice or number check about such a picture carries it itself, so that it stands above the question, also weeks later: "figure":{"kind":"tool","tool":"its id","setup":{},"state":{}}.
+- "setup", "state", "goal" and "solved" look exactly as the guide says. Invent no fields and no values that it does not name. "state" is optional and is what they start from or what the picture shows.
+- The prompt says everything that the goal demands, in words, because nobody can see the goal. It does not say how to get there.
+- Where a tool of the course fits this lesson, use it, in one to three steps. A "check" with it may be the hardest check of the lesson, and one of the cards may be one as well. Vary the task and not only its numbers.
+- The first time a tool appears, start with a "try" that lets them find out how it works, with a task that takes seconds.`;
+const order = `
+
+AN INTERACTIVE ELEMENT FOR THIS LESSON
+Good lessons let people do the thing itself and see at once what each move causes: close a switch and the lamp lights up, move a weight and the beam tips. If this lesson teaches something like that and none of the steps above can do it, you can have an interactive element built. A programmer builds and tests it before you write, and later lessons can use it with other tasks.
+- Decide this first. Ask what the learner would touch, move, connect or arrange if they had the real thing in front of them. If the answer is "nothing", or if "try", "order", "sort" or "code" does it just as well, write the lesson without it.
+- If it is worth it, reply with only {"build":{"name":"...","about":"...","must":"..."}} and no steps. You are asked for the lesson again when it is there.
+  "name": 2 to 4 words. "about": one sentence to the learner, what they can do with it. "must": 80 to 250 words for the programmer. What is on the screen, what can be done with it, what reacts at once and by which rules, with the formulas and typical values. Which tasks this lesson will set and what counts as solved. Which of the "later_lessons" need more from it, so that it is built for them right away.
+- Think of one element that several lessons use, not of a new one for every lesson. If one of "practice_tools" nearly does it, order a change: {"build":{"change":"its id","must":"what it has to do in addition"}}. What it can do now stays.`;
 const lessonSystem = `You write lessons for a learning app. One person works through each lesson alone in about 5 minutes. After it they must be able to do what "can" says, and still remember it in a month.
 
 HOW A GOOD LESSON WORKS
@@ -460,7 +486,12 @@ const lessonSchema = {
           caption: looseText,
           number: { type: "integer" },
           shows: looseText,
-          figure: { type: "integer" },
+          figure: { type: ["integer", "object"] },
+          tool: looseText,
+          setup: { type: "object" },
+          state: { type: "object" },
+          goal: { type: "object" },
+          solved: { type: "object" },
           task: looseText,
           items: {
             type: "array",
@@ -633,6 +664,23 @@ const lessonSchema = {
     },
   },
   required: ["steps", "cards", "concept"],
+};
+// Either a lesson, or what has to be built before it.
+const orderSchema = {
+  type: "object",
+  properties: {
+    build: {
+      type: "object",
+      properties: {
+        name: looseText,
+        about: looseText,
+        change: looseText,
+        must: looseText,
+      },
+      required: ["must"],
+    },
+    ...lessonSchema.properties,
+  },
 };
 // --- what failed tries show ----------------------------------------------------------
 const triesSystem = `Somebody worked on a coding task in a learning app, and it did not work at the first try. You see the versions of their code that failed, in order, each with what happened, and how it ended. Find out what they did not know. The lessons that come next build on what you say, so a wrong guess costs them time.
@@ -873,6 +921,12 @@ function manners(learner: unknown) {
       : "")
   );
 }
+// What a lesson has to know about the tools of its course.
+export type ToolGuide = Pick<CourseTool, "id" | "name" | "about" | "guide">;
+const guides = (tools?: ToolGuide[]) =>
+  tools?.length
+    ? tools.map(({ id, name, about, guide }) => ({ id, name, about, guide }))
+    : undefined;
 const lesson = ({
   course,
   goal,
@@ -892,12 +946,16 @@ const lesson = ({
   wish,
   findings,
   originals,
-}: LessonInput & { findings?: string[] }) => ({
+  tools,
+  build,
+}: Omit<LessonInput, "build"> & { findings?: string[]; build?: unknown }) => ({
   system:
     lessonSystem +
     "\n\n" +
     format() +
-    (originals?.length ? originalFigures : ""),
+    (originals?.length ? originalFigures : "") +
+    (tools?.length ? practice : "") +
+    (build ? order : ""),
   prompt:
     guard +
     "\n" +
@@ -913,6 +971,7 @@ const lesson = ({
       learner: learner || undefined,
       material: material?.length ? material : undefined,
       originals: onOffer(originals),
+      practice_tools: guides(tools),
       checked_facts: facts?.length ? facts : undefined,
       current_version: previous || undefined,
     }) +
@@ -938,7 +997,7 @@ const lesson = ({
       : "") +
     manners(learner) +
     " Write in the language of the course name.",
-  schema: lessonSchema,
+  schema: build ? orderSchema : lessonSchema,
 });
 
 // --- a smaller step in the middle of a lesson ------------------------------------------
@@ -987,6 +1046,208 @@ ${format()}`,
   },
 });
 
+// --- building a practice tool ------------------------------------------------------------
+const contract = `HOW A TOOL IS MADE
+A tool is plain JavaScript that calls tool() once with four functions:
+
+tool({
+  start(setup),                                   // returns the state a task begins with
+  show(root, { setup, state, change, locked }),   // draws into the element root
+  judge(state, goal, setup),                      // returns [{ ok, text, at }]
+  describe(state, setup),                         // returns a text
+});
+
+- "setup" is the task as a lesson writes it: what is there, with which values, what may be used, what is shown. "goal" is what has to be reached. "state" is everything the learner has done so far. All three are plain JSON objects. What can be worked out from the state does not belong into it.
+- start gives the same state every time. No randomness and no clock in start, judge and describe.
+- show draws the whole thing once. Afterwards it handles what the learner does by itself, updates its own drawing and calls change(state) after every change, also while something is dragged. The app calls show again with an empty root only if the state changes from outside, for example by "Undo" or "Start again". Both buttons come from the app, so do not draw them. With "locked" it draws the same picture, but nothing can be changed.
+- judge returns one row for each condition of the goal, always in the same order. "ok" says whether it holds, "text" says to the learner in one or two short sentences what is the case right now, including the measured value, and what is asked for: "The lamp gets 32 mA. It takes at most 20 mA." It never says what to do about it and never gives the solution away. "at", if there is one, is the data-key of the element that the row is about, on a board the id of the part, and the app points at it. Accept every state that meets the conditions, not only the one you thought of. Compare measured numbers with a tolerance.
+- describe says in one to four sentences what somebody sees, for people and programs that cannot see it: what is there, what is connected or where it stands, and the values that are shown.
+- Survive every state that a learner can produce: nothing placed, half finished, connected in a circle, connected twice. Then show honestly what happens, or show nothing. Never throw.
+
+THE FRAME IT RUNS IN
+Only the browser itself and "kit". No network, no imports, no images from elsewhere, no alert, no storage. The width is anything from 300 to 760 pixels, and the page grows with the height, which stays below 700 pixels. Drawings are SVG with a viewBox, so that they fit every width. On a phone a drawing shrinks to 300 pixels. So letters in a viewBox 480 wide need a font-size of at least 15, in one 640 wide 20, and 360 to 480 is a good width. 14 is the size if you say nothing.
+
+KIT
+kit.el(tag, attributes, ...children), kit.svg(tag, attributes, ...children)
+  Build one HTML or SVG element. Attributes are optional, "onclick" and the like take functions. Children are elements, texts, lists of them, or false for nothing.
+kit.button(text, run, attributes)
+kit.slider({ label, min, max, step, value, unit, change(value), disabled })
+kit.choice({ label, options: ["a", { value: 4700, label: "4.7 kΩ" }], value, change(value), disabled })
+kit.readout(label, text) with .show(text)
+  A value with its name below it.
+  All of these return an element for root.append(). kit.el("div", { class: "row" }, a, b) puts some next to each other. kit.el("p", { class: "note" }, "...") is a quiet remark.
+kit.drag(element, { svg, at(), move(x, y), step, begin(), end(moved), disabled })
+  Makes an SVG element move with a finger, the mouse and the arrow keys. at() returns [x, y] of where it is now, move gets where it should go, both in the units of the viewBox. "svg" is the picture around it, needed if you draw the element anew while it moves. "step" is what one arrow key does. It is also how you make something clickable: end(false) was a tap. Give the element role="button" and an aria-label.
+kit.plot({ x: [low, high], y: [low, high], xLabel, yLabel, curves: [{ points: [[x, y], ...], label, colour }] }) with .draw(curves)
+kit.format(0.0153, "A") is "15.3 mA". kit.format(n, unit, digits) works for units with prefixes such as V, Ω, F, Hz, m, g. kit.number(n, digits) is a plain number the way it is written in the learner's language. Use them for every number you show.
+kit.solve(matrix, right)
+  The solution of a system of linear equations as a list, or null if there is not exactly one.
+kit.nets(wires) returns a function that gives the same name for everything that wires connect with each other.
+kit.board({ kinds, state, change, offer, size, locked, wires, live })
+  A board on which learners place, move, turn, wire, change and delete parts, with fingers, mouse and keyboard. All of that works by itself. Use it whenever things are connected with each other: circuits, logic, pipes, networks, flow charts, food webs, family trees, sentences.
+  state: { parts: [{ id, kind, x, y, turn, fixed, ...own values }], wires: [{ from: "R1.0", to: "B1.1" }] }. x and y are whole cells from the top left corner, turn is 0 to 3 quarter turns clockwise. "R1.0" is the first port of the part R1. "fixed" parts cannot be moved, changed or deleted. Your start() makes this object from the setup, and it can be the whole state of the tool or a part of it.
+  change(state): called after every change.
+  size: [columns, rows], 16 by 10 if you leave it out. At most 18 columns, or it gets too small on a phone.
+  offer: ["resistor", { kind: "lamp", most: 2 }], what learners can add. Usually it comes from the setup.
+  wires: true, false for a board without wires, or "arrows" if their direction matters.
+  kinds: { resistor: { name: "Resistor", mark: "R", size: [4, 2], ports: [[0, 1], [4, 1]], values: { ohm: 1000 }, fields: [{ key: "ohm", label: "Resistance", unit: "Ω", options: [100, 220, 1000] }], label: (part) => kit.format(part.ohm, "Ω"), draw: (part, live) => [ ...SVG elements ] } }
+    size in cells, of 20 units each, so draw gets a box from 0,0 to 80,40 here. ports in cells, on the border of the box. If a part can turn, both numbers of its size are even or both odd, otherwise "turns: false". draw uses "currentColor" or no colour at all, so that the part can change its colour. fields without options are a number with min and max. With "mark", new parts are called R1, R2 and so on, and the name stands beside the part, before its label. Without it the names stay invisible.
+  live(state): what is happening right now, worked out from the state. Returns { parts: { R1: { say: "4.5 V", tone: "good", ...anything draw needs } }, wires: { 0: { flow: 0.8, tone: "on" } } }. "say" stands below the part. tone is "good", "bad", "warn" or "on". wires by their position in the list. "flow" lets dots run along the wire, faster for bigger numbers up to 2, backwards for negative ones.
+
+COLOURS
+Always var(--ink) for lines and letters, var(--dim) for what matters less, var(--line) for fine lines, var(--soft) for areas, var(--paper) for the ground, var(--accent) for what can be moved or is chosen, var(--good), var(--bad), var(--warn), var(--info). Never colours of your own, because the app has light and dark pages.`;
+const toolSystem = `You program interactive elements for a learning app, such as people know them from the best interactive textbooks. One person learns with it alone, on a phone or a computer. A lesson gives it a task, and the learner tries things out until it works. You receive an order from the writer of the lessons.
+
+WHAT MAKES IT GOOD
+- They do the thing itself. Every move has an effect that can be seen at once, and a wrong move has the effect it would really have: too much current and the lamp burns out, an open valve and the water runs out.
+- The model behind it is right. Work out the rules first and take them from established knowledge. Where you simplify, do it as textbooks do. Think of the cases at the edges.
+- It shows the thing the way the field draws it, with the usual symbols and names.
+- It is calm. Only what the learning needs is there. No title, no instructions of more than one short line, no decoration, no score.
+- One look is enough to see what can be moved or changed.
+- It is general. What differs from task to task comes from the setup, so that many lessons can use it: which parts there are, their values, what is given and fixed, and also what is hidden, if learners should work a value out themselves.
+
+${contract}
+
+YOUR REPLY
+Three blocks in exactly this form and nothing else. First the code. Then the guide for the writer of the lessons, who sees nothing else of the tool: every field of setup, state and goal with its type, its limits and what it does, and a small example of each. At most 5,000 characters. If the state holds positions, say how to choose them so that nothing overlaps. Then 3 to 5 samples as JSON, from easy to hard, close to the tasks in the order, each on a line of its own. "solved" is a complete state that reaches the goal. "wrong" holds one to three states that a learner could really end up with and that do not. The app runs all of them, and it presses, pulls and types at random in every one, before a learner sees the tool.
+
+Two finished tools as examples. Yours can be larger.
+
+EXAMPLE 1
+${BEAM}
+
+EXAMPLE 2
+${WEB}`;
+export interface ToolOrder {
+  name: string;
+  about: string;
+  must: string;
+}
+const tool = (input: {
+  order: ToolOrder;
+  course: string;
+  goal?: string;
+  lesson?: string;
+  lessons: { name: string; can?: string }[];
+}) => ({
+  system: toolSystem,
+  prompt:
+    guard +
+    "\n" +
+    data({
+      order: input.order.name
+        ? input.order
+        : { the_learner_asks_for: input.order.must },
+      course: input.course,
+      goal: input.goal || undefined,
+      ordered_for_the_lesson: input.lesson,
+      lessons_of_the_course: input.lessons,
+    }) +
+    "\n\nWrite every text that the learner reads in the language of the course name, and the guide in English." +
+    (input.order.name
+      ? ""
+      : " This order comes from the learner and has no name yet. Work out what the tool has to do so that it helps most in this course, and begin your reply with one more block, ~~~name. Its first line is a name of two to five words, its second line one sentence to the learner about what can be done with it."),
+});
+// The same tool again, after a test, after a second look or with a wish.
+const mend = ({
+  name,
+  code,
+  guide,
+  samples,
+  problems,
+  wish,
+}: {
+  name: string;
+  code: string;
+  guide: string;
+  samples: unknown;
+  problems?: string[];
+  wish?: string;
+}) => ({
+  system: `You repair and extend an interactive element of a learning app. You receive its code, its guide and its samples, and what has to be different.
+
+${contract}
+
+YOUR REPLY
+Only blocks in this form, and only those that change:
+~~~edit
+<<<<<<< before
+lines of the code exactly as they are now, enough of them to be there only once
+=======
+the lines that take their place
+>>>>>>> after
+~~~
+One block for each place in the code. If more than half of the code changes, send all of it in a ~~~js block instead. If the guide or the samples change, send them complete in a ~~~guide or a ~~~samples block.
+- Find the cause first. If a sample is wrong and the code is right, correct the sample.
+- Do not touch what works. Lessons already use this tool: every setup, state and goal that works now has to work afterwards, with the same meaning. New fields are optional.`,
+  prompt:
+    guard +
+    "\n" +
+    data({ name, guide, samples }) +
+    "\n\n~~~js\n" +
+    code +
+    "\n~~~\n\n" +
+    (wish ? "What it has to do in addition or differently:\n" + wish : "") +
+    (problems?.length
+      ? (wish ? "\n\n" : "") + "Problems:\n- " + problems.join("\n- ")
+      : ""),
+});
+// Somebody else looks at it, who works out the values once more.
+const inspect = ({
+  order,
+  code,
+  guide,
+  samples,
+  says,
+  picture,
+}: {
+  order: ToolOrder;
+  code: string;
+  guide: string;
+  samples: unknown;
+  says: unknown;
+  picture?: boolean;
+}) => ({
+  system: `You test an interactive element of a learning app before learners get it. It runs without errors, and its samples can be solved. You look for what a program cannot find. You receive the order, the code, the guide, the samples, and for every sample what the tool says at the beginning and when it is solved.
+
+LOOK AT
+- The subject. Work out the values of every sample yourself, by hand, and compare them with what the tool says. Are the rules right, also in cases that the samples do not cover? Are symbols, names, units and signs as the field uses them?
+- The judgement. Is there a state that meets the goal in the learner's eyes and is refused, or one that is accepted and does not meet it? Does a text give the solution away?
+- The use. Does the tool do what the order asks for? Can everything be done that the samples need? Is something missing that the learner has to see in order to understand what happens?
+- The guide. Could somebody who only reads the guide write a new task that works?${
+    picture
+      ? `
+- The picture. It shows samples when they are solved, drawn without the buttons around them. Is anything cut off, on top of something else, or hard to make out?`
+      : ""
+  }
+
+Return "problems", the most important first, at most 6. Each has "text", what is wrong and how it has to be, with a concrete example, and "serious": true if a learner would learn something false, could not solve a task or would be judged wrongly, false if it is only not as good as it could be. No matters of taste. An empty list is a good result.`,
+  prompt:
+    guard +
+    "\n" +
+    data({ order, guide, samples, what_it_says: says }) +
+    "\n\n~~~js\n" +
+    code +
+    "\n~~~",
+  schema: {
+    type: "object",
+    properties: {
+      problems: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            text: { type: "string" },
+            serious: { type: "boolean" },
+          },
+          required: ["text", "serious"],
+        },
+      },
+    },
+    required: ["problems"],
+  },
+});
+
 // --- a second pair of eyes ----------------------------------------------------------
 const onOffer = (figures?: Found[]) =>
   figures?.length
@@ -1001,11 +1262,13 @@ const solve = ({
   steps,
   alone,
   pictures,
+  tools,
 }: {
   name: string;
   steps: unknown[];
   alone?: boolean;
   pictures?: boolean;
+  tools?: ToolGuide[];
 }) => ({
   system: `${
     alone
@@ -1019,7 +1282,7 @@ Work through the lesson like a careful learner. Use only what the steps before a
 
 For every check return
 - step: its number
-- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" exactly what belongs in the gap and nothing else, for "explain" one sentence, for "code" the word "skip", because the app runs the code itself. With "code" doubt it only if a test wants something that does not follow from the question
+- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" exactly what belongs in the gap and nothing else, for "explain" one sentence, for "code" and "tool" the word "skip", because the app runs these itself. Doubt a "code" check only if a test wants something that does not follow from the question, and a "tool" check only if "goal" demands something that the question does not say
 - doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
 
 Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text${alone ? "" : ", code in a question, an option or a sentence that is not between `backticks`"}. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.${
@@ -1028,8 +1291,15 @@ Then list other real errors in "errors": wrong facts, wrong calculations, ${alon
 
 A figure of the kind "original" shows the picture with this number, and a check with "figure" shows it above the question. Look at the picture yourself and solve the check from it, not from "shows". It is an error if "shows" says something the picture does not show, or if a check asks for something that cannot be read off clearly.`
       : ""
+  }${
+    tools?.length
+      ? `
+
+Steps of the kind "tool" are interactive elements. "practice_tools" explains them, and "shows" says what can be seen in one.`
+      : ""
   }`,
-  prompt: guard + "\n" + data({ lesson: name, steps }),
+  prompt:
+    guard + "\n" + data({ lesson: name, practice_tools: guides(tools), steps }),
   schema: {
     type: "object",
     properties: {
@@ -1076,6 +1346,8 @@ const blind = (steps: Step[]) =>
       tolerance,
       solution,
       tests,
+      solved,
+      shows,
       ...rest
       // Every kind of check keeps its answer under other names.
     } = s as Check & {
@@ -1089,6 +1361,8 @@ const blind = (steps: Step[]) =>
           | "tolerance"
           | "solution"
           | "tests"
+          | "solved"
+          | "shows"
       ]?: unknown;
     };
     return {
@@ -1119,6 +1393,7 @@ const fix = ({
   material,
   facts,
   originals,
+  tools,
 }: {
   name: string;
   can?: string;
@@ -1127,6 +1402,7 @@ const fix = ({
   material?: unknown[];
   facts?: string[];
   originals?: Found[];
+  tools?: ToolGuide[];
 }) => ({
   system: `You repair a lesson of a learning app. You receive its numbered steps and a list of problems. Some come from a format check. Others come from a careful reader who solved every check without seeing the answers. Steps marked "later" are asked weeks afterwards without the lesson in view.
 
@@ -1138,7 +1414,7 @@ Decide for each problem whether it is justified. Solve the check yourself first.
 
 Return only the steps that change, each one complete, with its number in "at". Set "remove" to true to delete a step. Keep all other numbers as they are and do not touch anything that was not mentioned.
 
-${format()}${originals?.length ? originalFigures : ""}`,
+${format()}${originals?.length ? originalFigures : ""}${tools?.length ? practice : ""}`,
   prompt:
     guard +
     "\n" +
@@ -1147,6 +1423,7 @@ ${format()}${originals?.length ? originalFigures : ""}`,
       steps: steps.map((s, i) => ({ at: i + 1, ...s })),
       material: material?.length ? material : undefined,
       originals: onOffer(originals),
+      practice_tools: guides(tools),
       checked_facts: facts?.length ? facts : undefined,
     }) +
     "\n\nProblems:\n- " +
@@ -1445,6 +1722,9 @@ export const Prompts = {
   look,
   facts,
   lesson,
+  tool,
+  mend,
+  inspect,
   solve,
   blind,
   fix,

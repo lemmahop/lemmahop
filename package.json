@@ -40,7 +40,7 @@
     "site": "node site/build.mjs",
     "release": "release-it",
     "test": "node --test validation/*.test.mjs && pnpm run build:ui && cargo test --manifest-path core/Cargo.toml && python3 validation/browser/run.py",
-    "bundle": "esbuild app/main.ts app/first-paint.ts --bundle --minify --metafile=node_modules/.app-meta.json --outdir=ui/build --loader:.woff2=file --loader:.ttf=file --loader:.woff=file"
+    "bundle": "esbuild app/main.ts app/first-paint.ts kit=app/kit/frame.ts kit=app/kit/kit.css --bundle --minify --metafile=node_modules/.app-meta.json --outdir=ui/build --loader:.woff2=file --loader:.ttf=file --loader:.woff=file"
   },
   "packageManager": "pnpm@11.27.0",
   "devDependencies": {

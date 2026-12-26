@@ -1,0 +1,392 @@
+/* The look of a practice tool. The colours come from the app, see dress() in frame.ts. */
+* {
+  box-sizing: border-box;
+}
+html {
+  background: transparent;
+}
+body {
+  margin: 0;
+  padding: 2px;
+  color: var(--ink);
+  font:
+    16px/1.45 "Atkinson Hyperlegible Next Variable",
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+  -webkit-text-size-adjust: 100%;
+}
+p {
+  margin: 0;
+}
+main > * + *,
+main + nav {
+  margin-top: 12px;
+}
+[hidden] {
+  display: none !important;
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+svg text {
+  fill: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+}
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+input[type="number"],
+input[type="text"] {
+  min-height: 40px;
+  padding: 6px 14px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+button {
+  cursor: pointer;
+}
+button:hover:not(:disabled) {
+  background: var(--hover);
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+input[type="number"] {
+  width: 7em;
+}
+input[type="range"] {
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+nav {
+  display: flex;
+  gap: 8px;
+}
+nav button {
+  min-height: 34px;
+  padding: 3px 12px;
+  font-size: 14px;
+  color: var(--dim);
+  background: none;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.slider,
+.choice {
+  display: block;
+}
+.slider span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.taps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.taps button {
+  padding: 6px 12px;
+}
+.choice span,
+.slider span,
+.note {
+  color: var(--dim);
+  font-size: 15px;
+}
+.slider b {
+  color: var(--ink);
+}
+.readout {
+  display: inline-block;
+  min-width: 6em;
+  padding: 8px 14px;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.readout b {
+  display: block;
+  font-size: 20px;
+}
+.readout span {
+  color: var(--dim);
+  font-size: 14px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.legend i {
+  display: inline-block;
+  width: 18px;
+  height: 4px;
+  margin-right: 6px;
+  border-radius: 4px;
+  vertical-align: 4px;
+}
+.plot .grid {
+  stroke: var(--line);
+}
+.plot text {
+  fill: var(--dim);
+  font-size: 13px;
+}
+
+/* the board */
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.palette button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+  min-width: 74px;
+  padding: 8px 10px 6px;
+  font-size: 14px;
+  touch-action: none;
+}
+.palette svg {
+  width: auto;
+  height: 34px;
+  max-width: 76px;
+}
+.palette small {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  color: var(--dim);
+}
+.boardTool > * + * {
+  margin-top: 10px;
+}
+.board {
+  margin-inline: auto;
+  background: var(--soft);
+  border-radius: 14px;
+  overflow: visible;
+}
+.board:focus {
+  outline: none;
+}
+.dots {
+  stroke: var(--line);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.part {
+  color: var(--ink);
+}
+.part[tabindex]:not(.fixed) {
+  cursor: grab;
+}
+.drawing,
+.palette svg {
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.drawing text,
+.palette svg text {
+  stroke: none;
+  fill: currentColor;
+}
+.ground {
+  fill: transparent;
+  stroke: none;
+}
+.part.chosen .ground {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+.part:focus-visible,
+.line:focus-visible,
+.port:focus-visible {
+  outline: none;
+}
+.part:focus-visible .ground {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.label,
+.live {
+  font-size: 12px;
+  paint-order: stroke;
+  stroke: var(--soft);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.board .label {
+  fill: var(--dim);
+}
+.live {
+  font-weight: 700;
+}
+.part.good {
+  color: var(--good);
+}
+.part.bad {
+  color: var(--bad);
+}
+.part.warn {
+  color: var(--warn);
+}
+.part.on {
+  color: var(--accent);
+}
+.part.good .live {
+  fill: var(--good);
+}
+.part.bad .live {
+  fill: var(--bad);
+}
+.part.warn .live {
+  fill: var(--warn);
+}
+.wire {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wire.loose {
+  stroke: var(--accent);
+  stroke-dasharray: 5 5;
+}
+.line[tabindex] {
+  cursor: pointer;
+}
+.line .grip {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+}
+.line.chosen .wire,
+.line:focus-visible .wire {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.line.good .wire {
+  stroke: var(--good);
+}
+.line.bad .wire {
+  stroke: var(--bad);
+}
+.line.warn .wire {
+  stroke: var(--warn);
+}
+.line.on .wire {
+  stroke: var(--accent);
+}
+.tip {
+  fill: var(--ink);
+}
+.flow {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 14;
+  animation: flow linear infinite;
+  pointer-events: none;
+}
+.flow.back {
+  animation-direction: reverse;
+}
+@keyframes flow {
+  from {
+    stroke-dashoffset: 14.1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow {
+    animation: none;
+  }
+}
+.joint {
+  fill: var(--ink);
+  pointer-events: none;
+}
+.port[tabindex] {
+  cursor: crosshair;
+}
+.port .grip {
+  fill: transparent;
+}
+.port .socket {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1.8;
+}
+.port.used .socket {
+  fill: var(--ink);
+  r: 3px;
+}
+.port[tabindex]:hover .grip,
+.port:focus-visible .grip,
+.port.chosen .grip {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+.details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 40px;
+  color: var(--dim);
+  font-size: 15px;
+}
+.details strong {
+  color: var(--ink);
+}

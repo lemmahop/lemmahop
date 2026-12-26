@@ -210,7 +210,8 @@ impl Setup {
             places: places(&home, std::env::var_os("USER").as_deref()),
             limits: Limits {
                 idle: Duration::from_secs(150),
-                total: Duration::from_secs(600),
+                // A practice tool is a whole program, and some models think long.
+                total: Duration::from_secs(1200),
                 whole: Duration::from_secs(300),
             },
         }
