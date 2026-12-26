@@ -81,7 +81,7 @@ dock.append(
       icon("refresh"),
     ),
     h(
-      "button.quiet.icon",
+      "button#closePip.quiet.icon",
       { "aria-label": "Close Pip", onclick: () => close(true) },
       icon("close"),
     ),

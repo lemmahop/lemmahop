@@ -260,6 +260,8 @@ document.addEventListener("keydown", (e) => {
       $("#gear").focus();
     } else if (typing(e.target)) e.target.blur();
     else if (!$("#notesPanel").hidden) $("#closeNotes").click();
+    // Pip goes before the page does.
+    else if ($("#closePip") && !$("#dock").hidden) $("#closePip").click();
     else if (!views[current]?.keys?.(e)) back();
     return;
   }
