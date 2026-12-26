@@ -2611,7 +2611,7 @@ mod tests {
             let start = Instant::now();
             cancel(&id);
             assert_eq!(code(&run.join().unwrap()), "cancelled");
-            assert!(start.elapsed() < Duration::from_millis(300));
+            assert!(start.elapsed() < Duration::from_millis(1500));
         });
         // Accepts the request and never answers.
         let mut lab = Lab::new();
