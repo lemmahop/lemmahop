@@ -33,6 +33,7 @@ export const mergeProgress = (
           "assignments",
           "datasets",
           "tools",
+          "library",
         ].includes(k)
       ) {
         const id = k === "areas" ? "source" : "id";
@@ -57,7 +58,7 @@ export const mergeProgress = (
     if (parent === "memory" && object(l) && object(r))
       return l.last >= r.last ? l : r;
     // A practice tool was changed on two devices, or removed on one of them.
-    if (parent === "tools" && (object(l) || object(r)))
+    if (["tools", "library"].includes(parent) && (object(l) || object(r)))
       return !r || (l && l.time >= r.time) ? l : r;
     // Two devices drew a picture for the same lesson. Both keep the same one.
     if (parent === "scenery" && l && r)

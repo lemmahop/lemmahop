@@ -3,6 +3,7 @@
 // preview of a new course look the same.
 import { paintCode, programOf } from "./code.ts";
 import { h, icon, math } from "./dom.ts";
+import { Library } from "./library.ts";
 import { Figures } from "./figures.ts";
 import { Formula } from "./formula.ts";
 import { readMarkdown } from "./markdown.ts";
@@ -153,6 +154,8 @@ function figure(s: FigureStep) {
         return Figures.show(s);
       case "tool":
         return Tools.figure(s);
+      case "picture":
+        return Library.show(s);
     }
   };
   return h(

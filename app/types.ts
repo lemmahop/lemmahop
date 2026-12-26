@@ -60,6 +60,8 @@ export type FigureStep = FigureBase &
   (
     | (ToolUse & { state?: any })
     | { kind: "original"; from: Spot; shows: string }
+    // From the library of the course, see library.ts.
+    | { kind: "picture"; picture: string; shows: string }
     | { kind: "flow"; items: string[] }
     | { kind: "bars"; bars: Bar[]; unit?: string; max?: number }
     | { kind: "table"; head: string[]; rows: string[][] }
@@ -342,6 +344,28 @@ export interface CourseTool {
   samples: Sample[];
   time: number;
 }
+// A photo, a drawing or a symbol that lessons and practice tools of a course can use.
+export interface CoursePicture {
+  // Its own in every course.
+  id: string;
+  name: string;
+  // What can be seen, for the tutor and for everybody who cannot see it.
+  shows: string;
+  kind: "symbol" | "drawing" | "photo";
+  // Width by height.
+  ratio: number;
+  // A drawing is part of the course. Of a photo it only has the address.
+  svg?: string;
+  // Takes the colour of the lines around it.
+  plain?: boolean;
+  file?: string;
+  // Where it is from. Nothing of this if Pip drew it.
+  page?: string;
+  by?: string;
+  licence?: string;
+  terms?: string;
+  time: number;
+}
 export type WriteMode = "ahead" | "all" | "paused";
 export interface Plan {
   // Only the device that made the plan writes its lessons.
@@ -351,6 +375,8 @@ export interface Plan {
   addons?: string[];
   // False if Pip should not build practice tools for this course.
   tools?: boolean;
+  // False if it should not look for pictures on the internet.
+  pictures?: boolean;
   paths: PlannedPath[];
   // When the tutor last looked at the plan, by path or reason.
   checked?: Record<string, number>;
@@ -520,6 +546,7 @@ export interface Course {
   areas?: Area[];
   plan?: Plan;
   tools?: CourseTool[];
+  library?: CoursePicture[];
   target?: Target;
   evidence?: Record<string, Evidence[]>;
   gaps?: Record<string, Gap>;

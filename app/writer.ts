@@ -16,6 +16,8 @@ import { Gaps } from "./gaps.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
+import { Library } from "./library.ts";
+import type { PictureGuide } from "./library.ts";
 import { Material } from "./material.ts";
 import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
@@ -104,11 +106,14 @@ export interface LessonInput {
   // it returns all there are.
   tools?: ToolGuide[];
   build?: (order: unknown, work: Work) => Promise<ToolOffer>;
+  // The pictures of the course, and how to get those that the steps ask for.
+  library?: PictureGuide[];
+  find?: (parts: Step[][], work: Work) => Promise<Step[][]>;
   strict?: boolean;
   previous?: { steps: Step[] };
   wish?: string;
 }
-type ToolOffer = Pick<LessonInput, "tools" | "build">;
+type ToolOffer = Pick<LessonInput, "tools" | "build" | "library" | "find">;
 // A lesson that was written and checked.
 export interface Written {
   steps: Step[];
@@ -819,10 +824,14 @@ async function written(
   const value = await draft(input, { signal, report, onSteps });
   // It may have been built only now.
   const { tools } = value;
-  let steps: Step[] = stepsOf(value, originals),
-    cards: Check[] = cardsOf(value, originals, steps).filter(
-      (s) => !Lesson.problem(s),
-    );
+  let steps: Step[] = stepsOf(value, originals);
+  // The questions for later may ask about the same ones, or for more.
+  let later: Step[] = cardsOf(value, originals, steps);
+  if (input.find && [...steps, ...later].some(Library.of))
+    [steps, later] = await input.find([steps, later], { signal, report });
+  let cards = later.filter(
+    (s): s is Check => s.type === "check" && !Lesson.problem(s),
+  );
   // What the check makes of the steps that may have been read already.
   let opening: (Step | null)[] = beginning(steps);
   const material = input.material;
@@ -1008,15 +1017,20 @@ const workshop = (
   c: Course,
   row: { id: string; name: string },
   orders = 2,
+  looks = orders > 0,
 ): ToolOffer => ({
   tools: c.tools,
+  library: Library.guides(c),
+  ...(looks || c.library?.length
+    ? { find: (parts: Step[][], work: Work) => Library.fill(c.id, parts, work) }
+    : {}),
   ...(orders && Toolsmith.may(c, row.id)
     ? {
         build: async (order: unknown, work: Work) => {
           await Toolsmith.fulfil(c.id, row, order, work);
           return {
             build: undefined,
-            ...workshop(Courses.get(c.id)!, row, orders - 1),
+            ...workshop(Courses.get(c.id)!, row, orders - 1, true),
           };
         },
       }

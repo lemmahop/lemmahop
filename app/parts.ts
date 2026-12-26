@@ -4,6 +4,7 @@ import { assignments } from "./assignments.ts";
 import { Blocks } from "./blocks.ts";
 import { Certificate } from "./certificate.ts";
 import { CloudRun } from "./cloud.ts";
+import { Commons } from "./commons.ts";
 import { codeEditor, codeGap, programOf, wholeProgram } from "./code.ts";
 import { courseMap } from "./course-map.ts";
 import { CourseMap } from "./course.ts";
@@ -15,6 +16,7 @@ import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
 import { Figures } from "./figures.ts";
+import { Library } from "./library.ts";
 import { Material } from "./material.ts";
 import { showMath } from "./math.ts";
 import { Memory } from "./memory.ts";
@@ -28,6 +30,7 @@ import { Progress } from "./progress.ts";
 import { Replan } from "./replan.ts";
 import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
+import { clean, painted } from "./svg.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
 import { Tools } from "./tools.ts";
@@ -43,14 +46,17 @@ import { setState, state } from "./state.ts";
 Object.assign(window, {
   App,
   Blocks,
+  Drawings: { clean, painted },
   Certificate,
   CloudRun,
   CodeTask,
+  Commons,
   CourseMap,
   Courses,
   Journey,
   Languages,
   Lesson,
+  Library,
   LocalPython,
   Figures,
   Gaps,

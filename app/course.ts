@@ -17,6 +17,7 @@ import { Replan } from "./replan.ts";
 import { Scenes } from "./scenes.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { Theme } from "./theme.ts";
+import { Gallery } from "./gallery.ts";
 import { Toolbox } from "./toolbox.ts";
 import { Tutor } from "./tutor.ts";
 import { Words, tr } from "./words.ts";
@@ -660,6 +661,7 @@ function contents(c: Course) {
     ),
   );
   if (left || c.tools?.length) box.append(Toolbox.section(c));
+  if (left || c.library?.length) box.append(Gallery.section(c));
   if (left) {
     const mode = c.plan!.write,
       paused = Writer.paused();

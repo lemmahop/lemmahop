@@ -6,11 +6,12 @@
 import { javascriptLanguage } from "@codemirror/lang-javascript";
 import { Courses } from "./courses.ts";
 import { h } from "./dom.ts";
+import { Library } from "./library.ts";
 import { Theme } from "./theme.ts";
 import { Words, tr } from "./words.ts";
 import type { Report as Findings, Sample } from "./kit/exam.ts";
 import type { Row } from "./kit/frame.ts";
-import type { CourseTool, Step, ToolStep } from "./types.ts";
+import type { CoursePicture, CourseTool, Step, ToolStep } from "./types.ts";
 
 export type { Row, Sample, Findings };
 
@@ -186,7 +187,12 @@ Theme.onChange(() => {
 type Frame = ReturnType<typeof frame>;
 // One frame with one tool in it. It works as soon as it is on the page, and again if it
 // is taken out and put in somewhere else, because a browser then loads it anew.
-function frame(code: string, name: string, hooks: Hooks = {}) {
+function frame(
+  code: string,
+  name: string,
+  hooks: Hooks = {},
+  library: () => CoursePicture[] = () => [],
+) {
   const el = document.createElement("iframe");
   el.sandbox = "allow-scripts";
   el.title = name;
@@ -211,7 +217,19 @@ function frame(code: string, name: string, hooks: Hooks = {}) {
     ready.catch(() => {});
   };
   wait();
-  const send = <T>(request: object, limit = 10000) =>
+  // The pictures that the tool or a task names go in before they are needed.
+  let given = new Set<string>();
+  async function supply(text: string) {
+    const news = Library.named(text, library()).filter((p) => !given.has(p.id));
+    if (!news.length) return;
+    for (const p of news) given.add(p.id);
+    await post({ do: "pictures", pictures: await Library.packed(news) });
+  }
+  const send = <T>(request: object, limit?: number) =>
+    library().length
+      ? supply(JSON.stringify(request)).then(() => post<T>(request, limit))
+      : post<T>(request, limit);
+  const post = <T>(request: object, limit = 10000) =>
     new Promise<T>((done, fail) => {
       const id = ++count,
         end = (reply: { value?: any; error?: Error }) => {
@@ -281,6 +299,7 @@ function frame(code: string, name: string, hooks: Hooks = {}) {
       wait();
     }
     const channel = new MessageChannel();
+    given = new Set();
     port = channel.port1;
     port.onmessage = hear;
     el.contentWindow!.postMessage(null, "*", [channel.port2]);
@@ -313,8 +332,8 @@ function frame(code: string, name: string, hooks: Hooks = {}) {
   return me;
 }
 // Works without being seen. It has a size, because what it draws is measured.
-function hidden(code: string, width = 640) {
-  const f = frame(code, "");
+function hidden(code: string, library?: CoursePicture[], width = 640) {
+  const f = frame(code, "", {}, () => library || []);
   Object.assign(f.el.style, {
     position: "fixed",
     left: "0",
@@ -339,17 +358,23 @@ const get = (id: string): CourseTool | undefined => {
     if (found) return found;
   }
 };
+const shelf = (id: string): CoursePicture[] =>
+  Courses.all().find((c) => c.tools?.some((t) => t.id === id))?.library || [];
 const uses = (s: Step): s is ToolStep =>
   (s as { kind?: string })?.kind === "tool";
 
 // --- testing ----------------------------------------------------------------------------------
 // The whole exam, on the width of a phone and on a wide one at once.
-async function exam(code: string, samples: Sample[]): Promise<Findings> {
+async function exam(
+  code: string,
+  samples: Sample[],
+  library?: CoursePicture[],
+): Promise<Findings> {
   const syntax = unreadable(code);
   if (syntax) return { problems: [syntax], says: [] };
   const rows = await Promise.all(
     [320, 700].map(async (width) => {
-      const f = hidden(code, width);
+      const f = hidden(code, library, width);
       try {
         return await f.ask<Findings>({ do: "exam", samples }, 90000);
       } catch (e) {
@@ -368,8 +393,9 @@ async function exam(code: string, samples: Sample[]): Promise<Findings> {
 async function picture(
   code: string,
   tasks: { setup: unknown; state?: unknown }[],
+  library?: CoursePicture[],
 ) {
-  const f = hidden(code, 640),
+  const f = hidden(code, library),
     drawn: { svg: string; width: number; height: number; ground: string }[] =
       [];
   try {
@@ -418,7 +444,7 @@ const idle = new Map<
 >();
 function helper(tool: CourseTool) {
   const key = tool.id + ":" + tool.time,
-    entry = idle.get(key) || { f: hidden(tool.code) };
+    entry = idle.get(key) || { f: hidden(tool.code, shelf(tool.id)) };
   idle.set(key, entry);
   clearTimeout(entry.timer);
   entry.timer = setTimeout(() => {
@@ -528,25 +554,42 @@ function mount(o: MountOptions): Mounted {
       close: () => {},
     };
   }
-  const f = frame(tool.code, tr`Practice tool: ${tool.name}`, {
-    change(next) {
-      note.textContent = "";
-      o.change?.(next);
-    },
-    height: (px) => (f.el.style.height = px + "px"),
-    submit: o.submit,
-    leave() {
-      f.el.focus();
-      o.leave?.();
-    },
-    error() {
-      note.textContent = tr(
-        "Something in this tool went wrong. Undo your last step, or start again.",
-      );
-    },
-  });
+  const f = frame(
+      tool.code,
+      tr`Practice tool: ${tool.name}`,
+      {
+        change(next) {
+          note.textContent = "";
+          o.change?.(next);
+        },
+        height: (px) => (f.el.style.height = px + "px"),
+        submit: o.submit,
+        leave() {
+          f.el.focus();
+          o.leave?.();
+        },
+        error() {
+          note.textContent = tr(
+            "Something in this tool went wrong. Undo your last step, or start again.",
+          );
+        },
+      },
+      () => shelf(tool.id),
+    ),
+    // Whoever made a picture is named where it is shown.
+    credits = Library.named(
+      tool.code + JSON.stringify([o.setup, o.state, o.now]),
+      shelf(tool.id),
+    ).filter((p) => p.page);
   el.classList.add("starting");
   el.append(f.el, note);
+  if (credits.length)
+    el.append(
+      h(
+        "small.from",
+        credits.map((p) => h("span", Library.credit(p))),
+      ),
+    );
   f.open({
     setup: o.setup,
     state: o.state,

@@ -4,6 +4,7 @@
 // set tasks in it, and it can be changed without breaking the tasks there are.
 import { Courses } from "./courses.ts";
 import { Lesson } from "./lesson.ts";
+import { Library } from "./library.ts";
 import { Prompts } from "./prompts.ts";
 import type { ToolOrder } from "./prompts.ts";
 import { Tools } from "./tools.ts";
@@ -13,6 +14,7 @@ import { tr } from "./words.ts";
 import type {
   Check,
   Course,
+  CoursePicture,
   CourseTool,
   LessonData,
   Step,
@@ -109,9 +111,24 @@ function read(reply: string, old?: Draft): Draft {
   if (!draft.samples.length) throw fail("The ~~~samples block is missing.");
   if (draft.code.length > 60000)
     throw fail("The code is longer than 60,000 characters.");
-  if (draft.guide.length > 9000)
-    throw fail("The guide is longer than 9,000 characters.");
+  if (draft.guide.length > 12000)
+    throw fail(
+      `The guide has ${draft.guide.length} characters. 6,000 are enough, and more than 12,000 are not accepted.`,
+    );
   return draft;
+}
+
+// Instead of a tool, the pictures it needs.
+function asked(reply: string) {
+  if (/^(~~~|```)[ \t]*(js|javascript|edit)\b/m.test(reply)) return [];
+  const found = /^(~~~|```)[ \t]*(?:pictures|json)[^\n]*\n([\s\S]*?)\n\1/m.exec(
+    reply.replace(/\r/g, ""),
+  );
+  try {
+    return Library.wants(JSON.parse(found?.[2] || "[]"));
+  } catch {
+    return [];
+  }
 }
 
 // --- building ------------------------------------------------------------------------------
@@ -124,6 +141,7 @@ async function look(
   draft: Draft,
   says: unknown,
   { signal }: Work,
+  library?: CoursePicture[],
 ): Promise<Problem[]> {
   const image = Tutor.sees()
     ? await Tools.picture(
@@ -131,6 +149,7 @@ async function look(
         draft.samples
           .slice(0, 3)
           .map((s) => ({ setup: s.setup, state: s.solved })),
+        library,
       )
     : null;
   const { problems } = await Tutor.json(
@@ -151,24 +170,53 @@ async function look(
 // Goes round until the tests and the second look are content. "tasks" are the ones that
 // lessons have set in it already.
 async function forge(
+  courseId: string,
   order: ToolOrder,
-  first: { system: string; prompt: string },
+  begin: () => { system: string; prompt: string },
   work: Work,
   old?: Draft,
   tasks: Sample[] = [],
 ): Promise<Draft> {
-  const { signal, report } = work;
+  const { signal, report } = work,
+    library = () => Courses.get(courseId)?.library || [];
+  // Whoever programs with pictures has to see them.
+  let shown = old ? Library.named(old.code + old.guide, library()) : [];
   if (!order.name) order = { ...order, name: tr("New practice tool") };
   const ask = async (
     prompt: { system: string; prompt: string },
     title: string,
-  ) => (await Tutor.ask({ ...prompt, kind: "write", signal, title })).answer;
-  report?.(tr`Building “${order.name}”`);
-  let answer = await ask(first, tr`Building “${order.name}”`),
-    draft = old,
+  ) => {
+    const image =
+      shown.length && Tutor.sees() ? await Library.measured(shown) : "";
+    return (
+      await Tutor.ask({
+        ...prompt,
+        ...(image ? { image } : {}),
+        kind: "write",
+        signal,
+        title,
+      })
+    ).answer;
+  };
+  const building = tr`Building “${order.name}”`;
+  report?.(building);
+  let first = begin(),
+    answer = await ask(first, building);
+  // It wants pictures before it can begin.
+  const needed = asked(answer);
+  if (needed.length) {
+    const found = await Library.find(courseId, needed, work);
+    shown = [...new Set([...shown, ...found.values()])];
+    report?.(building);
+    first = begin();
+    answer = await ask(first, building);
+  }
+  let draft = old,
     // The last one that passed, should a repair make it worse.
     good: Draft | null = null,
-    looked = 0;
+    looked = 0,
+    // What still has to be done.
+    open = old ? ["This is still missing: " + order.must] : [];
   for (let round = 1; ; round++) {
     let problems: string[] = [],
       serious = true;
@@ -176,7 +224,11 @@ async function forge(
       draft = read(answer, draft);
       if (draft.name) order = { ...order, name: draft.name };
       report?.(tr`Testing “${order.name}”`);
-      const found = await Tools.exam(draft.code, [...draft.samples, ...tasks]);
+      const found = await Tools.exam(
+        draft.code,
+        [...draft.samples, ...tasks],
+        library(),
+      );
       signal?.throwIfAborted();
       problems = found.problems.map((p) =>
         // The lessons are already written, so only the tool can give way.
@@ -189,7 +241,7 @@ async function forge(
       if (!problems.length) {
         // Once with fresh eyes, and once more if what they found was serious.
         if (looked < 2) {
-          const seen = await look(order, draft, found.says, work);
+          const seen = await look(order, draft, found.says, work, library());
           looked = seen.some((p) => p.serious) ? looked + 1 : 2;
           serious = seen.some((p) => p.serious);
           problems = seen.map((p) => p.text);
@@ -199,8 +251,13 @@ async function forge(
       }
     } catch (e: any) {
       if (e.code !== "format") throw e;
-      problems = [e.message];
+      // Nothing of the reply counts, so what it was about is still open.
+      problems = [
+        "Your last reply could not be used: " + e.message,
+        ...open.filter((p) => !p.startsWith("Your last reply")),
+      ];
     }
+    open = problems;
     if (round >= ROUNDS) {
       if (good) return good;
       throw Object.assign(
@@ -211,13 +268,15 @@ async function forge(
     report?.(tr`Improving “${order.name}”`);
     answer = await ask(
       draft
-        ? Prompts.mend({ name: order.name, ...draft, problems })
+        ? Prompts.mend({
+            name: order.name,
+            ...draft,
+            problems,
+            pictures: Library.guides(Courses.get(courseId)),
+          })
         : {
             ...first,
-            prompt:
-              first.prompt +
-              "\n\nYour last reply could not be used: " +
-              problems[0],
+            prompt: first.prompt + "\n\n" + problems[0],
           },
       tr`Improving “${order.name}”`,
     );
@@ -264,16 +323,19 @@ async function make(
 ) {
   const c = Courses.get(courseId)!,
     { name, about, ...draft } = await forge(
+      courseId,
       order,
-      Prompts.tool({
-        order,
-        course: c.name,
-        goal: c.target?.goal || c.plan?.about,
-        lesson: work.lesson,
-        lessons: (c.plan?.paths || [])
-          .flatMap((p) => p.lessons)
-          .map(({ name, can }) => ({ name, can })),
-      }),
+      () =>
+        Prompts.tool({
+          order,
+          course: c.name,
+          goal: c.target?.goal || c.plan?.about,
+          lesson: work.lesson,
+          lessons: (c.plan?.paths || [])
+            .flatMap((p) => p.lessons)
+            .map(({ name, can }) => ({ name, can })),
+          pictures: Library.guides(Courses.get(courseId)),
+        }),
       work,
     ),
     tool: CourseTool = {
@@ -299,8 +361,17 @@ async function change(
     tool = c.tools!.find((t) => t.id === id)!,
     { name, about, code, guide, samples } = tool,
     draft = await forge(
+      courseId,
       { name, about, must: about + "\n" + wish },
-      Prompts.mend({ name, code, guide, samples, wish }),
+      () =>
+        Prompts.mend({
+          name,
+          code,
+          guide,
+          samples,
+          wish,
+          pictures: Library.guides(Courses.get(courseId)),
+        }),
       work,
       { code, guide, samples },
       tasksOf(c, id),

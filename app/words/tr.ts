@@ -2125,4 +2125,32 @@ Words.add("tr", {
   "Testing “{}”": "“{}” test ediliyor",
   "“{}” did not pass its tests. {}": "“{}” testlerden geçemedi. {}",
   "Waiting for “{}”": "“{}” bekleniyor",
+  "Looking for pictures": "Resim aranıyor",
+  "Choosing pictures": "Resim seçiliyor",
+  "Drawn by Pip": "Pip çizdi",
+  "Picture: {}": "Resim: {}",
+  "Public domain": "Kamu malı",
+  "colours changed": "renkler değiştirildi",
+  "The picture itself appears when you are online.":
+    "Resmin kendisi çevrimiçi olduğunda görünür.",
+  "“{}” is in your course.": "“{}” kursunda.",
+  "{} pictures are in your course.": "{} resim kursunda.",
+  "Where it stands now, only the description of it will be left.":
+    "Şu an bulunduğu yerlerde yalnızca açıklaması kalır.",
+  "Remove this picture": "Bu resmi kaldır",
+  "Pip found nothing that fits. Describe it in other words, or say what it is for.":
+    "Pip uygun bir şey bulamadı. Başka sözcüklerle anlat ya da ne için gerektiğini söyle.",
+  "Pictures for this course": "Bu kurs için resimler",
+  "Say what you would like to see, a single photo or a whole set of symbols. Pip looks for it on Wikimedia Commons or draws it. Lessons and practice tools can use it afterwards.":
+    "Ne görmek istediğini söyle: tek bir fotoğraf ya da bütün bir sembol takımı. Pip bunu Wikimedia Commons’ta arar ya da kendisi çizer. Sonra dersler ve alıştırma araçları onu kullanabilir.",
+  "For example: the usual symbols for resistor, capacitor, diode and transistor.":
+    "Örneğin: direnç, kondansatör, diyot ve transistör için alışılmış semboller.",
+  "Let Pip look": "Pip arasın",
+  "Pictures and symbols": "Resimler ve semboller",
+  "Pip is looking for pictures": "Pip resim arıyor",
+  "If you need to know what something really looks like, Pip puts a photo or a symbol into the lesson.":
+    "Bir şeyin gerçekte nasıl göründüğünü bilmen gerekiyorsa Pip derse bir fotoğraf ya da sembol koyar.",
+  "Ask Pip for pictures": "Pip’ten resim iste",
+  "Pip may search {}. It gets a few words to search for and sees your internet address.":
+    "Pip {} üzerinde arama yapabilir. Oraya birkaç arama sözcüğü gider ve internet adresin görünür.",
 });

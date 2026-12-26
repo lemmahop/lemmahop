@@ -2161,4 +2161,32 @@ Words.add("fr", {
   "Testing “{}”": "Test de « {} »",
   "“{}” did not pass its tests. {}": "« {} » n’a pas passé ses tests. {}",
   "Waiting for “{}”": "En attente de « {} »",
+  "Looking for pictures": "Recherche d’images",
+  "Choosing pictures": "Choix des images",
+  "Drawn by Pip": "Dessiné par Pip",
+  "Picture: {}": "Image : {}",
+  "Public domain": "Domaine public",
+  "colours changed": "couleurs modifiées",
+  "The picture itself appears when you are online.":
+    "L’image elle-même s’affichera quand tu seras en ligne.",
+  "“{}” is in your course.": "« {} » est dans ton cours.",
+  "{} pictures are in your course.": "{} images sont dans ton cours.",
+  "Where it stands now, only the description of it will be left.":
+    "Là où elle se trouve, il ne restera que sa description.",
+  "Remove this picture": "Supprimer cette image",
+  "Pip found nothing that fits. Describe it in other words, or say what it is for.":
+    "Pip n’a rien trouvé qui convienne. Décris-la autrement ou dis à quoi elle doit servir.",
+  "Pictures for this course": "Des images pour ce cours",
+  "Say what you would like to see, a single photo or a whole set of symbols. Pip looks for it on Wikimedia Commons or draws it. Lessons and practice tools can use it afterwards.":
+    "Dis ce que tu voudrais voir, une seule photo ou tout un jeu de symboles. Pip le cherche sur Wikimedia Commons ou le dessine. Les leçons et les outils d’exercice peuvent ensuite s’en servir.",
+  "For example: the usual symbols for resistor, capacitor, diode and transistor.":
+    "Par exemple : les symboles usuels de la résistance, du condensateur, de la diode et du transistor.",
+  "Let Pip look": "Laisser Pip chercher",
+  "Pictures and symbols": "Images et symboles",
+  "Pip is looking for pictures": "Pip cherche des images",
+  "If you need to know what something really looks like, Pip puts a photo or a symbol into the lesson.":
+    "Quand il faut savoir à quoi quelque chose ressemble vraiment, Pip met une photo ou un symbole dans la leçon.",
+  "Ask Pip for pictures": "Demander des images à Pip",
+  "Pip may search {}. It gets a few words to search for and sees your internet address.":
+    "Pip peut chercher sur {}. Ce site reçoit quelques mots de recherche et voit ton adresse internet.",
 });

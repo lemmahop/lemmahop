@@ -106,6 +106,13 @@ ${[
     ),
   ),
   item(
+    t("Wikimedia Commons.", "Wikimedia Commons."),
+    t(
+      "If a lesson needs a photo or a symbol, the app looks for it there. The service gets a few words to search for and sees your internet address. You can switch this off for every course.",
+      "Braucht eine Lektion ein Foto oder ein Symbol, sucht die App es dort. Der Dienst bekommt ein paar Suchwörter und sieht deine Internetadresse. Du kannst das für jeden Kurs ausschalten.",
+    ),
+  ),
+  item(
     "YouTube.",
     t(
       "Plays the lecture video behind a lesson, only after you select it.",

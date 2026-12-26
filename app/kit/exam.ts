@@ -2,6 +2,7 @@
 // samples, and to survive somebody who presses and pulls everything at random. Every
 // problem comes back as a sentence that the tutor can repair.
 import { describe, judge, now, open, trouble } from "./frame.ts";
+import { missing } from "./parts.ts";
 
 export interface Sample {
   setup: any;
@@ -30,7 +31,7 @@ function dice(seed: number) {
 function small() {
   const found: string[] = [];
   for (const t of root().querySelectorAll<SVGTextElement>("svg text")) {
-    if (t.closest("button") || !t.textContent?.trim()) continue;
+    if (t.closest("button,[data-picture]") || !t.textContent?.trim()) continue;
     const size = parseFloat(getComputedStyle(t).fontSize),
       scale = t.getScreenCTM()?.a || 1,
       turned = Math.hypot(t.getScreenCTM()?.a || 1, t.getScreenCTM()?.b || 0);
@@ -50,6 +51,7 @@ function cut() {
       const box = t.getBoundingClientRect();
       if (
         t.textContent?.trim() &&
+        !t.closest("[data-picture]") &&
         Math.max(
           edge.left - box.left,
           box.right - edge.right,
@@ -64,7 +66,7 @@ function cut() {
 }
 function crowded() {
   const all = [...root().querySelectorAll<SVGTextElement>("svg text")]
-    .filter((t) => t.textContent?.trim() && !t.closest("button"))
+    .filter((t) => t.textContent?.trim() && !t.closest("button,[data-picture]"))
     .map((t) => ({
       text: t.textContent!.trim().slice(0, 30),
       box: t.getBoundingClientRect(),
@@ -208,6 +210,7 @@ export async function exam(samples: Sample[]): Promise<Report> {
       }
     };
   let changes = 0;
+  missing.clear();
   try {
     for (const [i, s] of samples.entries()) {
       const name = "Sample " + (i + 1);
@@ -220,6 +223,8 @@ export async function exam(samples: Sample[]): Promise<Report> {
           tiny = small(),
           two = crowded(),
           over = cut();
+        for (const id of missing)
+          problems.add(`${name}, ${what}: there is no picture “${id}”.`);
         if (!root().childElementCount)
           problems.add(`${name}: show() draws nothing.`);
         if (wide > 1)

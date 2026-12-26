@@ -463,8 +463,8 @@ function place(steps: Step[], figures: Found[] = [], shown: Step[] = steps) {
     }
     if (s?.type !== "check" || s.figure?.from || s.figure === undefined)
       return s;
-    // A picture that a practice tool draws, for a question about it.
-    if (s.figure?.kind === "tool")
+    // Drawn by a practice tool, or from the library of the course.
+    if (["tool", "picture"].includes(s.figure?.kind))
       return { ...s, figure: { ...s.figure, type: "figure" } };
     const { figure, ...rest } = s,
       from = known(figure?.number ?? figure),
@@ -487,6 +487,8 @@ function place(steps: Step[], figures: Found[] = [], shown: Step[] = steps) {
 // Does the figure of this question stand right above it anyway?
 function above(steps: Step[], s: Check) {
   const before: any = steps[steps.indexOf(s) - 1];
+  if (before?.kind === "picture" && s.figure?.kind === "picture")
+    return before.picture === s.figure.picture;
   return (
     drawn(before) && drawn(s.figure) && key(before.from) === key(s.figure.from)
   );

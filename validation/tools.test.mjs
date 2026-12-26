@@ -207,17 +207,18 @@ test("a lesson can only order something real", () => {
   assert.ok(!wanted({ build: "Bench" }) && !wanted({ steps: [] }));
 });
 
-test("tools of two devices come together", () => {
-  const tool = (id, time) => ({ id, time, code: "v" + time }),
-    course = (...tools) => ({ courses: [{ id: "c", tools }] }),
-    merged = (b, l, r) =>
-      mergeProgress(course(...b), course(...l), course(...r))
-        .courses[0].tools.map((t) => t.id + t.time)
-        .sort();
-  const [a, b, c] = [tool("a", 1), tool("b", 1), tool("c", 1)];
-  assert.deepEqual(merged([a], [a, b], [a, c]), ["a1", "b1", "c1"]);
-  // Changed on both, the newer one counts. Changed and removed, it stays.
-  assert.deepEqual(merged([a], [tool("a", 5)], [tool("a", 4)]), ["a5"]);
-  assert.deepEqual(merged([a, b], [tool("a", 5)], [b]), ["a5"]);
-  assert.deepEqual(merged([a, b], [a], [a, b]), ["a1"]);
-});
+for (const part of ["tools", "library"])
+  test(`the ${part} of two devices come together`, () => {
+    const one = (id, time) => ({ id, time, name: "v" + time }),
+      course = (...all) => ({ courses: [{ id: "c", [part]: all }] }),
+      merged = (b, l, r) =>
+        mergeProgress(course(...b), course(...l), course(...r))
+          .courses[0][part].map((t) => t.id + t.time)
+          .sort();
+    const [a, b, c] = [one("a", 1), one("b", 1), one("c", 1)];
+    assert.deepEqual(merged([a], [a, b], [a, c]), ["a1", "b1", "c1"]);
+    // Changed on both, the newer one counts. Changed and removed, it stays.
+    assert.deepEqual(merged([a], [one("a", 5)], [one("a", 4)]), ["a5"]);
+    assert.deepEqual(merged([a, b], [one("a", 5)], [b]), ["a5"]);
+    assert.deepEqual(merged([a, b], [a], [a, b]), ["a1"]);
+  });

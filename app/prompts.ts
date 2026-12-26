@@ -4,6 +4,7 @@
 import { BEAM, WEB } from "./kit/examples.ts";
 import type { Found } from "./figures.ts";
 import { Plugins } from "./plugins.ts";
+import type { PictureGuide } from "./library.ts";
 import type { LessonInput } from "./writer.ts";
 import type { Check, ChoiceCheck, CourseTool, Step } from "./types.ts";
 
@@ -429,6 +430,18 @@ THE PRACTICE TOOLS OF THIS COURSE
 - The prompt says everything that the goal demands, in words, because nobody can see the goal. It does not say how to get there.
 - Where a tool of the course fits this lesson, use it, in one to three steps. A "check" with it may be the hardest check of the lesson, and one of the cards may be one as well. Vary the task and not only its numbers.
 - The first time a tool appears, start with a "try" that lets them find out how it works, with a task that takes seconds.`;
+// Photos and symbols for this course, see library.ts.
+const pictures = `
+
+PICTURES OF REAL THINGS
+Some things have to be seen: what a part, a plant, a tool, a building or an organ really looks like, which symbol stands for it, how a map or a sign is drawn. For these the app gets a photo or a drawing from Wikimedia Commons:
+{"type":"figure","kind":"picture","name":"...","as":"photo","search":"...","shows":"...","title":"optional","caption":"optional"}
+  "name": what it is, 1 to 5 words, in the language of the course. "as": "photo", "drawing" or "symbol". "search": 2 to 5 English words that somebody would give such a picture, the thing itself first. "shows": what has to be visible in it, in one or two sentences. The app names the source, so the caption does not.
+- "pictures" lists what this course has already. To show one of these, send only its id: {"type":"figure","kind":"picture","picture":"its id"}. "shows" in the list says what can be seen in it.
+- Use one where the learner has to recognise the real thing later, or where words would need a paragraph. Never as decoration. Many lessons need none, and none needs more than four.
+- It can happen that nothing fits. Then the step disappears without a trace. So the lesson has to be complete without it, and no other step says "in the picture" or "as you see above".
+- A check about a picture carries it: "figure":{"kind":"picture","name":"the same name"}, or "figure":{"kind":"picture","picture":"its id"}. It stands above the question and disappears with its picture. Ask only for what "shows" demands. Recognising the thing itself is a good question: what is this, what is it for, which way round does it go in. A card may ask that too, best with another picture of the same kind of thing.
+- What can be drawn as "flow", "bars", "table" or "plot" is no picture.`;
 const order = `
 
 AN INTERACTIVE ELEMENT FOR THIS LESSON
@@ -488,6 +501,10 @@ const lessonSchema = {
           shows: looseText,
           figure: { type: ["integer", "object"] },
           tool: looseText,
+          picture: looseText,
+          name: looseText,
+          as: { type: "string", enum: ["photo", "drawing", "symbol"] },
+          search: looseText,
           setup: { type: "object" },
           state: { type: "object" },
           goal: { type: "object" },
@@ -948,13 +965,20 @@ const lesson = ({
   originals,
   tools,
   build,
-}: Omit<LessonInput, "build"> & { findings?: string[]; build?: unknown }) => ({
+  library,
+  find,
+}: Omit<LessonInput, "build" | "find"> & {
+  findings?: string[];
+  build?: unknown;
+  find?: unknown;
+}) => ({
   system:
     lessonSystem +
     "\n\n" +
     format() +
     (originals?.length ? originalFigures : "") +
     (tools?.length ? practice : "") +
+    (find || library?.length ? pictures : "") +
     (build ? order : ""),
   prompt:
     guard +
@@ -972,6 +996,7 @@ const lesson = ({
       material: material?.length ? material : undefined,
       originals: onOffer(originals),
       practice_tools: guides(tools),
+      pictures: library?.length ? library : undefined,
       checked_facts: facts?.length ? facts : undefined,
       current_version: previous || undefined,
     }) +
@@ -1094,6 +1119,15 @@ kit.board({ kinds, state, change, offer, size, locked, wires, live })
     size in cells, of 20 units each, so draw gets a box from 0,0 to 80,40 here. ports in cells, on the border of the box. If a part can turn, both numbers of its size are even or both odd, otherwise "turns: false". draw uses "currentColor" or no colour at all, so that the part can change its colour. fields without options are a number with min and max. With "mark", new parts are called R1, R2 and so on, and the name stands beside the part, before its label. Without it the names stay invisible.
   live(state): what is happening right now, worked out from the state. Returns { parts: { R1: { say: "4.5 V", tone: "good", ...anything draw needs } }, wires: { 0: { flow: 0.8, tone: "on" } } }. "say" stands below the part. tone is "good", "bad", "warn" or "on". wires by their position in the list. "flow" lets dots run along the wire, faster for bigger numbers up to 2, backwards for negative ones.
 
+PICTURES
+Draw symbols and simple things yourself. If the element has to show how something really looks, such as a photo, a map or an anatomical drawing, or if you do not know a symbol of the field by heart, you can have pictures. Then reply with nothing but this block, up to 8 of them, and you are asked again when they are there:
+~~~pictures
+[{ "name": "map of the river", "as": "drawing", "search": "river Elbe map blank", "shows": "the whole river from its source to the sea, without names" }]
+~~~
+"as" is "photo", "drawing" or "symbol", "search" 2 to 5 English words that somebody would give such a picture. The app looks on Wikimedia Commons. "pictures" lists what this course has, each with its id, what it shows and its ratio, width by height. If something you asked for is not in the list, it could not be found, so do without it and do not ask again.
+kit.image(id, { x, y, width, height, turn })
+  One of these pictures as an SVG element, for a drawing of your own or for "draw" of a part on a board. It keeps its proportions. If there is only a width, the height is width / ratio. If there are both, it stands in the middle of that box. A symbol takes the colour of the lines around it. A setup can name the id of a picture too, then the guide says so. If you put marks, labels or places to tap on a picture, look up where they belong: the image you received shows every picture with a ruler from 0 to 100 in both directions, in percent of its width and its height.
+
 COLOURS
 Always var(--ink) for lines and letters, var(--dim) for what matters less, var(--line) for fine lines, var(--soft) for areas, var(--paper) for the ground, var(--accent) for what can be moved or is chosen, var(--good), var(--bad), var(--warn), var(--info). Never colours of your own, because the app has light and dark pages.`;
 const toolSystem = `You program interactive elements for a learning app, such as people know them from the best interactive textbooks. One person learns with it alone, on a phone or a computer. A lesson gives it a task, and the learner tries things out until it works. You receive an order from the writer of the lessons.
@@ -1129,6 +1163,7 @@ const tool = (input: {
   goal?: string;
   lesson?: string;
   lessons: { name: string; can?: string }[];
+  pictures?: PictureGuide[];
 }) => ({
   system: toolSystem,
   prompt:
@@ -1142,6 +1177,7 @@ const tool = (input: {
       goal: input.goal || undefined,
       ordered_for_the_lesson: input.lesson,
       lessons_of_the_course: input.lessons,
+      pictures: input.pictures?.length ? input.pictures : undefined,
     }) +
     "\n\nWrite every text that the learner reads in the language of the course name, and the guide in English." +
     (input.order.name
@@ -1156,6 +1192,7 @@ const mend = ({
   samples,
   problems,
   wish,
+  pictures,
 }: {
   name: string;
   code: string;
@@ -1163,6 +1200,7 @@ const mend = ({
   samples: unknown;
   problems?: string[];
   wish?: string;
+  pictures?: PictureGuide[];
 }) => ({
   system: `You repair and extend an interactive element of a learning app. You receive its code, its guide and its samples, and what has to be different.
 
@@ -1177,13 +1215,18 @@ lines of the code exactly as they are now, enough of them to be there only once
 the lines that take their place
 >>>>>>> after
 ~~~
-One block for each place in the code. If more than half of the code changes, send all of it in a ~~~js block instead. If the guide or the samples change, send them complete in a ~~~guide or a ~~~samples block.
+One block for each place in the code. If more than half of the code changes, send all of it in a ~~~js block instead. If the guide or the samples change, send them complete in a ~~~guide or a ~~~samples block. A guide stays below 6,000 characters, so put what is new into the lines that are there and shorten others.
 - Find the cause first. If a sample is wrong and the code is right, correct the sample.
 - Do not touch what works. Lessons already use this tool: every setup, state and goal that works now has to work afterwards, with the same meaning. New fields are optional.`,
   prompt:
     guard +
     "\n" +
-    data({ name, guide, samples }) +
+    data({
+      name,
+      guide,
+      samples,
+      pictures: pictures?.length ? pictures : undefined,
+    }) +
     "\n\n~~~js\n" +
     code +
     "\n~~~\n\n" +
@@ -1245,6 +1288,82 @@ Return "problems", the most important first, at most 6. Each has "text", what is
       },
     },
     required: ["problems"],
+  },
+});
+
+// --- pictures for a course ------------------------------------------------------------
+// From somebody's own words to what the app can look for.
+const wants = (input: { course: string; wish: string; there: string[] }) => ({
+  system: `A learner asks for pictures or symbols for a course in a learning app. You say what the app should look for on Wikimedia Commons. Afterwards lessons and interactive elements can use them.
+
+Return "pictures", 1 to 8 of them. If the wish is a whole set, such as the usual symbols of a field, choose the ones that this course needs first, one entry for each. Each has
+- "name": what it is, 1 to 5 words, in the language of the course.
+- "as": "photo" for how something really looks, "drawing" for diagrams, maps and illustrations, "symbol" for the signs of a field, drawn with a few black lines.
+- "search": 2 to 5 English words that somebody would give such a picture, the thing itself first.
+- "shows": what has to be visible in it, in one or two sentences. For a symbol: which standard, which orientation, with or without letters. All symbols of a set follow the same standard.
+Leave out what is in "there_already".`,
+  prompt:
+    guard +
+    "\n" +
+    data({
+      course: input.course,
+      there_already: input.there.length ? input.there : undefined,
+      the_learner_asks_for: input.wish,
+    }),
+  schema: {
+    type: "object",
+    properties: {
+      pictures: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: looseText,
+            as: { type: "string", enum: ["photo", "drawing", "symbol"] },
+            search: looseText,
+            shows: looseText,
+          },
+          required: ["name", "as", "search", "shows"],
+        },
+      },
+    },
+    required: ["pictures"],
+  },
+});
+const pick = (input: { course: string; seen: boolean; wanted: unknown[] }) => ({
+  system: `You choose pictures for a course in a learning app. "wanted" says what each one is for and what has to be visible, and "found" what a search came up with.${
+    input.seen
+      ? " The image shows all of them, each below its number."
+      : " You cannot see them, so go by the titles and descriptions, and take one only if they leave no doubt."
+  }
+
+Return one entry in "pictures" for each wanted one, with the same "name".
+- "number": the one that a good textbook would take. It shows what is asked for, correctly and clearly, also at the size of a phone. Without watermark, advertising, writing in another language, or anything around it that distracts. If letters or labels in it would give away what learners are asked, take another. 0 if none is right. A wrong picture teaches something wrong, so in doubt it is 0.
+- "shows": two to four sentences about what can really be seen in the one you chose: form, colours, parts, letters, numbers, what is where. Somebody who cannot see it has to be able to answer questions about it. Nothing that you only know about it.${
+    input.seen
+      ? " Learners see it several times larger than you, so do not write that something is missing or cannot be read."
+      : " Say only what the title and the description say."
+  }
+- "svg": only if "number" is 0 and it is wanted as a "symbol" or a "drawing" that a few exact lines can show. Then draw it yourself: a complete <svg> with a viewBox, shapes only, black lines without a background, at most 4,000 characters, as the standard of the field has it. A line is 2 wide if the drawing is 100 wide. "shows" describes your drawing. If you are not sure how it looks, leave it out.`,
+  prompt: guard + "\n" + data({ course: input.course, wanted: input.wanted }),
+  schema: {
+    type: "object",
+    properties: {
+      pictures: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: looseText,
+            number: { type: "integer" },
+            shows: looseText,
+            svg: looseText,
+          },
+          required: ["name", "number", "shows"],
+        },
+      },
+    },
+    required: ["pictures"],
   },
 });
 
@@ -1414,7 +1533,9 @@ Decide for each problem whether it is justified. Solve the check yourself first.
 
 Return only the steps that change, each one complete, with its number in "at". Set "remove" to true to delete a step. Keep all other numbers as they are and do not touch anything that was not mentioned.
 
-${format()}${originals?.length ? originalFigures : ""}${tools?.length ? practice : ""}`,
+${format()}${originals?.length ? originalFigures : ""}${tools?.length ? practice : ""}
+
+A figure of the kind "picture" is a photo or a drawing that the lesson has already. Keep its "picture" and its "shows".`,
   prompt:
     guard +
     "\n" +
@@ -1731,6 +1852,8 @@ export const Prompts = {
   draw,
   fresh,
   smaller,
+  wants,
+  pick,
   placement,
   entries,
   lemma,

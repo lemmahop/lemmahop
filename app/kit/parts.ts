@@ -7,6 +7,17 @@ type Attributes = Record<string, unknown>;
 
 // Set by the frame: the language of the learner, and the words of the kit in it.
 export const local = { language: "en", words: {} as Record<string, string> };
+// The pictures of the course that this tool names, by their id.
+export interface Picture {
+  id: string;
+  name: string;
+  ratio: number;
+  svg?: string;
+  data?: string;
+}
+export const pictures = new Map<string, Picture>(),
+  // Asked for and not there.
+  missing = new Set<string>();
 export const say = (text: string, ...parts: unknown[]) => {
   let i = 0;
   return (local.words[text] || text).replace(/\{\}/g, () => String(parts[i++]));
@@ -401,4 +412,63 @@ export function plot(o: PlotOptions) {
     };
   draw(o.curves || []);
   return Object.assign(el("div", picture, key), { draw });
+}
+
+// --- pictures ------------------------------------------------------------------------------
+interface ImageOptions {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+  turn?: number;
+}
+// One of the pictures of the course as part of a drawing.
+export function image(id: string, o: ImageOptions = {}) {
+  const p = pictures.get(id),
+    ratio = p?.ratio || 1.5,
+    { x = 0, y = 0, turn = 0 } = o,
+    width = o.width || (o.height ? o.height * ratio : 100),
+    height = o.height || width / ratio,
+    place = { x, y, width, height },
+    box = svg("g", {
+      "data-picture": id,
+      role: "img",
+      "aria-label": p?.name || id,
+      transform:
+        turn && `rotate(${turn * 90} ${x + width / 2} ${y + height / 2})`,
+    });
+  if (!p) missing.add(id);
+  if (p?.svg) {
+    const doc = new DOMParser().parseFromString(p.svg, "image/svg+xml"),
+      drawing = document.importNode(doc.documentElement, true);
+    for (const [k, v] of Object.entries(place))
+      drawing.setAttribute(k, String(v));
+    box.append(drawing);
+  } else if (p?.data) box.append(svg("image", { ...place, href: p.data }));
+  // Not on this device yet. Its name says what belongs there.
+  else
+    box.append(
+      svg("rect", {
+        ...place,
+        rx: 4,
+        fill: "var(--soft)",
+        stroke: "var(--line)",
+      }),
+      svg(
+        "text",
+        {
+          x: x + width / 2,
+          y: y + height / 2,
+          "text-anchor": "middle",
+          "dominant-baseline": "middle",
+          "font-size": Math.min(
+            16,
+            height / 2,
+            (width * 1.7) / (p?.name || id).length,
+          ),
+        },
+        p?.name || id,
+      ),
+    );
+  return box;
 }

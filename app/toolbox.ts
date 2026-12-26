@@ -13,12 +13,12 @@ import { Tutor } from "./tutor.ts";
 import { tr } from "./words.ts";
 import type { Course, CourseTool } from "./types.ts";
 
-const thinking = () => h("span.thinking", h("i"), h("i"), h("i"));
+export const thinking = () => h("span.thinking", h("i"), h("i"), h("i"));
 // What went wrong the last time somebody asked by hand, by course.
 const sorry = new Map<string, string>();
 
 // --- one of them -----------------------------------------------------------------------
-function wish(
+export function wish(
   placeholder: string,
   label: string,
   send: (text: string) => void,
@@ -46,7 +46,7 @@ function wish(
     h("button.primary", label),
   );
 }
-function dialog(title: string, ...content: Child[]) {
+export function dialog(title: string, ...content: Child[]) {
   const box: HTMLDialogElement = h(
     "dialog.toolDialog",
     { "aria-label": title },
@@ -110,6 +110,7 @@ function open(courseId: string, id: string) {
               return;
             Toolsmith.remove(courseId, id);
             box.close();
+            window.dispatchEvent(new Event("writing"));
           },
         },
         "Remove this tool",

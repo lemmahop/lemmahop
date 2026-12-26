@@ -98,6 +98,9 @@ const figures: Rules = {
   original: (s) =>
     (text(s.shows, 1500) && list(s.from?.box, 4, 4, number)) ||
     "needs the number of a figure from the material and what it shows",
+  picture: (s) =>
+    (text(s.picture, 80) && text(s.shows, 1500)) ||
+    "needs a picture from the library of the course",
   scene: (s) => !Scenes || Scenes.valid(s.scene) || "has an invalid drawing",
   tool: practice,
 };

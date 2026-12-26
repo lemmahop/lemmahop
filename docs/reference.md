@@ -147,6 +147,17 @@ Some things are learned by doing them: wiring a circuit, routing a board, workin
 - **Contents → Practice tools** beside the map lists them. There you can play with a tool, have it changed, ask for a new one, remove one, or keep Pip from building any. After a change, all tasks that lessons have set in the tool still have to work.
 - Pip gets what the tool says about its state in words, for example which parts are connected, and which conditions hold. It does not get the solution of an open task.
 
+## Pictures and symbols
+
+Some things have to be seen as they are: the look of a tantalum capacitor, the circuit symbol for a diode, a leaf with a certain edge. A course has a library for that.
+
+- When a lesson or a practice tool needs a picture, the tutor says what to look for. The app searches [Wikimedia Commons](https://commons.wikimedia.org/) and puts the results on one numbered sheet. The tutor looks at the sheet, chooses, and describes what is really on the picture. If nothing fits, it draws a symbol itself. A tutor that cannot see pictures only has titles and descriptions to go by.
+- Only files in the public domain or under CC0, CC BY and CC BY-SA are used. Author, source and licence stand below every picture.
+- Symbols are stored in the course as small SVG drawings. `app/svg.ts` keeps only shapes and text of them, never scripts or links, and turns black into the text colour, so they fit light and dark. Photos stay on Commons. The app stores a copy on the device when it first shows one, and shows the description if it cannot be loaded.
+- Practice tools can place pictures from the library as parts or as a background.
+- **Contents → Pictures and symbols** beside the map shows the library. There you can ask for more, for example a whole set of symbols, remove a picture, or keep Pip from searching.
+- The search sends a few words and no course names or answers. Commons sees the internet address, as every website does.
+
 ## PyTorch on this computer
 
 The Python in the page has no PyTorch. The desktop app can set up a second Python for it: **Settings → Add-ons → PyTorch**, or the offer in a plan about neural networks.
@@ -326,29 +337,30 @@ The browser test mocks the desktop command and the Rust test simulates GitHub. N
 
 The window is Tauri, the core is Rust, and the page is TypeScript without a framework. esbuild puts the modules in `app/` together, and `ui/` is the folder that the window shows.
 
-| File                                              | Purpose                                              |
-| ------------------------------------------------- | ---------------------------------------------------- |
-| `app/memory.ts`                                   | FSRS-6 memory model                                  |
-| `app/certificate.ts`                              | Certificate and its seal                             |
-| `app/calculator.ts`                               | Calculator scratchpad                                |
-| `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language        |
-| `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch    |
-| `app/toolsmith.ts`, `app/tools.ts`, `app/kit/`    | Builds, tests and shows practice tools               |
-| `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees   |
-| `core/src/python.rs`                              | Python on this computer, behind a fence              |
-| `app/session.ts`                                  | What is worth doing today                            |
-| `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it |
-| `app/words.ts`, `app/words/`                      | The language of the app, one list for each           |
-| `app/prompts.ts`                                  | Every instruction the app sends to a tutor           |
-| `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages      |
-| `app/writer.ts`                                   | From plan to checked lesson, resumable               |
-| `app/replan.ts`                                   | Suggests changes to the plan from the results        |
-| `app/project.ts`                                  | The project at the end of a course                   |
-| `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                             |
-| `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                             |
-| `app/types.ts`                                    | What a course, a lesson and a step look like         |
-| `site/`                                           | The landing page, with the app in a folder below it  |
-| `examples/`                                       | The bundled courses                                  |
+| File                                              | Purpose                                               |
+| ------------------------------------------------- | ----------------------------------------------------- |
+| `app/memory.ts`                                   | FSRS-6 memory model                                   |
+| `app/certificate.ts`                              | Certificate and its seal                              |
+| `app/calculator.ts`                               | Calculator scratchpad                                 |
+| `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language         |
+| `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch     |
+| `app/toolsmith.ts`, `app/tools.ts`, `app/kit/`    | Builds, tests and shows practice tools                |
+| `app/library.ts`, `app/commons.ts`, `app/svg.ts`  | Finds, chooses, cleans and shows pictures of a course |
+| `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees    |
+| `core/src/python.rs`                              | Python on this computer, behind a fence               |
+| `app/session.ts`                                  | What is worth doing today                             |
+| `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it  |
+| `app/words.ts`, `app/words/`                      | The language of the app, one list for each            |
+| `app/prompts.ts`                                  | Every instruction the app sends to a tutor            |
+| `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages       |
+| `app/writer.ts`                                   | From plan to checked lesson, resumable                |
+| `app/replan.ts`                                   | Suggests changes to the plan from the results         |
+| `app/project.ts`                                  | The project at the end of a course                    |
+| `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                              |
+| `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                              |
+| `app/types.ts`                                    | What a course, a lesson and a step look like          |
+| `site/`                                           | The landing page, with the app in a folder below it   |
+| `examples/`                                       | The bundled courses                                   |
 
 `pnpm test` runs the unit, Rust and browser tests. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 

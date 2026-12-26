@@ -58,6 +58,8 @@ type Request = { id: number } & (
   | { do: "judge"; goal: any; setup?: any; state?: any }
   | { do: "describe"; setup?: any; state?: any }
   | { do: "look"; look: Look }
+  // Comes before the task that needs them.
+  | { do: "pictures"; pictures: parts.Picture[] }
   | { do: "focus" }
   | { do: "where"; key: string }
   | { do: "exam"; samples: any[] }
@@ -303,6 +305,9 @@ const answers: {
   judge: (r) => judge(r.goal, r.state, r.setup),
   describe: (r) => describe(r.state, r.setup),
   look: (r) => dress(r.look),
+  pictures(r) {
+    for (const p of r.pictures) parts.pictures.set(p.id, p);
+  },
   focus: () =>
     root.querySelector<HTMLElement>("button,select,input,[tabindex]")?.focus(),
   // Where Pip has to fly to.
