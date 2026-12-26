@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { load } from "./page.mjs";
-await load("words", "journey", "deadlines");
+await load("words", "memory", "journey", "deadlines");
 const scan = (text) => Deadlines.candidates([{ text, location: "PDF" }]);
 const auto = (text) =>
   Deadlines.resolve(scan(text).filter((v) => v.automatic)).due;

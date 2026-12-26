@@ -14,6 +14,7 @@ import "./create.ts";
 import "./project.ts";
 import "./course.ts";
 import "./today.ts";
+import "./day.ts";
 import "./mind.ts";
 import "./notebook.ts";
 import "./assignments.ts";

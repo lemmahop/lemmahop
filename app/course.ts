@@ -981,8 +981,10 @@ window.addEventListener("replanning", () => App.keepFocus(root, redraw));
 const redraw = () => App.view() === "course" && current() && view();
 Theme.onChange(redraw);
 let timer: number | undefined;
-window.addEventListener("writing", () => {
-  clearTimeout(timer);
-  timer = setTimeout(() => App.keepFocus(root, redraw), 250);
-});
+// Ideas become due with a new day as well.
+for (const type of ["writing", "newday"])
+  window.addEventListener(type, () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => App.keepFocus(root, redraw), 250);
+  });
 export const CourseMap = { model, locate };

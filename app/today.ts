@@ -7,7 +7,6 @@ import { CourseMap } from "./course.ts";
 import { Courses } from "./courses.ts";
 import { Create } from "./create.ts";
 import { $, h, icon, math, type Child } from "./dom.ts";
-import { Journey } from "./journey.ts";
 import { languageChoice } from "./language.ts";
 import { Memory } from "./memory.ts";
 import { Session, type DayPlan } from "./session.ts";
@@ -650,10 +649,11 @@ Theme.onChange(redraw);
 let timer: number | undefined;
 function refresh() {
   clearTimeout(timer);
-  // Somebody is typing a question. The page can wait.
+  // Somebody is typing a question, or reads something on top of it. The page can wait.
   if (
-    page.contains(document.activeElement) &&
-    ask.contains(document.activeElement)
+    document.querySelector("dialog[open]") ||
+    (page.contains(document.activeElement) &&
+      ask.contains(document.activeElement))
   )
     timer = setTimeout(refresh, 1500);
   else App.keepFocus(page, redraw);
@@ -662,11 +662,7 @@ window.addEventListener("writing", () => {
   clearTimeout(timer);
   timer = setTimeout(refresh, 600);
 });
-// A new day can begin while the app stays open.
-let day = Journey.day();
-setInterval(() => {
-  if (Journey.day() === day) return;
-  day = Journey.day();
+window.addEventListener("newday", () => {
   seen = null;
-  redraw();
-}, 60000);
+  refresh();
+});

@@ -462,4 +462,6 @@ function show() {
   return {};
 }
 App.register("mind", { show });
-Theme.onChange(() => App.view() === "mind" && show());
+const redraw = () => App.view() === "mind" && show();
+Theme.onChange(redraw);
+window.addEventListener("newday", redraw);

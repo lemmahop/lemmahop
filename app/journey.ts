@@ -1,5 +1,6 @@
 // Evidence stays in the course that produced it. Build a workspace concept index
 // from those records so deleting a course also removes its contribution.
+import { Memory } from "./memory.ts";
 import { tr } from "./words.ts";
 import type { Course, Evidence, EvidenceType, LessonData } from "./types.ts";
 
@@ -9,6 +10,8 @@ const day = (date = new Date()) =>
     String(date.getMonth() + 1).padStart(2, "0"),
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
+// Whoever learns after midnight still learns in the evening before.
+const learningDay = (time: number) => day(new Date(Memory.morning(time, 0)));
 const key = (name: string) =>
   "topic:" + name.normalize("NFKC").trim().toLowerCase().replace(/\s+/gu, " ");
 // One idea in every course that has it, with all answers to it.
@@ -71,7 +74,7 @@ const index = (
     const independent = new Set(
       wins
         .filter((e) => e.type !== "retry")
-        .map((e) => e.source + "|" + day(new Date(e.time))),
+        .map((e) => e.source + "|" + learningDay(e.time)),
     ).size;
     const repaired =
       independent >= 2 ||
@@ -112,7 +115,7 @@ function record(
     ...(choice !== undefined ? { choice } : {}),
     ...extra,
   };
-  const date = day(),
+  const date = learningDay(time),
     activity = { ...c.activity },
     today = activity[date] || { xp: 0, items: [] };
   const item = (type === "recall" ? "review:" : "learn:") + id;
