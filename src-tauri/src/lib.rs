@@ -15,6 +15,17 @@ async fn workspace(request: Value) -> Result<Value, String> {
         .await
         .map_err(|e| e.to_string())?
 }
+// Lasts as long as Any goes on reporting changes.
+#[tauri::command]
+async fn watch(request: Value, on_event: tauri::ipc::Channel<()>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::live::watch(&request, || {
+            let _ = on_event.send(());
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
 #[tauri::command]
 async fn identity(action: String) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || lemmahop_core::identity::identity(&action))
@@ -183,6 +194,7 @@ fn stop_all() {
     voice::hush();
     lemmahop_core::tutor::stop();
     lemmahop_core::python::stop();
+    lemmahop_core::live::stop();
     lemmahop_core::identity::stop()
 }
 
@@ -208,6 +220,7 @@ pub fn run() {
     let app = update::add(app);
     app.invoke_handler(tauri::generate_handler![
         workspace,
+        watch,
         export_notebook,
         export_certificate,
         identity,

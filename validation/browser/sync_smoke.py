@@ -42,6 +42,9 @@ APP = """(()=>{
     status: () => { if (!any.reach) throw 'Not found'; return any.reach },
   };
   window.__TAURI__ = { core: { Channel: class {}, invoke: async (cmd, data) => {
+    // Any reports changes until it is closed. An older one cannot do that.
+    if (cmd === 'watch') { (window.watched ??= []).push(data.request.space); if (any.deaf) throw 'No';
+      window.told = () => data.onEvent.onmessage(null); told(); return new Promise((end) => (window.closeAny = end)) }
     const run = cmd === 'identity' ? identity[data.action] : cmd === 'workspace' ? workspace[data.request.op] : null;
     if (!run) return null;
     const answer = JSON.parse(JSON.stringify(run(data.request) ?? null)); save(); return answer } } };
@@ -282,6 +285,35 @@ def status(p):
     print("The sync status passed")
 
 
+def live(p):
+    """What another device saves is here at once, not only with the look every 20 seconds."""
+    p.evaluate("""() => { localStorage.setItem('lemmahop-connection-v1', JSON.stringify({account:'me',network:'net',port:21000,managed:true,linked:true,space:'l',name:'Lemmahop'})); }""")
+    p.reload()
+    saved(p)
+    p.wait_for_function("window.told && watched.join() === 'l'")
+    finish(p, "l1")
+    saved(p)
+    other = """(id) => { const row = structuredClone(any.rows.l), c = row.progress.courses.find((c) => c.id === 'learning');
+      c.done.push(id); row.progress.saves = { ...row.progress.saves, other: (row.progress.saves?.other || 0) + 1 };
+      any.rows.l = { ...row, version: 'v' + ++any.clock } }"""
+    has = "(id) => Courses.get('learning').done.includes(id)"
+    p.wait_for_timeout(700)
+    p.evaluate(other, "l2")
+    p.wait_for_timeout(300)
+    assert not p.evaluate(has, "l2"), "Without a message this test would show nothing"
+    p.evaluate("told()")
+    p.wait_for_function(has, arg="l2", timeout=2000)
+    # One that arrives while this device is reading is not lost.
+    p.evaluate("([other, id]) => { told(); eval(other)(id); told() }", [other, "l3"])
+    p.wait_for_function(has, arg="l3", timeout=2000)
+    assert p.evaluate("['l1', 'l2', 'l3'].every((id) => Courses.get('learning').done.includes(id))")
+    # Any was closed. The page listens again by itself and looks what it has missed.
+    p.evaluate(other, "l4")
+    p.evaluate("closeAny()")
+    p.wait_for_function("watched.length === 2", timeout=6000)
+    p.wait_for_function(has, arg="l4", timeout=2000)
+
+
 def windows(p):
     """Without the built-in Any there is no hint, and the dialog says what is needed."""
     finish(p, "l1", "l2", "l3")
@@ -322,6 +354,7 @@ with ThreadPoolExecutor(5) as pool:
     jobs = [
         pool.submit(session, newcomer),
         pool.submit(session, group, SHARED, 1000),
+        pool.submit(session, live, SHARED),
         pool.submit(session, status, SHARED.replace("clock:0", "clock:0,reach:'syncing'"), 1000, "de"),
         pool.submit(session, windows, EMPTY.replace("bundled:true", "bundled:false")),
         pool.submit(session, ipad, EMPTY, 1024, None, IPAD),

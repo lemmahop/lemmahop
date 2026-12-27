@@ -72,6 +72,16 @@ async function api(
   }
 }
 
+// Lasts as long as Any reports changes in this space, also those of other devices.
+async function listen(connection: Connection, told: () => void) {
+  const { Channel } = window.__TAURI__!.core,
+    channel = new Channel<null>();
+  channel.onmessage = told;
+  if (connection.managed)
+    connection.port = await startAccount(connection.linked);
+  await invoke!("watch", { request: connection, onEvent: channel });
+}
+
 // --- dialog -----------------------------------------------------------------------
 const dialog = h("dialog", {
   id: "library",
@@ -709,6 +719,7 @@ function refresh(moving?: Moving | null) {
     // Once after a successful sync, outside the queue that saves progress.
     () => api("migrateOutline", {}, target).catch(() => {}),
     moving,
+    (told) => listen(target!, told),
   );
 }
 

@@ -7,6 +7,7 @@ import { tutorHistory } from "./history.ts";
 import { showMath } from "./math.ts";
 import { mergeProgress } from "./merge.ts";
 import { onPersist, setState, state } from "./state.ts";
+import { ios } from "./platform.ts";
 import { SyncStatus, type Status } from "./sync-status.ts";
 import { Travel } from "./travel.ts";
 import { tr } from "./words.ts";
@@ -15,6 +16,8 @@ import type { Connection } from "./workspace.ts";
 
 // How progress.ts reaches Any. workspace.ts hands it in.
 type Call = (op: string, data?: Record<string, unknown>) => Promise<any>;
+// Calls "told" whenever something has changed there, and ends with the connection.
+type Listen = (told: () => void) => Promise<unknown>;
 // What is kept on this device for one connection.
 interface Draft {
   data: State;
@@ -55,6 +58,12 @@ interface Session {
   busy?: boolean;
   conflict?: { other: State; version: string | null; saves: Saves } | null;
   timer?: ReturnType<typeof setTimeout>;
+  listen?: Listen | null;
+  // The last attempt to listen counts, and when there is the next one.
+  turn?: number;
+  retry?: ReturnType<typeof setTimeout>;
+  // Something has changed there while this device was busy.
+  news?: boolean;
   // Looks how far the last save has come, and how often it did.
   watch?: ReturnType<typeof setTimeout>;
   looks?: number;
@@ -304,7 +313,30 @@ async function sync(session: Session) {
   } finally {
     session.busy = false;
   }
+  if (session === current && session.news) {
+    session.news = false;
+    return sync(session);
+  }
   if (done && session === current) follow(session);
+}
+// What another device has saved is here at once. Without this it only comes with the
+// next look, so an Any that cannot do it still syncs.
+async function listen(session: Session) {
+  if (session !== current || !session.listen) return;
+  clearTimeout(session.retry);
+  const turn = (session.turn = (session.turn || 0) + 1),
+    mine = () => session === current && session.turn === turn;
+  let heard = false;
+  await session
+    .listen(() => {
+      heard = true;
+      if (!mine() || document.hidden) return;
+      if (session.busy) session.news = true;
+      else sync(session);
+    })
+    .catch(() => {});
+  if (mine())
+    session.retry = setTimeout(() => listen(session), heard ? 3000 : 20000);
 }
 // --- moving between this device and a space -----------------------------------------
 // Whoever starts to sync wants to keep what they have, and whoever stops does, too.
@@ -450,9 +482,11 @@ function connect(
   call?: Call,
   afterSync?: () => unknown,
   moving?: Moving | null,
+  hear?: Listen,
 ) {
   if (current) {
     clearTimeout(current.timer);
+    clearTimeout(current.retry);
     clearTimeout(current.watch);
   }
   const id = target ? place(target) : HERE;
@@ -480,6 +514,7 @@ function connect(
     base: null,
     past: (target && JSON.parse(localStorage.getItem(id + ":past")!)) || [],
     call: target ? call : null,
+    listen: target ? hear : null,
     name: target?.name,
     space: target?.space,
     record,
@@ -510,6 +545,7 @@ function connect(
   display(record.data);
   tell(current, target ? "checking" : "here");
   sync(current);
+  listen(current);
   if (document.readyState !== "loading") Travel.connect();
 }
 function change() {
@@ -554,7 +590,11 @@ window.addEventListener("online", () => {
   if (current) previews();
 });
 window.addEventListener("focus", refresh);
-document.addEventListener("visibilitychange", refresh);
+document.addEventListener("visibilitychange", () => {
+  refresh();
+  // iOS cuts connections in the background without telling anybody.
+  if (ios && current && !document.hidden) listen(current);
+});
 setInterval(refresh, 20000);
 // Local previews never resolve arbitrary Markdown destinations or external URLs.
 function localFile(id: string, data?: unknown) {

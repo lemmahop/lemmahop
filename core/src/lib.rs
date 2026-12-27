@@ -17,6 +17,7 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 pub mod identity;
+pub mod live;
 pub mod material;
 
 type Reply = Result<Value, String>;
