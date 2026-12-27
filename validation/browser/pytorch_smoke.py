@@ -160,7 +160,7 @@ with sync_playwright() as pw:
     p.wait_for_function("calls.at(-1) === 'stop'")
     p.evaluate(LESSON)
     p.click(".codeTask .cm-content")
-    p.keyboard.press("Control+a")
+    p.keyboard.press("ControlOrMeta+a")
     p.keyboard.insert_text(p.evaluate("TASK.solution"))
     p.keyboard.press("Shift+Enter")
     p.wait_for_selector("#lesson .feedback.right")
@@ -174,7 +174,7 @@ with sync_playwright() as pw:
 
     def run(code):
         cell.locator(".cm-content").click()
-        p.keyboard.press("Control+a")
+        p.keyboard.press("ControlOrMeta+a")
         p.keyboard.insert_text(code)
         cell.locator(".run").click()
         p.wait_for_function("!/Running|Starting/.test(document.querySelector('#labStatus').textContent)")
@@ -188,7 +188,7 @@ with sync_playwright() as pw:
         assert "Operation not permitted" in run("import socket\nsocket.socket()")
     # An endless loop ends with the button.
     cell.locator(".cm-content").click()
-    p.keyboard.press("Control+a")
+    p.keyboard.press("ControlOrMeta+a")
     p.keyboard.insert_text("while True: pass")
     cell.locator(".run").click()
     p.click("#stopLab")

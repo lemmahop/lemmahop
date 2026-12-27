@@ -43,7 +43,7 @@ OPEN = "App.go('lesson', { course: 'x', lesson: 'x1' })"
 def write(p, code):
     """Replace the whole program."""
     p.click(".codeTask .cm-content")
-    p.keyboard.press("Control+a")
+    p.keyboard.press("ControlOrMeta+a")
     p.keyboard.insert_text(code)
 
 

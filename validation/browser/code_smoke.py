@@ -211,7 +211,7 @@ def pip(page):
 
     own = "def count_at_least(nums, limit):\n    found = 0\n    for n in nums:\n        if (n >= limit):\n            found += 1\n    return found"
     p.click(".codeTask .cm-content")
-    p.keyboard.press("Control+a")
+    p.keyboard.press("ControlOrMeta+a")
     p.keyboard.insert_text(own)
     p.click("#askPip")
     sent = ask("Is this right?")

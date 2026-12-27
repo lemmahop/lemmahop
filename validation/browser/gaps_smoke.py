@@ -69,7 +69,7 @@ with sync_playwright() as pw:
 
     def attempt(p, code):
         p.click(".codeTask .cm-content")
-        p.keyboard.press("Control+a")
+        p.keyboard.press("ControlOrMeta+a")
         p.keyboard.insert_text(code)
         p.click("#deck .primary")
         # The first run starts Python, also after a reload. A busy machine needs time for that.
