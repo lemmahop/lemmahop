@@ -12,6 +12,8 @@ export type Stage =
   | "sending"
   | "synced"
   | "offline"
+  // The network of Any takes changes of this account only with a plan.
+  | "plan"
   // Any has it but cannot say how far it came. That is so in older versions.
   | "saved"
   // Any does not have it.
@@ -28,7 +30,7 @@ export interface Status {
   since?: number;
 }
 let now: Status = { stage: "here" };
-const TROUBLE: Stage[] = ["failed", "choice"],
+const TROUBLE: Stage[] = ["failed", "choice", "plan"],
   SETTLED: Stage[] = ["here", "synced", "saved"];
 
 function text({ stage, name = "", reason = "" }: Status): string {
@@ -45,6 +47,10 @@ function text({ stage, name = "", reason = "" }: Status): string {
       return tr("Everything is synced");
     case "offline":
       return tr("You are offline. It is saved here and synced later.");
+    case "plan":
+      return tr(
+        "Saved here, but not on your other devices. Any needs a sync plan for this account.",
+      );
     case "saved":
       return tr`Saved in Any · ${name}`;
     case "failed":

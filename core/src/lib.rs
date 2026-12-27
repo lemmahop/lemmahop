@@ -39,7 +39,14 @@ fn segment(s: &str) -> bool {
 }
 
 // How far the changes of this device have come, from good to bad, in the words of Any.
-const STATES: [&str; 5] = ["synced", "unknown", "syncing", "offline", "error"];
+const STATES: [&str; 6] = [
+    "synced",
+    "unknown",
+    "syncing",
+    "offline",
+    "plan_required",
+    "error",
+];
 
 pub fn any(request: Value) -> Reply {
     let port = request["port"]

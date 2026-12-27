@@ -223,6 +223,7 @@ async function follow(session: Session) {
     return tell(session, "synced");
   }
   if (state === "offline") return tell(session, "offline");
+  if (state === "plan_required") return tell(session, "plan");
   if (state === "error")
     return tell(
       session,
@@ -300,7 +301,7 @@ async function sync(session: Session) {
       session.afterSync = null;
     }
     // Without news the last answer still holds until the next one is there.
-    if (!["synced", "offline", "saved"].includes(SyncStatus.stage()))
+    if (!["synced", "offline", "saved", "plan"].includes(SyncStatus.stage()))
       tell(session, "sending");
     done = true;
   } catch (e) {

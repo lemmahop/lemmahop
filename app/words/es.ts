@@ -2300,6 +2300,8 @@ Words.add("es", {
   "Saved here and on its way to your other devices":
     "Guardado aquí y en camino a tus otros dispositivos",
   "Everything is synced": "Todo está sincronizado",
+  "Saved here, but not on your other devices. Any needs a sync plan for this account.":
+    "Guardado aquí, pero no en tus otros dispositivos. Any exige un plan de sincronización para esta cuenta.",
   "You are offline. It is saved here and synced later.":
     "Estás sin conexión. Todo está guardado aquí y se sincronizará después.",
   "Not synced · {}": "Sin sincronizar · {}",

@@ -2279,6 +2279,8 @@ Words.add("tr", {
   "Saved here and on its way to your other devices":
     "Buraya kaydedildi, diğer cihazlarına gidiyor",
   "Everything is synced": "Her şey eşitlendi",
+  "Saved here, but not on your other devices. Any needs a sync plan for this account.":
+    "Buraya kaydedildi, ama diğer cihazlarında yok. Any bu hesap için bir eşitleme planı istiyor.",
   "You are offline. It is saved here and synced later.":
     "Çevrimdışısın. Her şey burada kayıtlı, sonra eşitlenecek.",
   "Not synced · {}": "Eşitlenmedi · {}",

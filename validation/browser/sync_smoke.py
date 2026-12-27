@@ -282,6 +282,14 @@ def status(p):
     # What the network does not take is trouble as well.
     p.evaluate("any.offline = false; any.reach = 'error'; Progress.retry()")
     p.wait_for_function("document.querySelector('#sync').textContent.includes('neuere Version von Any')")
+    # Any may ask for a plan. Then nothing is on its way, whatever the learner waits for.
+    p.evaluate("any.reach = 'plan_required'; Progress.retry()")
+    p.wait_for_selector("#syncState[data-stage=plan]")
+    assert "Sync-Tarif" in p.get_attribute("#syncState", "title")
+    assert p.get_attribute("#gear", "data-sync") == "warning"
+    p.evaluate("any.reach = 'synced'; Progress.retry()")
+    p.wait_for_selector("#syncState[data-stage=synced]", state="hidden")
+    assert p.get_attribute("#gear", "data-sync") == "ready"
     print("The sync status passed")
 
 

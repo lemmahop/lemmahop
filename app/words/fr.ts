@@ -2319,6 +2319,8 @@ Words.add("fr", {
   "Saved here and on its way to your other devices":
     "Enregistré ici et en route vers tes autres appareils",
   "Everything is synced": "Tout est synchronisé",
+  "Saved here, but not on your other devices. Any needs a sync plan for this account.":
+    "Enregistré ici, mais pas sur tes autres appareils. Any exige un forfait de synchronisation pour ce compte.",
   "You are offline. It is saved here and synced later.":
     "Tu es hors ligne. Tout est enregistré ici et sera synchronisé plus tard.",
   "Not synced · {}": "Non synchronisé · {}",

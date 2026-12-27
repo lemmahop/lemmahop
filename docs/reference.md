@@ -279,7 +279,7 @@ In the browser you can choose OpenRouter or an OpenAI-compatible chat completion
 
 ## Sync with Any
 
-The desktop app includes Any v0.7.3 on Linux, macOS and Windows and starts it on loopback with a free port. On iPad the same version runs inside the app, see [Any on iPad](#any-on-ipad). Choose **⚙ → Sync with Any**.
+The desktop app includes Any v0.8.0 on Linux, macOS and Windows and starts it on loopback with a free port. On iPad the same version runs inside the app, see [Any on iPad](#any-on-ipad). Choose **⚙ → Sync with Any**.
 
 - **You use Any already → Sign in with Any** adds this device as a separate one of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
 - **New to Any → Create an account** makes an independent account and a study space called Lemmahop. The app shows the recovery words, explains where to keep them and asks for three of them. Until then it shows them again whenever you come back. On your next device, use the same words under **Sign in with Any**.
@@ -289,12 +289,13 @@ Your courses and progress come along into the space you choose, unless you untic
 
 The cloud in the header says how far your changes have come. Lemmahop asks Any for this after every save.
 
-| Cloud       | Meaning                                                                                                                                                   |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tick        | Everything is synced: a sync node or another of your devices has confirmed it.                                                                            |
-| Arrow       | Saved here and on its way.                                                                                                                                |
-| Crossed out | You are offline. It is saved here and synced later.                                                                                                       |
-| Amber       | Any on this computer did not take the last save, or two devices changed the same thing. A click shows the reason, when it last worked, and **Try again**. |
+| Cloud            | Meaning                                                                                                                                                   |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tick             | Everything is synced: a sync node or another of your devices has confirmed it.                                                                            |
+| Arrow            | Saved here and on its way.                                                                                                                                |
+| Crossed out      | You are offline. It is saved here and synced later.                                                                                                       |
+| Amber            | Any on this computer did not take the last save, or two devices changed the same thing. A click shows the reason, when it last worked, and **Try again**. |
+| Amber, sync plan | Any’s network takes changes of this account only with a sync plan. Everything stays on this device until then.                                            |
 
 On a narrow page the cloud only appears when something is wrong. An Any Desktop that cannot answer the question yet shows “Saved in Any”.
 
@@ -309,7 +310,7 @@ iOS lets an app start no other programs, so Lemmahop contains the library that A
 It works like the managed server on a computer, with the recovery words in the keychain of the device and the data in the folder of the app. Three things are different:
 
 - Only one account can be open at a time. Opening the other one closes the first.
-- iOS pauses the app in the background, and nothing syncs until you open it again. If iOS closed the connection meanwhile, the next save or check opens the account again.
+- iOS pauses the app in the background, and nothing syncs until you open it again. Lemmahop tells Any when that happens, and Any then replaces the connections that iOS has closed. The account stays open.
 - Devices do not look for each other in the local network. Syncing needs the servers of Any.
 
 ### Recovery
@@ -324,7 +325,7 @@ On macOS, unlock your login keychain and allow Lemmahop to save or read its sign
 
 On Linux, use an unlocked Secret Service provider in your desktop session. GNOME Keyring and KWallet with Secret Service integration are supported through the Rust keyring crate. On NixOS you can enable GNOME Keyring with `services.gnome.gnome-keyring.enable = true;` if you do not already have a provider. The development shell supplies the test tools. It does not configure your login session.
 
-New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.7.3/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. On Windows this is the Credential Manager. There is no plaintext fallback for new accounts. If the entry was lost, use **More options → Restore sign-in** with your backed-up recovery words.
+New identities and linked accounts run in [Any managed mode](https://github.com/anyproto/any/blob/v0.8.0/docs/02-server.md#modes). Lemmahop stores recovery words in the system keyring and signs in to its own server on startup. If the keyring is unavailable, unlock it and retry. On Windows this is the Credential Manager. There is no plaintext fallback for new accounts. If the entry was lost, use **More options → Restore sign-in** with your backed-up recovery words.
 
 On Windows, devices sync only through Any’s servers and not directly in the same network. For that the server would have to listen there, and the firewall would ask about a program nobody knows. Uninstalling with **Delete the application data** leaves only the entry in the Credential Manager, so that nobody loses an account that way.
 
@@ -335,24 +336,24 @@ Any remains in developer preview. Keep independent backups. The keyring protects
 ### What is saved where
 
 - Talks with Pip stay on this device, up to 60 questions for each lesson. They are not part of the synced progress or of a shared course. **New conversation** deletes the old one, and deleting a course deletes its talks.
-- When connected, Lemmahop stores courses, answers and memory in the account-private [Any per-space settings](https://github.com/anyproto/any/blob/v0.7.3/docs/03-api.md#per-space-settings-account-private) under `lemmahopIrisV1`. A separate key `lemmahopIrisNoteV1` points to the note. Progress alone creates no visible page.
+- When connected, Lemmahop stores courses, answers and memory in the account-private [Any per-space settings](https://github.com/anyproto/any/blob/v0.8.0/docs/03-api.md#per-space-settings-account-private) under `lemmahopIrisV1`. A separate key `lemmahopIrisNoteV1` points to the note. Progress alone creates no visible page.
 - New native Any pages appear under **Outline → Lemmahop → course**, grouped into **Sources**, **Concepts** and **Notes** as needed. Any can also show these pages in **Recent**. After the first successful sync on each connection, Lemmahop checks for unfiled pages you created in older versions. It uses saved course links and the ID of the field notes. Older tagged imports without a course go under **Unsorted**. It skips pages already in collections and keeps the original page IDs and contents. In shared spaces, members can see the folder names, including course titles. You can also run **Input material → Organize unfiled pages in Any** for one course. Private course data, including bulk folder excerpts and map drawings, stays in account settings.
 - The first note or attachment creates **Field notes**, an ordinary Any page in the selected space. All space members can read it. Use a private space for personal work. The editor uses Any Markdown. Stick to Markdown-compatible blocks when editing the same page in Any.
-- Paste a photo into the notes field or choose an image. Lemmahop converts it to PNG (up to 1800 pixels on the longest edge and 6 MiB), attaches it to the page and inserts a [native Any file link](https://github.com/anyproto/any/blob/v0.7.3/docs/19-links.md). Removing the link does not delete the file. The editor previews up to 20 of its attached PNGs. Field notes preview LaTeX as you type. Use `$...$` for inline math and `$$...$$` for a separate line. The original text stays editable.
-- Drafts are cached locally per account and space. Saves run after a short pause. What another device saves appears at once, because Any reports every change to the progress of the space ([`POST /v1/spaces/query/subscribe`](https://github.com/anyproto/any/blob/v0.7.3/docs/04-events.md)). Lemmahop also looks on focus and every 20 seconds while visible. Changes that somebody makes to the note in Any itself arrive that way. Any keeps only one of two saves made on disconnected devices. Each save records which earlier saves it contains, so a device whose save was replaced notices this and adds its changes again. Independent changes merge by themselves. If both devices changed the same thing, copy anything you want to keep before choosing one version. A device keeps a few earlier states for this, up to 1.5 MB in device storage. If none of them fits, something deleted on one device can come back. Update Lemmahop on every device, because earlier versions do not restore a replaced save. “Saved in Any” means the local Any server accepted the update. “Everything is synced” means that Any reports `synced` for the account’s own space, where the progress travels, and for the study space (`GET /v1/spaces/…/sync-status`).
+- Paste a photo into the notes field or choose an image. Lemmahop converts it to PNG (up to 1800 pixels on the longest edge and 6 MiB), attaches it to the page and inserts a [native Any file link](https://github.com/anyproto/any/blob/v0.8.0/docs/19-links.md). Removing the link does not delete the file. The editor previews up to 20 of its attached PNGs. Field notes preview LaTeX as you type. Use `$...$` for inline math and `$$...$$` for a separate line. The original text stays editable.
+- Drafts are cached locally per account and space. Saves run after a short pause. What another device saves appears at once, because Any reports every change to the progress of the space ([`POST /v1/spaces/query/subscribe`](https://github.com/anyproto/any/blob/v0.8.0/docs/04-events.md)). Lemmahop also looks on focus and every 20 seconds while visible. Changes that somebody makes to the note in Any itself arrive that way. Any keeps only one of two saves made on disconnected devices. Each save records which earlier saves it contains, so a device whose save was replaced notices this and adds its changes again. Independent changes merge by themselves. If both devices changed the same thing, copy anything you want to keep before choosing one version. A device keeps a few earlier states for this, up to 1.5 MB in device storage. If none of them fits, something deleted on one device can come back. Update Lemmahop on every device, because earlier versions do not restore a replaced save. “Saved in Any” means the local Any server accepted the update. “Everything is synced” means that Any reports `synced` for the account’s own space, where the progress travels, and for the study space (`GET /v1/spaces/…/sync-status`).
 - The browser and local demo use device storage only, including IndexedDB for images.
 
 ## Any lab and desktop shell
 
-On macOS and Windows, run `pnpm dev` or `pnpm build` as usual. The first build downloads the official Any v0.7.3 archive for the Rust target (Apple Silicon, or Intel and AMD), checks the archive and executable against pinned SHA-256 hashes, and caches the executable in Cargo’s build directory. The compiled app embeds it. For offline builds, point `LEMMAHOP_ANY_BIN` at the matching unmodified `any` executable from the [release](https://github.com/anyproto/any/releases/tag/v0.7.3).
+On macOS and Windows, run `pnpm dev` or `pnpm build` as usual. The first build downloads the official Any v0.8.0 archive for the Rust target (Apple Silicon, or Intel and AMD), checks the archive and executable against pinned SHA-256 hashes, and caches the executable in Cargo’s build directory. The compiled app embeds it. For offline builds, point `LEMMAHOP_ANY_BIN` at the matching unmodified `any` executable from the [release](https://github.com/anyproto/any/releases/tag/v0.8.0).
 
-On Linux, the Nix shell provides the pinned executable at build time. For other native Linux build environments, set `LEMMAHOP_ANY_BIN` to the absolute path of a trusted [Any v0.7.3](https://github.com/anyproto/any/releases/tag/v0.7.3) executable or install it on PATH before compiling. The Linux app embeds that executable, including its platform-specific dynamic loader references. No runtime CLI installation is needed for Any on a compatible system. Mobile builds do not yet include a server.
+On Linux, the Nix shell provides the pinned executable at build time. For other native Linux build environments, set `LEMMAHOP_ANY_BIN` to the absolute path of a trusted [Any v0.8.0](https://github.com/anyproto/any/releases/tag/v0.8.0) executable or install it on PATH before compiling. The Linux app embeds that executable, including its platform-specific dynamic loader references. No runtime CLI installation is needed for Any on a compatible system. Mobile builds do not yet include a server.
 
 Run `cargo test --manifest-path core/Cargo.toml --features bundled-any bundled_server_opens` to create and reopen a disposable account on the loopback fixture without touching saved credentials.
 
 On Linux, to test managed sign-in, wallet migration and API credentials with a temporary home, private D-Bus session and GNOME Keyring, run `cargo test --manifest-path core/Cargo.toml --features bundled-any --test bundled`.
 
-For the optional external-server lab use Any v0.7.3 on PATH. This developer preview can break data compatibility. Only use disposable data. Keep recovery phrases private. The supplied network fixture uses placeholder peers on loopback, disables discovery and embeddings and provides no remote backup. Expect connection warnings. Never point the lab at a real account.
+For the optional external-server lab use Any v0.8.0 on PATH. This developer preview can break data compatibility. Only use disposable data. Keep recovery phrases private. The supplied network fixture uses placeholder peers on loopback, disables discovery and embeddings and provides no remote backup. Expect connection warnings. Never point the lab at a real account.
 
 From the repo root in a clean shell, start a separate local server. Keep this terminal open.
 

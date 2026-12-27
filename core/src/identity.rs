@@ -13,6 +13,8 @@ use std::process::{Child, Command, Stdio};
 use std::{path::PathBuf, sync::Mutex, time::Duration};
 
 #[cfg(target_os = "ios")]
+pub use super::embedded::front;
+#[cfg(target_os = "ios")]
 use super::embedded::{stop as stop_child, Child};
 
 use std::collections::VecDeque;
@@ -246,7 +248,7 @@ fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock().unwrap();
     let dir = root()?.with_file_name("runtime");
-    let path = dir.join("any-0.7.3.exe");
+    let path = dir.join("any-0.8.0.exe");
     let ready = || std::fs::read(&path).is_ok_and(|file| file == ANY);
     let unpack = || -> std::io::Result<()> {
         std::fs::create_dir_all(&dir)?;
@@ -680,6 +682,10 @@ fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
                 return Err("Any account changed. Reopen Workspace.".into());
             }
             let Some(status) = server.child.try_wait().map_err(|_| START_ERROR)? else {
+                #[cfg(target_os = "ios")]
+                {
+                    server.port = server.child.port();
+                }
                 return wait_ready(server);
             };
             let pid = server.child.id();

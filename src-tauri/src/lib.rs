@@ -266,6 +266,18 @@ pub fn run() {
     .build(tauri::generate_context!())
     .expect("launch failed")
     .run(|_, event| {
+        // iOS closes connections while the app is not on the screen.
+        #[cfg(target_os = "ios")]
+        if let tauri::RunEvent::WindowEvent { event, .. } = &event {
+            let front = match event {
+                tauri::WindowEvent::Focused(front) => Some(*front),
+                tauri::WindowEvent::Resumed => Some(true),
+                _ => None,
+            };
+            if let Some(front) = front {
+                lemmahop_core::identity::front(front)
+            }
+        }
         if matches!(event, tauri::RunEvent::Exit) {
             stop_all()
         }
