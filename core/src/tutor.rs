@@ -2158,7 +2158,8 @@ mod tests {
                     let result = run.join().unwrap();
                     let took = start.elapsed();
                     assert_eq!(code(&result), "cancelled");
-                    assert!(took < Duration::from_millis(600), "took {took:?}");
+                    // Stopped, and not just waited for until it ends by itself.
+                    assert!(took < EXIT_GRACE, "took {took:?}");
                 });
             }
         }
