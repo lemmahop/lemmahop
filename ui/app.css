@@ -3363,6 +3363,155 @@ main > #lesson.calculating {
   box-shadow: 0 8px 24px #0007;
 }
 
+.wager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 14px;
+}
+.wager button {
+  min-height: 40px;
+  border: 1.5px solid var(--line);
+}
+.wager button[aria-pressed="true"] {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.finish .lasted {
+  color: var(--moss);
+  font-weight: 600;
+}
+/* A case at the end of a path ----------------------------------------------- */
+#case .lead {
+  margin: 18px 0 0;
+  font-weight: 700;
+}
+#case section {
+  margin-top: 30px;
+}
+#case section > .row {
+  justify-content: space-between;
+  align-items: center;
+}
+#case .chip {
+  flex: none;
+}
+#case h1 {
+  margin-bottom: 12px;
+}
+#case .page > .link {
+  margin-top: 18px;
+}
+.clues {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+.clue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 74px;
+  padding: 12px 16px;
+  border: 2px dashed var(--line);
+  border-radius: 16px;
+  background: none;
+  text-align: left;
+  font-weight: 500;
+}
+.clue:hover:not(:disabled) {
+  border-color: var(--violet);
+}
+.clue svg {
+  flex: none;
+  color: var(--violet);
+}
+.clue:disabled {
+  opacity: 0.5;
+}
+.clue.open {
+  display: block;
+  border: 2px solid var(--line);
+  background: var(--raised);
+  font-weight: 400;
+  outline: none;
+  animation: turn 0.35s ease-out;
+}
+.clue.open p {
+  margin: 4px 0 0;
+}
+@keyframes turn {
+  from {
+    transform: rotateX(70deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .clue.open {
+    animation: none;
+  }
+}
+.suspects {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.suspect {
+  padding: 14px 16px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--raised);
+}
+.suspect > p {
+  margin: 0;
+  font-weight: 500;
+}
+.suspect .actions {
+  margin-top: 8px;
+}
+.suspect.out > p {
+  color: var(--dim);
+  text-decoration: line-through;
+}
+.suspect.out {
+  background: none;
+}
+.suspect.right {
+  border-color: var(--moss);
+  background: var(--moss-soft);
+}
+.suspect.wrong {
+  border-color: var(--berry);
+}
+.solution {
+  margin-top: 22px;
+}
+.solution h2 {
+  margin: 0;
+}
+.solution .row {
+  justify-content: flex-start;
+  gap: 10px;
+}
+.solution > * + * {
+  margin-top: 12px;
+}
+.suspect small {
+  display: block;
+  margin-top: 6px;
+  font-size: 15px;
+}
+.suspect .feedback p {
+  margin: 6px 0 0;
+}
+.solution .row .mark {
+  color: var(--moss);
+  font-size: 24px;
+  font-weight: 800;
+}
+
 /* Practice and the mock exam ------------------------------------------------ */
 #exam fieldset {
   display: grid;

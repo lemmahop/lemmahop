@@ -431,6 +431,34 @@ export interface Evidence {
   k?: number;
   n?: number;
   p?: number;
+  // They bet on this answer.
+  u?: 1;
+}
+// A case at the end of a path. Clues count from 0.
+export interface Case {
+  time: number;
+  title: string;
+  story: string;
+  question: string;
+  // What somebody can look at, and what they see there.
+  clues: { look: string; shows: string }[];
+  // The clues that rule an answer out. Nothing speaks against the right one. The
+  // lesson is the one that helps to see that.
+  answers: { text: string; against: number[]; why: string; lesson?: string }[];
+  ending: string;
+  // The state of the game: opened clues, crossed out answers and wrong accusations.
+  seen: number[];
+  out: number[];
+  missed: number[];
+  // Clues that came with a wrong accusation and cost no look.
+  free?: number;
+  // When it was solved, and whether the clues left nothing else.
+  solved?: number;
+  proven?: boolean;
+  gaveUp?: boolean;
+  // Titles of the cases before, and how many of them were solved.
+  old?: string[];
+  count?: number;
 }
 // The lines of one idea on the cheat sheet.
 export interface SheetEntry {
@@ -584,6 +612,8 @@ export interface Course {
   fresh?: Record<string, { time: number; check: Check; old?: string[] }>;
   // The cheat sheet, by lesson.
   sheet?: Record<string, SheetEntry>;
+  // A case for each finished path.
+  cases?: Record<string, Case>;
   scenery?: Record<string, Scene>;
   // Landscapes by path, from earlier versions.
   biomes?: Record<string, string>;

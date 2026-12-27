@@ -68,11 +68,17 @@ export const mergeProgress = (
     if (parent === "scenery" && l && r)
       return JSON.stringify(l) < JSON.stringify(r) ? l : r;
     // Skipped lessons, conversations with Lemma and their results, gaps in what
-    // somebody knows, new questions, lines on the cheat sheet: the latest one counts.
+    // somebody knows, new questions, lines on the cheat sheet, cases: the latest one counts.
     if (
-      ["skipped", "talks", "taught", "gaps", "fresh", "sheet"].includes(
-        parent,
-      ) &&
+      [
+        "skipped",
+        "talks",
+        "taught",
+        "gaps",
+        "fresh",
+        "sheet",
+        "cases",
+      ].includes(parent) &&
       object(l) &&
       object(r)
     )

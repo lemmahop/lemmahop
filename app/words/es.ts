@@ -2366,4 +2366,81 @@ Words.add("es", {
   "Reading speed {}": "Velocidad de lectura {}",
   "Your system has no voice that speaks {}. You can add one in its settings.":
     "Tu sistema no tiene ninguna voz que hable {}. Puedes añadir una en sus ajustes.",
+  "Your case “{}” is ready": "Tu caso «{}» está listo",
+  "Pip thinks up a case": "Pip está inventando un caso",
+  "Somebody who does not know the solution tries it":
+    "Alguien que no conoce la solución lo prueba",
+  "One clue was not clear enough. Pip repairs it":
+    "Una pista no estaba clara. Pip la está corrigiendo",
+  "You can leave this page, Pip tells you when it is ready.":
+    "Puedes salir de esta página, Pip te avisa cuando esté listo.",
+  "Possible after all": "Quizá sí",
+  "Rule it out": "Descartar",
+  "This is it": "Es esto",
+  "A clue you have seen speaks against it":
+    "Una pista que ya has visto lo contradice",
+  "It was possible, but this speaks against it":
+    "Era posible, pero esto lo contradice",
+  "Read “{}” again": "Volver a leer «{}»",
+  "These clues would have been enough: {}.":
+    "Habrían bastado estas pistas: {}.",
+  "Solved at the second try.": "Resuelto al segundo intento.",
+  "Solved at the third try.": "Resuelto al tercer intento.",
+  "Solved in the end.": "Resuelto al final.",
+  "A good nose: one other explanation still fits what you saw. These clues prove it: {}.":
+    "Buen olfato: otra explicación todavía encaja con lo que viste. Estas pistas lo demuestran: {}.",
+  "A good nose: {} other explanations still fit what you saw. These clues prove it: {}.":
+    "Buen olfato: otras {} explicaciones todavía encajan con lo que viste. Estas pistas lo demuestran: {}.",
+  "Proven with {} clues. Fewer are not enough.":
+    "Demostrado con {} pistas. Con menos no se puede.",
+  "Proven with {} clues. The shortest way takes {}: {}.":
+    "Demostrado con {} pistas. El camino más corto necesita {}: {}.",
+  "The solution": "La solución",
+  "Case solved": "Caso resuelto",
+  "Another case": "Otro caso",
+  "What you can look at": "Lo que puedes comprobar",
+  "No look left. Now decide.": "No te quedan comprobaciones. Ahora decide.",
+  "One look left": "Te queda una comprobación",
+  "{} looks left": "Te quedan {} comprobaciones",
+  "What it could have been": "Lo que pudo ser",
+  "Show the solution?": "¿Mostrar la solución?",
+  "You then see what happened and what each clue shows.":
+    "Verás qué pasó y podrás abrir todas las pistas.",
+  "Show it": "Mostrar",
+  "Show me the solution": "Muéstrame la solución",
+  "A case to solve": "Un caso por resolver",
+  "Something happened, and what you learned in “{}” explains it. You may look at only a few of the clues. Which ones settle it?":
+    "Ha pasado algo, y lo que aprendiste en «{}» lo explica. Solo puedes mirar unas pocas pistas. ¿Cuáles resuelven el caso?",
+  "Set up the case": "Preparar el caso",
+  "Pip needs an AI to think up a case.":
+    "Pip necesita una IA para inventar un caso.",
+  "Case: {}": "Caso: {}",
+  "Solve a case with it": "Resolver un caso con ello",
+  "Solve a case: {}": "Resolver un caso: {}",
+  "Setting up a case": "Preparando un caso",
+  "Testing a case": "Probando un caso",
+  "This case did not work out.": "Este caso no ha salido bien.",
+  "When you say “I’m sure”, you are right {} of the time.":
+    "Cuando dices «Seguro», aciertas el {} de las veces.",
+  "You can rely on that feeling.": "Puedes fiarte de esa sensación.",
+  "Mostly you can rely on that feeling.":
+    "Casi siempre puedes fiarte de esa sensación.",
+  "A second look before you bet would pay off.":
+    "Valdría la pena mirarlo dos veces antes.",
+  "I’m sure (S)": "Seguro (S)",
+  "I’m sure": "Seguro",
+  "I’m sure, in a recall": "Seguro, en un repaso",
+  "Right: it comes back {}, not {}. Wrong: one extra recall.":
+    "Bien: vuelve {}, no {}. Mal: un repaso más.",
+  "You were sure once, and you were right.":
+    "Una vez dijiste «seguro» y acertaste.",
+  "You were sure once, and it was wrong. Good to know.":
+    "Una vez dijiste «seguro» y no era así. Es bueno saberlo.",
+  "You were sure {} times and always right.":
+    "Dijiste «seguro» {} veces y siempre acertaste.",
+  "You were right {} of the {} times you were sure.":
+    "Acertaste {} de las {} veces que dijiste «seguro».",
+  "“{}” was still there after {} days. That is your longest so far.":
+    "«{}» seguía ahí después de {} días. Es tu récord hasta ahora.",
+  "“{}”": "«{}»",
 });

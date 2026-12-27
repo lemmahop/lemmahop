@@ -117,6 +117,7 @@ export const icon = (() => {
     close: "M6 6l12 12M18 6L6 18",
     gear: "M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6",
     notes: "M6 4h9l4 4v12H6zM9 12h7M9 16h5",
+    search: "M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 15l5 5",
     plus: "M12 5v14M5 12h14",
     minus: "M5 12h14",
     fit: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",

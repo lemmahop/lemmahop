@@ -13,6 +13,7 @@ import "./passage.ts";
 import "./pencil.ts";
 import "./create.ts";
 import "./project.ts";
+import "./case.ts";
 import "./cheat.ts";
 import "./exam.ts";
 import "./course.ts";

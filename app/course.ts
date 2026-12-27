@@ -318,8 +318,18 @@ function select(id: string) {
             },
             "Explain this path to Lemma",
           ),
+        whole && caseButton(c, path.source, "button"),
       ),
     ].filter(Boolean),
+  );
+}
+// The case of a finished path, by its name once there is one.
+function caseButton(c: Course, path: string, kind: string, style = "") {
+  const x = c.cases?.[path];
+  return h(
+    kind,
+    { style, onclick: () => App.go("case", { course: c.id, path }) },
+    x ? tr`Case: ${x.title}` + (x.solved ? " ✓" : "") : "Solve a case with it",
   );
 }
 const takeAnyway = (c: Course, t: LessonData) =>
@@ -676,6 +686,8 @@ function contents(c: Course) {
             },
             "Explain this path to Lemma",
           ),
+        p.stops.every((s) => s.stage) &&
+          caseButton(c, p.id, "button.link", "margin:6px 10px"),
       ),
     );
   }

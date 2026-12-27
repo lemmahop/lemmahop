@@ -2387,4 +2387,82 @@ Words.add("de", {
   "Reading speed {}": "Lesetempo {}",
   "Your system has no voice that speaks {}. You can add one in its settings.":
     "Dein System hat keine Stimme, die {} spricht. In seinen Einstellungen kannst du eine hinzufügen.",
+  "Your case “{}” is ready": "Dein Fall „{}“ ist fertig",
+  "Pip thinks up a case": "Pip denkt sich einen Fall aus",
+  "Somebody who does not know the solution tries it":
+    "Jemand, der die Lösung nicht kennt, probiert ihn aus",
+  "One clue was not clear enough. Pip repairs it":
+    "Ein Hinweis war nicht eindeutig. Pip bessert nach",
+  "You can leave this page, Pip tells you when it is ready.":
+    "Du kannst die Seite verlassen. Pip sagt Bescheid, wenn der Fall fertig ist.",
+  "Possible after all": "Doch möglich",
+  "Rule it out": "Ausschließen",
+  "This is it": "Das ist es",
+  "A clue you have seen speaks against it":
+    "Ein Hinweis, den du schon kennst, spricht dagegen",
+  "It was possible, but this speaks against it":
+    "Möglich war es, aber das hier spricht dagegen",
+  "Read “{}” again": "„{}“ noch einmal lesen",
+  "These clues would have been enough: {}.":
+    "Diese Hinweise hätten gereicht: {}.",
+  "Solved at the second try.": "Im zweiten Anlauf gelöst.",
+  "Solved at the third try.": "Im dritten Anlauf gelöst.",
+  "Solved in the end.": "Am Ende gelöst.",
+  "A good nose: one other explanation still fits what you saw. These clues prove it: {}.":
+    "Guter Riecher: Zu dem, was du gesehen hast, passt noch eine andere Erklärung. Diese Hinweise beweisen es: {}.",
+  "A good nose: {} other explanations still fit what you saw. These clues prove it: {}.":
+    "Guter Riecher: Zu dem, was du gesehen hast, passen noch {} andere Erklärungen. Diese Hinweise beweisen es: {}.",
+  "Proven with {} clues. Fewer are not enough.":
+    "Mit {} Hinweisen bewiesen. Mit weniger geht es nicht.",
+  "Proven with {} clues. The shortest way takes {}: {}.":
+    "Mit {} Hinweisen bewiesen. Der kürzeste Weg braucht {}: {}.",
+  "The solution": "Die Lösung",
+  "Case solved": "Fall gelöst",
+  "Another case": "Noch ein Fall",
+  "What you can look at": "Was du dir ansehen kannst",
+  "No look left. Now decide.": "Kein Blick mehr übrig. Jetzt entscheide dich.",
+  "One look left": "Noch ein Blick",
+  "{} looks left": "Noch {} Blicke",
+  "What it could have been": "Was es gewesen sein könnte",
+  "Show the solution?": "Lösung zeigen?",
+  "You then see what happened and what each clue shows.":
+    "Du siehst dann, was passiert ist, und kannst alle Hinweise ansehen.",
+  "Show it": "Zeigen",
+  "Show me the solution": "Zeig mir die Lösung",
+  "A case to solve": "Ein Fall zum Lösen",
+  "Something happened, and what you learned in “{}” explains it. You may look at only a few of the clues. Which ones settle it?":
+    "Etwas ist passiert, und was du in „{}“ gelernt hast, erklärt es. Du darfst dir nur wenige Hinweise ansehen. Welche entscheiden den Fall?",
+  "Set up the case": "Fall vorbereiten",
+  "Pip needs an AI to think up a case.":
+    "Um sich einen Fall auszudenken, braucht Pip eine KI.",
+  "Case: {}": "Fall: {}",
+  "Solve a case with it": "Damit einen Fall lösen",
+  "Solve a case: {}": "Einen Fall lösen: {}",
+  "Setting up a case": "Einen Fall vorbereiten",
+  "Testing a case": "Einen Fall prüfen",
+  "This case did not work out.": "Dieser Fall ist nicht gelungen.",
+  "When you say “I’m sure”, you are right {} of the time.":
+    "Wenn du „Ich bin sicher“ sagst, stimmt es in {} der Fälle.",
+  "You can rely on that feeling.":
+    "Auf dieses Gefühl kannst du dich verlassen.",
+  "Mostly you can rely on that feeling.":
+    "Meistens kannst du dich auf dieses Gefühl verlassen.",
+  "A second look before you bet would pay off.":
+    "Ein zweiter Blick vorher würde sich lohnen.",
+  "I’m sure (S)": "Ich bin sicher (S)",
+  "I’m sure": "Ich bin sicher",
+  "I’m sure, in a recall": "Ich bin sicher, beim Wiederholen",
+  "Right: it comes back {}, not {}. Wrong: one extra recall.":
+    "Richtig: Es kommt erst {} wieder statt {}. Falsch: eine Wiederholung mehr.",
+  "You were sure once, and you were right.":
+    "Einmal warst du sicher, und es hat gestimmt.",
+  "You were sure once, and it was wrong. Good to know.":
+    "Einmal warst du sicher, und es war falsch. Gut zu wissen.",
+  "You were sure {} times and always right.":
+    "Du warst {}-mal sicher und hattest immer recht.",
+  "You were right {} of the {} times you were sure.":
+    "Du warst {2}-mal sicher und hattest {1}-mal recht.",
+  "“{}” was still there after {} days. That is your longest so far.":
+    "„{}“ war nach {} Tagen noch da. So lange hast du bisher nichts behalten.",
+  "“{}”": "„{}“",
 });

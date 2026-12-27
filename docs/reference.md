@@ -76,6 +76,22 @@ It is off until you turn it on. Your system does the waiting: a systemd timer of
 - **A mock exam** has 5 to 30 questions and a clock. Pip writes new ones about your ideas, and a second model solves them before you see them. Without a tutor they come from the lessons. You can go back and forth and change answers. A restart loses nothing, but the clock goes on, and when the time is up the exam is handed in by itself.
 - Afterwards you see your answer beside the solution, which paths were weak, and how it was the last time. Every answer counts for the memory like a recall. What you left open does not. **I think I was right** works here too.
 
+## Cases
+
+When a path is finished, **Solve a case with it** sets up a small mystery that only its ideas explain: a pump that does not stop, a plant that wilts in wet soil, a program that plans the wrong tour. You find the button beside the map, after the last lesson of the path and on Today when everything else is done.
+
+- Several explanations are possible, and you may look at only a few of the clues. One look more than the shortest way needs is yours. The game is to find the clues that decide it.
+- **Rule it out** crosses an explanation out, just for you. **This is it** is your answer. If it is wrong, the clue that speaks against it is opened and the lesson behind it is one click away.
+- At the end you read whether you had proven it or had a good nose, and which clues are the shortest way.
+- Before you see a case, a second model goes through it without knowing the solution. The app then works out that exactly one explanation fits every clue and that no single clue gives it away. If that does not hold, Pip repairs the case once.
+- A case changes nothing about your recalls, because an answer here can also be luck. **Another case** sets up a new one.
+
+## I’m sure
+
+In a recall you can say **I’m sure** (or press **S**) before you answer. If you are right, the idea rests longer, as if you had called it easy. If you are wrong, it needs one recall more than usual until it rests again. The button says what is at stake. It is gone after a hint, for free answers, which you grade yourself, and when the idea was asked today already. After eight of them, **What you know** says how often you were right when you were sure.
+
+At the end of a session Lemmahop also tells you when an idea was still there after a longer time than any before, from two weeks on.
+
 ## Cheat sheet
 
 **Cheat sheet** on the page of a course collects what the course has taught you: the key idea of each lesson in a line or two, the formula, a few lines of code to copy and what goes wrong easily. If you had an idea wrong before, the warning is about that. Pip writes about new lessons when you open the sheet. The pen changes the text or leaves an idea out, and your own words stay. **Print or save as PDF** opens the print dialog of your system. The sheet syncs with your progress.

@@ -7,6 +7,7 @@
 import { App } from "./app.ts";
 import { Blocks } from "./blocks.ts";
 import { Calculator } from "./calculator.ts";
+import { Case } from "./case.ts";
 import { Certificate } from "./certificate.ts";
 import { CloudRun } from "./cloud.ts";
 import {
@@ -45,6 +46,7 @@ import { Project } from "./project.ts";
 import { Recall } from "./recall.ts";
 import { Replan } from "./replan.ts";
 import { Sources } from "./sources.ts";
+import { Sure } from "./sure.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
@@ -90,6 +92,8 @@ interface Finished {
   result: "right" | "fixed" | "wrong" | "unsure" | "guess" | "seen" | "said";
   tries?: number;
   hinted?: boolean;
+  // They said that they are sure, before they answered.
+  sure?: boolean;
   answer?: Answer;
   // The runs of a coding task that did not pass.
   trail?: Try[];
@@ -150,6 +154,7 @@ interface Run {
     lesson: LessonData;
     grade: Grade;
     back?: boolean;
+    sure?: boolean;
   }[];
   beats: Beat[];
   // When it was opened, and which gaps Pip has explained since.
@@ -1416,6 +1421,8 @@ interface Asking {
   // Said above the question.
   kind?: string;
   test?: boolean;
+  // How long the idea rests in days, with a bet and without.
+  bet?: { good: number; easy: number } | null;
   finish: (r: Finished) => void;
   // Where they can say that a wrong answer was right. "win" ends an open question.
   object?: (
@@ -1431,18 +1438,20 @@ interface CheckBox extends HTMLDivElement {
 }
 function check(
   given: Check,
-  { recall, again, last, kind, test, finish, object }: Asking,
+  { recall, again, last, kind, test, bet, finish, object }: Asking,
 ) {
   const s: Check =
     given.kind === "gap" ? { ...given, ...codeGap(given) } : given;
   const box = h("div.check") as CheckBox,
     notes = h("div"),
     doubt = h("div.doubt"),
+    wager = h("div.wager"),
     old = drafted(s),
     item = (inputs[s.kind] as Maker<Check>)(s, submit, update, old?.code);
   let tries = 0,
     trail = old?.trail || [],
     hinted = false,
+    sure = false,
     over = false,
     busy = false;
   const prompt = item.prompt || h("div.prompt", Blocks.prose(s.prompt));
@@ -1482,9 +1491,35 @@ function check(
         ]
       : []),
     item.el,
+    ...(bet ? [wager] : []),
     notes,
     doubt,
   );
+  const stake = () =>
+    wager.replaceChildren(
+      h(
+        "button.quiet#sure",
+        {
+          "aria-pressed": String(sure),
+          title: "I’m sure (S)",
+          onclick() {
+            if (over || busy) return;
+            sure = !sure;
+            stake();
+            wager.querySelector("button")!.focus({ preventScroll: true });
+          },
+        },
+        "I’m sure",
+      ),
+      h(
+        "small",
+        { role: "status" },
+        sure
+          ? tr`Right: it comes back ${Memory.distance(bet!.easy)}, not ${Memory.distance(bet!.good)}. Wrong: one extra recall.`
+          : "",
+      ),
+    );
+  if (bet) stake();
   // One objection at a time. While Pip checks it, they can go on trying.
   function wrong(answer: Answer, outcome?: string) {
     if (!object || doubt.querySelector("[aria-busy=true]")) return;
@@ -1508,6 +1543,9 @@ function check(
   const hint = () => {
     if (hinted || !s.hint) return;
     hinted = true;
+    // With a hint there is nothing left to bet on.
+    sure = false;
+    wager.remove();
     notes.append(feedback("plain", "Hint", s.hint));
     update();
   };
@@ -1554,7 +1592,8 @@ function check(
   }
   function done(result: Finished["result"], more: Partial<Finished> = {}) {
     over = true;
-    finish({ result, tries, hinted, trail, ...more });
+    wager.remove();
+    finish({ result, tries, hinted, sure, trail, ...more });
   }
   function submit(answer: Answer) {
     if (over || busy) return;
@@ -2142,6 +2181,11 @@ function showCheck(beat: Beat, s: Check) {
     again: beat.again,
     last: lastRecall,
     test: beat.test,
+    // Free answers are graded by the learner, who can say there how easy it was.
+    bet:
+      recall && !beat.again && s.kind !== "explain" && beat.from
+        ? Sure.stake(Courses.get(beat.from.course.id)!, beat.from.lesson.id)
+        : null,
     kind: beat.test
       ? "The hardest question"
       : beat.extra
@@ -2251,7 +2295,11 @@ function answered(
   if (run!.mode === "recall") {
     const grade =
       r.result === "right" && !r.hinted
-        ? Memory.GOOD
+        ? Sure.grade(
+            Courses.get(beat.from!.course.id)!,
+            beat.from!.lesson.id,
+            !!r.sure,
+          )
         : beat.result === "right" || r.result === "seen"
           ? Memory.HARD
           : Memory.AGAIN;
@@ -2670,7 +2718,7 @@ function remember(beat: Beat, grade: Grade, r: Finished) {
             (miss?.prompt === Lesson.asked(beat.steps[0] as Check, "___")
               ? miss!.why
               : undefined),
-      { g: grade, q: beat.card },
+      { g: grade, q: beat.card, ...(r.sure ? { u: 1 as const } : {}) },
     ),
   );
   // A skipped idea has to prove itself once. If it is gone, the lesson returns.
@@ -2681,7 +2729,13 @@ function remember(beat: Beat, grade: Grade, r: Finished) {
     } else if (grade >= Memory.GOOD)
       Courses.update(course.id, (c) => Placement.confirm(c, lesson.id));
   }
-  run!.results.push({ course: course.id, lesson, grade, back: beat.back });
+  run!.results.push({
+    course: course.id,
+    lesson,
+    grade,
+    back: beat.back,
+    sure: r.sure,
+  });
 }
 
 // --- endings ------------------------------------------------------------------
@@ -2817,6 +2871,15 @@ function finish() {
           { onclick: () => Pip.teach(course, place!.area.source) },
           tr`Explain “${place!.area.name}” to Lemma`,
         ),
+        Case.whole(c, place!.area) &&
+          h(
+            "button",
+            {
+              onclick: () =>
+                App.go("case", { course, path: place!.area.source }),
+            },
+            "Solve a case with it",
+          ),
         !upcoming &&
           !Project.of(c) &&
           h(
@@ -2929,6 +2992,14 @@ function paintPlant(canvas: HTMLCanvasElement, id: string, before: boolean) {
     if (t < 1 && canvas.isConnected) requestAnimationFrame(tick);
   })(start);
 }
+const betting = (n: number, right: number) =>
+  n === 1
+    ? right
+      ? "You were sure once, and you were right."
+      : "You were sure once, and it was wrong. Good to know."
+    : right === n
+      ? tr`You were sure ${n} times and always right.`
+      : tr`You were right ${right} of the ${n} times you were sure.`;
 function finishRecall() {
   list.replaceChildren();
   const kept = run!.results.filter((r) => r.grade > 1).length,
@@ -2961,6 +3032,18 @@ function finishRecall() {
       h("small", Memory.distance(when)),
     );
   });
+  const top = Sure.best(
+      run!.results.filter((r) => !r.back),
+      run!.began,
+    ),
+    record =
+      top &&
+      math(
+        "span",
+        tr`“${top.row.lesson.name}” was still there after ${top.days} days. That is your longest so far.`,
+      ),
+    bets = run!.results.filter((r) => r.sure),
+    won = bets.filter((r) => r.grade >= Memory.GOOD).length;
   const canvas = h("canvas", {
     width: 520,
     height: 260,
@@ -2985,6 +3068,8 @@ function finishRecall() {
           : "Each of these can now rest longer."
         : "What you missed comes back tomorrow. That’s normal, and remembering it then helps you keep it.",
     ),
+    record && h("p.lasted", record),
+    bets.length > 0 && h("small", betting(bets.length, won)),
     h("div.nextList", rows),
   );
   const g = canvas.getContext("2d")!;
@@ -3804,6 +3889,9 @@ function keys(e: KeyboardEvent) {
   else if (e.key.toLowerCase() === "a" && run?.mode !== "find") {
     e.preventDefault();
     Pip.open();
+  } else if (e.key.toLowerCase() === "s" && $("#sure")) {
+    e.preventDefault();
+    $("#sure").click();
   } else if (e.key.toLowerCase() === "l" && $("#listen")?.hidden === false) {
     e.preventDefault();
     $("#listen").click();
@@ -3937,6 +4025,7 @@ export const Player = {
   codeGap,
   kinds,
   outcome,
+  cheer,
   protest,
   short,
   context,

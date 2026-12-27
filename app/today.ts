@@ -4,6 +4,7 @@ import { Atlas } from "./atlas.ts";
 import { Brook } from "./brook.ts";
 import { Certificate } from "./certificate.ts";
 import { CourseMap } from "./course.ts";
+import { Case } from "./case.ts";
 import { Courses } from "./courses.ts";
 import { Create } from "./create.ts";
 import { $, h, icon, math, type Child } from "./dom.ts";
@@ -64,6 +65,7 @@ function headline(plan: DayPlan, courses: Course[]) {
   const open = (id: string) => () => App.go("course", { id });
   if (plan.finished) {
     const up = Session.upcoming(courses);
+    const riddle = Case.waiting(courses);
     box.push(
       h("h1", "Done for today"),
       h(
@@ -97,6 +99,12 @@ function headline(plan: DayPlan, courses: Course[]) {
                 }),
             },
             tr`More recalls · ${plan.waiting}`,
+          ),
+        riddle &&
+          h(
+            "button",
+            { onclick: () => App.go("case", riddle) },
+            tr`Solve a case: ${riddle.name}`,
           ),
       ),
     );

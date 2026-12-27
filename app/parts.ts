@@ -2,6 +2,7 @@
 import { App } from "./app.ts";
 import { assignments } from "./assignments.ts";
 import { Blocks } from "./blocks.ts";
+import { Case } from "./case.ts";
 import { Certificate } from "./certificate.ts";
 import { CloudRun } from "./cloud.ts";
 import { Commons } from "./commons.ts";
@@ -36,9 +37,11 @@ import { Remind } from "./remind.ts";
 import { Replan } from "./replan.ts";
 import { Search } from "./search.ts";
 import { Sources } from "./sources.ts";
+import { Sure } from "./sure.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { clean, painted } from "./svg.ts";
 import { Talks } from "./talks.ts";
+import { Clues } from "./clues.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
 import { Tools } from "./tools.ts";
@@ -55,7 +58,9 @@ Object.assign(window, {
   App,
   Blocks,
   Drawings: { clean, painted },
+  Case,
   Certificate,
+  Clues,
   CloudRun,
   CodeTask,
   Commons,
@@ -84,6 +89,7 @@ Object.assign(window, {
   Replan,
   Search,
   Sources,
+  Sure,
   Talks,
   Theme,
   Tools,

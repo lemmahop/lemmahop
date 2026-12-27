@@ -2345,4 +2345,77 @@ Words.add("tr", {
   "Reading speed {}": "Okuma hızı {}",
   "Your system has no voice that speaks {}. You can add one in its settings.":
     "Sisteminde {} konuşan bir ses yok. Sistem ayarlarından ekleyebilirsin.",
+  "Your case “{}” is ready": "“{}” vakan hazır",
+  "Pip thinks up a case": "Pip bir vaka kurguluyor",
+  "Somebody who does not know the solution tries it":
+    "Çözümü bilmeyen biri vakayı deniyor",
+  "One clue was not clear enough. Pip repairs it":
+    "Bir ipucu yeterince açık değildi. Pip düzeltiyor",
+  "You can leave this page, Pip tells you when it is ready.":
+    "Bu sayfadan ayrılabilirsin, hazır olunca Pip haber verir.",
+  "Possible after all": "Yine de olabilir",
+  "Rule it out": "Ele",
+  "This is it": "Cevap bu",
+  "A clue you have seen speaks against it": "Gördüğün bir ipucu buna uymuyor",
+  "It was possible, but this speaks against it":
+    "Olabilirdi, ama şu buna uymuyor",
+  "Read “{}” again": "“{}” dersini yeniden oku",
+  "These clues would have been enough: {}.": "Şu ipuçları yeterdi: {}.",
+  "Solved at the second try.": "İkinci denemede çözüldü.",
+  "Solved at the third try.": "Üçüncü denemede çözüldü.",
+  "Solved in the end.": "Sonunda çözüldü.",
+  "A good nose: one other explanation still fits what you saw. These clues prove it: {}.":
+    "İyi sezgi: gördüklerine uyan bir açıklama daha var. Bunu kanıtlayan ipuçları: {}.",
+  "A good nose: {} other explanations still fit what you saw. These clues prove it: {}.":
+    "İyi sezgi: gördüklerine uyan {} açıklama daha var. Bunu kanıtlayan ipuçları: {}.",
+  "Proven with {} clues. Fewer are not enough.":
+    "{} ipucuyla kanıtlandı. Daha azı yetmez.",
+  "Proven with {} clues. The shortest way takes {}: {}.":
+    "{} ipucuyla kanıtlandı. En kısa yol {} ipucu: {}.",
+  "The solution": "Çözüm",
+  "Case solved": "Vaka çözüldü",
+  "Another case": "Başka bir vaka",
+  "What you can look at": "Bakabileceklerin",
+  "No look left. Now decide.": "Bakma hakkın kalmadı. Şimdi karar ver.",
+  "One look left": "Bir bakış hakkın kaldı",
+  "{} looks left": "{} bakış hakkın kaldı",
+  "What it could have been": "Sebep ne olabilir",
+  "Show the solution?": "Çözüm gösterilsin mi?",
+  "You then see what happened and what each clue shows.":
+    "Ne olduğunu görürsün ve bütün ipuçlarını açabilirsin.",
+  "Show it": "Göster",
+  "Show me the solution": "Çözümü göster",
+  "A case to solve": "Çözülecek bir vaka",
+  "Something happened, and what you learned in “{}” explains it. You may look at only a few of the clues. Which ones settle it?":
+    "Bir şey oldu ve “{}” bölümünde öğrendiklerin bunu açıklıyor. Yalnızca birkaç ipucuna bakabilirsin. Hangileri vakayı çözer?",
+  "Set up the case": "Vakayı hazırla",
+  "Pip needs an AI to think up a case.":
+    "Pip’in vaka kurgulamak için bir yapay zekâya ihtiyacı var.",
+  "Case: {}": "Vaka: {}",
+  "Solve a case with it": "Bununla bir vaka çöz",
+  "Solve a case: {}": "Bir vaka çöz: {}",
+  "Setting up a case": "Vaka hazırlanıyor",
+  "Testing a case": "Vaka deneniyor",
+  "This case did not work out.": "Bu vaka olmadı.",
+  "When you say “I’m sure”, you are right {} of the time.":
+    "“Eminim” dediğinde doğru çıkma oranın {}.",
+  "You can rely on that feeling.": "Bu hisse güvenebilirsin.",
+  "Mostly you can rely on that feeling.": "Bu hisse çoğu zaman güvenebilirsin.",
+  "A second look before you bet would pay off.":
+    "Önce bir kez daha bakmak işe yarar.",
+  "I’m sure (S)": "Eminim (S)",
+  "I’m sure": "Eminim",
+  "I’m sure, in a recall": "Eminim, tekrarda",
+  "Right: it comes back {}, not {}. Wrong: one extra recall.":
+    "Doğruysa: {} geri gelir, {} değil. Yanlışsa: bir tekrar fazla.",
+  "You were sure once, and you were right.": "Bir kez emindin ve haklıydın.",
+  "You were sure once, and it was wrong. Good to know.":
+    "Bir kez emindin ama yanlıştı. Bunu bilmek iyi.",
+  "You were sure {} times and always right.":
+    "{} kez emindin ve hep haklıydın.",
+  "You were right {} of the {} times you were sure.":
+    "Emin olduğun {2} seferin {1} tanesinde haklıydın.",
+  "“{}” was still there after {} days. That is your longest so far.":
+    "“{}” {} gün sonra hâlâ aklındaydı. Şimdiye kadarki en uzunu bu.",
+  "“{}”": "“{}”",
 });

@@ -11,6 +11,7 @@ import { Memory } from "./memory.ts";
 import { Player } from "./player.ts";
 import { Search } from "./search.ts";
 import { Session } from "./session.ts";
+import { Sure } from "./sure.ts";
 import { Theme } from "./theme.ts";
 import { Words, tr } from "./words.ts";
 import { Writer } from "./writer.ts";
@@ -22,6 +23,17 @@ root.append(page);
 let query = "",
   only = "all";
 
+// Knowing how well one knows something decides what one looks at again.
+const judgement = (share: number) =>
+  tr`When you say “I’m sure”, you are right ${Words.percent(share)} of the time.` +
+  " " +
+  tr(
+    share >= 0.9
+      ? "You can rely on that feeling."
+      : share >= 0.7
+        ? "Mostly you can rely on that feeling."
+        : "A second look before you bet would pay off.",
+  );
 function ideas(now: number) {
   return Courses.all().flatMap((c) =>
     Courses.areas(c).flatMap((a) =>
@@ -309,6 +321,7 @@ function show() {
     due = rows.filter((x) => x.due),
     strong = rows.filter((x) => x.stage >= 4).length,
     wrong = slips(now),
+    bets = Sure.record(Courses.all(), now),
     gaps = Courses.all()
       .flatMap((c) => Gaps.open(c, now).map((g) => ({ c, g })))
       .filter(({ g }) => !g.made)
@@ -339,6 +352,7 @@ function show() {
             "p",
             tr`${strong ? tr`${strong}${strong === 1 ? " of them has" : " of them have"} lasted for a month or more. ` : ""}This is an estimate from your answers so far.`,
           ),
+          bets.n >= 8 && h("p", judgement(bets.right / bets.n)),
           garden(rows),
           plan.length > 0 &&
             h(

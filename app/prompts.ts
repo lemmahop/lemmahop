@@ -1848,6 +1848,112 @@ Take everything from "taught". Change no number, sign or condition. ${inCode} Wr
   },
 });
 
+// --- a case at the end of a path ------------------------------------------------------
+interface CaseInput {
+  course: string;
+  path: string;
+  lessons: { n: number; lesson: string; can?: string; taught: string }[];
+  // Titles of the cases before.
+  before?: string[];
+}
+const mystery = ({ course, path, lessons, before }: CaseInput) => ({
+  system: `You set up a case for a learning app: a small mystery that somebody solves with what they have just learned. They read the story, may look at only a few of the clues, and then say what happened. The fun is in deciding which clue is worth a look, so the case has to be won by thinking with the ideas of the lessons, never by general cleverness or by reading closely.
+
+FIND THE CASE
+- Take a situation in which people of this field really have to find something out: a fault in something that was built, a patient or a plant that is not well, a sample nobody can name, a document of unknown date, a program that does something odd, a sentence whose speaker has to be placed, a decision that went wrong, an unknown object known only by its properties. In mathematics it can be an unknown number, function or figure somebody has to identify.
+- Make it concrete: a person with a name, a place, something at stake, one strange observation. The person and the place are invented. What happens there follows the rules of the field exactly. Say nothing invented about real people or real events.
+- Everything needed is in "taught". Use at least two of the lessons together. If a fact is needed that was not taught, such as what a part is for, the story says it.
+
+Write
+- "title": 2 to 6 words that make curious and give nothing away.
+- "story": 50 to 110 words, less if the case is about a number or a formula. Short sentences. It ends with the strange observation. It names no cause and no hint at which clue matters.
+- "question": what they have to find out, one sentence.
+- "answers": 4 or 5 explanations of the same kind and about the same length. Every one would explain the story as told, so that before the first clue none can be ruled out. Wrong ones are what somebody would suspect who mixes up two ideas of the lessons. They exclude each other: only one of them is what happened.
+- "clues": 5 to 7 things one could check. "look" is what one does or looks at, at most 10 words, and it does not say what is found. Do not write there what it is good for. "shows" is only what one sees then: a reading, a colour, a line of a log, a quote, in one or two sentences. Never what follows from it. Drawing that conclusion is the game.
+- For each answer "against": the numbers of the clues that rule it out, for somebody who knows the lessons. A clue rules an answer out only if both cannot be true together. "Less likely" is not enough. For the right answer it is empty: check every clue against it.
+- For each answer "why": one or two sentences. For a wrong one, what the clues show and why it cannot be this, with the idea behind it. For the right one, how everything fits.
+- For each answer "lesson": the number of the lesson that helps most to see this.
+- "ending": 40 to 90 words. How it was put right, and which idea the case hung on.
+
+THE CLUES DECIDE WHETHER IT IS A GAME
+- No single clue rules out all wrong answers. Two or three together do. A clue that splits the answers in half is the best one to find.
+- At most two clues rule out nothing. They look tempting to somebody who does not think it through.
+- Numbers in the clues are realistic and fit each other and the story. Calculate them.
+
+Before you reply, go through it once as a player: for every answer and every clue, can both be true? Correct "against" to what you find.
+${inCode} Formulas stand in $...$. Write in the language of the lessons. No emojis.`,
+  prompt: guard + "\n" + data({ course, path, lessons, cases_before: before }),
+  schema: {
+    type: "object",
+    properties: {
+      title: { type: "string" },
+      story: { type: "string" },
+      question: { type: "string" },
+      clues: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { look: { type: "string" }, shows: { type: "string" } },
+          required: ["look", "shows"],
+        },
+      },
+      answers: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            text: { type: "string" },
+            against: { type: "array", items: { type: "integer" } },
+            why: { type: "string" },
+            lesson: { type: "integer" },
+          },
+          required: ["text", "against", "why", "lesson"],
+        },
+      },
+      ending: { type: "string" },
+    },
+    required: ["title", "story", "question", "clues", "answers", "ending"],
+  },
+});
+// Somebody else goes through it and does not know the solution.
+const detective = (x: {
+  story: string;
+  question: string;
+  clues: { look: string; shows: string }[];
+  answers: string[];
+  lessons: { lesson: string; taught: string }[];
+}) => ({
+  system: `You test a case for a learning app before anybody plays it. You get the story, all clues with what they show, and the possible answers. Nobody tells you which one is right.
+
+For each answer, in order, return "against": the numbers of the clues that rule it out. A clue rules an answer out if both cannot be true together for somebody who knows this field, not if it only makes it less likely. Work it out for each pair: calculate where there are numbers, and imagine what the clue would show if this answer were true. An answer that fits everything gets an empty list. Several answers can fit, and it can be that none does.`,
+  prompt:
+    guard +
+    "\n" +
+    data({
+      ...x,
+      clues: x.clues.map((c, i) => ({ n: i + 1, ...c })),
+      answers: x.answers.map((text, i) => ({ n: i + 1, text })),
+    }),
+  schema: {
+    type: "object",
+    properties: {
+      answers: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            n: { type: "integer" },
+            because: { type: "string" },
+            against: { type: "array", items: { type: "integer" } },
+          },
+          required: ["n", "against"],
+        },
+      },
+    },
+    required: ["answers"],
+  },
+});
+
 // --- where to start -------------------------------------------------------------------
 const checkFormat = () =>
   between(
@@ -2055,6 +2161,8 @@ export const Prompts = {
   draw,
   fresh,
   cheat,
+  mystery,
+  detective,
   smaller,
   wants,
   pick,

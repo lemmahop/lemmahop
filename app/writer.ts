@@ -9,6 +9,7 @@
 // is solved a second time by a reader who does not see the answer. Where the two
 // disagree the question is repaired, and if they still disagree it is removed.
 import { wholeProgram } from "./code.ts";
+import { Clues } from "./clues.ts";
 import { Courses } from "./courses.ts";
 import { Figures } from "./figures.ts";
 import type { Found, Offer } from "./figures.ts";
@@ -37,6 +38,7 @@ import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
 import { tr } from "./words.ts";
 import type {
+  Case,
   Area,
   Check,
   Course,
@@ -1502,6 +1504,19 @@ const shownIn = (t: LessonData) =>
     Lesson.steps(t).find((s) => (s as { lang?: string }).lang) as
       { lang?: string } | undefined
   )?.lang;
+// What a lesson says, without its questions.
+const taught = (t: LessonData) =>
+  Lesson.steps(t)
+    .flatMap((s) =>
+      s.type === "text"
+        ? [s.text]
+        : s.type === "example"
+          ? s.steps.map((x) => Lesson.line(x, s.lang))
+          : s.type === "check" && !s.guess && s.why
+            ? [s.why]
+            : [],
+    )
+    .join("\n");
 // The lines of these ideas for the cheat sheet.
 async function cheat(
   c: Course,
@@ -1520,18 +1535,7 @@ async function cheat(
             n: i + 1,
             lesson: t.name,
             can: t.can,
-            taught: Lesson.steps(t)
-              .flatMap((s) =>
-                s.type === "text"
-                  ? [s.text]
-                  : s.type === "example"
-                    ? s.steps.map((x) => Lesson.line(x, s.lang))
-                    : s.type === "check" && !s.guess && s.why
-                      ? [s.why]
-                      : [],
-              )
-              .join("\n")
-              .slice(0, 3000),
+            taught: taught(t).slice(0, 3000),
             code: shownIn(t),
             missed: c.evidence?.[t.id]?.findLast((e) => e.confusion)?.confusion,
           })),
@@ -1633,6 +1637,107 @@ async function questions(
         )
       : { found: new Map<number, string[]>() };
   return made.filter((_, i) => !found.has(i + 1));
+}
+// A case that needs the ideas of a path. Somebody else has gone through it, and the app
+// has worked out that it can be solved and not at a glance.
+async function mystery(
+  c: Course,
+  path: { name: string; lessons: LessonData[] },
+  before: string[],
+  {
+    signal,
+    onStage,
+  }: {
+    signal?: AbortSignal;
+    onStage?: (stage: "test" | "repair") => void;
+  } = {},
+): Promise<
+  Pick<Case, "title" | "story" | "question" | "clues" | "answers" | "ending">
+> {
+  // A long path gives the ideas that were learned last.
+  const list = path.lessons.slice(-8),
+    lessons = list.map((t, i) => ({
+      n: i + 1,
+      lesson: t.name,
+      can: t.can,
+      taught: taught(t).slice(0, 2600),
+    })),
+    given = Prompts.mystery({
+      course: c.name,
+      path: path.name,
+      lessons,
+      before: before.length ? before : undefined,
+    });
+  let note = "";
+  for (let round = 0; ; round++) {
+    const v = await Tutor.json(
+        {
+          ...given,
+          prompt: given.prompt + note,
+          kind: "write",
+          urgent: true,
+          title: "Setting up a case",
+          signal,
+          repairs: 2,
+        },
+        Clues.problems,
+      ),
+      draft = {
+        title: v.title.trim(),
+        story: v.story.trim(),
+        question: v.question.trim(),
+        ending: v.ending.trim(),
+        clues: v.clues.map((x: any) => ({ look: x.look, shows: x.shows })),
+        answers: v.answers.map((a: any) => ({
+          text: a.text,
+          why: a.why,
+          against: [...new Set<number>(a.against)].map((n) => n - 1),
+          lesson: list[a.lesson - 1]?.id,
+        })),
+      } as Pick<
+        Case,
+        "title" | "story" | "question" | "clues" | "answers" | "ending"
+      >;
+    onStage?.("test");
+    const reply = await Tutor.json(
+        {
+          ...Prompts.detective({
+            story: draft.story,
+            question: draft.question,
+            clues: draft.clues,
+            answers: draft.answers.map((a) => a.text),
+            lessons: lessons.map(({ lesson, taught }) => ({ lesson, taught })),
+          }),
+          kind: "write",
+          urgent: true,
+          title: "Testing a case",
+          signal,
+        },
+        (r) =>
+          Array.isArray(r?.answers) &&
+          draft.answers.every((_, i) =>
+            r.answers.some(
+              (a: any) => a?.n === i + 1 && Array.isArray(a.against),
+            ),
+          )
+            ? []
+            : ["Return every answer with its number and its list."],
+      ),
+      read = draft.answers.map((_, i) =>
+        reply.answers
+          .find((a: any) => a.n === i + 1)
+          .against.map((n: number) => n - 1),
+      ),
+      doubts = Clues.doubts(draft, read);
+    if (!doubts.length) return Clues.shuffled(Clues.agree(draft, read));
+    if (round >= 1) throw Error("This case did not work out.");
+    onStage?.("repair");
+    note =
+      "\n\nYour previous case had these problems. Return the complete corrected object.\n- " +
+      doubts.join("\n- ") +
+      "\nPrevious case:\n" +
+      JSON.stringify(v);
+  }
 }
 // Lessons in the making that nobody needs any more.
 function drop(courseId: string, ids: string[]) {
@@ -2104,6 +2209,7 @@ export const Writer = {
   headStart,
   questions,
   cheat,
+  mystery,
   placement,
   drop,
   mode,
