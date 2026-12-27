@@ -3031,6 +3031,13 @@ main > #lesson.calculating {
 .pipSays {
   grid-template-columns: 32px 1fr;
 }
+.objection {
+  margin-top: 10px;
+}
+.objection textarea {
+  width: 100%;
+  margin-bottom: 8px;
+}
 /* Pip in flight, and the light around what is meant. The layer lies on the page, so it
    scrolls with it. In the air Pip is above everything, afterwards below the bars. */
 #flight {

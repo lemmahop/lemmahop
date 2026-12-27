@@ -2229,4 +2229,15 @@ Words.add("fr", {
   "One step back": "Un pas en arrière",
   "One step forward": "Un pas en avant",
   "What is finished already is kept.": "Ce qui est déjà terminé est conservé.",
+  "I think I was right": "Je pense que j’avais raison",
+  "You were right": "Tu avais raison",
+  "What speaks for your answer? (optional)":
+    "Qu’est-ce qui appuie ta réponse ? (facultatif)",
+  "Let Pip check": "Laisser Pip vérifier",
+  "Pip solves the question once more. You can go on meanwhile.":
+    "Pip résout la question encore une fois. Tu peux continuer en attendant.",
+  "The question is corrected.": "La question est corrigée.",
+  "It counts as right now.": "Elle compte maintenant comme juste.",
+  "You were right about “{}”. It counts as right now.":
+    "Tu avais raison pour « {} ». Cela compte maintenant comme juste.",
 });

@@ -2188,4 +2188,15 @@ Words.add("tr", {
   "One step back": "Bir adım geri",
   "One step forward": "Bir adım ileri",
   "What is finished already is kept.": "Şimdiye kadar bitenler korunur.",
+  "I think I was right": "Bence haklıydım",
+  "You were right": "Haklıydın",
+  "What speaks for your answer? (optional)":
+    "Cevabını destekleyen ne? (isteğe bağlı)",
+  "Let Pip check": "Pip kontrol etsin",
+  "Pip solves the question once more. You can go on meanwhile.":
+    "Pip soruyu bir kez daha çözüyor. Sen bu arada devam edebilirsin.",
+  "The question is corrected.": "Soru düzeltildi.",
+  "It counts as right now.": "Artık doğru sayılıyor.",
+  "You were right about “{}”. It counts as right now.":
+    "“{}” konusunda haklıydın. Artık doğru sayılıyor.",
 });

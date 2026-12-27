@@ -31,6 +31,8 @@ import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
 import { Memory } from "./memory.ts";
+import { Objection } from "./objection.ts";
+import type { Answer } from "./objection.ts";
 import { openPythonNotebook } from "./notebook.ts";
 import { Flight } from "./flight.ts";
 import type { Place } from "./flight.ts";
@@ -74,7 +76,6 @@ type Act = () => unknown;
 type MenuItem = [label: string, run: () => unknown];
 // What was given as an answer: the number of an option, a text, an order, or the
 // bin of every item.
-type Answer = number | string | number[] | (number | null)[];
 type Grading = ReturnType<typeof Lesson.grade>;
 type Verdict = Partial<Awaited<ReturnType<typeof Tutor.judge>>> & {
   failed?: string;
@@ -117,6 +118,10 @@ interface Beat {
   worn?: boolean;
   // A skipped idea was missed, so its lesson is back in the course.
   back?: boolean;
+  // Says when it comes back.
+  when?: HTMLElement;
+  // The course before this answer was counted, should Pip find that it was right.
+  before?: Course;
   did?: (() => void) | null;
 }
 // A question that comes again: where in the lesson, which step, and how often.
@@ -774,7 +779,8 @@ const inputs: Makers = {
         const b = by(answer)!;
         if (result === "guess") b.classList.add("picked");
         else {
-          b.classList.add(result.right ? "right" : "wrong");
+          b.classList.toggle("right", !!result.right);
+          b.classList.toggle("wrong", !result.right);
           b.querySelector(".mark")!.textContent = result.right ? "✓" : "✕";
           b.disabled = true;
         }
@@ -1314,6 +1320,13 @@ interface Asking {
   kind?: string;
   test?: boolean;
   finish: (r: Finished) => void;
+  // Where they can say that a wrong answer was right. "win" ends an open question.
+  object?: (
+    answer: Answer,
+    open: () => boolean,
+    win: (says: string) => void,
+    outcome?: string,
+  ) => HTMLElement;
 }
 // The page calls start once the box is on it.
 interface CheckBox extends HTMLDivElement {
@@ -1321,12 +1334,13 @@ interface CheckBox extends HTMLDivElement {
 }
 function check(
   given: Check,
-  { recall, again, last, kind, test, finish }: Asking,
+  { recall, again, last, kind, test, finish, object }: Asking,
 ) {
   const s: Check =
     given.kind === "gap" ? { ...given, ...codeGap(given) } : given;
   const box = h("div.check") as CheckBox,
     notes = h("div"),
+    doubt = h("div.doubt"),
     old = drafted(s),
     item = (inputs[s.kind] as Maker<Check>)(s, submit, update, old?.code);
   let tries = 0,
@@ -1372,7 +1386,28 @@ function check(
       : []),
     item.el,
     notes,
+    doubt,
   );
+  // One objection at a time. While Pip checks it, they can go on trying.
+  function wrong(answer: Answer, outcome?: string) {
+    if (!object || doubt.querySelector("[aria-busy=true]")) return;
+    doubt.replaceChildren(
+      object(
+        answer,
+        () => !over,
+        (says) => {
+          if (over) return;
+          item.show({ right: true, why: "" }, answer);
+          item.lock(false);
+          notes.replaceChildren(feedback("right", "You were right", says));
+          box.classList.add("won");
+          cheer(notes.querySelector<HTMLElement>(".mark"));
+          done("right", { answer });
+        },
+        outcome,
+      ),
+    );
+  }
   const hint = () => {
     if (hinted || !s.hint) return;
     hinted = true;
@@ -1475,6 +1510,7 @@ function check(
       return done("wrong", { answer });
     }
     report(given, answer, result);
+    wrong(answer);
     if (recall || tries >= (s.kind === "choice" ? s.options.length - 1 : 3)) {
       item.lock(true);
       const solution = ["number", "gap"].includes(s.kind)
@@ -1522,6 +1558,8 @@ function check(
     if (!CodeTask.own(r.error)) tries++;
     if (!r.passed) trail = Gaps.note(trail, s as CodeCheck, code, r);
     const parts = outcome(s as CodeCheck, r);
+    if (!r.passed && !r.error)
+      wrong(code, parts.map((el) => el.textContent).join("\n"));
     if (r.passed) {
       item.lock();
       draft(s, null);
@@ -1876,6 +1914,8 @@ function wrap(s: Step, content: Node | null) {
     courseMap.linkConcepts(content as HTMLElement, run!.lesson);
   return el;
 }
+const onward = () =>
+  goesOn() ? "Continue" : run!.mode === "recall" ? "Finish" : "Finish lesson";
 const goesOn = () => run!.at + 1 < run!.beats.length || !!run!.writing;
 function showBeat() {
   const beat = run!.beats[run!.at];
@@ -2011,6 +2051,12 @@ function showCheck(beat: Beat, s: Check) {
         ? "A smaller step"
         : undefined,
     finish: (r) => answered(beat, s, r, box, el),
+    object:
+      ["learn", "recall"].includes(run!.mode) &&
+      !beat.test &&
+      Objection.possible(s)
+        ? objection(beat, s)
+        : undefined,
   });
   // The name of the idea can be the answer, so a recall shows it afterwards.
   const origin = el.querySelector<HTMLElement>(":scope > .kind");
@@ -2103,11 +2149,7 @@ function answered(
     run!.asked++;
     if (r.result === "right") run!.right++;
   }
-  const label = goesOn()
-    ? "Continue"
-    : run!.mode === "recall"
-      ? "Finish"
-      : "Finish lesson";
+  const label = onward();
   if (r.rate) return rate(beat, s, r, box, label);
   if (run!.mode === "recall") {
     const grade =
@@ -2119,17 +2161,14 @@ function answered(
     if (!beat.again) remember(beat, grade, r);
     if (grade === Memory.AGAIN && !beat.again && !beat.back)
       run!.beats.push(secondTry(beat));
-    const when = h(
+    beat.when = h(
       "small",
       { style: "display:block;margin-top:14px" },
       beat.back
         ? "You skipped this one. Its lesson is back in your course."
-        : [
-            beat.again ? "" : tr`Next recall ${Memory.distance(days(beat))}. `,
-            readLink(beat),
-          ],
+        : upNext(beat),
     );
-    box.append(when);
+    box.append(beat.when);
   } else if (beat.result === "missed" && (beat.again || 0) < 2) {
     later(s, (beat.again || 0) + 1);
   }
@@ -2195,6 +2234,10 @@ function learnFrom(beat: Beat, s: CodeCheck, r: Finished, box: HTMLElement) {
     () => says.remove(),
   );
 }
+const upNext = (beat: Beat): Child[] => [
+  beat.again ? "" : tr`Next recall ${Memory.distance(days(beat))}. `,
+  readLink(beat),
+];
 const readLink = (beat: Beat) =>
   h(
     "button.link",
@@ -2311,7 +2354,175 @@ const secondTry = ({ from, steps }: Beat): Beat => ({
   from,
   again: 1,
 });
+// "I think I was right". Pip reads it once more, while the learner goes on.
+const objection =
+  (beat: Beat, s: Check): NonNullable<Asking["object"]> =>
+  (answer, open, win, outcome) => {
+    const mine = run!,
+      place = {
+        course: beat.from?.course.id || mine.course!,
+        id: beat.from?.lesson.id || mine.lesson!.id,
+      },
+      lesson = beat.from?.lesson || mine.lesson!,
+      el = h("div.objection"),
+      reason = h("textarea", {
+        rows: 2,
+        "aria-label": "What speaks for your answer? (optional)",
+        placeholder: "What speaks for your answer? (optional)",
+      }),
+      link = (label = "I think I was right") =>
+        h("button.link", { onclick: ask }, label);
+    function ask() {
+      el.replaceChildren(
+        reason,
+        h(
+          "div.actions",
+          h("button", { onclick: check }, "Let Pip check"),
+          h(
+            "button.quiet",
+            { onclick: () => el.replaceChildren(link()) },
+            "Cancel",
+          ),
+        ),
+      );
+      reason.focus();
+    }
+    async function check() {
+      el.setAttribute("aria-busy", "true");
+      el.replaceChildren(
+        h(
+          "div.feedback.plain",
+          { role: "status" },
+          face("pip"),
+          h(
+            "div",
+            h("span.thinking", h("i"), h("i"), h("i")),
+            h(
+              "small",
+              "Pip solves the question once more. You can go on meanwhile.",
+            ),
+          ),
+        ),
+      );
+      const pip = (...what: Child[]) =>
+        el.replaceChildren(
+          h(
+            "div.feedback.plain",
+            { role: "status" },
+            face("pip"),
+            h("div", what),
+          ),
+        );
+      try {
+        const { right, says, step } = await Objection.rule({
+          lesson,
+          step: s,
+          answer,
+          reason: reason.value.trim(),
+          open: open(),
+          outcome,
+        });
+        if (!Courses.get(place.course)) return;
+        if (step)
+          Courses.update(place.course, (c) =>
+            Objection.correct(c, place.id, s, step),
+          );
+        const changed =
+          step && h("small", " ", tr("The question is corrected."));
+        const here =
+          run === mine &&
+          mine.beats[mine.at] === beat &&
+          App.view() === "lesson";
+        if (!right) {
+          if (!here) App.toast(tr`“${lesson.name}”: ${says}`);
+          return pip(Blocks.prose(says), changed);
+        }
+        if (here && open()) {
+          el.remove();
+          win(says);
+          acquit(mine, beat, s, place);
+        } else {
+          acquit(mine, beat, s, place);
+          pip(
+            h("strong", "You were right"),
+            Blocks.prose(says),
+            h("small", "It counts as right now."),
+            changed,
+          );
+        }
+        if (!here)
+          App.toast(
+            tr`You were right about “${lesson.name}”. It counts as right now.`,
+          );
+      } catch (e: any) {
+        pip(h("small", Tutor.explainError(e)), " ", link("Try again"));
+      } finally {
+        el.removeAttribute("aria-busy");
+      }
+    }
+    el.append(link());
+    return el;
+  };
+// Everything that followed from the wrong mark is taken back.
+function acquit(
+  mine: Run,
+  beat: Beat,
+  s: Check,
+  place: { course: string; id: string },
+) {
+  const about = (w: Miss) =>
+      [Lesson.asked(s, "___"), s.prompt].includes(w.prompt),
+    notes = mine.wrong.filter(about).map((w) => w.why || "");
+  mine.wrong = mine.wrong.filter((w) => !about(w));
+  if (beat.answer && beat.answer.result !== "right") {
+    if (mine.mode === "learn" && !beat.again && !beat.extra) mine.right++;
+    beat.answer.result = "right";
+  }
+  beat.result = "right";
+  // It does not have to come again.
+  const gone = (b: Beat) =>
+    !!b.again &&
+    !b.answer &&
+    b !== beat &&
+    (beat.from ? b.from === beat.from : b.steps[0] === s);
+  const now = mine.beats[mine.at],
+    moot = !!now && gone(now);
+  mine.beats = mine.beats.filter((b, i) => i < mine.at || !gone(b));
+  for (let k; ;) {
+    k = mine.more?.findIndex(([at]) => gone(mine.base![at])) ?? -1;
+    if (k < 0) break;
+    const [at] = mine.more![k];
+    mine.base!.splice(at, 1);
+    // The others move up. Their places are counted in this order.
+    mine.more = mine
+      .more!.filter((_, i) => i !== k)
+      .map(([a, ...rest]) => [a > at ? a - 1 : a, ...rest]);
+  }
+  if (beat.from) {
+    const { before } = beat;
+    if (before)
+      Courses.update(place.course, (c) =>
+        Objection.acquit(c, before, place.id, beat.card),
+      );
+    for (const r of mine.results)
+      if (r.lesson.id === place.id && !r.back) r.grade = Memory.GOOD;
+    if (!beat.back) beat.when?.replaceChildren(h("span", upNext(beat)));
+  } else if (Courses.done(Courses.get(place.course)!, place.id))
+    Courses.update(place.course, (c) => Objection.forget(c, place.id, notes));
+  if (run !== mine || App.view() !== "lesson") return;
+  // They may be looking at it again just now.
+  if (moot) {
+    for (const el of mine.shown || []) el.remove();
+    advance(mine.at);
+    return showBeat();
+  }
+  bookmark();
+  advance(mine.at);
+  if (mine.beats[mine.at] !== beat || !beat.answer) return;
+  controls({ label: onward(), act: step });
+}
 function remember(beat: Beat, grade: Grade, r: Finished) {
+  beat.before = Courses.get(beat.from!.course.id);
   const { course, lesson } = beat.from!,
     right = grade > Memory.AGAIN,
     miss = run!.wrong.at(-1);

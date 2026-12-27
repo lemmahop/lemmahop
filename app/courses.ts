@@ -111,6 +111,21 @@ function find(c: Course, id: string) {
   }
   return null;
 }
+// Another version of a lesson. Those that come with the app are never read from the
+// copy inside the course, so theirs is kept beside them.
+function replace(c: Course, next: LessonData): Course {
+  const is = (t: LessonData) => t.id === next.id,
+    own = !bundled.get(c.id)?.areas.some((a) => a.lessons.some(is));
+  return own && (c.areas || []).some((a) => a.lessons.some(is))
+    ? {
+        ...c,
+        areas: c.areas!.map((a) => ({
+          ...a,
+          lessons: a.lessons.map((t) => (is(t) ? next : t)),
+        })),
+      }
+    : { ...c, rewrites: { ...c.rewrites, [next.id]: next } };
+}
 const listeners = new Set<() => void>();
 const LIMIT = 8000000,
   size = (list: Course[]) => new Blob([JSON.stringify(list)]).size;
@@ -198,6 +213,7 @@ export const Courses = {
   areas,
   lessons,
   find,
+  replace,
   save,
   update,
   add,

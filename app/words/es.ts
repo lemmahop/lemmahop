@@ -2208,4 +2208,15 @@ Words.add("es", {
   "One step back": "Un paso atrás",
   "One step forward": "Un paso adelante",
   "What is finished already is kept.": "Lo que ya está terminado se conserva.",
+  "I think I was right": "Creo que tenía razón",
+  "You were right": "Tenías razón",
+  "What speaks for your answer? (optional)":
+    "¿Qué apoya tu respuesta? (opcional)",
+  "Let Pip check": "Que Pip lo compruebe",
+  "Pip solves the question once more. You can go on meanwhile.":
+    "Pip resuelve la pregunta otra vez. Mientras tanto puedes seguir.",
+  "The question is corrected.": "La pregunta está corregida.",
+  "It counts as right now.": "Ahora cuenta como correcta.",
+  "You were right about “{}”. It counts as right now.":
+    "Tenías razón en «{}». Ahora cuenta como correcto.",
 });

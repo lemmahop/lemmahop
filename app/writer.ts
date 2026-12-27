@@ -1885,22 +1885,7 @@ async function rewrite(
     ...(reply.audit.found ? { audit: reply.audit } : {}),
     ...(reply.sources ? { sources: reply.sources } : {}),
   };
-  // Bundled lessons are never read from the copy inside the course.
-  const bundled = Courses.bundled(courseId)?.areas.some((a) =>
-    a.lessons.some((t) => t.id === lessonId),
-  );
-  Courses.update(courseId, (now) =>
-    !bundled &&
-    (now.areas || []).some((a) => a.lessons.some((t) => t.id === lessonId))
-      ? {
-          ...now,
-          areas: now.areas!.map((a) => ({
-            ...a,
-            lessons: a.lessons.map((t) => (t.id === lessonId ? next : t)),
-          })),
-        }
-      : { ...now, rewrites: { ...now.rewrites, [lessonId]: next } },
-  );
+  Courses.update(courseId, (now) => Courses.replace(now, next));
 }
 // One or two smaller steps for somebody who is stuck in a lesson right now.
 // The question among them is solved a second time while the learner reads.

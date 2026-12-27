@@ -2230,4 +2230,15 @@ Words.add("de", {
   "One step back": "Ein Schritt zurück",
   "One step forward": "Ein Schritt weiter",
   "What is finished already is kept.": "Was schon fertig ist, bleibt erhalten.",
+  "I think I was right": "Ich glaube, ich hatte recht",
+  "You were right": "Du hattest recht",
+  "What speaks for your answer? (optional)":
+    "Was spricht für deine Antwort? (optional)",
+  "Let Pip check": "Pip prüfen lassen",
+  "Pip solves the question once more. You can go on meanwhile.":
+    "Pip löst die Aufgabe noch einmal. Du kannst inzwischen weitermachen.",
+  "The question is corrected.": "Die Aufgabe ist korrigiert.",
+  "It counts as right now.": "Sie zählt jetzt als richtig.",
+  "You were right about “{}”. It counts as right now.":
+    "Bei „{}“ hattest du recht. Es zählt jetzt als richtig.",
 });

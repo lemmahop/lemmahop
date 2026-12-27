@@ -22,6 +22,7 @@ import { Library } from "./library.ts";
 import { Material } from "./material.ts";
 import { showMath } from "./math.ts";
 import { Memory } from "./memory.ts";
+import { Objection } from "./objection.ts";
 import { openPythonNotebook } from "./notebook.ts";
 import { Pip } from "./pip.ts";
 import { Placement } from "./placement.ts";
@@ -67,6 +68,7 @@ Object.assign(window, {
   Gaps,
   Material,
   Memory,
+  Objection,
   Pip,
   Placement,
   Player,
