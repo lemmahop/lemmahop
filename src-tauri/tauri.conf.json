@@ -20,6 +20,7 @@
   "plugins": { "updater": { "pubkey": "", "requireSignedVersion": true } },
   "bundle": {
     "active": false,
-    "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"]
+    "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
+    "iOS": { "frameworks": ["Accelerate"] }
   }
 }

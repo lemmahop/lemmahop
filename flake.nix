@@ -11,7 +11,18 @@
           nodejs pnpm_11 codex cargo rustc rustfmt clippy rust-analyzer cargo-tauri
           pkg-config git gh jq curl poppler-utils yt-dlp ffmpeg whisper-cpp
         ];
-      in {
+      in pkgs.lib.optionalAttrs (!isLinux) {
+        # iPad: the compiler and SDK come from Xcode, and Rust from rustup, because the
+        # Rust of nixpkgs has no iOS target. Use it with: nix develop .#ios
+        ios = pkgs.mkShellNoCC {
+          packages = with pkgs; [ nodejs pnpm_11 rustup cargo-tauri cmake xcodegen cocoapods libimobiledevice git ];
+          shellHook = ''
+            unset SDKROOT NIX_CFLAGS_COMPILE NIX_LDFLAGS CC CXX LD AR
+            export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+            export PATH="$(dirname "$(rustup which cargo --toolchain stable)"):/usr/bin:$PATH"
+          '';
+        };
+      } // {
         default = if !isLinux then
           # macOS: Tauri uses the system WebKit and Keychain. Any is not bundled on this platform.
           pkgs.mkShell { packages = common ++ [ pkgs.python3 ]; }
