@@ -110,7 +110,57 @@ def run(size):
     return problems
 
 
-with ThreadPoolExecutor(4) as pool:
-    problems = [x for part in pool.map(run, SIZES) for x in part]
+# A tap with the Apple Pencil slips a little, and WebKit makes no click of it.
+PENCIL = """([selector, slip, own]) => {
+  const el = document.querySelector(selector), box = el.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+  window.clicks = 0;
+  el.addEventListener("click", () => window.clicks++);
+  const send = (type, dx) => { const touch = new Touch({ identifier: 1, target: el, clientX: x + dx, clientY: y });
+    Object.defineProperty(touch, "touchType", { value: window.finger ? "direct" : "stylus" });
+    return el.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [touch], changedTouches: [touch] })) };
+  send("touchstart", 0);
+  const kept = send("touchend", slip);
+  return [window.clicks, kept] }"""
+
+
+def touch():
+    with sync_playwright() as pw:
+        browser = getattr(pw, ENGINE).launch(**({"executable_path": shutil.which("chromium")} if ENGINE == "chromium" else {}))
+        p = browser.new_context(viewport={"width": 820, "height": 1180}, has_touch=True, is_mobile=True, reduced_motion="reduce").new_page()
+        p.set_default_timeout(10000)
+        p.goto(f"http://127.0.0.1:{server.server_port}/")
+        shelf.examples(p)
+        # Before the styles are there, the button is tiny and somewhere else.
+        p.wait_for_function("document.querySelector('#gear').offsetWidth > 40")
+        assert p.evaluate(PENCIL, ["#gear", 9]) == [1, False], "A tap that slips is one click, and WebKit adds none"
+        assert p.is_visible("#preferences")
+        assert p.evaluate(PENCIL, ["#gear", 60])[0] == 0, "Whoever moves away does not press"
+        p.evaluate("window.finger = true")
+        assert p.evaluate(PENCIL, ["#gear", 0]) == [0, True], "A finger is left to WebKit"
+        p.evaluate("App.go('lesson', { course: 'learning', lesson: Courses.lessons(Courses.get('learning'))[0].id, read: true })")
+        # The menu of the system opens on either side of what is marked, so the button keeps away.
+        place = """(top) => { const text = document.querySelector("#lesson .step.text p");
+          text.style.cssText = `position:fixed;left:40px;top:${top}px;margin:0`;
+          getSelection().selectAllChildren(text) }"""
+        for top in (70, 300, 560, 800, 1000, 1100):
+            p.evaluate(place, top)
+            p.wait_for_function("""(top) => { document.dispatchEvent(new Event("scroll")); const b = document.querySelector("#askPassage")?.getBoundingClientRect(),
+              s = getSelection().getRangeAt(0).getBoundingClientRect(), deck = document.querySelector("#deck").getBoundingClientRect();
+              return b && Math.abs(s.top - top) < 9 && b.top >= 64 && b.bottom <= (deck.height ? deck.top : innerHeight) &&
+                (b.top - s.bottom >= 100 || s.top - b.bottom >= 100) }""", arg=top)
+        # iOS drops the selection when the button is touched. It works nevertheless.
+        quote = p.evaluate("getSelection().toString().trim()")
+        p.evaluate("""() => { const b = document.querySelector("#askPassage");
+          b.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); getSelection().removeAllRanges() }""")
+        p.wait_for_timeout(100)
+        p.evaluate("document.querySelector('#askPassage').click()")
+        assert p.inner_text("#talk .quoted").strip() == quote
+        browser.close()
+    return []
+
+
+with ThreadPoolExecutor(5) as pool:
+    other = pool.submit(touch)
+    problems = [x for part in pool.map(run, SIZES) for x in part] + other.result()
 assert not problems, "\n".join(problems)
 print("Phone, landscape and tablet passed")

@@ -10,6 +10,7 @@ import "./plugins/rust.ts";
 import "./concepts.ts";
 import "./teach.ts";
 import "./passage.ts";
+import "./pencil.ts";
 import "./create.ts";
 import "./project.ts";
 import "./cheat.ts";

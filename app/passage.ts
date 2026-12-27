@@ -7,7 +7,15 @@ const button = h(
   { "aria-keyshortcuts": "Alt+Enter" },
   "Ask Pip about this",
 );
-let selection: ReturnType<typeof selected> = null;
+type Marked = ReturnType<typeof selected>;
+let selection: Marked = null,
+  // A tap on the button can take the selection away before the click arrives.
+  pressed: Marked = null;
+// Fingers and pencils get a menu of the system as well. It opens above or below the
+// selection as it likes, and nothing of the page can cover it. So the button keeps
+// this far away from the selection.
+const touch = matchMedia("(pointer: coarse)"),
+  MENU = 110;
 // KaTeX renders MathML and visual glyphs. Send the original notation once,
 // even if a selection starts halfway through a formula.
 function textOf(fragment: DocumentFragment | Element) {
@@ -56,18 +64,26 @@ function position() {
   const box = selection.range.getBoundingClientRect();
   button.hidden = box.bottom <= 60 || box.top >= innerHeight;
   if (button.hidden) return;
-  const x = box.left + (box.width - button.offsetWidth) / 2,
-    y = box.top - button.offsetHeight - 10;
-  button.style.left =
-    Math.max(8, Math.min(x, innerWidth - button.offsetWidth - 8)) + "px";
-  button.style.top =
-    (y >= 64
-      ? y
-      : Math.min(box.bottom + 10, innerHeight - button.offsetHeight - 8)) +
-    "px";
+  const { offsetWidth: w, offsetHeight: h } = button;
+  let x = box.left + (box.width - w) / 2,
+    y = box.top - h - 10;
+  if (touch.matches) {
+    // At the bottom, or at the top when what is marked is down there.
+    const deck = document.querySelector("#deck")?.getBoundingClientRect(),
+      low = (deck?.height ? Math.min(deck.top, innerHeight) : innerHeight) - h,
+      high = 72;
+    x = (innerWidth - w) / 2;
+    y =
+      low - 16 - box.bottom < MENU && box.top - high - h > low - 16 - box.bottom
+        ? high
+        : low - 16;
+  } else if (y < 64) y = Math.min(box.bottom + 10, innerHeight - h - 8);
+  button.style.left = Math.max(8, Math.min(x, innerWidth - w - 8)) + "px";
+  button.style.top = y + "px";
 }
 function update() {
   selection = selected();
+  if (!selection && pressed) return;
   if (!selection) return button.remove();
   if (!button.isConnected) document.body.append(button);
   position();
@@ -76,10 +92,20 @@ document.addEventListener("selectionchange", update);
 document.addEventListener("scroll", position, true);
 window.addEventListener("resize", position);
 button.onmousedown = (e) => e.preventDefault();
+button.onpointerdown = () => (pressed = selection);
+// The click comes right after the finger is lifted, if it comes.
+for (const type of ["pointerup", "pointercancel"] as const)
+  button.addEventListener(type, () =>
+    setTimeout(() => {
+      pressed = null;
+      update();
+    }, 400),
+  );
 button.onclick = () => {
-  if (!selection) return;
-  const { quote, around } = selection;
-  selection = null;
+  const marked = selection || pressed;
+  if (!marked) return;
+  const { quote, around } = marked;
+  selection = pressed = null;
   button.remove();
   getSelection()!.removeAllRanges();
   Pip.open({ marked: quote, around });
