@@ -184,7 +184,7 @@ with sync_playwright() as pw:
           return { errors: [], checks: [{ step: 2, answer: '3', doubt: '' }, { step: 4, answer: 'skip', doubt: '' }] };
         };
         const start = calls.length;
-        try { const l = await Writer.compose({ name: 'Means', can: 'x' }, {}); out.push([l.steps.some(CodeTask.is), l.audit, calls.slice(start).find((r) => r.system.startsWith('You repair')).prompt]) }
+        try { const l = await Writer.compose({ name: 'Means', can: 'x', before: [] }, {}); out.push([l.steps.some(CodeTask.is), l.audit, calls.slice(start).find((r) => r.system.startsWith('You repair')).prompt]) }
         catch (e) { out.push([null, String(e)]) }
       }
       return { out, packages } }""")
@@ -197,7 +197,7 @@ with sync_playwright() as pw:
         if (r.system.includes('look up what it will have to claim')) return { answer: '- Recall won with 61% to 40%. [A study](https://example.org/a)\\n- Everybody forgets 90%. [B](https://example.org/invented)', pages: [page] };
         if (r.system.startsWith('You write lessons')) return { concept: 'Mean', steps: STEPS, cards: [] };
         return { errors: [], checks: [] } };
-      const start = calls.length, run = (more) => Writer.compose({ name: 'Means', can: 'x', material: [], ...more }, {}),
+      const start = calls.length, run = (more) => Writer.compose({ name: 'Means', can: 'x', before: [], material: [], ...more }, {}),
         l = await run({}), sent = calls.slice(start), before = calls.length;
       await run({ material: [{ where: 'a.pdf', text: 'x' }] });
       const find = (s) => sent.find((r) => r.system.includes(s));

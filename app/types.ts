@@ -351,7 +351,8 @@ export interface CoursePicture {
   name: string;
   // What can be seen, for the tutor and for everybody who cannot see it.
   shows: string;
-  kind: "symbol" | "drawing" | "photo";
+  // A diagram was drawn for the course, the others can come from elsewhere.
+  kind: "symbol" | "drawing" | "photo" | "diagram";
   // Width by height.
   ratio: number;
   // A drawing is part of the course. Of a photo it only has the address.

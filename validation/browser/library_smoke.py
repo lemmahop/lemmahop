@@ -86,7 +86,7 @@ SETUP = """(()=>{
   if(window.origin==='null')return;
   localStorage.setItem('lemmahop-studio-1',JSON.stringify({tutor:{provider:'claude'}}));
   localStorage.setItem('lemmahop-device','d');
-  window.asked=[];window.picks=[];window.lessons=[];window.TOOL=""" + json.dumps(TOOL) + """;window.SAMPLES=""" + json.dumps(SAMPLES) + """;
+  window.asked=[];window.picks=[];window.sketches=[];window.lessons=[];window.TOOL=""" + json.dumps(TOOL) + """;window.SAMPLES=""" + json.dumps(SAMPLES) + """;
   const json=(v)=>({answer:JSON.stringify(v),data:v,usage:{input:1,output:1}}), text=(s)=>({answer:s,data:null,usage:{input:1,output:1}});
   window.given=(r)=>JSON.parse(r.prompt.split('\\n').find(l=>l.startsWith('{')));
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
@@ -95,6 +95,7 @@ SETUP = """(()=>{
     if(cmd!=='tutor')return null;
     const r=data.request,s=r.system;asked.push(r);""" + core.PICTURES + """
     if(s.startsWith('You write lessons'))return json(lessons.shift());
+    if(s.startsWith('You make diagrams'))return json({pictures:sketches.shift()});
     if(s.startsWith('You choose pictures'))return json({pictures:picks.shift()});
     if(s.startsWith('A learner asks for pictures'))return json({pictures:[
       {name:'Capacitor',as:'symbol',search:'capacitor symbol',shows:'Two plates.'},{name:'Ground',as:'symbol',search:'ground symbol',shows:'Three lines.'}]});
@@ -183,6 +184,27 @@ with sync_playwright() as pw:
     assert q.evaluate("(p) => Library.packed([{ ...p, file: 'https://evil.example/pixel.png' }])", disc)[0]["data"] == ""
     q.close()
     context.unroute(away)
+
+    # --- a diagram is drawn for the step. Pip looks at it once and corrects what is wrong.
+    p.evaluate("""() => {
+      const draw = (d) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120"><path d="${d}" fill="none" stroke="#000" stroke-width="2"/><text x="20" y="40" font-size="14">3.3 V</text></svg>`,
+        order = { type: 'figure', kind: 'picture', name: 'LED at a pin', as: 'diagram', shows: 'A pin, a resistor and an LED in a row.' };
+      sketches.push([{ name: 'LED at a pin', svg: draw('M10 60H100'), shows: 'Something is missing.' }], [{ name: 'LED at a pin', svg: draw('M10 60H310'), shows: 'A pin at 3.3 V and a line to ground.' }]);
+      lessons.push({ concept: 'Circuit', steps: [{ type: 'text', text: 'One.' }, order, { type: 'text', text: 'Two.' }, what(order), { type: 'text', text: 'Three.' },
+        { type: 'check', kind: 'explain', prompt: 'Why?', answer: 'So.', points: ['so'] }], cards: [] });
+      void Writer.retry('x', 't3');
+    }""")
+    p.wait_for_function("Courses.lessons(Courses.get('x')).length === 3")
+    first, second = p.evaluate("asked.filter((r) => r.system.startsWith('You make diagrams')).map((r) => [r.prompt.includes('M10 60H100'), (r.image || '').length > 500])")
+    assert first == [False, False] and second == [True, True], (first, second)
+    drawn = p.evaluate("Courses.get('x').library.at(-1)")
+    assert drawn["kind"] == "diagram" and "H310" in drawn["svg"] and drawn["shows"] == "A pin at 3.3 V and a line to ground." and drawn["plain"], drawn
+    steps = p.evaluate("Courses.lessons(Courses.get('x'))[2].steps")
+    assert steps[1]["picture"] == steps[3]["figure"]["picture"] == drawn["id"], steps
+    # Whoever tests the lesson knows what came before.
+    tested = p.evaluate("asked.findLast((r) => r.system.startsWith('You test a lesson')).prompt")
+    assert "Idea 1: use idea 1" in tested and "Idea 2: use idea 2" in tested, tested[:600]
+    p.evaluate("Library.remove('x', Courses.get('x').library.at(-1).id)")
 
     # --- asked for by hand: one symbol is found and cleaned, the other one is drawn
     p.evaluate("""picks.push([{ name: 'Capacitor', number: 1, shows: 'Two plates.' },

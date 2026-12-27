@@ -166,6 +166,7 @@ Some things are learned by doing them: wiring a circuit, routing a board, workin
 Some things have to be seen as they are: the look of a tantalum capacitor, the circuit symbol for a diode, a leaf with a certain edge. A course has a library for that.
 
 - When a lesson or a practice tool needs a picture, the tutor says what to look for. The app searches [Wikimedia Commons](https://commons.wikimedia.org/) and puts the results on one numbered sheet. The tutor looks at the sheet, chooses, and describes what is really on the picture. If nothing fits, it draws a symbol itself. A tutor that cannot see pictures only has titles and descriptions to go by.
+- What no search can find is drawn for the step: the circuit with its values, the forces on a body, a construction in geometry. The tutor looks at its drawing once more, with a ruler beside it, and corrects what is wrong before the lesson is tested.
 - Only files in the public domain or under CC0, CC BY and CC BY-SA are used. Author, source and licence stand below every picture.
 - Symbols are stored in the course as small SVG drawings. `app/svg.ts` keeps only shapes and text of them, never scripts or links, and turns black into the text colour, so they fit light and dark. Photos stay on Commons. The app stores a copy on the device when it first shows one, and shows the description if it cannot be loaded.
 - Practice tools can place pictures from the library as parts or as a background.

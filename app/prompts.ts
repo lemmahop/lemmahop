@@ -265,7 +265,11 @@ const planSchema = {
         required: ["name", "intro", "biome", "lessons"],
       },
     },
-    gaps: { type: "string" },
+    gaps: {
+      type: "string",
+      description:
+        "one or two sentences, only if there is something the learner should know before they start: what the material lacks, or what the course leaves out although they may expect it",
+    },
     language: {
       type: "string",
       description:
@@ -282,7 +286,7 @@ const planSchema = {
 };
 const newcomer = `
 
-If the goal is about something that changes, such as a product, a version, an exam or a law, search the web first for how it is today. Otherwise plan right away.`;
+If the goal is about something that changes, such as a product, a version, an exam or a law, search the web first for how it is today. Otherwise plan right away. The learner sees the plan as plain text, so put no links, sources or version numbers of today into it unless a lesson depends on them.`;
 const outline = ({
   goal,
   background,
@@ -411,7 +415,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 
-Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use. 
+Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use. A number with its unit in a sentence is plain text: 5 mA, not $5$ mA. In a formula the unit goes inside: $I = 5\\,\\text{mA}$.
 ${inCode} This holds for every text of a step: questions, options, items, labels, hints, reasons, model answers and key points. The app shows these pieces in the colours of a program. It marks nothing by itself, so code without backticks looks like a typing mistake. The fields "code", "starter", "solution", "tests" and "accept" hold code anyway and take no backticks. If the items of "order" are lines of a program, each one is a whole line between backticks.`;
 const between = (from: string, to: string) => {
   const text = format();
@@ -451,11 +455,13 @@ PICTURES OF REAL THINGS
 Some things have to be seen: what a part, a plant, a tool, a building or an organ really looks like, which symbol stands for it, how a map or a sign is drawn. For these the app gets a photo or a drawing from Wikimedia Commons:
 {"type":"figure","kind":"picture","name":"...","as":"photo","search":"...","shows":"...","title":"optional","caption":"optional"}
   "name": what it is, 1 to 5 words, in the language of the course. "as": "photo", "drawing" or "symbol". "search": 2 to 5 English words that somebody would give such a picture, the thing itself first. "shows": what has to be visible in it, in one or two sentences. The app names the source, so the caption does not.
+{"type":"figure","kind":"picture","name":"...","as":"diagram","shows":"...","title":"optional","caption":"optional"}
+  A drawing made for this very step: a circuit, a force diagram, a construction in geometry, a cross-section, a graph with nodes, a molecule. "shows" is the order for whoever draws it, in 30 to 120 words: every part with its label and value, what is connected to what, what stands where. Whatever people in this field draw before they calculate belongs into the lesson in exactly that form. A chain of words in "flow" does not replace it. If the lesson is about reading or making such drawings, at least one check carries one.
 - "pictures" lists what this course has already. To show one of these, send only its id: {"type":"figure","kind":"picture","picture":"its id"}. "shows" in the list says what can be seen in it.
 - Use one where the learner has to recognise the real thing later, or where words would need a paragraph. Never as decoration. Many lessons need none, and none needs more than four.
 - It can happen that nothing fits. Then the step disappears without a trace. So the lesson has to be complete without it, and no other step says "in the picture" or "as you see above".
 - A check about a picture carries it: "figure":{"kind":"picture","name":"the same name"}, or "figure":{"kind":"picture","picture":"its id"}. It stands above the question and disappears with its picture. Ask only for what "shows" demands. Recognising the thing itself is a good question: what is this, what is it for, which way round does it go in. A card may ask that too, best with another picture of the same kind of thing.
-- What can be drawn as "flow", "bars", "table" or "plot" is no picture.`;
+- What "flow", "bars", "table" or "plot" show just as well is no picture.`;
 const order = `
 
 AN INTERACTIVE ELEMENT FOR THIS LESSON
@@ -517,7 +523,10 @@ const lessonSchema = {
           tool: looseText,
           picture: looseText,
           name: looseText,
-          as: { type: "string", enum: ["photo", "drawing", "symbol"] },
+          as: {
+            type: "string",
+            enum: ["photo", "drawing", "symbol", "diagram"],
+          },
           search: looseText,
           setup: { type: "object" },
           state: { type: "object" },
@@ -1417,6 +1426,47 @@ Return one entry in "pictures" for each wanted one, with the same "name".
   },
 });
 
+// What no search can find: a drawing for one step of a lesson. The second time the
+// tutor sees what it has drawn.
+const sketch = (input: {
+  course: string;
+  wanted: { name: string; shows: string; svg?: string }[];
+  seen: boolean;
+}) => ({
+  system: `You make diagrams for a course in a learning app. "wanted" says what each one has to show. Learners read values and connections from it, so a mistake in it teaches something wrong.
+
+Each diagram is a complete <svg>:
+- viewBox="0 0 320 H" with H between 100 and 340, as small as it can be. It is shown about as wide as a phone.
+- Exact shapes on a grid of 10. Lines that belong together meet exactly, and a line ends at the edge of a part, not inside it. Where lines join, there is a dot. Where they only cross, there is none.
+- Black lines without a background, 2 wide, thinner ones for what is only an aid. One more colour at most, and only if it means something.
+- Everything as the standard of the field draws it, in the orientation people know from books. In a circuit the supply is at the top or on the left and ground at the bottom, each part has its symbol and not a box with its name.
+- Labels are <text>, 13 to 16 high, in the language of the course, next to what they name. Set text-anchor. An index is a smaller <tspan> with dy="4", never an underscore. No label touches a line or another label, and none is cut off at the edge.
+- Only shapes, paths and text. No style element, no script, no picture, no link. At most 5,000 characters.
+
+Return one entry in "pictures" for each wanted one, with the same "name", "svg" and "shows". "shows" says in two to five sentences what can be seen, with all labels, values and connections, so that somebody who cannot see it can answer questions about it. It does not draw conclusions.${
+    input.seen
+      ? `
+
+You have drawn them already. The image shows how they look, each below its name, with a ruler of 0 to 100 that does not belong to them. Look for what is wrong: a missing or wrong connection, a gap in a line, a wrong symbol or direction, a label on a line or on another label, something cut off. Return the whole corrected drawing for each one that has a mistake, and only those. If all are right, the list is empty.`
+      : ""
+  }`,
+  prompt: guard + "\n" + data({ course: input.course, wanted: input.wanted }),
+  schema: {
+    type: "object",
+    properties: {
+      pictures: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: { name: looseText, svg: looseText, shows: looseText },
+          required: ["name", "svg", "shows"],
+        },
+      },
+    },
+    required: ["pictures"],
+  },
+});
+
 // --- a second pair of eyes ----------------------------------------------------------
 const onOffer = (figures?: Found[]) =>
   figures?.length
@@ -1432,10 +1482,13 @@ const solve = ({
   alone,
   pictures,
   tools,
+  known,
 }: {
   name: string;
   steps: unknown[];
   alone?: boolean;
+  // What the lessons before have taught.
+  known?: string[];
   pictures?: boolean;
   tools?: ToolGuide[];
 }) => ({
@@ -1446,7 +1499,7 @@ const solve = ({
 Solve every check with everything you know about the topic. It may demand knowledge, but every number and condition of its particular case must be in the question.`
       : `You test a lesson before learners see it. You receive its steps in order. The checks come without their answers.
 
-Work through the lesson like a careful learner. Use only what the steps before a check have shown, plus everyday knowledge. Checks marked "later" are asked weeks afterwards without the lesson in view, so they must contain every number and fact they need.`
+Work through the lesson like a careful learner. Use only what the steps before a check have shown, plus everyday knowledge${known?.length ? ' and what "learned_before" lists. That was taught in earlier lessons and may be needed again' : ""}. Checks marked "later" are asked weeks afterwards without the lesson in view, so they must contain every number and fact they need.`
   }
 
 For every check return
@@ -1468,7 +1521,14 @@ Steps of the kind "tool" are interactive elements. "practice_tools" explains the
       : ""
   }`,
   prompt:
-    guard + "\n" + data({ lesson: name, practice_tools: guides(tools), steps }),
+    guard +
+    "\n" +
+    data({
+      lesson: name,
+      learned_before: known?.length ? known : undefined,
+      practice_tools: guides(tools),
+      steps,
+    }),
   schema: {
     type: "object",
     properties: {
@@ -1954,6 +2014,7 @@ export const Prompts = {
   smaller,
   wants,
   pick,
+  sketch,
   placement,
   entries,
   lemma,

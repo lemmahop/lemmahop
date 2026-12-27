@@ -44,12 +44,14 @@ function wants(raw: unknown): Want[] {
   for (const x of Array.isArray(raw) ? raw : []) {
     const name = word(x?.name, 60),
       search = word(x?.search || x?.name, 80);
-    if (!name || !search || list.some((w) => same(w.name, name))) continue;
+    if (!name || list.some((w) => same(w.name, name))) continue;
     list.push({
       name,
       search,
-      as: ["symbol", "drawing", "photo"].includes(x.as) ? x.as : "drawing",
-      shows: word(x.shows, 400),
+      as: ["symbol", "drawing", "photo", "diagram"].includes(x.as)
+        ? x.as
+        : "drawing",
+      shows: word(x.shows, 1200),
     });
   }
   return list.slice(0, AT_ONCE);
@@ -212,13 +214,28 @@ async function find(
 ): Promise<Map<string, CoursePicture>> {
   const c = Courses.get(courseId)!,
     result = new Map<string, CoursePicture>(),
-    open = list.filter((w) => {
+    missing = list.filter((w) => {
       const there = c.library?.find((p) => same(p.name, w.name));
       if (there) result.set(w.name, there);
       return !there;
-    });
-  if (!open.length || (c.library?.length || 0) + open.length > MOST)
+    }),
+    diagrams = missing.filter((w) => w.as === "diagram"),
+    open = missing.filter((w) => w.as !== "diagram");
+  if ((c.library?.length || 0) + missing.length > MOST) return result;
+  // Both at the same time, because somebody waits for the lesson.
+  if (diagrams.length) {
+    const [one, two] = await Promise.all([
+      drawn(c, diagrams, { signal, report }),
+      open.length
+        ? find(courseId, open, { signal, report })
+        : new Map<string, CoursePicture>(),
+    ]);
+    add(courseId, one);
+    for (const p of one) result.set(p.name, p);
+    for (const [name, p] of two) result.set(name, p);
     return result;
+  }
+  if (!open.length) return result;
   report?.("Looking for pictures");
   const hits: Hit[] = [],
     numbers = new Map<Want, number[]>();
@@ -268,7 +285,7 @@ async function find(
     ),
   );
   const news: CoursePicture[] = [];
-  let drawn = (c.library || []).reduce((n, p) => n + (p.svg?.length || 0), 0);
+  let ink = weight(c);
   for (const w of open) {
     const said = pictures.find((p: any) => same(word(p?.name, 60), w.name)),
       one = numbers.get(w)?.includes(said?.number)
@@ -286,8 +303,8 @@ async function find(
     } catch {
       signal?.throwIfAborted();
     }
-    drawn += made?.svg?.length || 0;
-    if (!made || (made.svg && drawn > DRAWN)) continue;
+    ink += made?.svg?.length || 0;
+    if (!made || (made.svg && ink > DRAWN)) continue;
     const picture: CoursePicture = {
       id,
       name: w.name,
@@ -307,6 +324,12 @@ async function find(
     news.push(picture);
     result.set(w.name, picture);
   }
+  add(courseId, news);
+  return result;
+}
+const weight = (c: Course) =>
+  (c.library || []).reduce((n, p) => n + (p.svg?.length || 0), 0);
+function add(courseId: string, news: CoursePicture[]) {
   if (!Courses.get(courseId))
     throw Object.assign(Error(), { code: "cancelled" });
   if (news.length)
@@ -314,7 +337,67 @@ async function find(
       ...x,
       library: [...(x.library || []), ...news],
     }));
-  return result;
+}
+// Diagrams for the steps of a lesson. The tutor looks at what it drew and corrects it
+// once. Without that look a drawing still counts, if it is one.
+async function drawn(
+  c: Course,
+  list: Want[],
+  { signal, report }: Work,
+): Promise<CoursePicture[]> {
+  report?.("Drawing diagrams");
+  const made = new Map<string, CoursePicture>(),
+    draw = async (seen: boolean, image?: string) => {
+      const { pictures } = await Tutor.json(
+        {
+          ...Prompts.sketch({
+            course: c.name,
+            seen,
+            wanted: list
+              .filter((w) => !seen || made.has(w.name))
+              .map((w) => ({
+                name: w.name,
+                shows: w.shows,
+                svg: made.get(w.name)?.svg,
+              })),
+          }),
+          ...(image ? { image } : {}),
+          kind: "write",
+          urgent: true,
+          signal,
+          title: seen ? "Checking diagrams" : "Drawing diagrams",
+        },
+        (v) =>
+          Array.isArray(v?.pictures) ? [] : ["Return the list of pictures."],
+      );
+      for (const w of list) {
+        const said = pictures.find((p: any) => same(word(p?.name, 60), w.name)),
+          id = slug(w.name) + "-" + crypto.randomUUID().slice(0, 6),
+          one = typeof said?.svg === "string" ? small(said.svg, id) : null;
+        if (one)
+          made.set(w.name, {
+            id,
+            name: w.name,
+            shows: word(said.shows, 900) || w.shows,
+            kind: "diagram",
+            ...one,
+            time: Date.now(),
+          });
+      }
+    };
+  await draw(false);
+  if (Tutor.sees() && made.size)
+    try {
+      const image = await measured(
+        [...made.values()].map((p) => ({ ...p, id: p.name })),
+      );
+      if (image) await draw(true, image);
+    } catch (e: any) {
+      signal?.throwIfAborted();
+      if (["cancelled", "limit", "login"].includes(e.code)) throw e;
+    }
+  let ink = weight(c);
+  return [...made.values()].filter((p) => (ink += p.svg!.length) <= DRAWN);
 }
 // Somebody asks for pictures in their own words, also for many at once.
 async function ask(courseId: string, wish: string, work: Work = {}) {
@@ -356,7 +439,9 @@ async function fill(
   work: Work = {},
 ): Promise<Step[][]> {
   const all: any[] = parts.flat().map(of).filter(Boolean),
-    list = wants(all.filter((f) => !f.picture && f.search));
+    list = wants(
+      all.filter((f) => !f.picture && (f.search || f.as === "diagram")),
+    );
   if (list.length)
     try {
       await find(courseId, list, work);

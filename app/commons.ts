@@ -7,7 +7,7 @@ export const COMMONS = {
   name: "Wikimedia Commons",
   policy: "https://foundation.wikimedia.org/wiki/Policy:Privacy_policy",
 };
-export type Kind = "symbol" | "drawing" | "photo";
+export type Kind = "symbol" | "drawing" | "photo" | "diagram";
 // A file as it was found.
 export interface Hit {
   title: string;
@@ -163,6 +163,8 @@ const FILTER: Record<Kind, string> = {
   symbol: " filemime:image/svg+xml",
   drawing: " filetype:drawing",
   photo: " filetype:bitmap",
+  // Nobody searches for these, see library.ts.
+  diagram: "",
 };
 async function search(
   words: string,

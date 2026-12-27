@@ -173,6 +173,19 @@ const words = (s: unknown, max: number) =>
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
+// Whole sentences for the page. Links have no place in them, and what is too long
+// ends after a sentence or at least after a word.
+function sentences(s: unknown, max: number) {
+  const text = words(s, 4000)
+    .replace(/\s*\(\[[^\]]*\]\([^)\s]*\)\)/g, "")
+    .replace(/\[([^\]]*)\]\([^)\s]*\)/g, "$1");
+  if (text.length <= max) return text;
+  const start = text.slice(0, max),
+    end = [...start.matchAll(/[.!?](?=\s)/g)].at(-1);
+  return end && end.index > max / 3
+    ? start.slice(0, end.index + 1)
+    : start.replace(/[\s,;:]*\S*$/, "") + "…";
+}
 function checkPlan(plan: Reply, total: number) {
   if (!Array.isArray(plan?.paths) || !plan.paths.length)
     return ["Return at least one path with lessons."];
@@ -375,8 +388,8 @@ function shape(reply: Reply, passages: Numbered[]): Outline {
     passages[n - 1] && [passages[n - 1].page, passages[n - 1].i];
   return {
     name: words(reply.name, 80),
-    about: words(reply.about, 240),
-    gaps: words(reply.gaps, 400),
+    about: sentences(reply.about, 400),
+    gaps: sentences(reply.gaps, 500),
     ...addons(reply.addons),
     paths: (reply.paths || [])
       .filter((p: any) => p?.name && Array.isArray(p.lessons))
@@ -384,7 +397,7 @@ function shape(reply: Reply, passages: Numbered[]): Outline {
       .map((p: any, i: number) => ({
         id: crypto.randomUUID(),
         name: words(p.name, 90),
-        intro: words(p.intro, 400),
+        intro: sentences(p.intro, 500),
         biome: biomes.includes(p.biome) ? p.biome : biomes[i % 4],
         lessons: p.lessons
           .filter((t: any) => t?.name)
@@ -392,7 +405,7 @@ function shape(reply: Reply, passages: Numbered[]): Outline {
           .map((t: any) => ({
             id: crypto.randomUUID(),
             name: words(t.name, 90),
-            can: words(t.can, 240),
+            can: sentences(t.can, 240),
             needs: (Array.isArray(t.needs) ? t.needs : [])
               .map((x: unknown) => words(x, 90))
               .filter(Boolean)
@@ -648,8 +661,10 @@ async function reader(
     originals,
     sheet,
     tools,
+    known,
   }: {
     signal?: AbortSignal;
+    known?: string[];
     later?: number;
     alone?: boolean;
     originals?: Found[];
@@ -668,6 +683,7 @@ async function reader(
       ...Prompts.solve({
         name,
         alone,
+        known,
         pictures: !!sheet && all.some(Figures.used),
         tools: all.some((s) => Tools.uses(s)) ? tools : undefined,
         steps: Prompts.blind(Figures.number(all, originals)).map((s, i) =>
@@ -875,7 +891,10 @@ async function written(
   );
   // What the check makes of the steps that may have been read already.
   let opening: (Step | null)[] = beginning(steps);
-  const material = input.material;
+  const material = input.material,
+    known = input.before.map((t) =>
+      [t.name, t.can].filter(Boolean).join(": ").slice(0, 200),
+    );
   const shapeIssues = () => Lesson.issues(steps);
   // The format check knows step numbers, the reader does as well.
   report?.("Checking every question");
@@ -886,6 +905,7 @@ async function written(
     originals,
     sheet,
     tools,
+    known,
   });
   const findings = [
     ...shapeIssues(),
@@ -964,6 +984,7 @@ async function written(
         originals,
         sheet,
         tools,
+        known,
       });
       for (const n of again.wrong)
         if (wrong.has(n) || changed.has(n - 1)) drop.add(n - 1);

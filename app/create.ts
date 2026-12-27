@@ -1139,7 +1139,13 @@ function review(mine: Run) {
       ),
       ...offers,
       ...paths,
-      o.gaps && h("div.notice", tr`Missing in the material: ${o.gaps}`),
+      o.gaps &&
+        h(
+          "div.notice",
+          mine.pages?.length
+            ? tr`Missing in the material: ${o.gaps}`
+            : math("span", o.gaps),
+        ),
       change,
       mine.change,
       h(

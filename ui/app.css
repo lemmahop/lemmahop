@@ -2002,6 +2002,10 @@ body:is(.docked, .noted) main > #lesson {
   height: 100%;
   object-fit: contain;
 }
+.original.diagram {
+  max-width: min(100%, 460px);
+  margin-inline: auto;
+}
 .original.photo,
 .original.drawing {
   max-width: 560px;
