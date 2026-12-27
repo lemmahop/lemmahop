@@ -2337,4 +2337,9 @@ Words.add("tr", {
     "Kaç kavramın sırada olduğunu ve ne kadar süreceğini söyler.",
   "Sent. If you see nothing, look at the notification settings of your system.":
     "Gönderildi. Bir şey görmüyorsan sisteminin bildirim ayarlarına bak.",
+  "Read aloud (L)": "Sesli oku (L)",
+  "Reading speed": "Okuma hızı",
+  "Reading speed {}": "Okuma hızı {}",
+  "Your system has no voice that speaks {}. You can add one in its settings.":
+    "Sisteminde {} konuşan bir ses yok. Sistem ayarlarından ekleyebilirsin.",
 });

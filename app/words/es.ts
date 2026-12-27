@@ -2358,4 +2358,9 @@ Words.add("es", {
     "Te dice cuántas ideas tocan y cuánto tiempo llevan.",
   "Sent. If you see nothing, look at the notification settings of your system.":
     "Enviado. Si no ves nada, mira los ajustes de notificaciones de tu sistema.",
+  "Read aloud (L)": "Leer en voz alta (L)",
+  "Reading speed": "Velocidad de lectura",
+  "Reading speed {}": "Velocidad de lectura {}",
+  "Your system has no voice that speaks {}. You can add one in its settings.":
+    "Tu sistema no tiene ninguna voz que hable {}. Puedes añadir una en sus ajustes.",
 });

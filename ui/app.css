@@ -2862,7 +2862,7 @@ label.speechModel {
   bottom: 0;
   z-index: 25;
   padding: 14px 24px 18px;
-  background: linear-gradient(transparent, var(--ground) 26%);
+  background: linear-gradient(transparent, var(--ground) 16px);
   pointer-events: none;
 }
 body:is(.docked, .noted) #deck {
@@ -2952,6 +2952,31 @@ main > #lesson.calculating {
 }
 #calculator .results > span {
   color: var(--faint);
+}
+#deck :is(#calc, #listen, #pace) {
+  padding-inline: 11px;
+}
+#deck #pace {
+  min-width: 46px;
+  margin-left: -8px;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+#askPip {
+  white-space: nowrap;
+}
+/* Next to an open panel there is less room. */
+@media (min-width: 761px) and (max-width: 1240px) {
+  body:is(.docked, .noted) #deck .label {
+    display: none;
+  }
+  body:is(.docked, .noted) #deck .column:not(#calculator) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+  body:is(.docked, .noted) #deck .primary {
+    flex: 1;
+  }
 }
 #deck .primary {
   min-width: 170px;
@@ -3751,7 +3776,7 @@ mark {
   bottom: 0;
   z-index: 5;
   padding: 26px 0 max(16px, env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(transparent, var(--ground) 26%);
+  background: linear-gradient(transparent, var(--ground) 16px);
 }
 .actions.extra {
   margin: -10px 0 -6px -12px;
@@ -4220,4 +4245,9 @@ dd {
   #certificate fieldset {
     grid-template-columns: 1fr;
   }
+}
+.spoken {
+  border-radius: 8px;
+  background: var(--amber-soft);
+  box-shadow: 0 0 0 5px var(--amber-soft);
 }

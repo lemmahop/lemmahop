@@ -30,6 +30,7 @@ import type { Try } from "./gaps.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
+import { Listen } from "./listen.ts";
 import { Memory } from "./memory.ts";
 import { Objection } from "./objection.ts";
 import type { Answer } from "./objection.ts";
@@ -701,6 +702,7 @@ function controls({
         },
         icon("calculator"),
       ),
+      ...listening(),
       h("span.space"),
       hint &&
         h("button", { onclick: hint, title: "Hint (H)", id: "hint" }, "Hint"),
@@ -711,6 +713,86 @@ function controls({
     ].filter(Boolean) as Node[]),
   );
 }
+// Reads aloud. In a lesson it stays on and reads whatever comes next. On a page that
+// was read before it goes through all of it once.
+function listening() {
+  const page = run?.mode === "read",
+    active = page ? Listen.busy() : Listen.on(),
+    now = () =>
+      Listen.read(
+        page
+          ? ([...list.children] as HTMLElement[])
+          : ([...list.querySelectorAll(".step.enter")].slice(
+              -(run?.shown?.length || 1),
+            ) as HTMLElement[]),
+        { follow: page },
+      );
+  return [
+    h(
+      "button.quiet#listen",
+      {
+        hidden: !Listen.possible() || run?.mode === "find",
+        title: "Read aloud (L)",
+        "aria-label": "Read aloud",
+        "aria-pressed": String(active),
+        onclick() {
+          if (page ? !Listen.busy() : Listen.toggle()) {
+            const missing = now();
+            if (missing) {
+              if (!page) Listen.toggle();
+              App.toast(
+                tr`Your system has no voice that speaks ${new Intl.DisplayNames([Words.language], { type: "language" }).of(missing)!}. You can add one in its settings.`,
+              );
+            }
+          } else Listen.stop();
+          relisten();
+        },
+      },
+      icon("listen"),
+    ),
+    h(
+      "button.quiet#pace",
+      {
+        hidden: !active || !Listen.possible(),
+        title: "Reading speed",
+        "aria-label": tr`Reading speed ${Words.number(Listen.speed())}`,
+        onclick() {
+          Listen.faster();
+          now();
+          relisten();
+        },
+      },
+      Words.number(Listen.speed()) + "×",
+    ),
+  ];
+}
+function relisten() {
+  const old = [$("#listen"), $("#pace")];
+  if (!old[0]) return;
+  const had = old.findIndex((el) => el === document.activeElement),
+    fresh = listening();
+  old.forEach((el, i) => el.replaceWith(fresh[i]));
+  if (had >= 0) fresh[had].focus({ preventScroll: true });
+}
+Listen.onVoices(relisten);
+Listen.onChange(relisten);
+// What appears is read: a new step, the next line of an example, an answer.
+new MutationObserver((changes) => {
+  if (!Listen.on() || run?.mode === "read" || App.view() !== "lesson") return;
+  const fresh = changes
+    .flatMap((c) => [...c.addedNodes])
+    .filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement &&
+        el.isConnected &&
+        el.matches(".step.enter,.feedback,.example li"),
+    );
+  // The innermost ones belong to a step that is read anyway.
+  const outer = fresh.filter(
+    (el) => !fresh.some((x) => x !== el && x.contains(el)),
+  );
+  if (outer.length) Listen.read(outer);
+}).observe(list, { childList: true, subtree: true });
 const face = (name: keyof typeof Flora.face) => {
   const box = h("span");
   box.innerHTML = Flora.face[name];
@@ -3717,6 +3799,9 @@ function keys(e: KeyboardEvent) {
   else if (e.key.toLowerCase() === "a" && run?.mode !== "find") {
     e.preventDefault();
     Pip.open();
+  } else if (e.key.toLowerCase() === "l" && $("#listen")?.hidden === false) {
+    e.preventDefault();
+    $("#listen").click();
   } else if (e.key.toLowerCase() === "c") {
     e.preventDefault();
     calculator.toggle();
@@ -3729,6 +3814,7 @@ App.register("lesson", {
   hide() {
     line.hidden = true;
     deck.hidden = true;
+    Listen.stop();
     // Python takes a lot of memory.
     CodeTask.release();
     Pip.close?.();

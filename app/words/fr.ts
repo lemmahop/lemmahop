@@ -2378,4 +2378,9 @@ Words.add("fr", {
     "Il te dit combien de notions sont à revoir et le temps qu’il faut.",
   "Sent. If you see nothing, look at the notification settings of your system.":
     "Envoyé. Si tu ne vois rien, regarde les réglages de notifications de ton système.",
+  "Read aloud (L)": "Lire à voix haute (L)",
+  "Reading speed": "Vitesse de lecture",
+  "Reading speed {}": "Vitesse de lecture {}",
+  "Your system has no voice that speaks {}. You can add one in its settings.":
+    "Ton système n’a aucune voix qui parle {}. Tu peux en ajouter une dans ses réglages.",
 });

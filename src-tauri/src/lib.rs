@@ -4,6 +4,8 @@ mod moved;
 mod remind;
 #[cfg(desktop)]
 mod update;
+#[cfg(target_os = "linux")]
+mod voice;
 use serde_json::Value;
 #[tauri::command]
 async fn workspace(request: Value) -> Result<Value, String> {
@@ -175,6 +177,8 @@ fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
 fn stop_all() {
     #[cfg(target_os = "linux")]
     let _ = lemmahop_core::mic::stop(true);
+    #[cfg(target_os = "linux")]
+    voice::hush();
     lemmahop_core::tutor::stop();
     lemmahop_core::python::stop();
     lemmahop_core::identity::stop()
@@ -231,7 +235,13 @@ pub fn run() {
         #[cfg(desktop)]
         update::update_check,
         #[cfg(desktop)]
-        update::update_install
+        update::update_install,
+        #[cfg(target_os = "linux")]
+        voice::voices,
+        #[cfg(target_os = "linux")]
+        voice::say,
+        #[cfg(target_os = "linux")]
+        voice::hush
     ])
     .build(tauri::generate_context!())
     .expect("launch failed")
