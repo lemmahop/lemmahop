@@ -2032,7 +2032,7 @@ Words.add("tr", {
   "Check the tutor address in Settings. Use https://, or http:// on this computer.":
     "Ayarlar’dan öğretmenin adresini kontrol et. https:// kullan, bu bilgisayarda http:// de olur.",
   "Enter a question first.": "Önce bir soru yaz.",
-  "Choose a smaller PNG picture.": "Daha küçük bir PNG resmi seç.",
+  "Choose a smaller picture.": "Daha küçük bir resim seç.",
   "There is no saved key for this tutor. Enter one in Settings.":
     "Bu öğretmen için kayıtlı bir anahtar yok. Ayarlar’dan bir tane gir.",
   "The saved key could not be read. Unlock your keyring or enter the key again.":

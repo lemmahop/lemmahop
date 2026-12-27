@@ -239,30 +239,33 @@ async function find(
     { shown, image } = sees
       ? await together(hits, signal)
       : { shown: hits.map(() => true), image: "" };
-  const { pictures } = await Tutor.json(
-    {
-      ...Prompts.pick({
-        course: c.name,
-        seen: !!image,
-        wanted: open.map((w) => ({
-          ...w,
-          found: (numbers.get(w) || [])
-            .filter((n) => shown[n - 1])
-            .map((n) => ({
-              number: n,
-              title: hits[n - 1].title,
-              about: hits[n - 1].about || undefined,
-              type: hits[n - 1].drawn ? "drawing" : "photo or scan",
-            })),
-        })),
-      }),
-      ...(image ? { image } : {}),
-      kind: "background",
-      urgent: true,
-      signal,
-      title: "Choosing pictures",
-    },
-    (v) => (Array.isArray(v?.pictures) ? [] : ["Return the list of pictures."]),
+  const { pictures } = await Tutor.seeing(image, (image) =>
+    Tutor.json(
+      {
+        ...Prompts.pick({
+          course: c.name,
+          seen: !!image,
+          wanted: open.map((w) => ({
+            ...w,
+            found: (numbers.get(w) || [])
+              .filter((n) => shown[n - 1])
+              .map((n) => ({
+                number: n,
+                title: hits[n - 1].title,
+                about: hits[n - 1].about || undefined,
+                type: hits[n - 1].drawn ? "drawing" : "photo or scan",
+              })),
+          })),
+        }),
+        ...(image ? { image } : {}),
+        kind: "background",
+        urgent: true,
+        signal,
+        title: "Choosing pictures",
+      },
+      (v) =>
+        Array.isArray(v?.pictures) ? [] : ["Return the list of pictures."],
+    ),
   );
   const news: CoursePicture[] = [];
   let drawn = (c.library || []).reduce((n, p) => n + (p.svg?.length || 0), 0);

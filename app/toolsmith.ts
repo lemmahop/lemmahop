@@ -143,7 +143,7 @@ async function look(
   { signal }: Work,
   library?: CoursePicture[],
 ): Promise<Problem[]> {
-  const image = Tutor.sees()
+  const drawn = Tutor.sees()
     ? await Tools.picture(
         draft.code,
         draft.samples
@@ -152,15 +152,18 @@ async function look(
         library,
       )
     : null;
-  const { problems } = await Tutor.json(
-    {
-      ...Prompts.inspect({ order, ...draft, says, picture: !!image }),
-      ...(image ? { image: image.slice(image.indexOf(",") + 1) } : {}),
-      kind: "write",
-      signal,
-      title: tr`Checking “${order.name}”`,
-    },
-    (v) => (Array.isArray(v?.problems) ? [] : ["Return the list of problems."]),
+  const { problems } = await Tutor.seeing(drawn?.split(",")[1], (image) =>
+    Tutor.json(
+      {
+        ...Prompts.inspect({ order, ...draft, says, picture: !!image }),
+        ...(image ? { image } : {}),
+        kind: "write",
+        signal,
+        title: tr`Checking “${order.name}”`,
+      },
+      (v) =>
+        Array.isArray(v?.problems) ? [] : ["Return the list of problems."],
+    ),
   );
   return problems
     .filter((p: any) => typeof p?.text === "string" && p.text.trim())
@@ -188,15 +191,16 @@ async function forge(
   ) => {
     const image =
       shown.length && Tutor.sees() ? await Library.measured(shown) : "";
-    return (
-      await Tutor.ask({
+    const reply = await Tutor.seeing(image, (image) =>
+      Tutor.ask({
         ...prompt,
         ...(image ? { image } : {}),
         kind: "write",
         signal,
         title,
-      })
-    ).answer;
+      }),
+    );
+    return reply.answer;
   };
   const building = tr`Building “${order.name}”`;
   report?.(building);
@@ -465,7 +469,8 @@ async function fulfil(
       );
     }
   } catch (e: any) {
-    if (!["tool", "format"].includes(e.code)) throw e;
+    // Without its tool the lesson is still worth reading.
+    if (!["tool", "format", "input", "refused"].includes(e.code)) throw e;
     given.add(lesson.id);
   }
 }

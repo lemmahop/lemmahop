@@ -606,7 +606,16 @@ impl Ask<'_> {
         }
         format!("{}\n\n{}", self.system, self.prompt)
     }
+    fn media(&self) -> &'static str {
+        // The first three bytes of every JPEG, in base64.
+        if self.image.starts_with("/9j/") {
+            JPEG
+        } else {
+            "image/png"
+        }
+    }
 }
+const JPEG: &str = "image/jpeg";
 
 // What the web search of a tutor returned. The page makes links only from these, so
 // an invented address never becomes one.
@@ -886,7 +895,7 @@ fn claude_input(cmd: &mut Command, dir: &Path, mode: Mode, ask: &Ask) -> Result<
     }
     cmd.args(["--input-format", "stream-json"]);
     let mut content = vec![json!({"type":"image","source":
-        {"type":"base64","media_type":"image/png","data":ask.image}})];
+        {"type":"base64","media_type":ask.media(),"data":ask.image}})];
     if !ask.prompt.is_empty() {
         content.push(json!({"type":"text","text":ask.prompt}));
     }
@@ -899,7 +908,7 @@ fn claude_input(cmd: &mut Command, dir: &Path, mode: Mode, ask: &Ask) -> Result<
 fn codex(
     setup: &Setup,
     ask: &Ask,
-    png: Option<&[u8]>,
+    picture: Option<&[u8]>,
     clock: &mut Clock,
     emit: Emit,
 ) -> Result<Value, Fail> {
@@ -911,10 +920,15 @@ fn codex(
     let dir = workspace()?;
     let mut cmd = setup.command(&program);
     cmd.arg("exec");
-    if let Some(png) = png {
+    if let Some(picture) = picture {
+        let name = if ask.media() == JPEG {
+            "work.jpg"
+        } else {
+            "work.png"
+        };
         // Must not stand right before "-", which would count as a second picture.
-        std::fs::write(dir.path().join("work.png"), png).map_err(|_| DISK)?;
-        cmd.args(["-i", "work.png"]);
+        std::fs::write(dir.path().join(name), picture).map_err(|_| DISK)?;
+        cmd.args(["-i", name]);
     }
     cmd.args([
         "--ephemeral",
@@ -1303,7 +1317,7 @@ fn service(ask: &Ask, url: &str, key: &str, clock: &mut Clock, emit: Emit) -> Re
     let question = if ask.image.is_empty() {
         json!(ask.prompt)
     } else {
-        let url = format!("data:image/png;base64,{}", ask.image);
+        let url = format!("data:{};base64,{}", ask.media(), ask.image);
         json!([
             {"type":"text","text":ask.prompt},
             {"type":"image_url","image_url":{"url":url}}
@@ -1413,7 +1427,7 @@ fn plan(plan: &Plan, ask: &Ask, clock: &mut Clock, emit: Emit) -> Result<Value, 
         .build();
     let mut content = vec![json!({"type":"input_text","text":ask.prompt})];
     if !ask.image.is_empty() {
-        let url = format!("data:image/png;base64,{}", ask.image);
+        let url = format!("data:{};base64,{}", ask.media(), ask.image);
         content.push(json!({"type":"input_image","image_url":url}));
     }
     let mut body = json!({"model":model,"store":false,"stream":true,
@@ -1562,12 +1576,14 @@ fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
     if prompt.is_empty() && image.is_empty() {
         return Err(fail("input", "Enter a question first."));
     }
-    let png = if image.is_empty() {
+    let picture = if image.is_empty() {
         None
     } else {
-        const PICTURE: Fail = fail("input", "Choose a smaller PNG picture.");
+        const PICTURE: Fail = fail("input", "Choose a smaller picture.");
         let bytes = STANDARD.decode(image).map_err(|_| PICTURE)?;
-        if bytes.len() > 6_291_456 || !bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        // What the page draws is a PNG, and a JPEG where a PNG would be needlessly large.
+        let known = bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.starts_with(b"\xff\xd8\xff");
+        if bytes.len() > 6_291_456 || !known {
             return Err(PICTURE);
         }
         Some(bytes)
@@ -1598,7 +1614,7 @@ fn call(setup: &Setup, v: &Value, on_event: Emit) -> Result<Value, Fail> {
     };
     let result = match field(v, "provider") {
         "claude" => claude(setup, &ask, &mut clock, &mut emit),
-        "codex" => codex(setup, &ask, png.as_deref(), &mut clock, &mut emit),
+        "codex" => codex(setup, &ask, picture.as_deref(), &mut clock, &mut emit),
         "chatgpt" => plan(PLANS.at(field(v, "account"))?, &ask, &mut clock, &mut emit),
         provider @ ("router" | "api") => {
             let url = service_url("chat", provider, field(v, "url")).map_err(|_| ADDRESS)?;
@@ -1639,6 +1655,7 @@ mod tests {
     };
 
     const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR4nGO4IyJCU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAJ3LED3QqzauAAAAAElFTkSuQmCC";
+    const JPG: &str = "/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==";
     const SECRET: &str = "PRIVATE-QUESTION";
     const RESULT: &str = r#"{"type":"result","subtype":"success","is_error":false,"result":"Hello Bäume","usage":{"input_tokens":12,"output_tokens":9,"cache_read_input_tokens":3},"modelUsage":{"m":{"contextWindow":1000}},"total_cost_usd":0.5}"#;
 
@@ -1882,7 +1899,13 @@ mod tests {
         let sent: Value = serde_json::from_str(&lab.read("stdin")).unwrap();
         let content = &sent["message"]["content"];
         assert_eq!(content[0]["source"]["data"], PNG);
+        assert_eq!(content[0]["source"]["media_type"], "image/png");
         assert_eq!(content[1]["text"], SECRET);
+        lab.ask(request("claude", json!({"image":JPG}))).0.unwrap();
+        let sent: Value = serde_json::from_str(&lab.read("stdin")).unwrap();
+        let source = &sent["message"]["content"][0]["source"];
+        assert_eq!(source["data"], JPG);
+        assert_eq!(source["media_type"], "image/jpeg");
         for image in ["%%%", "aGVsbG8="] {
             let (result, _) = lab.ask(request("claude", json!({"image":image})));
             assert_eq!(code(&result), "input");

@@ -1,4 +1,5 @@
 """Pictures for a course: searched, chosen, drawn, shown in lessons and tools, credited and removed."""
+import core
 import english
 import json
 import os
@@ -92,7 +93,7 @@ SETUP = """(()=>{
     if(cmd==='tutor_tools')return {claude:'1.0',codex:null};
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     if(cmd!=='tutor')return null;
-    const r=data.request,s=r.system;asked.push(r);
+    const r=data.request,s=r.system;asked.push(r);""" + core.PICTURES + """
     if(s.startsWith('You write lessons'))return json(lessons.shift());
     if(s.startsWith('You choose pictures'))return json({pictures:picks.shift()});
     if(s.startsWith('A learner asks for pictures'))return json({pictures:[

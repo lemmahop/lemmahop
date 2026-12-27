@@ -1,4 +1,5 @@
 """Practice tools are ordered by a lesson, built, tested, repaired, reused, changed and removed."""
+import core
 import english
 import json
 import os
@@ -26,7 +27,7 @@ SETUP = """(()=>{
   localStorage.setItem('lemmahop-studio-1',JSON.stringify({tutor:{provider:'claude'}}));
   localStorage.setItem('lemmahop-device','d');
   window.BEAM=""" + json.dumps(BEAM) + """;window.WEB=""" + json.dumps(WEB) + """;
-  window.asked=[];window.hold=false;window.repairs=[];window.looks=[];window.made=[];
+  window.blind=false;window.asked=[];window.hold=false;window.repairs=[];window.looks=[];window.made=[];
   const json=(v)=>({answer:JSON.stringify(v),data:v,usage:{input:1,output:1}}), text=(s)=>({answer:s,data:null,usage:{input:1,output:1}});
   window.lesson=(tool)=>({concept:'Mean',steps:[{type:'text',text:'A small weight far out holds a big one.'},{type:'check',kind:'number',prompt:'What is 2 times 3?',answer:6,why:'Three and three.'},
     {type:'check',kind:'tool',tool,prompt:'Bring the beam into balance.',setup:{weights:[{kg:3,at:-2,fixed:true},{kg:2}]},goal:{all:true},solved:{at:[-2,3]},why:'Both sides pull with 6.',hint:'Count the steps.'},
@@ -35,7 +36,8 @@ SETUP = """(()=>{
     if(cmd==='tutor_tools')return {claude:'1.0',codex:null};
     if(cmd==='identity')return data.action==='bundled'?false:'none';
     if(cmd!=='tutor')return null;
-    const r=data.request,s=r.system;asked.push(r);
+    const r=data.request,s=r.system;asked.push(r);""" + core.PICTURES + """
+    if(blind&&r.image)throw {code:'input',message:'Choose a smaller picture.'};
     while(hold)await new Promise(r=>setTimeout(r,20));
     if(s.startsWith('You write lessons')){
       const tool=JSON.parse(r.prompt.split('\\n').find(l=>l.startsWith('{'))).practice_tools?.[0];
@@ -161,6 +163,12 @@ with sync_playwright() as pw:
     text = p.inner_text("#lesson")
     assert "6 on the left and 6 on the right" in text and "Both sides pull with 6." in text, text
     p.click("#deck .primary")
+
+    # --- a tutor that takes no pictures. Nobody looks at the tool then, but the lesson arrives.
+    p.evaluate("(beam) => { Courses.update('x', (c) => ({ ...c, tools: [] })); blind = true; asked.length = 0; made.push(beam); void Writer.retry('x', 't4') }", BEAM)
+    p.wait_for_function("Courses.lessons(Courses.get('x')).length === 4")
+    tests = p.evaluate("asked.filter((r) => r.system.startsWith('You test an interactive')).map((r) => !!r.image)")
+    assert tests == [True, False] and p.evaluate("Courses.lessons(Courses.get('x'))[3].steps[2].tool === Courses.get('x').tools[0].id"), tests
     assert not errors, errors
     browser.close()
 print("Workshop passed")

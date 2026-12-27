@@ -766,7 +766,8 @@ async function compose(
     return await written(input, work);
   } catch (e: any) {
     // An old Claude Code takes no pictures. Then the lesson does without them.
-    if (!input.sheet || !["failed", "refused"].includes(e.code)) throw e;
+    if (!input.sheet || !["failed", "refused", "input"].includes(e.code))
+      throw e;
     return written({ ...input, originals: undefined, sheet: undefined }, work);
   }
 }

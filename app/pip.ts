@@ -519,11 +519,7 @@ async function submit(question: string) {
         title: tr`Pip · ${ctx?.lesson?.name || "Question"}`,
       });
     };
-    // An old Claude Code takes no pictures. The question matters more.
-    const { answer, pages } = await send(image).catch((e) => {
-      if (image && ["failed", "refused"].includes(e.code)) return send("");
-      throw e;
-    });
+    const { answer, pages } = await Tutor.seeing(image, send);
     const about = answer.includes(COURSE);
     const found = Sources.cite(
       answer.replaceAll(COURSE, "").trim(),

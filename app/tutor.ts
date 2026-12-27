@@ -421,7 +421,13 @@ async function http(r: Call, { onText, signal }: Listeners) {
         { type: "text", text: r.prompt },
         {
           type: "image_url",
-          image_url: { url: "data:image/png;base64," + r.image },
+          image_url: {
+            url:
+              "data:image/" +
+              (r.image.startsWith("/9j/") ? "jpeg" : "png") +
+              ";base64," +
+              r.image,
+          },
         },
       ]
     : r.prompt;
@@ -573,6 +579,20 @@ function tell(problem: Problem, label: string, run: () => unknown) {
   App.toast(explainError(problem), { label, run });
 }
 // Ask for data. `check` returns a list of problems. They go back once, in words.
+// A picture helps, but nothing may fail because of it. An old Claude Code takes none, for
+// example. Then the same is asked once more without it.
+async function seeing<T>(
+  image: string | undefined,
+  run: (image: string) => Promise<T>,
+): Promise<T> {
+  try {
+    return await run(image || "");
+  } catch (e: any) {
+    if (!image || !BLIND.includes(e.code)) throw e;
+    return run("");
+  }
+}
+const BLIND = ["failed", "refused", "input"];
 async function json(
   request: TutorRequest,
   check: (value: Reply) => string[] = () => [],
@@ -666,6 +686,7 @@ export const Tutor = {
   sees,
   name: () => name(),
   ask,
+  seeing,
   json,
   judge,
   parse,

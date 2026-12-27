@@ -2046,7 +2046,7 @@ Words.add("es", {
   "Check the tutor address in Settings. Use https://, or http:// on this computer.":
     "Revisa la dirección del tutor en los ajustes. Usa https://, o http:// en este equipo.",
   "Enter a question first.": "Escribe primero una pregunta.",
-  "Choose a smaller PNG picture.": "Elige una imagen PNG más pequeña.",
+  "Choose a smaller picture.": "Elige una imagen más pequeña.",
   "There is no saved key for this tutor. Enter one in Settings.":
     "No hay ninguna clave guardada para este tutor. Escríbela en los ajustes.",
   "The saved key could not be read. Unlock your keyring or enter the key again.":
