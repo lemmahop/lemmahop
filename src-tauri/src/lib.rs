@@ -1,5 +1,7 @@
 #[cfg(desktop)]
 mod moved;
+#[cfg(target_os = "ios")]
+mod page;
 #[cfg(desktop)]
 mod remind;
 #[cfg(desktop)]
@@ -243,6 +245,11 @@ pub fn run() {
         #[cfg(target_os = "linux")]
         voice::hush
     ])
+    .setup(|_app| {
+        #[cfg(target_os = "ios")]
+        page::set_up(_app.handle());
+        Ok(())
+    })
     .build(tauri::generate_context!())
     .expect("launch failed")
     .run(|_, event| {

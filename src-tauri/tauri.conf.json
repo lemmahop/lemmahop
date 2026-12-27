@@ -21,6 +21,6 @@
   "bundle": {
     "active": false,
     "icon": ["icons/icon.png", "icons/icon.icns", "icons/icon.ico"],
-    "iOS": { "frameworks": ["Accelerate", "CoreFoundation"], "minimumSystemVersion": "18.4" }
+    "iOS": { "frameworks": ["Accelerate", "CoreFoundation", "SafariServices"], "minimumSystemVersion": "18.4" }
   }
 }

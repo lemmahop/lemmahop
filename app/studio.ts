@@ -163,8 +163,8 @@ const prefs = JSON.parse(localStorage.getItem(store) || "{}");
 const native = !!window.__TAURI__;
 if (ios)
   for (const option of el<HTMLSelectElement>("tutor").options)
-    if (["claude", "chatgpt", "codex"].includes(option.value))
-      option.disabled = true;
+    // These are programs, and an iPad starts none.
+    if (["claude", "codex"].includes(option.value)) option.disabled = true;
 const linux =
   native &&
   /Linux/.test(navigator.userAgent) &&
@@ -211,7 +211,7 @@ async function refreshCLI() {
     native ? "Checking account…" : "Requires the desktop app.",
   );
   modelChoices([]);
-  if (!native || ios || !settingsVisible) return;
+  if (!native || !settingsVisible) return;
   try {
     const data = JSON.parse(
       await voiceIO.send({ op: "cliInfo", provider, account: place }),
@@ -227,7 +227,7 @@ async function refreshCLI() {
   }
 }
 click("checkLogin", refreshCLI);
-el("connectAI").hidden = el("switchAccount").hidden = !native || ios;
+el("connectAI").hidden = el("switchAccount").hidden = !native;
 for (const id of ["connectAI", "switchAccount"])
   click(id, () => {
     settings(false);
@@ -327,9 +327,7 @@ for (const k of ["speech", "tutor"] as const) {
     (native
       ? k === "speech"
         ? "local"
-        : ios
-          ? "router"
-          : "chatgpt"
+        : "chatgpt"
       : k === "speech"
         ? "server"
         : "router");
@@ -648,7 +646,7 @@ export const courseTutor = {
       Travel.infer({ ...c, op: "chat", prompt }, meter, valid, trace);
   },
   configure(callback?: ((worked?: boolean) => unknown) | null) {
-    if (native && !ios && Connect) Connect.open(callback);
+    if (native && Connect) Connect.open(callback);
     else courseTutor.settings(callback);
   },
   settings(callback?: (() => unknown) | null) {

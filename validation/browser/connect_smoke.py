@@ -43,15 +43,19 @@ DESKTOP = """(accounts=>{
     return null}}};
 })"""
 NONE = "{claude:{installed:false,signed:false},codex:{installed:false,signed:false},chatgpt:{signed:false}}"
+# It says that it is a Mac, but with a touch screen.
+IPAD = """Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)' });
+"""
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     errors = []
 
-    def page(accounts, used=None, **options):
+    def page(accounts, used=None, device="", **options):
         p = browser.new_context(reduced_motion="reduce", **options).new_page()
         p.set_default_timeout(30000)
         p.on("pageerror", lambda e: errors.append(str(e)))
-        p.add_init_script(DESKTOP + f"({accounts})")
+        p.add_init_script(device + DESKTOP + f"({accounts})")
         if used:
             p.add_init_script("localStorage['lemmahop-usage-1']??=JSON.stringify({%s:{calls:3,tokens:0,priced:0,cost:0,measured:0}})" % used)
         p.goto(URL)
@@ -314,6 +318,26 @@ with sync_playwright() as pw:
     p.evaluate("fail.tutor = {code:'login',message:''}; Tutor.ask({prompt:'x'}).catch(() => {})")
     p.click("#toasts button:text-is('Connect again')")
     assert p.is_visible("#connectAIs")
+
+    # An iPad starts no programs, but it can sign in with a ChatGPT plan.
+    p = page(NONE, device=IPAD, viewport={"width": 1024, "height": 1366})
+    p.wait_for_function("Tutor.settled()")
+    p.evaluate("courseTutor.configure()")
+    assert p.evaluate("[...document.querySelectorAll('#connectAIs [data-way]')].map(e => e.dataset.way)") == ["chatgpt", "router", "api"]
+    assert p.is_visible("[data-way=api]") and "Codex" not in p.inner_text("#connectAIs")
+    shot(p, "ipad")
+    p.evaluate("fail.login = 'No.'")
+    p.click("text=Continue with ChatGPT")
+    p.wait_for_selector("[data-way=chatgpt] .state.failed")
+    assert p.locator("[data-way=codex]").count() == 0
+    p.evaluate("delete fail.login")
+    p.click("text=Continue with ChatGPT")
+    p.wait_for_selector("[data-way=chatgpt].done")
+    assert p.evaluate(config)[0] == "chatgpt" and p.evaluate("Tutor.ready()")
+    p.click(".way.done button:text-is('Go on')")
+    # The form knows it as well. Only the programs cannot be chosen.
+    p.evaluate("courseTutor.settings()")
+    assert p.evaluate("[...document.querySelectorAll('#tutor option:disabled')].map(o => o.value).sort()") == ["claude", "codex"]
     assert not errors, errors
     browser.close()
 print("Connect passed")

@@ -192,15 +192,19 @@ pub fn run(request: Value, mut emit: impl FnMut(Value)) -> Result<Value, Value> 
         }
         "login" => login(&setup, provider, &ticket.0, &mut emit),
         "install" => install(&setup, provider, &ticket.0, script_url(provider)),
-        "router" => router(
-            "https://openrouter.ai",
-            &ticket.0,
-            &mut |url| {
-                open_page(url);
-                emit(json!({"url": url}));
-            },
-            crate::vault::save,
-        ),
+        "router" => {
+            let end = router(
+                "https://openrouter.ai",
+                &ticket.0,
+                &mut |url| {
+                    open_page(url);
+                    emit(json!({"url": url}));
+                },
+                crate::vault::save,
+            );
+            close_page();
+            end
+        }
         _ => Err(INPUT),
     }
     .map_err(|e| json!({"code": e.code, "message": e.message}))
@@ -528,7 +532,22 @@ fn web(link: &str) -> Option<url::Url> {
         && link.len() <= 4000)
         .then_some(url)
 }
+// iOS starts no programs. The app shows the page itself there, and closes it for None.
+type Browser = fn(Option<&str>);
+static BROWSER: std::sync::OnceLock<Browser> = std::sync::OnceLock::new();
+pub fn browser(show: Browser) {
+    let _ = BROWSER.set(show);
+}
+/// A sign-in has ended. Only a page inside the app can be closed from here.
+pub(crate) fn close_page() {
+    if let Some(show) = BROWSER.get() {
+        show(None)
+    }
+}
 pub(crate) fn open_page(url: &str) {
+    if let Some(show) = BROWSER.get() {
+        return show(Some(url));
+    }
     let mut cmd = if cfg!(target_os = "macos") {
         Command::new("open")
     } else if cfg!(windows) {

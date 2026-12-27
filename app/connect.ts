@@ -3,6 +3,7 @@
 // own keys are one click further down, for those who want them.
 import { h, icon } from "./dom.ts";
 import type { Child } from "./dom.ts";
+import { ios } from "./platform.ts";
 import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { Tutor, USAGE } from "./tutor.ts";
@@ -336,7 +337,10 @@ function draw() {
     // What stands in the order above needs no card of its own.
     listed = (id: string) =>
       all.length > 1 && state.row !== id && all.some((c) => c.provider === id),
-    further = Object.keys(programs).filter((id) => id !== lead && !listed(id));
+    // An iPad starts no programs.
+    further = ios
+      ? []
+      : Object.keys(programs).filter((id) => id !== lead && !listed(id));
   if (lead && !listed(lead)) rows.unshift(program(lead));
   if (through && further.includes("codex"))
     rows.push(program(further.splice(further.indexOf("codex"), 1)[0]));
@@ -376,34 +380,30 @@ function draw() {
       }),
     );
   }
+  const own = way({
+    id: "api",
+    name: "Your own key or server",
+    text: "For an API key or any server that speaks the API of OpenAI. You enter the address and the model.",
+    actions: button(using === "api" ? "Change" : "Enter it yourself", () => {
+      const done = after;
+      after = null;
+      dialog!.close();
+      courseTutor.settings(done);
+    }),
+  });
   rows.push(
-    h(
-      "details.moreWays",
-      {
-        open: others,
-        ontoggle: (e: Event) =>
-          (others = (e.currentTarget as HTMLDetailsElement).open),
-      },
-      h("summary", "Claude Code, Codex or your own key"),
-      h(
-        "div.aiWays",
-        further.map(program),
-        way({
-          id: "api",
-          name: "Your own key or server",
-          text: "For an API key or any server that speaks the API of OpenAI. You enter the address and the model.",
-          actions: button(
-            using === "api" ? "Change" : "Enter it yourself",
-            () => {
-              const done = after;
-              after = null;
-              dialog!.close();
-              courseTutor.settings(done);
-            },
-          ),
-        }),
-      ),
-    ),
+    ios
+      ? own
+      : h(
+          "details.moreWays",
+          {
+            open: others,
+            ontoggle: (e: Event) =>
+              (others = (e.currentTarget as HTMLDetailsElement).open),
+          },
+          h("summary", "Claude Code, Codex or your own key"),
+          h("div.aiWays", further.map(program), own),
+        ),
   );
   list.replaceChildren(...[chain()].filter((x) => x !== null), ...rows);
 }

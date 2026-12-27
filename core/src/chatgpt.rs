@@ -3,7 +3,7 @@
 // https://developers.openai.com/siwc/token-sharing-open-source
 // Tokens stay in the keyring and in this process. The page only learns the address of
 // the account.
-use crate::connect::{door, open_page, random, tell};
+use crate::connect::{close_page, door, open_page, random, tell};
 use crate::studio::field;
 use crate::tutor::{
     fail, http_fail, Fail, BUSY, CANCELLED, DISK, LIMIT, LOGIN, OFFLINE, TICK, TIMEOUT,
@@ -695,7 +695,7 @@ pub(crate) fn step(
     match op {
         "login" => {
             let emit = std::cell::RefCell::new(emit);
-            PLANS.login(
+            let end = PLANS.login(
                 place,
                 other,
                 cancelled,
@@ -704,7 +704,9 @@ pub(crate) fn step(
                     (emit.borrow_mut())(json!({"url": url}));
                 },
                 &mut || (emit.borrow_mut())(json!({"again": true})),
-            )
+            );
+            close_page();
+            end
         }
         "logout" => Ok(json!({"confirmed": PLANS.at(place)?.logout()})),
         _ => Ok(PLANS.at(place)?.who()),
