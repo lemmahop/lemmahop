@@ -663,17 +663,13 @@ const compact = ({ seen, answers }: NonNullable<Context>) =>
       const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
       return { picture: rest };
     });
-// Whoever is still speaking is done with that, and what they said goes along.
 function sendIt() {
-  if (!mic?.listening()) {
+  const go = () => {
     mic?.quiet();
-    return submit(input.value);
-  }
-  mic.finish().then((heard) => {
-    if (!heard || dock.hidden) return;
-    mic!.quiet();
     submit(input.value);
-  });
+  };
+  if (mic) mic.settled(go);
+  else go();
 }
 form.onsubmit = (e) => {
   e.preventDefault();
@@ -731,7 +727,9 @@ function microphone(
       ...(before ? [] : [" ", label]),
     );
   let stop: Stop | null = null,
-    watch = 0;
+    watch = 0,
+    writing: Promise<boolean> | null = null,
+    waiting = false;
   const state = (text = "Speak") => {
     label.textContent = tr(text);
     if (!before) return;
@@ -795,7 +793,13 @@ function microphone(
     note.lastElementChild!.before(
       Speech.panel(() => say("Ready. Press Speak and talk.")),
     );
-  async function write(sound: Awaited<ReturnType<Stop>>) {
+  const write = (sound: Awaited<ReturnType<Stop>>) => {
+    const mine: Promise<boolean> = transcribe(sound).finally(() => {
+      if (writing === mine) writing = null;
+    });
+    return (writing = mine);
+  };
+  async function transcribe(sound: Awaited<ReturnType<Stop>>) {
     button.disabled = true;
     state("Writing it down");
     let heard = false;
@@ -812,8 +816,12 @@ function microphone(
           sound,
         );
       say("");
-      if (text && !area.disabled) {
-        heard = !!text.trim();
+      if (!text?.trim()) {
+        say("I did not understand anything. Speak again, or type it.");
+        return false;
+      }
+      if (!area.disabled) {
+        heard = true;
         area.value = (area.value + " " + text.trim()).trim();
         area.dispatchEvent(new Event("input"));
         area.focus();
@@ -869,7 +877,19 @@ function microphone(
     before.before(button);
     box.before(label, note);
   } else box.append(button, note);
-  return { listening: () => !!stop, finish, quiet: () => say("") };
+  return {
+    quiet: () => say(""),
+    // Whoever sends while they speak is done with that, and what they said goes along.
+    // If it cannot be written down, nothing is sent.
+    settled(send: () => unknown) {
+      if (!stop && !writing) return void send();
+      if (waiting) return;
+      waiting = true;
+      (stop ? finish() : writing!)
+        .then((heard) => heard && button.getClientRects().length && send())
+        .finally(() => (waiting = false));
+    },
+  };
 }
 
 // --- a different version of a lesson ----------------------------------------------

@@ -30,16 +30,20 @@ export function wish(
       "aria-label": placeholder,
     }),
     box = h("div.answerBox", area);
-  Pip.microphone(area, box);
+  const mic = Pip.microphone(area, box),
+    go = () => {
+      const text = area.value.trim();
+      if (!text) return area.focus();
+      if (!Tutor.ready()) return courseTutor.configure(() => send(text));
+      send(text);
+    };
   return h(
     "form.toolWish",
     {
       onsubmit(e) {
         e.preventDefault();
-        const text = area.value.trim();
-        if (!text) return area.focus();
-        if (!Tutor.ready()) return courseTutor.configure(() => send(text));
-        send(text);
+        if (mic) mic.settled(go);
+        else go();
       },
     },
     box,

@@ -829,6 +829,8 @@ interface Control {
   spot?: Place;
   // What has a name in a practice tool.
   things?(): string[];
+  // Calls "send" once nobody is speaking any more.
+  settled?(send: () => unknown): void;
   // Instead of the usual one, for a gap inside the question.
   prompt?: HTMLElement;
   answer?(): Answer;
@@ -1241,10 +1243,11 @@ const inputs: Makers = {
       }
     };
     const box = h("div.answerBox", area);
-    Pip.microphone?.(area, box, () => s.prompt);
+    const mic = Pip.microphone?.(area, box, () => s.prompt);
     return {
       el: box,
       answer: () => area.value.trim(),
+      settled: mic?.settled,
       ready: () => true,
       focus: () => area.focus({ preventScroll: true }),
       show() {},
@@ -1966,7 +1969,11 @@ function check(
         s.kind === "choice"
           ? null
           : item.ready!() || open
-            ? () => submit(item.answer!())
+            ? () => {
+                const send = () => submit(item.answer!());
+                if (item.settled) item.settled(send);
+                else send();
+              }
             : null,
       hint: !s.guess && s.hint && !hinted && !test ? hint : null,
       unsure: s.guess ? null : unsure,

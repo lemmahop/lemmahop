@@ -2468,4 +2468,6 @@ Words.add("de", {
     "„{}“ war nach {} Tagen noch da. So lange hast du bisher nichts behalten.",
   "“{}”": "„{}“",
   "Speak your question": "Frage einsprechen",
+  "I did not understand anything. Speak again, or type it.":
+    "Ich habe nichts verstanden. Sprich noch einmal oder tippe es ein.",
 });

@@ -2421,4 +2421,6 @@ Words.add("tr", {
     "“{}” {} gün sonra hâlâ aklındaydı. Şimdiye kadarki en uzunu bu.",
   "“{}”": "“{}”",
   "Speak your question": "Sorunu sesli sor",
+  "I did not understand anything. Speak again, or type it.":
+    "Hiçbir şey anlayamadım. Yeniden konuş ya da yaz.",
 });

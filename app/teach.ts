@@ -249,7 +249,7 @@ function show(data: { course: string; path: string; fresh?: boolean }) {
   area.value = "";
   area.disabled = go.disabled = end.disabled = false;
   if (!box.querySelector("button"))
-    Pip.microphone(
+    mic = Pip.microphone(
       area,
       box,
       () => run?.turns.findLast((t) => "lemma" in t)?.lemma || "",
@@ -295,6 +295,7 @@ const place = () =>
     over: run!.path.name,
     back: () => App.go("course", { id: run!.course }),
   })!;
+let mic: ReturnType<typeof Pip.microphone>;
 async function tell() {
   const text = area.value.trim();
   if (!text || run!.busy || run!.over) return;
@@ -559,7 +560,8 @@ async function review() {
   said.append(card);
   card.scrollIntoView({ block: "start", behavior: "smooth" });
 }
-go.onclick = tell;
+const send = () => (mic ? mic.settled(tell) : tell());
+go.onclick = send;
 // Nobody should learn only afterwards what was missing.
 end.onclick = () => {
   if (run!.busy) return;
@@ -576,7 +578,7 @@ hint.onclick = () => {
 area.onkeydown = (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
-    tell();
+    send();
   }
 };
 App.register("teach", {

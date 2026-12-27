@@ -2446,4 +2446,6 @@ Words.add("es", {
     "«{}» seguía ahí después de {} días. Es tu récord hasta ahora.",
   "“{}”": "«{}»",
   "Speak your question": "Decir tu pregunta en voz alta",
+  "I did not understand anything. Speak again, or type it.":
+    "No he entendido nada. Vuelve a hablar o escríbelo.",
 });

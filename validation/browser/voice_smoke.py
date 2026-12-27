@@ -19,7 +19,7 @@ class Quiet(SimpleHTTPRequestHandler):
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
 APP = """(()=>{
-  window.ops=[];window.sent=[];window.broken=false;
+  window.ops=[];window.sent=[];window.broken=window.silent=window.held=false;
   // What lies on the disk, and how far a download is.
   const sizes={tiny:77691713,base:147951465,small:487601967,turbo:574041195};
   window.disk={here:[],files:['/models/large.bin','/models/other.bin'],loading:null,end:null};
@@ -37,7 +37,7 @@ APP = """(()=>{
     if(op==='speechStop'){disk.end('The download was stopped.');return ''}
     if(op==='speechRemove'){disk.here=disk.here.filter((m)=>m!==r.model);return ''}
     if(op==='voice')sent.push({model:r.model,path:r.path,prompt:r.prompt});
-    if(op==='voice'){if(broken)throw 'Server gone.';return ' Because the goal was met. '}
+    if(op==='voice'){if(broken)throw 'Server gone.';while(held)await new Promise((r)=>setTimeout(r,20));if(silent)return ' ';return ' Because the goal was met. '}
     return null}}};
 })()"""
 
@@ -123,6 +123,37 @@ def asking(p):
     assert p.evaluate("sent.length") == n
 
 
+def answering(p):
+    # Whoever compares their answer while they speak is not judged on an empty one.
+    p.evaluate("""()=>{const c=structuredClone(Courses.bundled('chance')),t=c.areas[0].lessons[0];
+      const ask=(prompt)=>({type:'check',kind:'explain',prompt,answer:'Because.',points:['why'],why:'So.'});
+      t.steps=[ask('Why one?'),{type:'text',text:'Done.'}];t.cards=[];
+      Courses.add({id:'v',name:'V',pages:[],done:[],areas:[{...c.areas[0],lessons:[{...t,id:'v1'}]}]});App.go('lesson',{course:'v',lesson:'v1',fresh:true})}""")
+    speak, area = p.locator("#lesson button[title='Speak your answer']"), p.locator("#lesson .check textarea")
+    listen = lambda: (speak.click(), p.wait_for_selector("#lesson button:has-text('Listening')"))
+    # It cannot be written down, or there was nothing to hear: the question stays open.
+    p.evaluate("broken=true")
+    listen()
+    p.click("#deck button.primary")
+    p.wait_for_selector("#lesson .notice:has-text('Your recording is still here')")
+    assert area.is_enabled()
+    p.evaluate("broken=false;silent=true")
+    listen()
+    p.click("#deck button.primary")
+    p.wait_for_selector("#lesson .notice:has-text('I did not understand anything')")
+    assert area.is_enabled() and area.input_value() == ""
+    # Also with the keyboard, and while it is still being written down.
+    p.evaluate("silent=false;held=true")
+    listen()
+    p.click("#deck button.primary")
+    p.wait_for_selector("#lesson button:has-text('Writing it down')")
+    p.click("#deck button.primary")
+    assert area.is_enabled()
+    p.evaluate("held=false")
+    p.wait_for_function("document.querySelector('#lesson .check textarea').disabled")
+    assert area.input_value() == "Because the goal was met."
+
+
 def choosing(p, shot):
     # The settings: a larger model, a stopped download, a file of one's own.
     p.click("#gear")
@@ -197,6 +228,7 @@ for motion in ("no-preference", "reduce"):
         p.wait_for_timeout(300)
         speaking(p)
         asking(p)
+        answering(p)
         choosing(p, motion == "reduce" and os.environ.get("SHOTS") and os.environ["SHOTS"] + "/speech.png")
         cheering(p, motion != "reduce")
         assert not errors, errors

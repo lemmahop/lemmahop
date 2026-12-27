@@ -2464,4 +2464,6 @@ Words.add("fr", {
     "« {} » était encore là après {} jours. C’est ton record jusqu’ici.",
   "“{}”": "« {} »",
   "Speak your question": "Poser ta question à voix haute",
+  "I did not understand anything. Speak again, or type it.":
+    "Je n’ai rien compris. Reparle, ou écris-le.",
 });
