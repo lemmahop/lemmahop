@@ -2863,6 +2863,15 @@ label.speechModel {
   border-color: var(--violet);
   background: var(--violet-soft);
 }
+.rated {
+  margin-top: 14px;
+}
+.rated .grades {
+  margin-top: 8px;
+}
+.ratings {
+  margin-top: 14px;
+}
 
 #deck {
   position: fixed;

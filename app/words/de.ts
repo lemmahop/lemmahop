@@ -2480,4 +2480,5 @@ Words.add("de", {
   "Remove the wire to {}": "Leitung zu {} entfernen",
   "I did not understand anything. Speak again, or type it.":
     "Ich habe nichts verstanden. Sprich noch einmal oder tippe es ein.",
+  "Change how easy it was": "Ändern, wie leicht es fiel",
 });

@@ -2476,4 +2476,5 @@ Words.add("fr", {
   "Remove the wire to {}": "Retirer le fil vers {}",
   "I did not understand anything. Speak again, or type it.":
     "Je n’ai rien compris. Reparle, ou écris-le.",
+  "Change how easy it was": "Changer le niveau de facilité",
 });

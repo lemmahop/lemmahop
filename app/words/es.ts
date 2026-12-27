@@ -2458,4 +2458,5 @@ Words.add("es", {
   "Remove the wire to {}": "Quitar el cable a {}",
   "I did not understand anything. Speak again, or type it.":
     "No he entendido nada. Vuelve a hablar o escríbelo.",
+  "Change how easy it was": "Cambiar lo fácil que fue",
 });

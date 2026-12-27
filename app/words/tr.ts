@@ -2433,4 +2433,5 @@ Words.add("tr", {
   "Remove the wire to {}": "{} bağlantısını kaldır",
   "I did not understand anything. Speak again, or type it.":
     "Hiçbir şey anlayamadım. Yeniden konuş ya da yaz.",
+  "Change how easy it was": "Ne kadar kolay olduğunu değiştir",
 });

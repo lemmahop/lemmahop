@@ -39,6 +39,7 @@ import { openPythonNotebook } from "./notebook.ts";
 import { Flight } from "./flight.ts";
 import type { Place } from "./flight.ts";
 import { Pip } from "./pip.ts";
+import { Rating } from "./rating.ts";
 import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
@@ -127,8 +128,15 @@ interface Beat {
   back?: boolean;
   // Says when it comes back.
   when?: HTMLElement;
-  // The course before this answer was counted, should Pip find that it was right.
+  // When each grade would bring it back.
+  plan?: string[];
+  // The course before this answer was counted, should Pip find that it was right or the
+  // learner change the rating, and when that was.
   before?: Course;
+  time?: number;
+  // How easy the learner said it was. "rerate" takes another word for it.
+  grade?: Grade;
+  rerate?: (g: Grade) => void;
   did?: (() => void) | null;
 }
 // A question that comes again: where in the lesson, which step, and how often.
@@ -196,6 +204,8 @@ interface Run {
   skips?: number;
   slow?: number;
   grade?: Grade;
+  // The lesson is over. This counts it once more, with another grade.
+  recount?: () => void;
   peeked?: boolean;
   shown?: HTMLElement[];
   // The keys of the open question.
@@ -2406,6 +2416,58 @@ const days = (beat: Beat) => {
     Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
   );
 };
+const GRADES = ["Forgot", "Shaky", "Got it", "Easy"];
+// The four grades to choose from, with the time until the next recall.
+const grades = (plan: string[], pick: (g: Grade) => void) =>
+  GRADES.map((name, i) =>
+    h(
+      "button",
+      { onclick: () => pick((i + 1) as Grade) },
+      h("span", name),
+      h("small", plan[i]),
+    ),
+  );
+const choose = (buttons: HTMLElement[], g = 0) =>
+  buttons.forEach((b, i) => b.classList.toggle("suggested", i + 1 === g));
+// The page has moved on since. Here the learner can still change what they said.
+function said(beat: Beat) {
+  const el = h("div.rated"),
+    name = beat.from?.lesson.name;
+  function closed() {
+    el.replaceChildren(
+      h(
+        "small",
+        name ? [math("span", tr`“${name}”: `)] : "",
+        h("strong", GRADES[beat.grade! - 1]),
+        " · ",
+        h("button.link", { onclick: open }, "Change"),
+      ),
+    );
+  }
+  function open() {
+    const buttons = grades(beat.plan!, (g) => {
+      beat.rerate!(g);
+      closed();
+      el.querySelector("button")?.focus({ preventScroll: true });
+    });
+    choose(buttons, beat.grade);
+    el.replaceChildren(
+      h(
+        "small",
+        name ? math("span", tr`“${name}”: `) : "",
+        tr("How well did it come to you?"),
+      ),
+      h(
+        "div.grades",
+        { role: "group", "aria-label": "How well did you remember it?" },
+        buttons,
+      ),
+    );
+    buttons[beat.grade! - 1].focus({ preventScroll: true });
+  }
+  closed();
+  return el;
+}
 // The learner decides how it went. The tutor only suggests.
 function rate(
   beat: Beat,
@@ -2414,23 +2476,14 @@ function rate(
   box: HTMLElement,
   label: string,
 ) {
-  const names = ["Forgot", "Shaky", "Got it", "Easy"],
+  const mine = run!,
     where = beat.from
       ? { course: beat.from.course.id, id: beat.from.lesson.id }
       : { course: run!.course!, id: run!.lesson!.id },
-    plan = Memory.preview(Courses.get(where.course)!, where.id);
-  let chosen = false;
-  const buttons = names.map((name, i) =>
-    h(
-      "button",
-      { onclick: () => pick((i + 1) as Grade) },
-      h("span", name),
-      h(
-        "small",
-        run!.mode === "learn" && run!.redo ? "" : Memory.distance(plan[i]),
-      ),
+    plan = Memory.preview(Courses.get(where.course)!, where.id).map((days) =>
+      mine.mode === "learn" && mine.redo ? "" : Memory.distance(days),
     ),
-  );
+    buttons = grades(plan, (g) => (beat.grade ? beat.rerate!(g) : pick(g)));
   const row = h(
     "div.grades",
     { role: "group", "aria-label": "How well did you remember it?" },
@@ -2447,39 +2500,51 @@ function rate(
   run!.key = (n) => buttons[n - 1]?.click();
   run!.hint = null;
   function pick(g: Grade) {
-    if (chosen) return;
-    chosen = true;
-    for (const b of buttons) b.disabled = true;
-    mark(g);
-    beat.result = g >= 3 ? "right" : "missed";
+    if (beat.grade) return;
+    settle(g);
     if (g >= 3) cheer(buttons[g - 1]);
-    if (run!.mode === "recall") {
+    if (mine.mode === "recall") {
       if (!beat.again) remember(beat, g, r);
       if (g === Memory.AGAIN && !beat.again && !beat.back)
-        run!.beats.push(secondTry(beat));
-    } else run!.grade = g;
+        mine.beats.push(secondTry(beat));
+    }
     if (r.verdict?.misconception)
       run!.wrong.push({
         prompt: s.prompt,
         thought: r.answer as string,
         why: r.verdict.misconception,
       });
+    beat.plan = plan;
     step();
+    // In a lesson the grades are still in view above, and at the end they come again.
+    if (mine.mode === "recall" && !beat.again && mine.beats[mine.at])
+      list.append(said(beat));
   }
-  const mark = (g = 0) =>
-    buttons.forEach((b, i) => b.classList.toggle("suggested", i + 1 === g));
+  function settle(g: Grade) {
+    beat.grade = g;
+    beat.result = g >= 3 ? "right" : "missed";
+    choose(buttons, g);
+    if (mine.mode === "learn")
+      mine.grade = mine.beats.findLast((b) => b.grade)!.grade;
+  }
+  beat.rerate = (g) => {
+    if (g === beat.grade) return;
+    settle(g);
+    if (mine.mode === "learn") mine.recount?.();
+    else if (!beat.again) again(mine, beat, g, r);
+  };
   // The learner decides, with or without waiting for Pip.
   function suggest() {
     const g = r.suggested as Grade | 0;
-    mark(g);
+    choose(buttons, g);
     controls({
-      label: g ? names[g - 1] : "",
+      label: g ? GRADES[g - 1] : "",
       act: g ? () => pick(g) : null,
     });
   }
   const mode = run!.mode;
   r.arrived = () => {
-    if (!chosen) return box.isConnected && suggest();
+    if (!beat.grade) return box.isConnected && suggest();
     // Too late for this lesson, but not for the next ones.
     if (r.verdict?.misconception && mode === "learn")
       Courses.update(where.course, (c) =>
@@ -2662,7 +2727,33 @@ function acquit(
     beat.answer.result = "right";
   }
   beat.result = "right";
-  // It does not have to come again.
+  const moot = dropAgain(mine, beat, s);
+  if (beat.from) {
+    const { before } = beat;
+    if (before)
+      Courses.update(place.course, (c) =>
+        Objection.acquit(c, before, place.id, beat.card),
+      );
+    for (const r of mine.results)
+      if (r.lesson.id === place.id && !r.back) r.grade = Memory.GOOD;
+    if (!beat.back) beat.when?.replaceChildren(h("span", upNext(beat)));
+  } else if (Courses.done(Courses.get(place.course)!, place.id))
+    Courses.update(place.course, (c) => Objection.forget(c, place.id, notes));
+  if (run !== mine || App.view() !== "lesson") return;
+  // They may be looking at it again just now.
+  if (moot) return passOver(mine);
+  bookmark();
+  advance(mine.at);
+  if (mine.beats[mine.at] !== beat || !beat.answer) return;
+  controls({ label: onward(), act: step });
+}
+function passOver(mine: Run) {
+  for (const el of mine.shown || []) el.remove();
+  advance(mine.at);
+  showBeat();
+}
+// It does not have to come again. Tells whether it is asked again just now.
+function dropAgain(mine: Run, beat: Beat, s: Step) {
   const gone = (b: Beat) =>
     !!b.again &&
     !b.answer &&
@@ -2681,40 +2772,55 @@ function acquit(
       .more!.filter((_, i) => i !== k)
       .map(([a, ...rest]) => [a > at ? a - 1 : a, ...rest]);
   }
-  if (beat.from) {
-    const { before } = beat;
-    if (before)
-      Courses.update(place.course, (c) =>
-        Objection.acquit(c, before, place.id, beat.card),
-      );
-    for (const r of mine.results)
-      if (r.lesson.id === place.id && !r.back) r.grade = Memory.GOOD;
-    if (!beat.back) beat.when?.replaceChildren(h("span", upNext(beat)));
-  } else if (Courses.done(Courses.get(place.course)!, place.id))
-    Courses.update(place.course, (c) => Objection.forget(c, place.id, notes));
-  if (run !== mine || App.view() !== "lesson") return;
-  // They may be looking at it again just now.
-  if (moot) {
-    for (const el of mine.shown || []) el.remove();
-    advance(mine.at);
-    return showBeat();
-  }
-  bookmark();
-  advance(mine.at);
-  if (mine.beats[mine.at] !== beat || !beat.answer) return;
-  controls({ label: onward(), act: step });
+  return moot;
 }
 function remember(beat: Beat, grade: Grade, r: Finished) {
   beat.before = Courses.get(beat.from!.course.id);
+  beat.time = Date.now();
+  count(run!, beat, grade, r);
+  run!.results.push({
+    course: beat.from!.course.id,
+    lesson: beat.from!.lesson,
+    grade,
+    back: beat.back,
+    sure: r.sure,
+  });
+}
+// Another grade for a recall that is counted already, as if it had been the first one.
+function again(mine: Run, beat: Beat, grade: Grade, r: Finished) {
+  const { course, lesson } = beat.from!,
+    row = mine.results.find(
+      (x) => x.course === course.id && x.lesson.id === lesson.id,
+    );
+  if (!Courses.get(course.id)) return;
+  Courses.update(course.id, (c) =>
+    Rating.undo(c, beat.before!, lesson.id, beat.time!),
+  );
+  beat.back = false;
+  count(mine, beat, grade, r);
+  if (row) Object.assign(row, { grade, back: beat.back });
+  const moot = dropAgain(mine, beat, beat.steps[0]);
+  if (run !== mine || App.view() !== "lesson") return;
+  if (mine.recount) return mine.recount();
+  if (
+    grade === Memory.AGAIN &&
+    !beat.back &&
+    !mine.beats.some((b) => b.again && b.from === beat.from)
+  )
+    mine.beats.push(secondTry(beat));
+  if (moot) return passOver(mine);
+  advance(mine.at);
+}
+function count(mine: Run, beat: Beat, grade: Grade, r: Finished) {
   const { course, lesson } = beat.from!,
     right = grade > Memory.AGAIN,
-    miss = run!.wrong.at(-1);
+    miss = mine.wrong.at(-1);
   Courses.update(course.id, (c) =>
     Journey.record(
       // Knowing it twice on one day says nothing about next month.
-      run!.practice && right && Memory.today(c, lesson.id)
+      mine.practice && right && Memory.today(c, lesson.id)
         ? c
-        : Memory.rate(c, lesson.id, grade),
+        : Memory.rate(c, lesson.id, grade, beat.time),
       lesson.id,
       right,
       "recall",
@@ -2725,7 +2831,12 @@ function remember(beat: Beat, grade: Grade, r: Finished) {
             (miss?.prompt === Lesson.asked(beat.steps[0] as Check, "___")
               ? miss!.why
               : undefined),
-      { g: grade, q: beat.card, ...(r.sure ? { u: 1 as const } : {}) },
+      {
+        time: beat.time!,
+        g: grade,
+        q: beat.card,
+        ...(r.sure ? { u: 1 as const } : {}),
+      },
     ),
   );
   // A skipped idea has to prove itself once. If it is gone, the lesson returns.
@@ -2736,27 +2847,28 @@ function remember(beat: Beat, grade: Grade, r: Finished) {
     } else if (grade >= Memory.GOOD)
       Courses.update(course.id, (c) => Placement.confirm(c, lesson.id));
   }
-  run!.results.push({
-    course: course.id,
-    lesson,
-    grade,
-    back: beat.back,
-    sure: r.sure,
-  });
 }
 
 // --- endings ------------------------------------------------------------------
 function finish() {
   list.classList.remove("closed");
   if (run!.mode === "recall") return finishRecall();
-  const { course, lesson } = run as Studying,
-    share = run!.asked ? run!.right / run!.asked : 1;
+  const mine = run as Studying,
+    { course, lesson } = mine,
+    share = mine.asked ? mine.right / mine.asked : 1,
+    was = Courses.get(course)!,
+    time = Date.now();
   // The final question counts most. Many misses on the way make it less certain.
-  let grade = run!.grade || (share > 0.6 ? Memory.GOOD : Memory.HARD);
-  if (run!.peeked || share < 0.5) grade = Math.min(grade, Memory.HARD) as Grade;
-  const before = Courses.done(Courses.get(course)!, lesson.id);
+  function graded() {
+    const grade = mine.grade || (share > 0.6 ? Memory.GOOD : Memory.HARD);
+    return mine.peeked || share < 0.5
+      ? (Math.min(grade, Memory.HARD) as Grade)
+      : grade;
+  }
+  const before = Courses.done(was, lesson.id),
+    counts = !(before && mine.redo);
   Courses.update(course, (c) => {
-    let next = before && run!.redo ? c : Memory.rate(c, lesson.id, grade);
+    let next = counts ? Memory.rate(c, lesson.id, graded(), time) : c;
     if (!before) next = { ...next, done: [...next.done, lesson.id] };
     const wrong = [
       ...new Map(run!.wrong.map((w) => [w.prompt, w])).values(),
@@ -2780,11 +2892,23 @@ function finish() {
   bookmark(false);
   const certified = Certificate.settle(course).given;
   const c = Courses.get(course)!,
-    m = Memory.get(c, lesson.id)!,
-    when = Math.max(
-      1,
-      Math.round((m.due - Memory.morning(Date.now(), 0)) / Memory.DAY),
-    ),
+    planted = () => {
+      const when = Memory.distance(
+        Math.max(
+          1,
+          Math.round(
+            (Memory.get(Courses.get(course)!, lesson.id)!.due -
+              Memory.morning(time, 0)) /
+              Memory.DAY,
+          ),
+        ),
+      );
+      return before
+        ? tr`Refreshed. The next recall is ${when}.`
+        : tr`Planted. It needs a short recall ${when}, or it fades.`;
+    },
+    due = h("p", { role: "status" }, planted()),
+    rated = mine.beats.findLast((b) => b.grade),
     upcoming: { id: string; name: string } | undefined =
       Courses.next(c) || Writer.coming(c),
     place = Courses.find(c, lesson.id),
@@ -2825,12 +2949,8 @@ function finish() {
     "div.step.finish.enter",
     canvas,
     heading,
-    h(
-      "p",
-      before
-        ? tr`Refreshed. The next recall is ${Memory.distance(when)}.`
-        : tr`Planted. It needs a short recall ${Memory.distance(when)}, or it fades.`,
-    ),
+    due,
+    counts && rated && said(rated),
     run!.asked > 0 &&
       h(
         "small",
@@ -2900,6 +3020,22 @@ function finish() {
   );
   list.append(end);
   grow();
+  if (counts)
+    mine.recount = () => {
+      if (!Courses.get(course)) return;
+      Courses.update(course, (c) =>
+        Memory.rate(
+          Rating.memory(c, was, lesson.id),
+          lesson.id,
+          graded(),
+          time,
+        ),
+      );
+      due.replaceChildren(planted());
+      if (run !== mine) return;
+      grow();
+      advance(mine.at);
+    };
   const go = run!.then,
     soon = h("small");
   // A lesson that is added below comes before the one that was next.
@@ -3007,13 +3143,9 @@ const betting = (n: number, right: number) =>
     : right === n
       ? tr`You were sure ${n} times and always right.`
       : tr`You were right ${right} of the ${n} times you were sure.`;
-function finishRecall() {
-  list.replaceChildren();
-  const kept = run!.results.filter((r) => r.grade > 1).length,
-    then =
-      run!.next &&
-      Courses.get(run!.next.course) &&
-      Courses.find(Courses.get(run!.next.course)!, run!.next.lesson);
+// What came of a recall. It changes when the learner corrects a rating.
+function paintResult(canvas: HTMLCanvasElement, result: HTMLElement) {
+  const kept = run!.results.filter((r) => r.grade > 1).length;
   const rows = run!.results.map((r) => {
     if (r.back)
       return h(
@@ -3051,36 +3183,32 @@ function finishRecall() {
       ),
     bets = run!.results.filter((r) => r.sure),
     won = bets.filter((r) => r.grade >= Memory.GOOD).length;
-  const canvas = h("canvas", {
-    width: 520,
-    height: 260,
-    style: "height:130px",
-  });
-  const end = h(
-    "div.step.finish.enter",
-    canvas,
-    h(
-      "h2",
-      kept === run!.results.length
-        ? "All of it is still there"
-        : kept
-          ? tr`${kept} of ${run!.results.length} still there`
-          : "Good that you checked",
-    ),
-    h(
-      "p",
-      kept === run!.results.length
-        ? run!.practice
-          ? "You can practise again whenever you want. Other questions come then."
-          : "Each of these can now rest longer."
-        : "What you missed comes back tomorrow. That’s normal, and remembering it then helps you keep it.",
-    ),
-    record && h("p.lasted", record),
-    bets.length > 0 && h("small", betting(bets.length, won)),
-    h("div.nextList", rows),
+  result.replaceChildren(
+    ...([
+      h(
+        "h2",
+        kept === run!.results.length
+          ? "All of it is still there"
+          : kept
+            ? tr`${kept} of ${run!.results.length} still there`
+            : "Good that you checked",
+      ),
+      h(
+        "p",
+        kept === run!.results.length
+          ? run!.practice
+            ? "You can practise again whenever you want. Other questions come then."
+            : "Each of these can now rest longer."
+          : "What you missed comes back tomorrow. That’s normal, and remembering it then helps you keep it.",
+      ),
+      record && h("p.lasted", record),
+      bets.length > 0 && h("small", betting(bets.length, won)),
+      h("div.nextList", rows),
+    ].filter(Boolean) as Node[]),
   );
   const g = canvas.getContext("2d")!;
-  g.scale(2, 2);
+  g.setTransform(2, 0, 0, 2, 0, 0);
+  g.clearRect(0, 0, 260, 130);
   const planted = run!.results.filter((r) => !r.back);
   planted.slice(0, 7).forEach((r, i, all) => {
     const m = Memory.get(Courses.get(r.course)!, r.lesson.id);
@@ -3090,6 +3218,37 @@ function finishRecall() {
     Flora.plant(g, r.lesson.id, Memory.stage(m), false, Theme.light());
     g.restore();
   });
+}
+function finishRecall() {
+  list.replaceChildren();
+  const mine = run!,
+    rated = mine.beats.filter((b) => b.grade && !b.again),
+    then =
+      mine.next &&
+      Courses.get(mine.next.course) &&
+      Courses.find(Courses.get(mine.next.course)!, mine.next.lesson);
+  const canvas = h("canvas", {
+      width: 520,
+      height: 260,
+      style: "height:130px",
+    }),
+    result = h("div", { style: "display:contents" });
+  paintResult(canvas, result);
+  mine.recount = () => {
+    paintResult(canvas, result);
+    advance(mine.at);
+  };
+  const end = h(
+    "div.step.finish.enter",
+    canvas,
+    result,
+    rated.length > 0 &&
+      h(
+        "details.ratings",
+        h("summary", "Change how easy it was"),
+        rated.map(said),
+      ),
+  );
   list.append(end);
   for (const id of new Set(run!.results.map((r) => r.course)))
     if (Certificate.settle(id).sealed)
