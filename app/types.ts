@@ -432,6 +432,19 @@ export interface Evidence {
   n?: number;
   p?: number;
 }
+// The lines of one idea on the cheat sheet.
+export interface SheetEntry {
+  time: number;
+  idea: string;
+  formula?: string;
+  code?: string;
+  lang?: string;
+  // What goes wrong easily, or what went wrong for this learner.
+  watch?: string;
+  // What the learner wrote instead of the idea.
+  own?: string;
+  off?: boolean;
+}
 // Something a learner did not know when they wrote code. Their failed tries showed it.
 export interface Gap {
   // The last change, and when it showed for the last time.
@@ -569,6 +582,8 @@ export interface Course {
   rewrites?: Record<string, LessonData>;
   // The latest question that Pip wrote for a recall, and the texts of those before.
   fresh?: Record<string, { time: number; check: Check; old?: string[] }>;
+  // The cheat sheet, by lesson.
+  sheet?: Record<string, SheetEntry>;
   scenery?: Record<string, Scene>;
   // Landscapes by path, from earlier versions.
   biomes?: Record<string, string>;

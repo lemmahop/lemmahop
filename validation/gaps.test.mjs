@@ -143,3 +143,14 @@ test("two devices keep the latest word about a gap", () => {
   assert.equal(a.clear, true);
   assert.ok(b && c);
 });
+test("two devices keep the newer line on the cheat sheet", () => {
+  const with_ = (time, idea) => ({
+      courses: [{ ...course({}), sheet: { t1: { time, idea } } }],
+    }),
+    merged = mergeProgress(
+      with_(1, "old"),
+      with_(3, "new"),
+      with_(2, "middle"),
+    );
+  assert.equal(merged.courses[0].sheet.t1.idea, "new");
+});

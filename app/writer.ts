@@ -42,6 +42,7 @@ import type {
   Course,
   ExplainCheck,
   LessonData,
+  SheetEntry,
   Outline,
   Page,
   Passage,
@@ -1486,6 +1487,83 @@ async function renew(courseId: string) {
     timer = setTimeout(pump, 300);
   }
 }
+// The language of its coding task. One without a name is Python.
+function programming(t: LessonData) {
+  const task = Lesson.steps(t).find((s) => CodeTask.is(s)) as
+    { lang?: string } | undefined;
+  return task && (task.lang || "python");
+}
+// A lesson can show a program without asking for one.
+const shownIn = (t: LessonData) =>
+  programming(t) ||
+  (
+    Lesson.steps(t).find((s) => (s as { lang?: string }).lang) as
+      { lang?: string } | undefined
+  )?.lang;
+// The lines of these ideas for the cheat sheet.
+async function cheat(
+  c: Course,
+  list: LessonData[],
+  signal?: AbortSignal,
+): Promise<{ id: string; entry: Omit<SheetEntry, "time"> }[]> {
+  const text = (v: unknown, most: number) =>
+      typeof v === "string" && v.trim() && v.length <= most
+        ? v.trim()
+        : undefined,
+    reply = await Tutor.json(
+      {
+        ...Prompts.cheat(
+          c.name,
+          list.map((t, i) => ({
+            n: i + 1,
+            lesson: t.name,
+            can: t.can,
+            taught: Lesson.steps(t)
+              .flatMap((s) =>
+                s.type === "text"
+                  ? [s.text]
+                  : s.type === "example"
+                    ? s.steps.map((x) => Lesson.line(x, s.lang))
+                    : s.type === "check" && !s.guess && s.why
+                      ? [s.why]
+                      : [],
+              )
+              .join("\n")
+              .slice(0, 3000),
+            code: shownIn(t),
+            missed: c.evidence?.[t.id]?.findLast((e) => e.confusion)?.confusion,
+          })),
+        ),
+        kind: "background",
+        urgent: true,
+        title: "Writing your cheat sheet",
+        signal,
+      },
+      (v) =>
+        Array.isArray(v?.entries) &&
+        v.entries.some((x: any) => text(x?.idea, 600))
+          ? []
+          : ["Return the list of entries."],
+    );
+  return reply.entries.flatMap((x: any) => {
+    const t = list[x?.n - 1],
+      idea = text(x?.idea, 600);
+    if (!t || !idea) return [];
+    const lang = shownIn(t);
+    return [
+      {
+        id: t.id,
+        entry: {
+          idea,
+          formula: text(x.formula, 500),
+          code: lang && text(x.code, 800),
+          lang,
+          watch: text(x.watch, 400),
+        },
+      },
+    ];
+  });
+}
 // One new question for each of these ideas, those that somebody else could solve.
 // For an exam an idea can be on the list twice.
 async function questions(
@@ -1510,10 +1588,7 @@ async function questions(
             last_kind: Recall.lastKind(c, t),
             missed: c.evidence?.[t.id]?.findLast((e) => e.type === "recall")
               ?.confusion,
-            code: (
-              Lesson.steps(t).find((s) => CodeTask.is(s)) as
-                { lang?: string } | undefined
-            )?.lang,
+            code: programming(t),
           })),
           exam,
         ),
@@ -2025,6 +2100,7 @@ export const Writer = {
   smaller,
   headStart,
   questions,
+  cheat,
   placement,
   drop,
   mode,

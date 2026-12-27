@@ -2336,4 +2336,29 @@ Words.add("de", {
   "{}{} on another device and could not be searched.":
     "{}{} auf einem anderen Gerät, dort kann hier nicht gesucht werden.",
   "Search what you learned": "Durchsuchen, was du gelernt hast",
+  "Cheat sheet": "Spickzettel",
+  "Writing your cheat sheet": "Schreibt deinen Spickzettel",
+  "Change “{}”": "„{}“ ändern",
+  "Watch out": "Aufpassen",
+  "Your words for “{}”": "Deine Worte für „{}“",
+  "In your own words it stays with you best. **bold**, `code` and $k^2$ work here.":
+    "In deinen eigenen Worten merkst du es dir am besten. Du kannst **fett**, `Code` und $k^2$ schreiben.",
+  "Leave it out": "Weglassen",
+  "The page could not be printed.": "Die Seite konnte nicht gedruckt werden.",
+  "Print or save as PDF": "Drucken oder als PDF sichern",
+  "Pip is adding an idea.": "Pip ergänzt eine Idee.",
+  "Pip is adding {} ideas.": "Pip ergänzt {} Ideen.",
+  "One idea has no lines from Pip yet.":
+    "Zu einer Idee hat Pip noch nichts geschrieben.",
+  "{} ideas have no lines from Pip yet.":
+    "Zu {} Ideen hat Pip noch nichts geschrieben.",
+  "With an AI connected, Pip writes the key lines, formulas and pitfalls of each idea.":
+    "Ist eine KI verbunden, schreibt Pip zu jeder Idee das Wichtigste auf, mit Formeln und typischen Fehlern.",
+  "Write them": "Schreiben lassen",
+  "What this course has taught you so far. It grows with each lesson.":
+    "Was du in diesem Kurs bisher gelernt hast. Mit jeder Lektion kommt etwas dazu.",
+  "It begins with your first lesson.": "Er beginnt mit deiner ersten Lektion.",
+  "One idea is left out.": "Eine Idee ist weggelassen.",
+  "{} ideas are left out.": "{} Ideen sind weggelassen.",
+  "Show them again": "Wieder anzeigen",
 });

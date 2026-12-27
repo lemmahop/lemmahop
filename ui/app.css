@@ -1672,6 +1672,20 @@ main > #course {
     max-width: calc(100% - 484px);
   }
 }
+/* One line on a phone, so that the map stays in view. */
+@media (max-width: 640px) {
+  #courseTabs {
+    left: 0;
+    max-width: 100%;
+    padding: 0 18px 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  #courseTabs button {
+    flex: none;
+  }
+}
 #courseTabs button {
   background: color-mix(in srgb, var(--panel) 94%, transparent);
 }
@@ -3499,6 +3513,119 @@ ul.slips {
   flex-wrap: wrap;
   gap: 10px;
   margin: 6px 0 14px;
+}
+/* The cheat sheet, on the page and on paper -------------------------------- */
+#cheat .lead {
+  margin: 6px 0 22px;
+  color: var(--dim);
+}
+#cheat .page > .row {
+  flex-wrap: wrap;
+}
+#cheat h1 {
+  flex: 1 1 280px;
+}
+#cheat section {
+  margin-top: 34px;
+}
+.cheats {
+  columns: 2 380px;
+  column-gap: 20px;
+  margin-top: 14px;
+}
+.cheats article {
+  break-inside: avoid;
+  margin-bottom: 20px;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+}
+.cheats h3 {
+  flex: 1;
+}
+.cheats article > * + * {
+  margin-top: 8px;
+}
+.cheats .formula {
+  overflow-x: auto;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--violet-soft);
+}
+.cheats .watch {
+  padding-left: 12px;
+  border-left: 3px solid var(--amber);
+}
+.cheats .watch strong {
+  color: var(--amber);
+  font-size: 14px;
+}
+@media print {
+  @page {
+    margin: 14mm 13mm;
+  }
+  :root:root {
+    --ground: #fff;
+    --panel: #fff;
+    --raised: #fff;
+    --line: #c4c9c0;
+    --text: #111;
+    --dim: #444;
+    --amber: #8a4d00;
+    --violet-soft: #f3f1f9;
+    color-scheme: light;
+  }
+  body[data-view="cheat"] {
+    background: #fff;
+    font-size: 10.5pt;
+  }
+  /* A dark page must not be printed while it is still turning white. */
+  body[data-view="cheat"],
+  #cheat * {
+    transition: none !important;
+  }
+  body[data-view="cheat"] > :not(main),
+  body[data-view="cheat"] main > :not(#cheat),
+  #cheat button,
+  #cheat .notice,
+  #cheat .writingNote,
+  #cheat .left {
+    display: none !important;
+  }
+  body[data-view="cheat"] main,
+  #cheat {
+    margin: 0;
+    padding: 0;
+  }
+  #cheat h1 {
+    font-size: 20pt;
+  }
+  #cheat .lead {
+    display: none;
+  }
+  #cheat section {
+    margin-top: 14pt;
+  }
+  #cheat h2 {
+    break-after: avoid;
+    font-size: 14pt;
+  }
+  .cheats {
+    columns: 2;
+    column-gap: 14pt;
+    margin-top: 6pt;
+  }
+  .cheats article {
+    margin-bottom: 9pt;
+    padding: 0 0 8pt;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+  }
+  .cheats h3 {
+    font-size: 11.5pt;
+  }
 }
 #search {
   margin: 14px 0 22px;

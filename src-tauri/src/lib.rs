@@ -162,6 +162,13 @@ async fn export_certificate(
     .map_err(|e| e.to_string())?
 }
 
+// Linux and Windows open the dialog from the page. A Mac needs the app for it.
+#[cfg(desktop)]
+#[tauri::command]
+fn print_page(window: tauri::WebviewWindow) -> Result<(), String> {
+    window.print().map_err(|e| e.to_string())
+}
+
 // Programs the app started for itself. They end with it, also before an update.
 fn stop_all() {
     #[cfg(target_os = "linux")]
@@ -206,6 +213,8 @@ pub fn run() {
             tutor_connect,
             open_link,
             python_local,
+            #[cfg(desktop)]
+            print_page,
             #[cfg(desktop)]
             update::app_version,
             #[cfg(desktop)]

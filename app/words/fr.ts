@@ -2335,4 +2335,29 @@ Words.add("fr", {
   "{}{} on another device and could not be searched.":
     "{}{} sur un autre appareil et la recherche n’a pas pu s’y faire.",
   "Search what you learned": "Chercher dans ce que tu as appris",
+  "Cheat sheet": "Fiche mémo",
+  "Writing your cheat sheet": "Écrit ta fiche mémo",
+  "Change “{}”": "Modifier « {} »",
+  "Watch out": "Attention",
+  "Your words for “{}”": "Tes mots pour « {} »",
+  "In your own words it stays with you best. **bold**, `code` and $k^2$ work here.":
+    "C’est avec tes propres mots que tu retiens le mieux. Tu peux écrire **gras**, `code` et $k^2$.",
+  "Leave it out": "Ne pas l’afficher",
+  "The page could not be printed.": "La page n’a pas pu être imprimée.",
+  "Print or save as PDF": "Imprimer ou enregistrer en PDF",
+  "Pip is adding an idea.": "Pip ajoute une notion.",
+  "Pip is adding {} ideas.": "Pip ajoute {} notions.",
+  "One idea has no lines from Pip yet.":
+    "Pip n’a encore rien écrit sur une notion.",
+  "{} ideas have no lines from Pip yet.":
+    "Pip n’a encore rien écrit sur {} notions.",
+  "With an AI connected, Pip writes the key lines, formulas and pitfalls of each idea.":
+    "Avec une IA connectée, Pip note l’essentiel de chaque notion, avec les formules et les erreurs fréquentes.",
+  "Write them": "Les faire écrire",
+  "What this course has taught you so far. It grows with each lesson.":
+    "Ce que tu as appris dans ce cours jusqu’ici. Chaque leçon y ajoute quelque chose.",
+  "It begins with your first lesson.": "Elle commence avec ta première leçon.",
+  "One idea is left out.": "Une notion n’est pas affichée.",
+  "{} ideas are left out.": "{} notions ne sont pas affichées.",
+  "Show them again": "Afficher à nouveau",
 });

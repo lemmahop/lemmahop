@@ -1805,6 +1805,49 @@ Solve each one yourself before you write it down. There must be exactly one defe
   },
 });
 
+// --- the cheat sheet ------------------------------------------------------------------
+interface SheetIdea {
+  n: number;
+  lesson: string;
+  can?: string;
+  taught: string;
+  code?: string;
+  missed?: string;
+}
+const cheat = (course: string, ideas: SheetIdea[]) => ({
+  system: `You write the cheat sheet of a course in a learning app. The learner took these lessons and reads the sheet later, to look something up or before an exam. They know the topic already, so each line only has to bring it back.
+
+For each idea
+- "n": its number
+- "idea": what somebody has to know to use it, in one or two short sentences, at most 35 words. Start with the thing itself. Not what the lesson was about, no "you learned", and do not repeat the title, it stands above it. The one term that matters most is **bold**.
+- "formula": the formula, rule or conversion that is needed to work with it, in $...$ as LaTeX, and in a few words what its letters mean and in which unit, if that is not obvious. Leave it out if the lesson has none.
+- "code": the pattern to copy, at most 6 lines that run or read well on their own. Only for an idea with "code", in that language.
+- "watch": what goes wrong easily, and what is right instead, in one sentence of at most 25 words. If "missed" is there, it is what this learner got wrong, so write about that, without saying that they did. Leave it out if there is nothing that people really mix up.
+
+Take everything from "taught". Change no number, sign or condition. ${inCode} Write in the language of the lessons.`,
+  prompt: guard + "\n" + data({ course, ideas }),
+  schema: {
+    type: "object",
+    properties: {
+      entries: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            n: { type: "integer" },
+            idea: { type: "string" },
+            formula: { type: "string" },
+            code: { type: "string" },
+            watch: { type: "string" },
+          },
+          required: ["n", "idea"],
+        },
+      },
+    },
+    required: ["entries"],
+  },
+});
+
 // --- where to start -------------------------------------------------------------------
 const checkFormat = () =>
   between(
@@ -2011,6 +2054,7 @@ export const Prompts = {
   object,
   draw,
   fresh,
+  cheat,
   smaller,
   wants,
   pick,

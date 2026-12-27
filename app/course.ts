@@ -4,6 +4,7 @@
 import { App } from "./app.ts";
 import { assignments } from "./assignments.ts";
 import { Atlas, type MapModel, type MapPath, type Stop } from "./atlas.ts";
+import { Cheat } from "./cheat.ts";
 import { Courses } from "./courses.ts";
 import { Exam } from "./exam.ts";
 import { $, h, icon, math } from "./dom.ts";
@@ -469,6 +470,13 @@ function draw() {
           { onclick: () => App.go("exam", { course: c.id }) },
           icon("pen"),
           Exam.running(c) ? " Your mock exam" : " Practise",
+        ),
+      Cheat.possible(c) &&
+        h(
+          "button#cheatSheet",
+          { onclick: () => App.go("cheat", { course: c.id }) },
+          icon("notes"),
+          " Cheat sheet",
         ),
       (Replan.proposal(c) || Replan.busy(c.id) || tab === "plan") &&
         h(

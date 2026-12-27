@@ -2294,4 +2294,29 @@ Words.add("tr", {
   "{}{} on another device and could not be searched.":
     "{}{} başka bir cihazda olduğu için aranamadı.",
   "Search what you learned": "Öğrendiklerinde ara",
+  "Cheat sheet": "Özet sayfası",
+  "Writing your cheat sheet": "Özet sayfanı yazıyor",
+  "Change “{}”": "“{}” metnini değiştir",
+  "Watch out": "Dikkat",
+  "Your words for “{}”": "“{}” için kendi sözlerin",
+  "In your own words it stays with you best. **bold**, `code` and $k^2$ work here.":
+    "Kendi sözlerinle yazdığın aklında daha iyi kalır. **kalın**, `kod` ve $k^2$ yazabilirsin.",
+  "Leave it out": "Listeden çıkar",
+  "The page could not be printed.": "Sayfa yazdırılamadı.",
+  "Print or save as PDF": "Yazdır veya PDF olarak kaydet",
+  "Pip is adding an idea.": "Pip bir kavram ekliyor.",
+  "Pip is adding {} ideas.": "Pip {} kavram ekliyor.",
+  "One idea has no lines from Pip yet.":
+    "Pip bir kavram için henüz bir şey yazmadı.",
+  "{} ideas have no lines from Pip yet.":
+    "Pip {} kavram için henüz bir şey yazmadı.",
+  "With an AI connected, Pip writes the key lines, formulas and pitfalls of each idea.":
+    "Bir yapay zekâ bağlıysa Pip her kavramın özünü, formülleri ve sık yapılan hatalarla birlikte yazar.",
+  "Write them": "Pip yazsın",
+  "What this course has taught you so far. It grows with each lesson.":
+    "Bu kursta şimdiye kadar öğrendiklerin. Her dersle büyür.",
+  "It begins with your first lesson.": "İlk dersinle başlar.",
+  "One idea is left out.": "Bir kavram listeden çıkarıldı.",
+  "{} ideas are left out.": "{} kavram listeden çıkarıldı.",
+  "Show them again": "Yeniden göster",
 });
