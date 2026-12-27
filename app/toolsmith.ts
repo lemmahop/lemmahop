@@ -191,6 +191,9 @@ async function forge(
   ) => {
     const image =
       shown.length && Tutor.sees() ? await Library.measured(shown) : "";
+    // The lines so far show that it goes on. This is by far the longest part.
+    let lines = 0,
+      told = Date.now();
     const reply = await Tutor.seeing(image, (image) =>
       Tutor.ask({
         ...prompt,
@@ -198,6 +201,12 @@ async function forge(
         kind: "write",
         signal,
         title,
+        onText(delta) {
+          lines += delta.split("\n").length - 1;
+          if (!lines || Date.now() - told < 2000) return;
+          told = Date.now();
+          report?.(tr`${title} · line ${lines}`);
+        },
       }),
     );
     return reply.answer;

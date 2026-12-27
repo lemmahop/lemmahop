@@ -143,6 +143,8 @@ interface Job {
 // How far a lesson is that is still being written.
 export interface Making {
   note: string;
+  // When it began.
+  since: number;
   steps: number;
   // The steps before the first question that counts. They are complete, so the
   // learner can begin while the rest is written and checked.
@@ -1835,6 +1837,7 @@ const early = new Map<
 >();
 const begun = (): Making => ({
   note: "Writing",
+  since: Date.now(),
   steps: 0,
   opening: [],
   round: 0,

@@ -20,6 +20,7 @@ import { Scenes } from "./scenes.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { Theme } from "./theme.ts";
 import { Gallery } from "./gallery.ts";
+import { since } from "./since.ts";
 import { Toolbox } from "./toolbox.ts";
 import { Tutor } from "./tutor.ts";
 import { Words, tr } from "./words.ts";
@@ -392,7 +393,15 @@ function sketch(c: Course, t: PlannedLesson, path: PlannedPath) {
         "div.row",
         h(
           "span.chip" + (busy ? ".next" : ""),
-          busy ? s.note + (s.steps ? tr` · step ${s.steps}` : "") : "Planned",
+          busy
+            ? h(
+                "span",
+                s.note,
+                !!s.steps && tr` · step ${s.steps}`,
+                " · ",
+                since(s.since!),
+              )
+            : "Planned",
         ),
         h("small", path.name),
       ),

@@ -3260,6 +3260,31 @@ main > #lesson.calculating {
   color: var(--dim);
   font-size: 15px;
 }
+.works {
+  display: grid;
+  gap: 8px;
+}
+.works[hidden] {
+  display: none;
+}
+.working {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--dim);
+}
+.working strong {
+  color: var(--text);
+}
+/* The digits keep their width, so that nothing moves beside them. */
+.since {
+  font-variant-numeric: tabular-nums;
+}
 .thinking {
   display: inline-flex;
   gap: 5px;

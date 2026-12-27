@@ -2108,6 +2108,9 @@ Words.add("tr", {
   "Checking “{}”": "“{}” gözden geçiriliyor",
   "New practice tool": "Yeni alıştırma aracı",
   "Building “{}”": "“{}” yapılıyor",
+  "{} · line {}": "{} · satır {}",
+  "Pip programs something to practise with for this lesson and tests it. That can take a quarter of an hour. Later lessons can use it as well.":
+    "Pip bu ders için alıştırma yapabileceğin bir şey programlıyor ve test ediyor. Bu bir çeyrek saat sürebilir. Sonraki dersler de onu kullanabilir.",
   "Testing “{}”": "“{}” test ediliyor",
   "“{}” did not pass its tests. {}": "“{}” testlerden geçemedi. {}",
   "Waiting for “{}”": "“{}” bekleniyor",

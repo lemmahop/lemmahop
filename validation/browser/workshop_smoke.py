@@ -27,7 +27,7 @@ SETUP = """(()=>{
   localStorage.setItem('lemmahop-studio-1',JSON.stringify({tutor:{provider:'claude'}}));
   localStorage.setItem('lemmahop-device','d');
   window.BEAM=""" + json.dumps(BEAM) + """;window.WEB=""" + json.dumps(WEB) + """;
-  window.blind=false;window.broken='';window.nonsense=0;window.asked=[];window.hold=false;window.repairs=[];window.looks=[];window.made=[];
+  window.blind=false;window.stall=false;window.broken='';window.nonsense=0;window.asked=[];window.hold=false;window.repairs=[];window.looks=[];window.made=[];
   const json=(v)=>({answer:JSON.stringify(v),data:v,usage:{input:1,output:1}}), text=(s)=>({answer:s,data:null,usage:{input:1,output:1}});
   window.lesson=(tool)=>({concept:'Mean',steps:[{type:'text',text:'A small weight far out holds a big one.'},{type:'check',kind:'number',prompt:'What is 2 times 3?',answer:6,why:'Three and three.'},
     {type:'check',kind:'tool',tool,prompt:'Bring the beam into balance.',setup:{weights:[{kg:3,at:-2,fixed:true},{kg:2}]},goal:{all:true},solved:{at:[-2,3]},why:'Both sides pull with 6.',hint:'Count the steps.'},
@@ -44,7 +44,10 @@ SETUP = """(()=>{
     if(s.startsWith('You write lessons')){
       const tool=JSON.parse(r.prompt.split('\\n').find(l=>l.startsWith('{'))).practice_tools?.[0];
       return json(tool?lesson(tool.id):{build:{name:'Beam balance',about:'Put weights on a beam.',must:'Weights that can be put on a beam.'}})}
-    if(s.startsWith('You program'))return text(made.shift());
+    if(s.startsWith('You program')){
+      // It arrives line by line, and the page can see that it does.
+      while(stall){data.onEvent.onmessage?.({text:'a\\nb\\n'});await new Promise(r=>setTimeout(r,100))}
+      return text(made.shift())}
     if(s.startsWith('You repair and extend'))return text(repairs.shift());
     if(s.startsWith('You test an interactive'))return json({problems:looks.shift()||[]});
     if(s.startsWith('You test'))return json({errors:[],checks:[{step:2,answer:'6',doubt:''},{step:3,answer:'skip',doubt:''}]});
@@ -87,7 +90,20 @@ with sync_playwright() as pw:
     p.click("#courseTabs >> text=Contents")
     p.evaluate("void Writer.retry('x', 't2')")
     p.wait_for_function("asked.length === 1")
-    p.evaluate("hold = false")
+    # Building takes minutes. A clock and the lines so far show that it goes on.
+    p.evaluate("stall = true; hold = false")
+    line = "Number(document.querySelector('#stopCard .chip')?.innerText.match(/Building “Beam balance” · line (\\d+)\\s·\\s\\d+:\\d\\d/)?.[1])"
+    p.evaluate("App.go('course', { id: 'x', lesson: 't2' })")
+    p.locator("#sidePanel .lessonRow:has-text('Idea 2')").click()
+    first = p.wait_for_function(line).json_value()
+    clock = p.inner_text("#stopCard .since")
+    p.wait_for_function(f"{line} > {first}")
+    assert p.inner_text("#stopCard .since") != clock, "The clock stands still"
+    p.evaluate("App.go('today')")
+    p.wait_for_function("/Building “Beam balance” · line \\d+ · \\d+:\\d\\d/.test(document.querySelector('#today .working')?.innerText)")
+    shot("progress")
+    p.evaluate("App.go('course', { id: 'x' })")
+    p.evaluate("stall = false")
     p.wait_for_function("Courses.lessons(Courses.get('x')).length === 2")
     said = p.evaluate(ASKED)
     assert said[1:] == ["You write lessons for a", "You program interactive elements for", *["You repair and extend an", "You test an interactive element"] * 2,

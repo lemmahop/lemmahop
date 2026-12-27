@@ -48,8 +48,10 @@ import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
+import { since } from "./since.ts";
 import { Tools } from "./tools.ts";
 import type { Mounted, Row } from "./tools.ts";
+import { Toolsmith } from "./toolsmith.ts";
 import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
 import { Words, tr } from "./words.ts";
@@ -3675,6 +3677,7 @@ function wait(s: ReturnType<typeof Writer.status>) {
       !stopped && h("span.thinking", h("i"), h("i"), h("i")),
       h("strong", s.note || "Writing"),
       !stopped && !!s.steps && s.note === "Writing" && tr` · step ${s.steps}`,
+      !stopped && s.since && [" · ", since(s.since)],
     ),
     ...(stopped
       ? [s.kept && h("small", "What is finished already is kept.")].filter(
@@ -3683,9 +3686,11 @@ function wait(s: ReturnType<typeof Writer.status>) {
       : [
           h(
             "small",
-            run!.beats.length
-              ? "You have read what is finished. Pip checks the rest, so that no wrong question reaches you."
-              : "The first steps appear here as soon as they are finished.",
+            Toolsmith.site(run!.course!)
+              ? "Pip programs something to practise with for this lesson and tests it. That can take a quarter of an hour. Later lessons can use it as well."
+              : run!.beats.length
+                ? "You have read what is finished. Pip checks the rest, so that no wrong question reaches you."
+                : "The first steps appear here as soon as they are finished.",
           ),
         ]),
   );

@@ -10,6 +10,7 @@ import { $, h, icon, math, type Child } from "./dom.ts";
 import { languageChoice } from "./language.ts";
 import { Memory } from "./memory.ts";
 import { Session, type DayPlan } from "./session.ts";
+import { since } from "./since.ts";
 import { Talks } from "./talks.ts";
 import { Theme } from "./theme.ts";
 import { Updates } from "./updates.ts";
@@ -184,6 +185,35 @@ function headline(plan: DayPlan, courses: Course[]) {
   // Whoever cannot read this page finds the languages without a menu.
   speaks.hidden = courses.some((c) => c.done.length);
   text.replaceChildren(...box);
+}
+
+// Some lessons take a quarter of an hour. Here one sees that it goes on.
+const works = h("div.works");
+function working(courses: Course[]) {
+  works.replaceChildren(
+    ...courses.flatMap((c) => {
+      const next = Writer.coming(c),
+        now = next && Writer.status(c.id, next.id);
+      return now?.since
+        ? [
+            h(
+              "p.working",
+              h("span.thinking", h("i"), h("i"), h("i")),
+              h(
+                "span",
+                math("strong", next!.name),
+                " · ",
+                now.note,
+                !!now.steps && tr` · step ${now.steps}`,
+                " · ",
+                since(now.since),
+              ),
+            ),
+          ]
+        : [];
+    }),
+  );
+  works.hidden = !works.childElementCount;
 }
 
 // --- asking for something new ---------------------------------------------------------
@@ -554,12 +584,14 @@ function show() {
     ),
     plan = Session.plan(courses, Date.now(), setting(minutesKey, 10));
   headline(plan, courses);
+  working(courses);
   const cards = courses.map(card),
     examples = Courses.examples(),
     done = plan.done.recalls + plan.done.lessons;
   page.replaceChildren(
     ...[
       hero,
+      works,
       Updates.notice(),
       Workspace.notice(courses),
       Create.list(),

@@ -2124,6 +2124,9 @@ Words.add("es", {
   "Checking “{}”": "Revisando «{}»",
   "New practice tool": "Nueva herramienta de práctica",
   "Building “{}”": "Construyendo «{}»",
+  "{} · line {}": "{} · línea {}",
+  "Pip programs something to practise with for this lesson and tests it. That can take a quarter of an hour. Later lessons can use it as well.":
+    "Pip programa algo para practicar en esta lección y lo prueba. Puede tardar un cuarto de hora. Las próximas lecciones también podrán usarlo.",
   "Testing “{}”": "Probando «{}»",
   "“{}” did not pass its tests. {}": "«{}» no ha pasado las pruebas. {}",
   "Waiting for “{}”": "Esperando a «{}»",
