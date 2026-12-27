@@ -2228,4 +2228,5 @@ Words.add("fr", {
   Step: "Étape",
   "One step back": "Un pas en arrière",
   "One step forward": "Un pas en avant",
+  "What is finished already is kept.": "Ce qui est déjà terminé est conservé.",
 });

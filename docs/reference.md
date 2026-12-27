@@ -14,6 +14,8 @@ Without your own material, Pip looks up what a lesson will claim before writing 
 
 Figures in your PDFs come into the lessons as they are, such as a graph from the slides that may return in the exam. Lemmahop finds the figures on the pages behind a lesson and gives them numbers. Pip picks the ones that carry the idea, explains how to read them and asks about them, again in a later review. The link below a figure opens its page. The course only remembers the place in the PDF. The PDF stays on the device where you added it, and other devices show a description of the figure. This works with Claude, ChatGPT and Codex, for PDFs up to 60 MB.
 
+If writing a lesson fails, or you close the app meanwhile, the next attempt goes on where it stopped: what was looked up, the draft and a tool that works already stay on this device for a week.
+
 A long book takes some minutes. You can leave the page or close the app meanwhile. Today shows how far Pip is, and what was read once is not read again.
 
 With your own material, you decide whether lessons may go beyond it. Your material and goal go to the tutor you chose. Requests count against your plan or cost money.

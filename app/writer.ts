@@ -13,6 +13,7 @@ import { Courses } from "./courses.ts";
 import { Figures } from "./figures.ts";
 import type { Found, Offer } from "./figures.ts";
 import { Gaps } from "./gaps.ts";
+import { Journal } from "./journal.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
@@ -53,6 +54,7 @@ import type {
   Row,
   Step,
   ToolStep,
+  TutorRequest,
   WebPage,
   Work,
   WriteMode,
@@ -149,6 +151,8 @@ export interface Making {
 }
 export interface Status extends Partial<Making> {
   state: "writing" | "failed" | "waiting" | "planned";
+  // The next attempt goes on where this one stopped.
+  kept?: boolean;
 }
 
 const AHEAD = 2;
@@ -722,15 +726,16 @@ async function research(input: LessonInput, { signal, report }: Work) {
   const none = { facts: [] as string[], sources: [] as WebPage[] };
   if (input.material?.length || !Tutor.searches()) return none;
   report?.("Looking things up");
+  const request: TutorRequest = {
+    ...Prompts.facts(input),
+    research: true,
+    kind: "background",
+    soon: true,
+    signal,
+    title: tr`Looking things up for “${input.name}”`,
+  };
   try {
-    const { answer, pages } = await Tutor.ask({
-      ...Prompts.facts(input),
-      research: true,
-      kind: "background",
-      soon: true,
-      signal,
-      title: tr`Looking things up for “${input.name}”`,
-    });
+    const { answer, pages } = await Tutor.ask(request);
     const { text, sources } = Sources.cite(answer, pages);
     return {
       facts: text
@@ -752,6 +757,8 @@ async function research(input: LessonInput, { signal, report }: Work) {
     // Without these the lesson cannot be written either.
     if (["cancelled", "limit", "login", "missing", "plan"].includes(error.code))
       throw error;
+    // The lesson is written without them now, and so is the next attempt.
+    await Journal.of(signal)?.keep(request, { answer: "" });
     return none;
   }
 }
@@ -769,6 +776,37 @@ async function compose(
     if (!input.sheet || !["failed", "refused", "input"].includes(e.code))
       throw e;
     return written({ ...input, originals: undefined, sheet: undefined }, work);
+  }
+}
+// The same, but what an earlier attempt has finished is not done again.
+async function resume(
+  c: Course,
+  row: PlannedLesson,
+  input: LessonInput,
+  work: Work & { signal: AbortSignal; onSteps?: OnSteps },
+): Promise<Written> {
+  const journal = await Journal.begin<
+    Pick<LessonInput, "before" | "after" | "learner">
+  >([Progress.scope(), c.id, row.id].join("/"), work.signal);
+  const { before, after, learner } = input,
+    plan = c.plan!.paths.flatMap((p) => p.lessons.map((t) => t.name));
+  Object.assign(
+    input,
+    // A gap that was found meanwhile belongs into the lesson, a further recall does not.
+    journal.start(JSON.stringify([row, plan, c.target, Gaps.fresh(c)]), {
+      before,
+      after,
+      learner,
+    }),
+  );
+  try {
+    const reply = await compose(input, work);
+    void journal.done();
+    return reply;
+  } catch (e: any) {
+    if (e.code === "format") await journal.back(!!e.problems);
+    e.kept = journal.size > 0;
+    throw e;
   }
 }
 // Asks for the lesson, and for a practice tool before it if there has to be one.
@@ -1494,7 +1532,9 @@ function drop(courseId: string, ids: string[]) {
 // Nothing about the queue is stored. What is missing follows from the plan, so
 // writing continues after a restart without any bookkeeping.
 const jobs = new Map<string, Job>(),
-  trouble = new Map<string, { count: number; until: number; text?: string }>();
+  trouble = new Map<string, { count: number; until: number; text?: string }>(),
+  // Lessons that go on where they stopped.
+  halves = new Set<string>();
 let pausedUntil = 0,
   pauseReason = "",
   timer: number | undefined;
@@ -1604,7 +1644,7 @@ function write(courseId: string, lessonId: string): Promise<void> {
     ).then(
       (r: Written | null) =>
         r ||
-        compose(input, {
+        resume(c, row, input, {
           signal: job.control.signal,
           ...follow(job.making),
         }),
@@ -1639,10 +1679,12 @@ function write(courseId: string, lessonId: string): Promise<void> {
       throw full();
     }
     trouble.delete(k);
+    halves.delete(k);
     if (reply.cue) cues.set(lessonId, reply.cue);
   })()
     .catch((error) => {
       if (error.code === "cancelled") throw error;
+      if (error.kept) halves.add(k);
       const wait = (
         {
           limit: 15,
@@ -1718,7 +1760,7 @@ function headStart(
       making,
       control,
       promise: brief(c, path, row).then(({ reference, ...input }) =>
-        compose(input, { signal: control.signal, ...follow(making) }),
+        resume(c, row, input, { signal: control.signal, ...follow(making) }),
       ),
     };
   entry.promise.catch(() => {});
@@ -1921,8 +1963,10 @@ function status(courseId: string, lessonId: string): Status {
     job = jobs.get(k);
   if (job) return { state: "writing", ...job.making };
   const bad = trouble.get(k);
-  if (bad?.count! >= 3) return { state: "failed", note: bad!.text };
-  if (Date.now() < pausedUntil) return { state: "waiting", note: pauseReason };
+  const kept = halves.has(k);
+  if (bad?.count! >= 3) return { state: "failed", note: bad!.text, kept };
+  if (Date.now() < pausedUntil)
+    return { state: "waiting", note: pauseReason, kept };
   // After one or two failures it is tried again by itself in a moment.
   return { state: "planned", note: bad?.text };
 }

@@ -3316,7 +3316,9 @@ function wait(s: ReturnType<typeof Writer.status>) {
       !stopped && !!s.steps && s.note === "Writing" && tr` · step ${s.steps}`,
     ),
     ...(stopped
-      ? []
+      ? [s.kept && h("small", "What is finished already is kept.")].filter(
+          (x) => !!x,
+        )
       : [
           h(
             "small",

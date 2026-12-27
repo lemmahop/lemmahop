@@ -27,7 +27,7 @@ SETUP = """(()=>{
   localStorage.setItem('lemmahop-studio-1',JSON.stringify({tutor:{provider:'claude'}}));
   localStorage.setItem('lemmahop-device','d');
   window.BEAM=""" + json.dumps(BEAM) + """;window.WEB=""" + json.dumps(WEB) + """;
-  window.blind=false;window.asked=[];window.hold=false;window.repairs=[];window.looks=[];window.made=[];
+  window.blind=false;window.broken='';window.nonsense=0;window.asked=[];window.hold=false;window.repairs=[];window.looks=[];window.made=[];
   const json=(v)=>({answer:JSON.stringify(v),data:v,usage:{input:1,output:1}}), text=(s)=>({answer:s,data:null,usage:{input:1,output:1}});
   window.lesson=(tool)=>({concept:'Mean',steps:[{type:'text',text:'A small weight far out holds a big one.'},{type:'check',kind:'number',prompt:'What is 2 times 3?',answer:6,why:'Three and three.'},
     {type:'check',kind:'tool',tool,prompt:'Bring the beam into balance.',setup:{weights:[{kg:3,at:-2,fixed:true},{kg:2}]},goal:{all:true},solved:{at:[-2,3]},why:'Both sides pull with 6.',hint:'Count the steps.'},
@@ -38,6 +38,8 @@ SETUP = """(()=>{
     if(cmd!=='tutor')return null;
     const r=data.request,s=r.system;asked.push(r);""" + core.PICTURES + """
     if(blind&&r.image)throw {code:'input',message:'Choose a smaller picture.'};
+    if(broken&&s.startsWith(broken))throw {code:'failed',message:'Not today'};
+    if(nonsense&&s.startsWith('You write lessons')&&nonsense--)return json({steps:[]});
     while(hold)await new Promise(r=>setTimeout(r,20));
     if(s.startsWith('You write lessons')){
       const tool=JSON.parse(r.prompt.split('\\n').find(l=>l.startsWith('{'))).practice_tools?.[0];
@@ -164,11 +166,29 @@ with sync_playwright() as pw:
     assert "6 on the left and 6 on the right" in text and "Both sides pull with 6." in text, text
     p.click("#deck .primary")
 
+    # --- a lesson that fails at the end goes on there, also after the app was closed. A new attempt pays only for what is missing.
+    p.evaluate("""(beam) => { Courses.update('x', (c) => ({ ...c, tools: [], plan: { ...c.plan, paths: [{ ...c.plan.paths[0], lessons: [...c.plan.paths[0].lessons, { id: 't5', name: 'Idea 5', can: 'use idea 5', needs: [] }] }] } }));
+      broken = 'You test an'; asked.length = 0; made.push(beam) }""", BEAM)
+    assert p.evaluate("Writer.retry('x', 't5').catch((e) => [e.code, e.kept])") == ["failed", True]
+    assert p.evaluate(ASKED) == ["Somebody is about to write", "You write lessons for a", "You program interactive elements for", *["You test an interactive element"] * 2], p.evaluate(ASKED)
+    # Meanwhile they learn something, which changes nothing about it.
+    p.evaluate("Courses.update('x', (c) => ({ ...c, evidence: { t1: [{ type: 'recall', result: false, confusion: 'Mixed up the sides.', time: Date.now() }] } }))")
+    p.evaluate("App.go('course', { id: 'x' })")
+    p.reload()
+    p.wait_for_function("!!window.Toolsmith && !!Courses.get('x')")
+    p.evaluate("(beam) => { made.push('This is asked for only once.'); void Writer.retry('x', 't5') }", BEAM)
+    p.wait_for_function("Courses.lessons(Courses.get('x')).length === 4")
+    assert p.evaluate(ASKED) == ["You test an interactive element", "You write lessons for a", "You test a lesson before"], p.evaluate(ASKED)
+    # A reply that cannot be used is not given again.
+    p.evaluate("Courses.update('x', (c) => ({ ...c, plan: { ...c.plan, paths: [{ ...c.plan.paths[0], lessons: [...c.plan.paths[0].lessons, { id: 't6', name: 'Idea 6', can: 'use idea 6', needs: [] }] }] } })); nonsense = 4; asked.length = 0")
+    said = [p.evaluate("Writer.retry('x', 't6').then(() => 'there', (e) => e.code)") for _ in range(3)]
+    assert said == ["format", "format", "there"], said
+
     # --- a tutor that takes no pictures. Nobody looks at the tool then, but the lesson arrives.
     p.evaluate("(beam) => { Courses.update('x', (c) => ({ ...c, tools: [] })); blind = true; asked.length = 0; made.push(beam); void Writer.retry('x', 't4') }", BEAM)
-    p.wait_for_function("Courses.lessons(Courses.get('x')).length === 4")
+    p.wait_for_function("Courses.lessons(Courses.get('x')).some((t) => t.id === 't4')")
     tests = p.evaluate("asked.filter((r) => r.system.startsWith('You test an interactive')).map((r) => !!r.image)")
-    assert tests == [True, False] and p.evaluate("Courses.lessons(Courses.get('x'))[3].steps[2].tool === Courses.get('x').tools[0].id"), tests
+    assert tests == [True, False] and p.evaluate("Courses.lessons(Courses.get('x')).find((t) => t.id === 't4').steps[2].tool === Courses.get('x').tools[0].id"), tests
     assert not errors, errors
     browser.close()
 print("Workshop passed")

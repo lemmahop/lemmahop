@@ -2,6 +2,7 @@
 // structured data, repairs small format errors and explains failures.
 import { App } from "./app.ts";
 import { Connect } from "./connect.ts";
+import { Journal } from "./journal.ts";
 import { openLink } from "./links.ts";
 import { tutorHistory } from "./history.ts";
 import type { Trace } from "./history.ts";
@@ -504,8 +505,17 @@ async function ask(
   request: TutorRequest,
   trace: Trace = {},
 ): Promise<TutorReply> {
+  const journal = Journal.of(request.signal),
+    question = request,
+    kept = await journal?.find(question);
   request = { ...request, prompt: request.prompt + Words.wish };
   trace.stage = request.title || "Pip";
+  if (kept) {
+    request.signal?.throwIfAborted();
+    request.onText?.(kept.answer);
+    request.onJson?.(kept.data ? JSON.stringify(kept.data) : kept.answer);
+    return kept;
+  }
   const full = (request.system ? request.system + "\n\n" : "") + request.prompt,
     tried = new Set<string>();
   // Chosen when it is its turn. While it waited, another one may have taken over.
@@ -535,6 +545,7 @@ async function ask(
         request.soon,
       );
       rests.delete(id(c));
+      await journal?.keep(question, reply!);
       return reply!;
     } catch (e) {
       const problem = asProblem(e),

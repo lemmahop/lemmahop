@@ -205,9 +205,7 @@ def travel(p):
 # --- dry land turns green -----------------------------------------------------------
 def growth(p):
     """Around a stone the land is sand until its lesson is learned, and green from then on."""
-    def sand():
-        p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
-        return p.evaluate("""() => {
+    p.evaluate("""() => { window.sand = () => {
           const c = document.querySelector("#map canvas"), g = c.getContext("2d"), k = c.width / c.clientWidth;
           return [...document.querySelectorAll("#map .stop")].map((b) => {
             const [x, y] = b.style.transform.match(/-?[\\d.]+/g).map(Number),
@@ -216,7 +214,11 @@ def growth(p):
             for (let i = 0; i < data.length; i += 4) warm += data[i] > data[i + 1];
             return warm / (data.length / 4) > 0.5;
           });
-        }""")
+        } }""")
+
+    def sand():
+        p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        return p.evaluate("sand()")
 
     learn = lambda i: p.evaluate(
         "([c, id]) => Courses.update(c, (c) => Memory.rate({ ...c, done: [...c.done, id] }, id, 3))", [COURSE, lessons[0][i]["id"]])
@@ -232,9 +234,12 @@ def growth(p):
     # Right after a lesson the green runs out from its stone. Later recalls leave the land as it is.
     p.emulate_media(reduced_motion="no-preference")
     learn(2)
-    p.evaluate("([id, celebrate]) => App.go('course', { id, celebrate })", [COURSE, lessons[0][2]["id"]])
-    p.wait_for_timeout(150)
-    assert sand()[2]
+    # Watched from inside the page, because a busy computer can miss the moment.
+    seen = p.evaluate("""async ([id, celebrate]) => { App.go('course', { id, celebrate });
+      const seen = [], frame = () => new Promise((r) => requestAnimationFrame(r)); await frame(); await frame();
+      for (const end = performance.now() + 400; performance.now() < end; await frame()) seen.push(sand()[2]);
+      return seen }""", [COURSE, lessons[0][2]["id"]])
+    assert seen[0], seen
     p.wait_for_function("id => document.querySelector(`.stop[data-stop='${id}']`).ariaPressed === 'true'", arg=lessons[0][3]["id"])
     p.wait_for_timeout(900)
     assert sand()[:n] == [False] * 3 + [True] * (n - 3), sand()

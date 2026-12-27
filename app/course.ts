@@ -398,7 +398,11 @@ function sketch(c: Course, t: PlannedLesson, path: PlannedPath) {
       math("p", t.can),
       t.why && math("small", tr`In your plan because: ${t.why}`),
       s.state === "failed" || s.state === "waiting"
-        ? h("small", s.note)
+        ? h(
+            "small",
+            s.note,
+            s.kept && " " + tr("What is finished already is kept."),
+          )
         : !busy &&
           h(
             "small",

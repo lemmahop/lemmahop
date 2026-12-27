@@ -2187,4 +2187,5 @@ Words.add("tr", {
   Step: "Adım",
   "One step back": "Bir adım geri",
   "One step forward": "Bir adım ileri",
+  "What is finished already is kept.": "Şimdiye kadar bitenler korunur.",
 });

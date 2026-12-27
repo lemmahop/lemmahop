@@ -12,6 +12,7 @@ import { Courses } from "./courses.ts";
 import { h, math } from "./dom.ts";
 import { Gaps } from "./gaps.ts";
 import { tutorHistory } from "./history.ts";
+import { Journal } from "./journal.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
@@ -55,6 +56,7 @@ Object.assign(window, {
   Commons,
   CourseMap,
   Courses,
+  Journal,
   Journey,
   Languages,
   Lesson,

@@ -388,7 +388,8 @@ def creation(p):
     p.wait_for_function("!Writer.busy(Courses.current().id)")
     choose("Comparing bets")
     assert "Write it now" in p.inner_text("#stopCard")
-    for tries, seconds in ((4, 22), (6, 42)):
+    # First only the repair is asked for again, then everything.
+    for tries, seconds in ((3, 22), (5, 42)):
         p.wait_for_timeout(500)  # let the queue look once and find nothing to do yet
         p.clock.fast_forward(seconds * 1000)
         p.wait_for_function("n=>calls().filter(c=>c.kind==='lesson'&&c.name==='Comparing bets').length===n", arg=tries)
