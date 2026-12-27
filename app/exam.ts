@@ -117,6 +117,18 @@ const spread = (list: Idea[], count: number) =>
   Array.from({ length: Math.min(count, list.length * PER) }, (_, i) => {
     return list[i % list.length].lesson;
   });
+// Requests of six questions at most. Those about the same idea belong into the same
+// one, otherwise nobody notices that two are alike.
+function batches(list: LessonData[], most = 6) {
+  const parts: LessonData[][] = [];
+  for (const id of new Set(list.map((t) => t.id))) {
+    const same = list.filter((t) => t.id === id),
+      room = parts.find((p) => p.length + same.length <= most);
+    if (room) room.push(...same);
+    else parts.push(same);
+  }
+  return parts;
+}
 const shuffle = <T>(list: T[]) =>
   list
     .map((x) => [Math.random(), x] as const)
@@ -153,7 +165,8 @@ function stock(c: Course, t: LessonData, used: Set<string>): Check | null {
 }
 async function compose(course: string, w: Wish) {
   const c = Courses.get(course)!,
-    list = spread(chosen(ideas(c), w), w.count),
+    parts = batches(spread(chosen(ideas(c), w), w.count)),
+    list = parts.flat(),
     scope = Progress.scope(),
     job: Job = { control: new AbortController(), done: 0, all: list.length };
   jobs.set(course, job);
@@ -162,11 +175,9 @@ async function compose(course: string, w: Wish) {
   const items: (Question | null)[] = list.map(() => null);
   let trouble: unknown = null;
   if (Tutor.ready()) {
-    const parts = [];
-    for (let i = 0; i < list.length; i += 6)
-      parts.push([i, list.slice(i, i + 6)] as const);
     await Promise.all(
-      parts.map(async ([from, some]) => {
+      parts.map(async (some, n) => {
+        const from = parts.slice(0, n).flat().length;
         try {
           for (const q of await Writer.questions(c, some, {
             exam: true,
@@ -593,36 +604,37 @@ function setup(c: Course) {
   return [
     h("h1", "Practise"),
     h("p.lead", "Choose what you want to practise, a round or a mock exam."),
-    h(
-      "fieldset.what",
-      h("legend", "What is it about?"),
-      paths.length > 1 &&
-        paths.map((a) =>
-          tick(
-            !w.without.has(a.source),
-            () =>
-              w.without.has(a.source)
-                ? w.without.delete(a.source)
-                : w.without.add(a.source),
-            math("strong", a.name),
-            h(
-              "small",
-              tr`${all.filter((x) => x.path === a.source).length} learned`,
+    (paths.length > 1 || (shaky > 0 && shaky < all.length)) &&
+      h(
+        "fieldset.what",
+        h("legend", "What is it about?"),
+        paths.length > 1 &&
+          paths.map((a) =>
+            tick(
+              !w.without.has(a.source),
+              () =>
+                w.without.has(a.source)
+                  ? w.without.delete(a.source)
+                  : w.without.add(a.source),
+              math("strong", a.name),
+              h(
+                "small",
+                tr`${all.filter((x) => x.path === a.source).length} learned`,
+              ),
             ),
           ),
-        ),
-      shaky > 0 &&
-        shaky < all.length &&
-        tick(
-          w.shaky,
-          () => (w.shaky = !w.shaky),
-          h("strong", "Only what is shaky"),
-          h(
-            "small",
-            tr`${shaky} that you missed the last time or would soon forget`,
+        shaky > 0 &&
+          shaky < all.length &&
+          tick(
+            w.shaky,
+            () => (w.shaky = !w.shaky),
+            h("strong", "Only what is shaky"),
+            h(
+              "small",
+              tr`${shaky} that you missed the last time or would soon forget`,
+            ),
           ),
-        ),
-    ),
+      ),
     failed.has(c.id) && h("div.notice", { role: "status" }, failed.get(c.id)!),
     h(
       "div.ways",

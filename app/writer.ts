@@ -1518,6 +1518,8 @@ async function questions(
           exam,
         ),
         kind: exam ? "write" : "background",
+        // Somebody waits for an exam, but nobody for lessons further ahead.
+        urgent: exam,
         title: exam ? "Writing a mock exam" : "Writing new questions",
         signal,
       },
