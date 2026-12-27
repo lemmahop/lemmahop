@@ -14,6 +14,7 @@ import { Progress } from "./progress.ts";
 import { Prompts } from "./prompts.ts";
 import { Replan } from "./replan.ts";
 import { Sources } from "./sources.ts";
+import { Talks } from "./talks.ts";
 import { courseTutor } from "./studio.ts";
 import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
@@ -24,22 +25,16 @@ import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
 import { Writer } from "./writer.ts";
 import type { Stop } from "./voice.ts";
-import type { Check, ChoiceCheck, Step, WebPage } from "./types.ts";
+import type { Check, ChoiceCheck, Exchange, Step } from "./types.ts";
 
 // What Pip knows about the page.
 type Context = ReturnType<typeof Player.context>;
-// One question and what Pip answered.
-interface Exchange {
-  question: string;
-  quote?: string;
-  // The question of the lesson that was open.
-  about?: string;
-  answer?: string;
-  sources?: WebPage[];
-}
 interface Chat {
   key: string;
   turns: Exchange[];
+  // Where it is kept, and when what was said before is back.
+  at?: { scope: string; course: string; lesson: string };
+  ready: Promise<unknown>;
 }
 // Words that were marked in the lesson.
 interface Quote {
@@ -104,15 +99,44 @@ const keyOf = (ctx: Context) =>
   "/" +
   (ctx ? ctx.course + "/" + ctx.lesson?.id : App.view());
 
-function open({ marked = "", around = "", ask = "", tell = "" } = {}) {
+// The talk about this place, with what was said before the app was closed.
+function talkOf(ctx: Context): Chat {
+  const key = keyOf(ctx),
+    known = chats.get(key);
+  if (known) return known;
+  const mine: Chat = { key, turns: [], ready: Promise.resolve() },
+    { course, lesson } = ctx || {};
+  chats.set(key, mine);
+  if (!course || !lesson) return mine;
+  mine.at = { scope: Progress.scope(), course, lesson: lesson.id };
+  mine.ready = Talks.read(key).then((old) => {
+    if (!old.length || chats.get(key) !== mine) return;
+    mine.turns.unshift(...old);
+    if (chat !== mine) return;
+    talk.prepend(...old.flatMap(bubble));
+    talk.scrollTop = talk.scrollHeight;
+    if (!running) suggest(Player.context());
+  });
+  return mine;
+}
+const keep = (mine: Chat) =>
+  mine.ready.then(
+    () => mine.at && Talks.write({ ...mine.at, turns: mine.turns }),
+  );
+// `turn` is the question to show, for somebody who searched for it.
+function open({
+  marked = "",
+  around = "",
+  ask = "",
+  tell = "",
+  turn = undefined as { question: string; answer?: string } | undefined,
+} = {}) {
   const ctx = Player.context(),
-    key = keyOf(ctx);
-  if (!chats.has(key)) chats.set(key, { key, turns: [] });
-  if (chat?.key !== key) {
+    next = talkOf(ctx);
+  if (chat !== next) {
     running?.abort();
-    chat = chats.get(key)!;
-    talk.replaceChildren();
-    for (const t of chat.turns) bubble(t);
+    chat = next;
+    talk.replaceChildren(...chat.turns.flatMap(bubble));
   }
   quote = marked ? { text: marked, around } : "";
   App.notes(false);
@@ -132,6 +156,13 @@ function open({ marked = "", around = "", ask = "", tell = "" } = {}) {
   if (!Tutor.ready()) connect();
   else input.focus({ preventScroll: true });
   if (ask) submit(ask);
+  if (turn)
+    next.ready.then(() => {
+      const at = next.turns.findIndex(
+        (t) => t.question === turn.question && t.answer === turn.answer,
+      );
+      [...talk.querySelectorAll(".me")][at]?.scrollIntoView({ block: "start" });
+    });
 }
 function close(focus?: boolean) {
   if (dock.hidden) return;
@@ -144,7 +175,15 @@ function close(focus?: boolean) {
 }
 function clear() {
   running?.abort();
-  if (chat) chat.turns = [];
+  if (chat) {
+    const mine = chat;
+    mine.turns = [];
+    // What is still being read belongs to the talk that ends here.
+    mine.ready.then(() => {
+      mine.turns = [];
+      return Talks.drop(mine.key);
+    });
+  }
   talk.replaceChildren();
   suggest(Player.context());
 }
@@ -318,9 +357,11 @@ function pass(course: string, words: string) {
   });
 }
 function bubble(turn: Exchange) {
-  if (turn.quote) talk.append(math("div.quoted", turn.quote.slice(0, 280)));
-  talk.append(math("div.me", turn.question));
-  if (turn.answer) talk.append(reply(turn));
+  return [
+    turn.quote && math("div.quoted", turn.quote.slice(0, 280)),
+    math("div.me", turn.question),
+    turn.answer && reply(turn),
+  ].filter((x) => x instanceof HTMLElement);
 }
 function reply(turn: Exchange) {
   const { text, quotes } = Flight.hold(turn.answer!),
@@ -533,6 +574,7 @@ async function submit(question: string) {
     turn.answer = found.text;
     if (found.sources.length) turn.sources = found.sources;
     mine.turns.push(turn);
+    keep(mine);
     if (chat === mine) host.replaceWith(reply(turn));
     // They did not ask, they said how the course should be.
     if (about && c && Replan.able(Courses.get(c.id))) pass(c.id, question);

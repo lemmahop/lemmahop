@@ -270,6 +270,12 @@ document.addEventListener("keydown", (e) => {
     e.preventDefault();
     return $("#help").click();
   }
+  // On many keyboards the slash needs Shift.
+  if (e.key === "/") {
+    e.preventDefault();
+    go("mind");
+    return $("#search")?.focus();
+  }
   if (e.shiftKey || e.repeat) return;
   if (e.key.toLowerCase() === "n") {
     e.preventDefault();

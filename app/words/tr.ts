@@ -569,7 +569,6 @@ Words.add("tr", {
   "Nothing found for “{}”.": "“{}” için bir şey bulunamadı.",
   "Nothing is due right now.": "Şu anda bekleyen bir şey yok.",
   "Nothing here.": "Burada bir şey yok.",
-  "Search ideas": "Kavram ara",
   All: "Tümü",
   Fading: "Solan",
   Idea: "Kavram",
@@ -2284,4 +2283,15 @@ Words.add("tr", {
   "Last synced on {} at {}": "Son eşitleme {} {}",
   "The network needs a newer version of Any. Update Lemmahop.":
     "Ağ, Any’nin daha yeni bir sürümünü istiyor. Lemmahop’u güncelle.",
+  "Search lessons, talks, notes and material":
+    "Derslerde, sohbetlerde, notlarda ve kaynaklarda ara",
+  "Search (/)": "Ara (/)",
+  "Show all {}": "{} sonucun hepsini göster",
+  "Talks with Pip": "Pip ile sohbetler",
+  "Your material": "Kaynakların",
+  "source is": "kaynak",
+  "sources are": "kaynak",
+  "{}{} on another device and could not be searched.":
+    "{}{} başka bir cihazda olduğu için aranamadı.",
+  "Search what you learned": "Öğrendiklerinde ara",
 });

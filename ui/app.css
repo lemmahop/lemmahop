@@ -3500,8 +3500,56 @@ ul.slips {
   gap: 10px;
   margin: 6px 0 14px;
 }
-.ideaTools input {
-  max-width: 320px;
+#search {
+  margin: 14px 0 22px;
+}
+#found section {
+  margin-bottom: 30px;
+}
+.hits {
+  margin: 10px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.hits li + li {
+  border-top: 1px solid var(--line);
+}
+.hits button {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+.hits button:hover {
+  background: var(--hover);
+}
+.hits strong,
+.hits small,
+.excerpt {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.excerpt {
+  margin-top: 4px;
+  color: var(--dim);
+}
+mark {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--amber) 38%, transparent);
+  color: inherit;
+}
+.step.found {
+  border-radius: 14px;
+  outline: 3px solid color-mix(in srgb, var(--amber) 70%, transparent);
+  outline-offset: 10px;
 }
 .ideas {
   width: 100%;
@@ -3832,9 +3880,6 @@ dd {
   /* Two fingers do this on a phone. */
   #mapTools {
     display: none;
-  }
-  .ideaTools input {
-    max-width: none;
   }
   .pastRow {
     grid-template-columns: minmax(0, 1fr) 72px auto;

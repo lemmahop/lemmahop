@@ -174,6 +174,8 @@ interface Run {
   then?: string;
   from?: string;
   resumeTo?: boolean;
+  // While reading: the step that somebody searched for.
+  spot?: number;
   // After a recall: the new lesson and the course to go back to.
   next?: { course: string; lesson: string };
   back?: string;
@@ -3199,32 +3201,45 @@ function startingPoint() {
 }
 
 // --- the reference page ---------------------------------------------------------
+// The place somebody searched for is marked, and the page opens there.
+function marked(i: number, el: HTMLElement) {
+  if (i !== run!.spot) return el;
+  run!.spot = undefined;
+  el.classList.add("found");
+  const card = el.querySelector("details");
+  if (card) card.open = true;
+  // The page goes to its beginning first.
+  setTimeout(() => el.scrollIntoView({ block: "center" }));
+  return el;
+}
 function readPage() {
   const c = Courses.get(run!.course!)!,
     t = run!.lesson!,
     m = Memory.get(c, t.id);
   list.replaceChildren(
-    ...Lesson.steps(t)
-      .filter((s) => !(s as Check).guess)
-      .map((s) => {
-        if (s.type !== "check") return wrap(s, Blocks.render(s));
-        const answer =
-          s.kind === "explain"
-            ? s.answer
-            : (s.kind === "code"
-                ? Lesson.solution(s)
-                : Lesson.solution(s).replace(/\n/g, "\n\n")) +
-              "\n\n" +
-              (s.why || "");
-        return h(
+    ...Lesson.steps(t).flatMap((s, i) => {
+      if ((s as Check).guess) return [];
+      if (s.type !== "check") return marked(i, wrap(s, Blocks.render(s)));
+      const answer =
+        s.kind === "explain"
+          ? s.answer
+          : (s.kind === "code"
+              ? Lesson.solution(s)
+              : Lesson.solution(s).replace(/\n/g, "\n\n")) +
+            "\n\n" +
+            (s.why || "");
+      return marked(
+        i,
+        h(
           "div.step",
           h(
             "details.check",
             h("summary", Blocks.prose(Lesson.asked(s))),
             h("div", { style: "margin-top:14px" }, Blocks.prose(answer)),
           ),
-        );
-      }),
+        ),
+      );
+    }),
   );
   extras(c, t);
   const state = Courses.status(c, t);
@@ -3452,6 +3467,7 @@ function show(data: any) {
       then: data.then,
       from: data.from,
       resumeTo: data.resume,
+      spot: read ? data.at : undefined,
     };
     if (!read) {
       run!.steps = Lesson.steps(t);

@@ -9,9 +9,10 @@ import { Flora } from "./flora.ts";
 import { Gaps } from "./gaps.ts";
 import { Memory } from "./memory.ts";
 import { Player } from "./player.ts";
+import { Search } from "./search.ts";
 import { Session } from "./session.ts";
 import { Theme } from "./theme.ts";
-import { Words, fold, tr } from "./words.ts";
+import { Words, tr } from "./words.ts";
 import { Writer } from "./writer.ts";
 import type { Course, Evidence, LessonData } from "./types.ts";
 
@@ -170,26 +171,14 @@ function table(rows: Idea[]) {
     body = h("tbody"),
     note = h("p", { style: "color:var(--dim);padding:14px" });
   const draw = () => {
-    const q = fold(query),
-      list = rows
-        .filter(
-          (x) =>
-            (only === "due"
-              ? x.due
-              : only === "weak"
-                ? x.recall < 0.85
-                : true) &&
-            (!q ||
-              fold([x.t.name, x.t.concept, x.c.name].join(" ")).includes(q)),
-        )
-        .sort((a, b) => a.recall - b.recall);
+    const list = rows
+      .filter((x) =>
+        only === "due" ? x.due : only === "weak" ? x.recall < 0.85 : true,
+      )
+      .sort((a, b) => a.recall - b.recall);
     note.hidden = !!list.length;
     note.textContent = tr(
-      q
-        ? tr`Nothing found for “${query}”.`
-        : only === "due"
-          ? "Nothing is due right now."
-          : "Nothing here.",
+      only === "due" ? "Nothing is due right now." : "Nothing here.",
     );
     body.replaceChildren(
       ...list.slice(0, 200).map((x) => {
@@ -229,37 +218,27 @@ function table(rows: Idea[]) {
       }),
     );
   };
-  const search = h("input", {
-      type: "search",
-      placeholder: "Search ideas",
-      "aria-label": "Search ideas",
-      value: query,
-      oninput() {
-        query = search.value.trim();
-        draw();
-      },
-    }),
-    filters = [
-      ["all", "All"],
-      ["due", "Due now"],
-      ["weak", "Fading"],
-    ].map(([key, label]) =>
-      h(
-        "button",
-        {
-          "aria-pressed": String(only === key),
-          onclick(e) {
-            only = key;
-            for (const b of filters)
-              b.setAttribute("aria-pressed", String(b === e.currentTarget));
-            draw();
-          },
+  const filters = [
+    ["all", "All"],
+    ["due", "Due now"],
+    ["weak", "Fading"],
+  ].map(([key, label]) =>
+    h(
+      "button",
+      {
+        "aria-pressed": String(only === key),
+        onclick(e) {
+          only = key;
+          for (const b of filters)
+            b.setAttribute("aria-pressed", String(b === e.currentTarget));
+          draw();
         },
-        label,
-      ),
-    );
+      },
+      label,
+    ),
+  );
   box.append(
-    h("div.ideaTools", search, filters),
+    h("div.ideaTools", filters),
     h(
       "table.ideas",
       h(
@@ -277,6 +256,27 @@ function table(rows: Idea[]) {
   );
   draw();
   return box;
+}
+// The results take the place of the page while something stands in the field.
+function finder(rest: HTMLElement) {
+  const results = h("div#found", { "aria-live": "polite" }),
+    input = h("input#search", {
+      type: "search",
+      placeholder: "Search lessons, talks, notes and material",
+      "aria-label": "Search lessons, talks, notes and material",
+      title: "Search (/)",
+      value: query,
+      oninput() {
+        query = input.value;
+        draw();
+      },
+    });
+  const draw = () => {
+    rest.hidden = !!query.trim();
+    Search.show(results, query);
+  };
+  draw();
+  return [input, results];
 }
 function show() {
   Player.did("mind");
@@ -324,9 +324,9 @@ function show() {
     .filter((c) => c.done.length && Exam.possible(c))
     .slice(0, 3);
   const plan = Session.mix(Session.choose(Session.due(Courses.all(), now), 12));
-  page.replaceChildren(
+  const rest = h(
+    "div",
     ...[
-      h("h1", "What you know"),
       h(
         "div.mindTop",
         h(
@@ -492,6 +492,7 @@ function show() {
       table(rows),
     ].filter(Boolean),
   );
+  page.replaceChildren(h("h1", "What you know"), ...finder(rest), rest);
   return {};
 }
 App.register("mind", { show });

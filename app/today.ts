@@ -10,6 +10,7 @@ import { $, h, icon, math, type Child } from "./dom.ts";
 import { languageChoice } from "./language.ts";
 import { Memory } from "./memory.ts";
 import { Session, type DayPlan } from "./session.ts";
+import { Talks } from "./talks.ts";
 import { Theme } from "./theme.ts";
 import { Updates } from "./updates.ts";
 import { Words, tr } from "./words.ts";
@@ -467,6 +468,7 @@ async function remove(c: Course) {
     })
   ) {
     Courses.remove(c.id);
+    Talks.forget(c.id);
     show();
   }
 }

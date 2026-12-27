@@ -59,6 +59,7 @@ A course can end with a project of your own. Pip suggests three that fit your go
 - Dotted words show a short reminder and lead back to the lesson that explains them.
 - The **⋯** menu of a lesson has a Python notebook, the whiteboard, a way to dig deeper into a side topic and a different explanation.
 - **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.
+- The search on that page, or **/** anywhere, looks through the lessons you have done, your talks with Pip, your field notes and the material of your courses. A result opens the very step, question or page. Every word has to be there. If nothing fits, other forms of the words count, too.
 
 ## Practise and mock exams
 
@@ -296,6 +297,7 @@ Any remains in developer preview. Keep independent backups. The keyring protects
 
 ### What is saved where
 
+- Talks with Pip stay on this device, up to 60 questions for each lesson. They are not part of the synced progress or of a shared course. **New conversation** deletes the old one, and deleting a course deletes its talks.
 - When connected, Lemmahop stores courses, answers and memory in the account-private [Any per-space settings](https://github.com/anyproto/any/blob/v0.7.3/docs/03-api.md#per-space-settings-account-private) under `lemmahopIrisV1`. A separate key `lemmahopIrisNoteV1` points to the note. Progress alone creates no visible page.
 - New native Any pages appear under **Outline → Lemmahop → course**, grouped into **Sources**, **Concepts** and **Notes** as needed. Any can also show these pages in **Recent**. After the first successful sync on each connection, Lemmahop checks for unfiled pages you created in older versions. It uses saved course links and the ID of the field notes. Older tagged imports without a course go under **Unsorted**. It skips pages already in collections and keeps the original page IDs and contents. In shared spaces, members can see the folder names, including course titles. You can also run **Input material → Organize unfiled pages in Any** for one course. Private course data, including bulk folder excerpts and map drawings, stays in account settings.
 - The first note or attachment creates **Field notes**, an ordinary Any page in the selected space. All space members can read it. Use a private space for personal work. The editor uses Any Markdown. Stick to Markdown-compatible blocks when editing the same page in Any.

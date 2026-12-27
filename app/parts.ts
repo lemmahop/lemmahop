@@ -32,9 +32,11 @@ import { LocalPython } from "./plugins/pytorch.ts";
 import { Progress } from "./progress.ts";
 import { Recall } from "./recall.ts";
 import { Replan } from "./replan.ts";
+import { Search } from "./search.ts";
 import { Sources } from "./sources.ts";
 import { courseTutor, studyPage } from "./studio.ts";
 import { clean, painted } from "./svg.ts";
+import { Talks } from "./talks.ts";
 import { CodeTask } from "./task.ts";
 import { Theme } from "./theme.ts";
 import { Tools } from "./tools.ts";
@@ -76,7 +78,9 @@ Object.assign(window, {
   Progress,
   Recall,
   Replan,
+  Search,
   Sources,
+  Talks,
   Theme,
   Tools,
   Toolsmith,

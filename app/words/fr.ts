@@ -575,7 +575,6 @@ Words.add("fr", {
   "Nothing found for “{}”.": "Rien trouvé pour « {} ».",
   "Nothing is due right now.": "Rien à réviser pour le moment.",
   "Nothing here.": "Rien ici.",
-  "Search ideas": "Chercher une notion",
   All: "Toutes",
   Fading: "S’effacent",
   Idea: "Notion",
@@ -2325,4 +2324,15 @@ Words.add("fr", {
   "Last synced on {} at {}": "Dernière synchronisation le {} à {}",
   "The network needs a newer version of Any. Update Lemmahop.":
     "Le réseau demande une version plus récente d’Any. Mets Lemmahop à jour.",
+  "Search lessons, talks, notes and material":
+    "Chercher dans les leçons, discussions, notes et documents",
+  "Search (/)": "Chercher (/)",
+  "Show all {}": "Afficher les {}",
+  "Talks with Pip": "Discussions avec Pip",
+  "Your material": "Tes documents",
+  "source is": "source est",
+  "sources are": "sources sont",
+  "{}{} on another device and could not be searched.":
+    "{}{} sur un autre appareil et la recherche n’a pas pu s’y faire.",
+  "Search what you learned": "Chercher dans ce que tu as appris",
 });

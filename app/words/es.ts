@@ -569,7 +569,6 @@ Words.add("es", {
   "Nothing found for “{}”.": "No se encontró nada para “{}”.",
   "Nothing is due right now.": "Ahora no toca repasar nada.",
   "Nothing here.": "Aquí no hay nada.",
-  "Search ideas": "Buscar ideas",
   All: "Todas",
   Fading: "Se desvanecen",
   Idea: "Idea",
@@ -2305,4 +2304,15 @@ Words.add("es", {
   "Last synced on {} at {}": "Última sincronización: {} a las {}",
   "The network needs a newer version of Any. Update Lemmahop.":
     "La red necesita una versión más nueva de Any. Actualiza Lemmahop.",
+  "Search lessons, talks, notes and material":
+    "Busca en lecciones, charlas, notas y material",
+  "Search (/)": "Buscar (/)",
+  "Show all {}": "Mostrar los {}",
+  "Talks with Pip": "Charlas con Pip",
+  "Your material": "Tu material",
+  "source is": "fuente está",
+  "sources are": "fuentes están",
+  "{}{} on another device and could not be searched.":
+    "{}{} en otro dispositivo y no se ha podido buscar ahí.",
+  "Search what you learned": "Buscar en lo que has aprendido",
 });

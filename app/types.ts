@@ -392,6 +392,15 @@ export interface Outline {
   paths: PlannedPath[];
 }
 
+// One question and what Pip answered.
+export interface Exchange {
+  question: string;
+  quote?: string;
+  // The question of the lesson that was open.
+  about?: string;
+  answer?: string;
+  sources?: WebPage[];
+}
 export interface Page {
   id: string;
   name: string;

@@ -157,8 +157,10 @@ def weeks(p):
     assert "Nothing is due right now." in p.inner_text("#mind")
     p.click("#mind button:text-is('All')")
     p.fill("#mind input[type=search]", names[b])
-    assert p.locator("#mind tbody tr").count() == 1
+    p.wait_for_selector(f"#found .hits strong >> text={names[b]}")
+    assert not p.is_visible("#mind tbody tr")
     p.fill("#mind input[type=search]", "")
+    assert p.is_visible("#mind tbody tr")
     fits(p)
     # Nothing is asked before its time.
     at(p, 1)
