@@ -415,7 +415,7 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 
-Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use. A number with its unit in a sentence is plain text: 5 mA, not $5$ mA. In a formula the unit goes inside: $I = 5\\,\\text{mA}$.
+Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use. A number with its unit in a sentence is plain text: 5 kg, not $5$ kg. In a formula the unit goes inside: $m = 5\\,\\text{kg}$.
 ${inCode} This holds for every text of a step: questions, options, items, labels, hints, reasons, model answers and key points. The app shows these pieces in the colours of a program. It marks nothing by itself, so code without backticks looks like a typing mistake. The fields "code", "starter", "solution", "tests" and "accept" hold code anyway and take no backticks. If the items of "order" are lines of a program, each one is a whole line between backticks.`;
 const between = (from: string, to: string) => {
   const text = format();
@@ -1437,9 +1437,9 @@ const sketch = (input: {
 
 Each diagram is a complete <svg>:
 - viewBox="0 0 320 H" with H between 100 and 340, as small as it can be. It is shown about as wide as a phone.
-- Exact shapes on a grid of 10. Lines that belong together meet exactly, and a line ends at the edge of a part, not inside it. Where lines join, there is a dot. Where they only cross, there is none.
+- Exact shapes on a grid of 10. Lines that belong together meet exactly, and a line ends at the edge of a part, not inside it.
 - Black lines without a background, 2 wide, thinner ones for what is only an aid. One more colour at most, and only if it means something.
-- Everything as the standard of the field draws it, in the orientation people know from books. In a circuit the supply is at the top or on the left and ground at the bottom, each part has its symbol and not a box with its name.
+- Everything as a good textbook of this field draws it: its symbols instead of boxes with names, its usual orientation, and its own way to show what is connected, what only crosses, what is hidden and what points where.
 - Labels are <text>, 13 to 16 high, in the language of the course, next to what they name. Set text-anchor. An index is a smaller <tspan> with dy="4", never an underscore. No label touches a line or another label, and none is cut off at the edge.
 - Only shapes, paths and text. No style element, no script, no picture, no link. At most 5,000 characters.
 
