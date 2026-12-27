@@ -239,7 +239,7 @@ function create(canvas: HTMLCanvasElement) {
     frame = null;
     const [w, h] = size(),
       ratio = Math.min(2, devicePixelRatio || 1),
-      next = [w, h, ratio, view.theme].join();
+      next = [w, h, ratio, view.theme, view.light?.()].join();
     if (next !== key) {
       key = next;
       canvas.width = w * ratio;

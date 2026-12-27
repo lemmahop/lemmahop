@@ -615,6 +615,7 @@ function show() {
         items,
         done: Math.min(done - skip, items.length),
         theme: Theme.light(),
+        light: () => below(canvas, text),
       },
       seen !== null && seen < done ? Math.max(0, seen - skip) : undefined,
     );
@@ -630,6 +631,22 @@ function show() {
     for (const c of cards) c.paint();
   });
   return {};
+}
+// On a narrow page the words reach the sun or the moon. Then it stands below them.
+function below(canvas: HTMLElement, words: HTMLElement) {
+  const sky = canvas.getBoundingClientRect(),
+    x = sky.left + sky.width * 0.78,
+    range = document.createRange();
+  let low = 0;
+  for (const el of words.querySelectorAll("h1, h2, p, small, button")) {
+    range.selectNodeContents(el);
+    for (const r of [
+      ...range.getClientRects(),
+      el.getBoundingClientRect(),
+    ].slice(0, el.matches("button") ? undefined : -1))
+      if (r.left < x + 40 && r.right > x - 40) low = Math.max(low, r.bottom);
+  }
+  return low ? low - sky.top + 40 : undefined;
 }
 function keys(e: KeyboardEvent) {
   if (

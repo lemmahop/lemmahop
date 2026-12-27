@@ -28,7 +28,7 @@ d.innerHTML = `
 <div class="strip top"><strong id="sourceTitle"></strong><span class="space"></span><button id="options">Settings</button><button id="done">Close</button></div>
 <div id="settings" hidden>
 <div class="fields">
-<div><strong>Tutor</strong>
+<div><h3>Tutor</h3>
 <button id="connectAI" hidden>Connect an AI step by step</button>
 <label>Ask with<select id="tutor"><option value="chatgpt">ChatGPT</option><option value="codex">ChatGPT · Codex CLI</option><option value="claude">Claude Code CLI</option><option value="router">OpenRouter</option><option value="api">OpenAI compatible</option></select></label>
 <div id="loginBox">
@@ -57,7 +57,7 @@ d.innerHTML = `
 <div id="usagePanel"><strong>Tutor usage · This device</strong><div id="usageTotals"></div></div>
 <label><input type="checkbox" id="speakBack"> Read replies aloud with a system voice</label>
 </div>
-<div><strong>Voice input</strong>
+<div><h3>Voice input</h3>
 <label><input type="checkbox" id="pulse"> Use Linux microphone via parec</label>
 <label>Transcribe with<select id="speech"><option value="local">On device · Whisper</option><option value="server">whisper.cpp server</option><option value="api">OpenAI compatible</option><option value="router">OpenRouter</option></select></label>
 <div id="localSetup"></div>

@@ -646,9 +646,16 @@ function overview() {
     overview();
   }
   const prev = button("←", () => shift(-1)),
-    next = button("→", () => shift(1));
+    next = button("→", () => shift(1)),
+    now = button("Today", () => {
+      month = new Date();
+      month.setDate(1);
+      overview();
+    });
   prev.setAttribute("aria-label", tr("Previous month"));
   next.setAttribute("aria-label", tr("Next month"));
+  const turn = row(prev, now, next);
+  turn.classList.add("turn");
   calendar.append(
     row(
       el(
@@ -658,13 +665,7 @@ function overview() {
           year: "numeric",
         }),
       ),
-      prev,
-      button("Today", () => {
-        month = new Date();
-        month.setDate(1);
-        overview();
-      }),
-      next,
+      turn,
     ),
     grid,
   );
@@ -721,7 +722,8 @@ function overview() {
     grid.append(day);
   }
   show(all);
-  body.append(calendar, list);
+  // An empty calendar has nothing to say.
+  if (all.length) body.append(calendar, list);
   if (c.datasets?.length) {
     const links = el("details");
     links.append(el("summary", tr`Shared datasets · ${c.datasets.length}`));

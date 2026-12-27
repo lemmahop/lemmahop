@@ -79,10 +79,14 @@ function outlook(c: Course, now: number) {
 }
 type Idea = ReturnType<typeof ideas>[number];
 function garden(rows: Idea[]) {
-  const canvas = h("canvas.garden", {
-    role: "img",
-    "aria-label": tr`${rows.length} plants, one for each idea`,
-  });
+  // Young plants are small. An empty sky above them says nothing.
+  const tall = Math.max(...rows.map((x) => x.stage), 1),
+    canvas = h("canvas.garden", {
+      style:
+        rows.length > 9 ? "" : `height:${[84, 84, 104, 128, 156, 180][tall]}px`,
+      role: "img",
+      "aria-label": tr`${rows.length} plants, one for each idea`,
+    });
   requestAnimationFrame(() => {
     const w = canvas.clientWidth,
       height = canvas.clientHeight,

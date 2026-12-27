@@ -23,6 +23,10 @@
   align-items: center;
   margin-bottom: 12px;
 }
+#assignments .taskRow.turn {
+  flex-wrap: nowrap;
+  margin: 0;
+}
 #assignments .taskRow > :is(h2, small, strong):first-child {
   margin-right: auto;
 }

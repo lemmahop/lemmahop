@@ -76,8 +76,23 @@
 #studio .fields {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-#studio .fields label {
-  margin: 8px 0;
+#studio .fields > div {
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+#studio .fields :is(h3, label, small, details, #usagePanel, #promptHistory) {
+  margin: 0 0 14px;
+}
+#studio .fields label > :is(select, input:not([type="checkbox"])) {
+  margin-top: 5px;
+}
+#studio .fields > div > :last-child {
+  margin-bottom: 0;
+}
+#studio .fields details[open] > summary {
+  margin-bottom: 12px;
 }
 #studio .desk > div {
   min-width: 0;
@@ -185,4 +200,13 @@
 }
 #studio #trail button + button {
   border-left: 3px solid var(--violet);
+}
+#studio #sourceTitle {
+  font: 400 22px/1.3 var(--serif);
+}
+#studio .fields h3 {
+  font: 400 19px/1.3 var(--serif);
+}
+#studio #settings > small {
+  margin: 16px 0;
 }
