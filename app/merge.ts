@@ -44,6 +44,10 @@ export const mergeProgress = (
           .filter(Boolean);
       }
     }
+    if (k === "exams" && Array.isArray(l) && Array.isArray(r))
+      return [...new Map([...r, ...l].map((e) => [e.time, e])).values()].sort(
+        (x, y) => x.time - y.time,
+      );
     const object = (x: any) => x && typeof x === "object" && !Array.isArray(x);
     // Two devices answered the same idea. Every answer happened, so keep them
     // all, and continue from the memory that was updated last.

@@ -2241,4 +2241,84 @@ Words.add("de", {
   "It counts as right now.": "Sie zählt jetzt als richtig.",
   "You were right about “{}”. It counts as right now.":
     "Bei „{}“ hattest du recht. Es zählt jetzt als richtig.",
+  "There are no questions about these ideas yet.":
+    "Zu diesen Ideen gibt es noch keine Fragen.",
+  "Your mock exam in “{}” is ready": "Deine Probeklausur in „{}“ ist fertig",
+  "This does not run here.": "Das läuft hier nicht.",
+  "The time of your mock exam is over. It was handed in.":
+    "Die Zeit für deine Probeklausur ist um. Sie wurde abgegeben.",
+  "No time limit": "Ohne Zeitlimit",
+  "Question {}, {}": "Frage {}, {}",
+  open: "offen",
+  answered: "beantwortet",
+  right: "richtig",
+  wrong: "falsch",
+  "partly right": "teilweise richtig",
+  "not marked yet": "noch nicht bewertet",
+  "Hand in": "Abgeben",
+  "Hand in?": "Abgeben?",
+  "One question is still open.": "Eine Frage ist noch offen.",
+  "{} questions are still open.": "{} Fragen sind noch offen.",
+  Practise: "Üben",
+  "Learn a lesson first. Then you can practise it here.":
+    "Lerne zuerst eine Lektion. Danach kannst du sie hier üben.",
+  "Choose what you want to practise, a round or a mock exam.":
+    "Such dir aus, was du üben willst: eine Runde oder eine Probeklausur.",
+  "What is it about?": "Worum soll es gehen?",
+  "Only what is shaky": "Nur was wackelt",
+  "{} that you missed the last time or would soon forget":
+    "{}, die du zuletzt nicht wusstest oder bald vergessen würdest",
+  "A round of practice": "Eine Übungsrunde",
+  "One question after the other. After each one you see what was right and why.":
+    "Eine Frage nach der anderen. Nach jeder siehst du, was richtig war und warum.",
+  "Practise {} ideas": "{} Ideen üben",
+  "A mock exam": "Eine Probeklausur",
+  "Pip writes new questions. The clock runs, and you see the result after you hand it in.":
+    "Pip schreibt neue Fragen. Die Uhr läuft, und das Ergebnis siehst du nach dem Abgeben.",
+  "The clock runs, and you see the result after you hand it in. Without a tutor the questions come from your lessons.":
+    "Die Uhr läuft, und das Ergebnis siehst du nach dem Abgeben. Ohne Tutor kommen die Fragen aus deinen Lektionen.",
+  "Go on with your exam": "Klausur fortsetzen",
+  Length: "Umfang",
+  Time: "Zeit",
+  "{} questions": "{} Fragen",
+  "{} minutes": "{} Minuten",
+  "Write the exam": "Klausur schreiben lassen",
+  "Start the exam": "Klausur beginnen",
+  "Your mock exams": "Deine Probeklausuren",
+  "Your mock exam": "Deine Probeklausur",
+  "Pip writes {} questions": "Pip schreibt {} Fragen",
+  "{} of {} are ready. Each one is solved once more before you get it.":
+    "{} von {} sind fertig. Jede wird noch einmal nachgerechnet, bevor du sie bekommst.",
+  "Each one is solved once more before you get it. You can leave this page, Pip tells you when it is ready.":
+    "Jede wird noch einmal nachgerechnet, bevor du sie bekommst. Du kannst die Seite verlassen, Pip sagt dir Bescheid.",
+  "Your mock exam is ready": "Deine Probeklausur ist fertig",
+  "{} questions, {} minutes. You can go back and change your answers until you hand it in.":
+    "{} Fragen, {} Minuten. Bis zum Abgeben kannst du zurückgehen und Antworten ändern.",
+  "{} questions, no time limit. You can go back and change your answers until you hand it in.":
+    "{} Fragen, ohne Zeitlimit. Bis zum Abgeben kannst du zurückgehen und Antworten ändern.",
+  "Put your notes away. Then it shows you what you really know.":
+    "Leg deine Notizen weg. Dann siehst du, was du wirklich kannst.",
+  "{} of {} right": "{} von {} richtig",
+  "You needed a minute.": "Du hast eine Minute gebraucht.",
+  "You needed {} minutes.": "Du hast {} Minuten gebraucht.",
+  "The last time it was {} of {}, so it goes up.":
+    "Beim letzten Mal waren es {} von {}. Es geht also aufwärts.",
+  "The last time it was {} of {}.": "Beim letzten Mal waren es {} von {}.",
+  "Practise what you missed": "Üben, was gefehlt hat",
+  "Another exam": "Noch eine Klausur",
+  "You left it open.": "Du hast sie offen gelassen.",
+  "The answer": "Die Lösung",
+  "Compare the two. Did you have it?": "Vergleich die beiden. Hattest du es?",
+  Yes: "Ja",
+  Partly: "Teilweise",
+  No: "Nein",
+  "Your answers are being read.": "Deine Antworten werden gelesen.",
+  "Drawing diagrams": "Schaubilder werden gezeichnet",
+  "Checking diagrams": "Schaubilder werden geprüft",
+  "Practise “{}”": "„{}“ üben",
+  "Practise anyway": "Trotzdem üben",
+  "Practise for it": "Dafür üben",
+  "You can practise again whenever you want. Other questions come then.":
+    "Du kannst jederzeit wieder üben. Dann kommen andere Fragen.",
+  "Writing a mock exam": "Probeklausur wird geschrieben",
 });

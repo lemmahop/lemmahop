@@ -178,6 +178,11 @@ function rate(
     },
   };
 }
+// Was it asked today already?
+function today(c: Course, id: string, now = Date.now()) {
+  const m = get(c, id);
+  return !!m && dayNumber(m.last) === dayNumber(now);
+}
 const recall = (m: MemoryRecord | null | undefined, at = Date.now()) =>
   m && m.last ? curve((at - m.last) / DAY, m.s) : m ? 0.5 : 0;
 const due = (m: MemoryRecord | null | undefined, now = Date.now()) =>
@@ -246,6 +251,7 @@ export const Memory = {
   target,
   firstYear,
   forecast,
+  today,
   distance,
   morning,
 };

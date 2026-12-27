@@ -5,6 +5,7 @@ import { App } from "./app.ts";
 import { assignments } from "./assignments.ts";
 import { Atlas, type MapModel, type MapPath, type Stop } from "./atlas.ts";
 import { Courses } from "./courses.ts";
+import { Exam } from "./exam.ts";
 import { $, h, icon, math } from "./dom.ts";
 import { Journey } from "./journey.ts";
 import { Lesson } from "./lesson.ts";
@@ -462,6 +463,13 @@ function draw() {
         icon("plus"),
         " Add",
       ),
+      Exam.possible(c) &&
+        h(
+          "button#practise",
+          { onclick: () => App.go("exam", { course: c.id }) },
+          icon("pen"),
+          Exam.running(c) ? " Your mock exam" : " Practise",
+        ),
       (Replan.proposal(c) || Replan.busy(c.id) || tab === "plan") &&
         h(
           "button#planIdeas",

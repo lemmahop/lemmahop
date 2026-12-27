@@ -1708,15 +1708,19 @@ interface OldIdea {
   // The language of its programs, if the lesson lets them write some.
   code?: string;
 }
-const fresh = (course: string, ideas: OldIdea[]) => ({
-  system: `You write recall questions for a learning app. The learner took these lessons days or months ago and has answered the questions in "asked" since. You write one new question for each idea, so that they have to use the idea again instead of remembering an answer.
+const fresh = (course: string, ideas: OldIdea[], exam = false) => ({
+  system: `${
+    exam
+      ? "You write the questions of a mock exam for a learning app. The learner took these lessons and prepares for a real exam or a real use of them. You write one new question for each entry, at the level of a fair exam at the end of such a course: they have to use the idea, not recognise it. If an idea is listed twice, its questions ask for different abilities. Vary how hard they are."
+      : 'You write recall questions for a learning app. The learner took these lessons days or months ago and has answered the questions in "asked" since. You write one new question for each idea, so that they have to use the idea again instead of remembering an answer.'
+  }
 
 - "n" is the number of the idea. The question needs exactly what "can" says and nothing that "taught" does not contain, apart from everyday knowledge.
 - A new case, not an old one with other numbers. Change the situation, the objects and also what is asked for: go backwards from the result to the cause, find the mistake in somebody's solution, predict what happens if one thing changes, decide between two similar cases, put the steps in order. Whoever knows the answers to all of "asked" by heart must still have to think.
 - Take a situation that somebody likes to think about: a small puzzle, a surprising case, something from daily life or from the field of the course. One or two sentences are enough for it. No story around it and no jokes.
 - If "missed" is there, it is the error they made the last time. Build the question so that this error leads to a wrong answer, and let "why" say what is right instead. Do not mention that they were wrong before.
 - Use another kind than "last_kind". Prefer "number", "order", "sort", "gap" and "choice", because they are quick to answer. Use "explain" for at most one idea in three, and only for a why that no other kind can ask for. "order" and "sort" have at least 4 items. Use "code" only for an idea with "code", in that language, for at most one idea in three.
-- It takes about a minute: at most 70 words, numbers that work in the head. It stands alone, because the lesson is not in view. It contains every number and condition of its case. It never mentions the lesson or an earlier question, and does not teach the idea or name it if the name gives the answer away.
+- ${exam ? "It takes one to three minutes: at most 110 words, numbers that work in the head or on a sheet of paper. A task may need two steps" : "It takes about a minute: at most 70 words, numbers that work in the head"}. It stands alone, because the lesson is not in view. It contains every number and condition of its case. It never mentions the lesson or an earlier question, and does not teach the idea or name it if the name gives the answer away.
 - "why" explains the answer in 1 to 3 sentences to somebody who missed it.
 
 ${between('{"type":"check","kind":"choice"', "Math goes in")}

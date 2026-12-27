@@ -168,6 +168,8 @@ interface Run {
     page: Map<Step, HTMLElement>;
     note?: HTMLElement;
   };
+  // A recall that somebody asked for, not one that is due.
+  practice?: boolean;
   redo?: boolean;
   then?: string;
   from?: string;
@@ -758,7 +760,7 @@ type Makers = {
   [K in Check["kind"]]: Maker<Extract<Check, { kind: K }>>;
 };
 const inputs: Makers = {
-  choice(s: ChoiceCheck, submit) {
+  choice(s: ChoiceCheck, submit, changed, old) {
     const box = h("div.options", { role: "group" }),
       order = s.fixed ? [...s.options.keys()] : shuffled(s.options.length);
     const buttons = order.map((index, i) =>
@@ -770,6 +772,8 @@ const inputs: Makers = {
       ),
     );
     box.append(...buttons);
+    if (old != null)
+      buttons.find((b) => b.dataset.index === old)?.classList.add("picked");
     const by = (index: Answer | undefined) =>
       buttons.find((b) => Number(b.dataset.index) === index);
     return {
@@ -777,7 +781,8 @@ const inputs: Makers = {
       key: (n: number) => buttons[n - 1]?.click(),
       show(result: Grading | "guess", answer) {
         const b = by(answer)!;
-        if (result === "guess") b.classList.add("picked");
+        if (result === "guess")
+          for (const x of buttons) x.classList.toggle("picked", x === b);
         else {
           b.classList.toggle("right", !!result.right);
           b.classList.toggle("wrong", !result.right);
@@ -797,8 +802,9 @@ const inputs: Makers = {
       },
     };
   },
-  number(s: NumberCheck, submit, changed) {
+  number(s: NumberCheck, submit, changed, old) {
     const input = h("input", {
+      value: old ?? "",
       type: "text",
       inputMode: "decimal",
       autocomplete: "off",
@@ -819,8 +825,9 @@ const inputs: Makers = {
       },
     };
   },
-  gap(s: GapCheck, submit, changed) {
+  gap(s: GapCheck, submit, changed, old) {
     const input = h("input", {
+      value: old ?? "",
       type: "text",
       autocomplete: "off",
       autocapitalize: "off",
@@ -867,9 +874,9 @@ const inputs: Makers = {
       },
     };
   },
-  order(s: OrderCheck) {
-    let order = shuffled(s.items.length);
-    if (order.every((v, i) => v === i)) order.reverse();
+  order(s: OrderCheck, submit, changed, old) {
+    let order: number[] = old ? JSON.parse(old) : shuffled(s.items.length);
+    if (!old && order.every((v, i) => v === i)) order.reverse();
     const ul = h("ol.orderList"),
       code = codeItems(s.items);
     const rows = new Map(
@@ -902,6 +909,7 @@ const inputs: Makers = {
       // Only the neighbour moves, so the row keeps the pointer and the focus.
       if (by < 0) row.after(other);
       else row.before(other);
+      changed();
     }
     for (const [i, row] of rows) {
       row.onpointerdown = (e) => {
@@ -953,8 +961,10 @@ const inputs: Makers = {
       },
     };
   },
-  sort(s: SortCheck, submit, changed) {
-    const picks = s.items.map((): number | null => null),
+  sort(s: SortCheck, submit, changed, old) {
+    const picks: (number | null)[] = old
+        ? JSON.parse(old)
+        : s.items.map(() => null),
       rows = shuffled(s.items.length).map((i) => {
         const seg = h(
           "div.segments",
@@ -962,7 +972,7 @@ const inputs: Makers = {
             h(
               "button",
               {
-                "aria-pressed": "false",
+                "aria-pressed": String(picks[i] === b),
                 onclick(e) {
                   picks[i] = b;
                   for (const x of seg.children)
@@ -1123,8 +1133,9 @@ const inputs: Makers = {
       },
     };
   },
-  explain(s: ExplainCheck, submit, changed) {
+  explain(s: ExplainCheck, submit, changed, old) {
     const area = h("textarea", {
+      value: old ?? "",
       rows: 4,
       maxLength: 4000,
       placeholder: "A few words are enough. Say it as you would to a friend.",
@@ -2355,114 +2366,145 @@ const secondTry = ({ from, steps }: Beat): Beat => ({
   again: 1,
 });
 // "I think I was right". Pip reads it once more, while the learner goes on.
+interface Protest {
+  course: string;
+  lesson: LessonData;
+  step: Check;
+  answer: Answer;
+  outcome?: string;
+  // They are still trying. Then "win" ends the question.
+  open?: () => boolean;
+  win?: (says: string) => void;
+  // The question is still in view.
+  here: () => boolean;
+  acquit: () => void;
+}
 const objection =
   (beat: Beat, s: Check): NonNullable<Asking["object"]> =>
   (answer, open, win, outcome) => {
     const mine = run!,
+      lesson = beat.from?.lesson || mine.lesson!,
       place = {
         course: beat.from?.course.id || mine.course!,
-        id: beat.from?.lesson.id || mine.lesson!.id,
-      },
-      lesson = beat.from?.lesson || mine.lesson!,
-      el = h("div.objection"),
-      reason = h("textarea", {
-        rows: 2,
-        "aria-label": "What speaks for your answer? (optional)",
-        placeholder: "What speaks for your answer? (optional)",
-      }),
-      link = (label = "I think I was right") =>
-        h("button.link", { onclick: ask }, label);
-    function ask() {
-      el.replaceChildren(
-        reason,
+        id: lesson.id,
+      };
+    return protest({
+      course: place.course,
+      lesson,
+      step: s,
+      answer,
+      outcome,
+      open,
+      win,
+      here: () =>
+        run === mine && mine.beats[mine.at] === beat && App.view() === "lesson",
+      acquit: () => acquit(mine, beat, s, place),
+    });
+  };
+function protest({
+  course,
+  lesson,
+  step: s,
+  answer,
+  outcome,
+  open = () => false,
+  win,
+  here: inView,
+  acquit,
+}: Protest) {
+  const el = h("div.objection"),
+    reason = h("textarea", {
+      rows: 2,
+      "aria-label": "What speaks for your answer? (optional)",
+      placeholder: "What speaks for your answer? (optional)",
+    }),
+    link = (label = "I think I was right") =>
+      h("button.link", { onclick: ask }, label);
+  function ask() {
+    el.replaceChildren(
+      reason,
+      h(
+        "div.actions",
+        h("button", { onclick: check }, "Let Pip check"),
         h(
-          "div.actions",
-          h("button", { onclick: check }, "Let Pip check"),
+          "button.quiet",
+          { onclick: () => el.replaceChildren(link()) },
+          "Cancel",
+        ),
+      ),
+    );
+    reason.focus();
+  }
+  async function check() {
+    el.setAttribute("aria-busy", "true");
+    el.replaceChildren(
+      h(
+        "div.feedback.plain",
+        { role: "status" },
+        face("pip"),
+        h(
+          "div",
+          h("span.thinking", h("i"), h("i"), h("i")),
           h(
-            "button.quiet",
-            { onclick: () => el.replaceChildren(link()) },
-            "Cancel",
+            "small",
+            "Pip solves the question once more. You can go on meanwhile.",
           ),
         ),
-      );
-      reason.focus();
-    }
-    async function check() {
-      el.setAttribute("aria-busy", "true");
+      ),
+    );
+    const pip = (...what: Child[]) =>
       el.replaceChildren(
         h(
           "div.feedback.plain",
           { role: "status" },
           face("pip"),
-          h(
-            "div",
-            h("span.thinking", h("i"), h("i"), h("i")),
-            h(
-              "small",
-              "Pip solves the question once more. You can go on meanwhile.",
-            ),
-          ),
+          h("div", what),
         ),
       );
-      const pip = (...what: Child[]) =>
-        el.replaceChildren(
-          h(
-            "div.feedback.plain",
-            { role: "status" },
-            face("pip"),
-            h("div", what),
-          ),
-        );
-      try {
-        const { right, says, step } = await Objection.rule({
-          lesson,
-          step: s,
-          answer,
-          reason: reason.value.trim(),
-          open: open(),
-          outcome,
-        });
-        if (!Courses.get(place.course)) return;
-        if (step)
-          Courses.update(place.course, (c) =>
-            Objection.correct(c, place.id, s, step),
-          );
-        const changed =
-          step && h("small", " ", tr("The question is corrected."));
-        const here =
-          run === mine &&
-          mine.beats[mine.at] === beat &&
-          App.view() === "lesson";
-        if (!right) {
-          if (!here) App.toast(tr`“${lesson.name}”: ${says}`);
-          return pip(Blocks.prose(says), changed);
-        }
-        if (here && open()) {
-          el.remove();
-          win(says);
-          acquit(mine, beat, s, place);
-        } else {
-          acquit(mine, beat, s, place);
-          pip(
-            h("strong", "You were right"),
-            Blocks.prose(says),
-            h("small", "It counts as right now."),
-            changed,
-          );
-        }
-        if (!here)
-          App.toast(
-            tr`You were right about “${lesson.name}”. It counts as right now.`,
-          );
-      } catch (e: any) {
-        pip(h("small", Tutor.explainError(e)), " ", link("Try again"));
-      } finally {
-        el.removeAttribute("aria-busy");
+    try {
+      const { right, says, step } = await Objection.rule({
+        lesson,
+        step: s,
+        answer,
+        reason: reason.value.trim(),
+        open: open(),
+        outcome,
+      });
+      if (!Courses.get(course)) return;
+      if (step)
+        Courses.update(course, (c) => Objection.correct(c, lesson.id, s, step));
+      const changed = step && h("small", " ", tr("The question is corrected."));
+      const here = inView();
+      if (!right) {
+        if (!here) App.toast(tr`“${lesson.name}”: ${says}`);
+        return pip(Blocks.prose(says), changed);
       }
+      if (here && win && open()) {
+        el.remove();
+        win(says);
+        acquit();
+      } else {
+        acquit();
+        pip(
+          h("strong", "You were right"),
+          Blocks.prose(says),
+          h("small", "It counts as right now."),
+          changed,
+        );
+      }
+      if (!here)
+        App.toast(
+          tr`You were right about “${lesson.name}”. It counts as right now.`,
+        );
+    } catch (e: any) {
+      pip(h("small", Tutor.explainError(e)), " ", link("Try again"));
+    } finally {
+      el.removeAttribute("aria-busy");
     }
-    el.append(link());
-    return el;
-  };
+  }
+  el.append(link());
+  return el;
+}
 // Everything that followed from the wrong mark is taken back.
 function acquit(
   mine: Run,
@@ -2528,7 +2570,10 @@ function remember(beat: Beat, grade: Grade, r: Finished) {
     miss = run!.wrong.at(-1);
   Courses.update(course.id, (c) =>
     Journey.record(
-      Memory.rate(c, lesson.id, grade),
+      // Knowing it twice on one day says nothing about next month.
+      run!.practice && right && Memory.today(c, lesson.id)
+        ? c
+        : Memory.rate(c, lesson.id, grade),
       lesson.id,
       right,
       "recall",
@@ -2849,7 +2894,9 @@ function finishRecall() {
     h(
       "p",
       kept === run!.results.length
-        ? "Each of these can now rest longer."
+        ? run!.practice
+          ? "You can practise again whenever you want. Other questions come then."
+          : "Each of these can now rest longer."
         : "What you missed comes back tomorrow. That’s normal, and remembering it then helps you keep it.",
     ),
     h("div.nextList", rows),
@@ -3363,7 +3410,12 @@ function show(data: any) {
     return place();
   }
   if (data.recall) {
-    run = { ...base("recall"), next: data.then, back: data.back };
+    run = {
+      ...base("recall"),
+      next: data.then,
+      back: data.back,
+      practice: data.practice,
+    };
     for (const { course, lesson } of data.recall) {
       const c = Courses.get(course),
         found = c && Courses.find(c, lesson);
@@ -3768,6 +3820,18 @@ const spot = (quote: string): Place => {
   };
 };
 export const Player = {
+  // For the mock exam: the place for an answer, and what is said about it.
+  control: (
+    s: Check,
+    submit: (answer: Answer) => unknown,
+    changed: () => void,
+    old?: string | null,
+  ) => (inputs[s.kind] as Maker<Check>)(s, submit, changed, old),
+  codeGap,
+  kinds,
+  outcome,
+  protest,
+  short,
   context,
   spot,
   did,

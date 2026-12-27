@@ -681,16 +681,16 @@ dialog p {
   }
 }
 /* The project at the end of a course. */
-main > #project {
+main > :is(#project, #exam) {
   padding: 28px 24px 120px;
 }
-#project .column > * + * {
+:is(#project, #exam) .column > * + * {
   margin-top: 14px;
 }
-#project .column > h2 {
+:is(#project, #exam) .column > h2 {
   margin-top: 30px;
 }
-#project .lead {
+:is(#project, #exam) .lead {
   font-size: 19px;
 }
 div.ideas {
@@ -3265,6 +3265,164 @@ main > #lesson.calculating {
   box-shadow: 0 8px 24px #0007;
 }
 
+/* Practice and the mock exam ------------------------------------------------ */
+#exam fieldset {
+  display: grid;
+  gap: 4px;
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+}
+#exam legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+#exam .tick {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+#exam .tick input {
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+  flex: none;
+}
+#exam .tick small {
+  display: block;
+  font-weight: 400;
+  color: var(--dim);
+}
+#exam .ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+#exam .ways .panel {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 10px;
+}
+#exam .ways .panel > :is(button:last-child, .fields) {
+  margin-top: auto;
+}
+#exam .ways .fields {
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+}
+.sheetHead {
+  position: sticky;
+  z-index: 4;
+  top: 60px;
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  padding: 10px 0;
+  background: var(--bg);
+}
+.sheet {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sheet button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: none;
+  font-size: 15px;
+}
+.sheet button[data-state="answered"] {
+  border-color: var(--violet);
+  background: var(--violet-soft);
+}
+.sheet button[aria-current] {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.clock {
+  padding: 6px 0;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.clock.late {
+  color: var(--berry);
+}
+#exam.running .check > button {
+  margin-top: 12px;
+}
+.past {
+  display: grid;
+  gap: 8px;
+}
+.pastRow {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  text-align: left;
+}
+.share {
+  height: 8px;
+  border-radius: 8px;
+  background: var(--line);
+  overflow: hidden;
+}
+.share i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--moss);
+}
+.answered {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.answered summary {
+  display: flex;
+  gap: 12px;
+  padding: 14px 18px;
+  font-weight: 700;
+  list-style: none;
+  cursor: pointer;
+}
+.answered summary::-webkit-details-marker {
+  display: none;
+}
+.answered .mark {
+  width: 1.2em;
+  color: var(--moss);
+  text-align: center;
+}
+.answered:is([data-state="wrong"], [data-state="part"]) .mark {
+  color: var(--berry);
+}
+.answered .body {
+  display: grid;
+  gap: 10px;
+  padding: 0 18px 18px 48px;
+}
+.answered h3 {
+  margin-top: 8px;
+  font: 700 15px/1.4 var(--sans);
+  color: var(--dim);
+}
+.answered .body > .link {
+  justify-self: start;
+}
+
 /* What you know ------------------------------------------------------------ */
 .mindTop {
   display: grid;
@@ -3643,6 +3801,12 @@ dd {
   }
   .ideaTools input {
     max-width: none;
+  }
+  .pastRow {
+    grid-template-columns: minmax(0, 1fr) 72px auto;
+  }
+  .answered .body {
+    padding-left: 18px;
   }
   .garden {
     height: 160px;

@@ -2240,4 +2240,84 @@ Words.add("fr", {
   "It counts as right now.": "Elle compte maintenant comme juste.",
   "You were right about “{}”. It counts as right now.":
     "Tu avais raison pour « {} ». Cela compte maintenant comme juste.",
+  "There are no questions about these ideas yet.":
+    "Il n’y a pas encore de questions sur ces idées.",
+  "Your mock exam in “{}” is ready": "Ton examen blanc en « {} » est prêt",
+  "This does not run here.": "Ça ne s’exécute pas ici.",
+  "The time of your mock exam is over. It was handed in.":
+    "Le temps de ton examen blanc est écoulé. Il a été rendu.",
+  "No time limit": "Sans limite de temps",
+  "Question {}, {}": "Question {}, {}",
+  open: "sans réponse",
+  answered: "avec réponse",
+  right: "juste",
+  wrong: "faux",
+  "partly right": "juste en partie",
+  "not marked yet": "pas encore corrigé",
+  "Hand in": "Rendre",
+  "Hand in?": "Rendre ta copie ?",
+  "One question is still open.": "Il reste une question sans réponse.",
+  "{} questions are still open.": "Il reste {} questions sans réponse.",
+  Practise: "S’entraîner",
+  "Learn a lesson first. Then you can practise it here.":
+    "Apprends d’abord une leçon. Tu pourras ensuite t’entraîner ici.",
+  "Choose what you want to practise, a round or a mock exam.":
+    "Choisis ton entraînement : une série de questions ou un examen blanc.",
+  "What is it about?": "Sur quoi ?",
+  "Only what is shaky": "Seulement ce qui est fragile",
+  "{} that you missed the last time or would soon forget":
+    "{} que tu as ratées la dernière fois ou que tu oublierais bientôt",
+  "A round of practice": "Une série de questions",
+  "One question after the other. After each one you see what was right and why.":
+    "Une question après l’autre. Après chacune, tu vois ce qui était juste et pourquoi.",
+  "Practise {} ideas": "S’entraîner sur {} idées",
+  "A mock exam": "Un examen blanc",
+  "Pip writes new questions. The clock runs, and you see the result after you hand it in.":
+    "Pip écrit de nouvelles questions. Le temps est compté et tu vois le résultat une fois ta copie rendue.",
+  "The clock runs, and you see the result after you hand it in. Without a tutor the questions come from your lessons.":
+    "Le temps est compté et tu vois le résultat une fois ta copie rendue. Sans tuteur, les questions viennent de tes leçons.",
+  "Go on with your exam": "Reprendre l’examen",
+  Length: "Longueur",
+  Time: "Temps",
+  "{} questions": "{} questions",
+  "{} minutes": "{} minutes",
+  "Write the exam": "Écrire l’examen",
+  "Start the exam": "Commencer l’examen",
+  "Your mock exams": "Tes examens blancs",
+  "Your mock exam": "Ton examen blanc",
+  "Pip writes {} questions": "Pip écrit {} questions",
+  "{} of {} are ready. Each one is solved once more before you get it.":
+    "{} sur {} sont prêtes. Chacune est résolue encore une fois avant de t’arriver.",
+  "Each one is solved once more before you get it. You can leave this page, Pip tells you when it is ready.":
+    "Chacune est résolue encore une fois avant de t’arriver. Tu peux quitter cette page, Pip te prévient quand c’est prêt.",
+  "Your mock exam is ready": "Ton examen blanc est prêt",
+  "{} questions, {} minutes. You can go back and change your answers until you hand it in.":
+    "{} questions, {} minutes. Tu peux revenir en arrière et changer tes réponses jusqu’à ce que tu rendes ta copie.",
+  "{} questions, no time limit. You can go back and change your answers until you hand it in.":
+    "{} questions, sans limite de temps. Tu peux revenir en arrière et changer tes réponses jusqu’à ce que tu rendes ta copie.",
+  "Put your notes away. Then it shows you what you really know.":
+    "Range tes notes. Tu verras alors ce que tu sais vraiment.",
+  "{} of {} right": "{} justes sur {}",
+  "You needed a minute.": "Il t’a fallu une minute.",
+  "You needed {} minutes.": "Il t’a fallu {} minutes.",
+  "The last time it was {} of {}, so it goes up.":
+    "La dernière fois, c’était {} sur {} : tu progresses.",
+  "The last time it was {} of {}.": "La dernière fois, c’était {} sur {}.",
+  "Practise what you missed": "Travailler ce que tu as raté",
+  "Another exam": "Un autre examen",
+  "You left it open.": "Tu n’as pas répondu.",
+  "The answer": "La réponse",
+  "Compare the two. Did you have it?": "Compare les deux. Tu l’avais ?",
+  Yes: "Oui",
+  Partly: "En partie",
+  No: "Non",
+  "Your answers are being read.": "Tes réponses sont en cours de lecture.",
+  "Drawing diagrams": "Dessin des schémas",
+  "Checking diagrams": "Vérification des schémas",
+  "Practise “{}”": "S’entraîner sur « {} »",
+  "Practise anyway": "S’entraîner quand même",
+  "Practise for it": "S’y préparer",
+  "You can practise again whenever you want. Other questions come then.":
+    "Tu peux t’entraîner à nouveau quand tu veux. Il y aura d’autres questions.",
+  "Writing a mock exam": "Écriture d’un examen blanc",
 });

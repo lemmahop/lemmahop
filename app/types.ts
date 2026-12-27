@@ -567,6 +567,8 @@ export interface Course {
   taught?: Record<string, { time: number; [more: string]: any }>;
   project?: Partial<ProjectData>;
   certificate?: Issued;
+  // Results of mock exams: questions, points and how long it took.
+  exams?: { time: number; n: number; k: number; spent: number }[];
   // Lessons that were shared as pages in Any, by concept.
   conceptPages?: Record<string, string>;
   notebooks?: Record<string, Notebook[]>;

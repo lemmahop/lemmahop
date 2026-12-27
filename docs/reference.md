@@ -60,6 +60,14 @@ A course can end with a project of your own. Pip suggests three that fit your go
 - The **⋯** menu of a lesson has a Python notebook, the whiteboard, a way to dig deeper into a side topic and a different explanation.
 - **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.
 
+## Practise and mock exams
+
+**Practise** beside the map asks about lessons you have learned, whether a recall is due or not. Tick the paths, or only what is shaky: what you missed the last time or would soon forget.
+
+- **A round of practice** asks up to ten questions and explains each one right away. Knowing an idea a second time on the same day does not move its next recall. Missing it does.
+- **A mock exam** has 5 to 30 questions and a clock. Pip writes new ones about your ideas, and a second model solves them before you see them. Without a tutor they come from the lessons. You can go back and forth and change answers. A restart loses nothing, but the clock goes on, and when the time is up the exam is handed in by itself.
+- Afterwards you see your answer beside the solution, which paths were weak, and how it was the last time. Every answer counts for the memory like a recall. What you left open does not. **I think I was right** works here too.
+
 ## University assignments
 
 Open a course and choose **Assignments → Import folder**. **Add files** works when the device has no folder picker. Select up to 150 files and 150 MB per batch. For example, `ml-exercises01.pdf` and `ml-exercise01.ipynb` form one assignment. `ml-exercise02-A4.ipynb` and `ml-exercise02-A5.ipynb` join exercise 2. CSV files are available to all assignments in this course. File names must be unique. Check the groups before saving.

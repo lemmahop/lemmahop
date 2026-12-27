@@ -2199,4 +2199,84 @@ Words.add("tr", {
   "It counts as right now.": "Artık doğru sayılıyor.",
   "You were right about “{}”. It counts as right now.":
     "“{}” konusunda haklıydın. Artık doğru sayılıyor.",
+  "There are no questions about these ideas yet.":
+    "Bu fikirler hakkında henüz soru yok.",
+  "Your mock exam in “{}” is ready": "“{}” deneme sınavın hazır",
+  "This does not run here.": "Bu burada çalışmıyor.",
+  "The time of your mock exam is over. It was handed in.":
+    "Deneme sınavının süresi doldu. Sınav teslim edildi.",
+  "No time limit": "Süre sınırı yok",
+  "Question {}, {}": "Soru {}, {}",
+  open: "boş",
+  answered: "yanıtlandı",
+  right: "doğru",
+  wrong: "yanlış",
+  "partly right": "kısmen doğru",
+  "not marked yet": "henüz değerlendirilmedi",
+  "Hand in": "Teslim et",
+  "Hand in?": "Teslim edilsin mi?",
+  "One question is still open.": "Bir soru hâlâ boş.",
+  "{} questions are still open.": "{} soru hâlâ boş.",
+  Practise: "Alıştırma",
+  "Learn a lesson first. Then you can practise it here.":
+    "Önce bir ders öğren. Sonra burada alıştırma yapabilirsin.",
+  "Choose what you want to practise, a round or a mock exam.":
+    "Neye çalışmak istediğini seç: bir tur soru ya da deneme sınavı.",
+  "What is it about?": "Hangi konular?",
+  "Only what is shaky": "Yalnızca oturmamış olanlar",
+  "{} that you missed the last time or would soon forget":
+    "Son seferde bilemediğin ya da yakında unutacağın {} fikir",
+  "A round of practice": "Bir tur alıştırma",
+  "One question after the other. After each one you see what was right and why.":
+    "Sorular tek tek gelir. Her birinden sonra neyin neden doğru olduğunu görürsün.",
+  "Practise {} ideas": "{} fikri çalış",
+  "A mock exam": "Bir deneme sınavı",
+  "Pip writes new questions. The clock runs, and you see the result after you hand it in.":
+    "Pip yeni sorular yazar. Süre işler, sonucu teslim ettikten sonra görürsün.",
+  "The clock runs, and you see the result after you hand it in. Without a tutor the questions come from your lessons.":
+    "Süre işler, sonucu teslim ettikten sonra görürsün. Öğretmen yoksa sorular derslerinden gelir.",
+  "Go on with your exam": "Sınava devam et",
+  Length: "Uzunluk",
+  Time: "Süre",
+  "{} questions": "{} soru",
+  "{} minutes": "{} dakika",
+  "Write the exam": "Sınavı yazdır",
+  "Start the exam": "Sınavı başlat",
+  "Your mock exams": "Deneme sınavların",
+  "Your mock exam": "Deneme sınavın",
+  "Pip writes {} questions": "Pip {} soru yazıyor",
+  "{} of {} are ready. Each one is solved once more before you get it.":
+    "{}/{} hazır. Her biri sana gelmeden önce bir kez daha çözülür.",
+  "Each one is solved once more before you get it. You can leave this page, Pip tells you when it is ready.":
+    "Her biri sana gelmeden önce bir kez daha çözülür. Bu sayfadan çıkabilirsin, hazır olunca Pip haber verir.",
+  "Your mock exam is ready": "Deneme sınavın hazır",
+  "{} questions, {} minutes. You can go back and change your answers until you hand it in.":
+    "{} soru, {} dakika. Teslim edene kadar geri dönüp yanıtlarını değiştirebilirsin.",
+  "{} questions, no time limit. You can go back and change your answers until you hand it in.":
+    "{} soru, süre sınırı yok. Teslim edene kadar geri dönüp yanıtlarını değiştirebilirsin.",
+  "Put your notes away. Then it shows you what you really know.":
+    "Notlarını kaldır. O zaman gerçekten ne bildiğini görürsün.",
+  "{} of {} right": "{}/{} doğru",
+  "You needed a minute.": "Bir dakika sürdü.",
+  "You needed {} minutes.": "{} dakika sürdü.",
+  "The last time it was {} of {}, so it goes up.":
+    "Geçen sefer {}/{} idi, demek ki ilerliyorsun.",
+  "The last time it was {} of {}.": "Geçen sefer {}/{} idi.",
+  "Practise what you missed": "Bilemediklerini çalış",
+  "Another exam": "Başka bir sınav",
+  "You left it open.": "Boş bıraktın.",
+  "The answer": "Yanıt",
+  "Compare the two. Did you have it?": "İkisini karşılaştır. Bilmiş miydin?",
+  Yes: "Evet",
+  Partly: "Kısmen",
+  No: "Hayır",
+  "Your answers are being read.": "Yanıtların okunuyor.",
+  "Drawing diagrams": "Şemalar çiziliyor",
+  "Checking diagrams": "Şemalar kontrol ediliyor",
+  "Practise “{}”": "“{}” çalış",
+  "Practise anyway": "Yine de çalış",
+  "Practise for it": "Buna çalış",
+  "You can practise again whenever you want. Other questions come then.":
+    "İstediğin zaman yeniden çalışabilirsin. O zaman başka sorular gelir.",
+  "Writing a mock exam": "Deneme sınavı yazılıyor",
 });

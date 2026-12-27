@@ -1437,72 +1437,17 @@ async function renew(courseId: string) {
   asking = true;
   try {
     if (!Courses.room()) throw full();
-    const { questions } = await Tutor.json(
-        {
-          ...Prompts.fresh(
-            c.name,
-            list.map((t, i) => ({
-              n: i + 1,
-              lesson: t.name,
-              can: t.can,
-              taught:
-                Lesson.steps(t)
-                  .flatMap((s) => (s.type === "text" ? [s.text] : []))
-                  .join("\n")
-                  .slice(0, 1800) || undefined,
-              asked: Recall.asked(c, t).map((x) => x.slice(0, 300)),
-              last_kind: Recall.lastKind(c, t),
-              missed: c.evidence?.[t.id]?.findLast((e) => e.type === "recall")
-                ?.confusion,
-              code: (
-                Lesson.steps(t).find((s) => CodeTask.is(s)) as
-                  { lang?: string } | undefined
-              )?.lang,
-            })),
-          ),
-          kind: "background",
-          title: "Writing new questions",
-        },
-        (v) =>
-          Array.isArray(v?.questions) && v.questions.length
-            ? []
-            : ["Return the list of questions."],
-      ),
-      made = questions.flatMap((q: any) => {
-        const t = list[q?.n - 1],
-          step = tidy({ ...q?.check, type: "check" });
-        // The question stands on its own, there is nothing to show with it.
-        delete step.figure;
-        delete step.guess;
-        return t &&
-          step.kind !== "tool" &&
-          !Lesson.problem(step) &&
-          !Recall.asked(c, t).includes(step.prompt)
-          ? [{ id: t.id, step: step as Check }]
-          : [];
-      }),
-      { found } = made.length
-        ? await reader(
-            c.name,
-            made.map((x: { step: Check }) => x.step),
-            { alone: true },
-          )
-        : { found: new Map<number, string[]>() };
-    const good = made.filter((_: unknown, i: number) => !found.has(i + 1));
+    const good = await questions(c, list);
     if (scope !== Progress.scope() || !Courses.get(courseId)) return;
     for (const { id } of list) {
       const own = key(courseId, id);
-      if (good.some((x: { id: string }) => x.id === id)) unlucky.delete(own);
+      if (good.some((x) => x.id === id)) unlucky.delete(own);
       else unlucky.set(own, (unlucky.get(own) || 0) + 1);
     }
     trouble.delete(k);
     if (!good.length) return;
     Courses.update(courseId, (now) =>
-      good.reduce(
-        (all: Course, x: { id: string; step: Check }) =>
-          Recall.keep(all, x.id, x.step),
-        now,
-      ),
+      good.reduce((all: Course, x) => Recall.keep(all, x.id, x.step), now),
     );
   } catch (error: any) {
     // What passes by itself, such as a used up limit, does not count.
@@ -1519,6 +1464,75 @@ async function renew(courseId: string) {
     clearTimeout(timer);
     timer = setTimeout(pump, 300);
   }
+}
+// One new question for each of these ideas, those that somebody else could solve.
+// For an exam an idea can be on the list twice.
+async function questions(
+  c: Course,
+  list: LessonData[],
+  { exam, signal }: { exam?: boolean; signal?: AbortSignal } = {},
+): Promise<{ n: number; id: string; step: Check }[]> {
+  const reply = await Tutor.json(
+      {
+        ...Prompts.fresh(
+          c.name,
+          list.map((t, i) => ({
+            n: i + 1,
+            lesson: t.name,
+            can: t.can,
+            taught:
+              Lesson.steps(t)
+                .flatMap((s) => (s.type === "text" ? [s.text] : []))
+                .join("\n")
+                .slice(0, 1800) || undefined,
+            asked: Recall.asked(c, t).map((x) => x.slice(0, 300)),
+            last_kind: Recall.lastKind(c, t),
+            missed: c.evidence?.[t.id]?.findLast((e) => e.type === "recall")
+              ?.confusion,
+            code: (
+              Lesson.steps(t).find((s) => CodeTask.is(s)) as
+                { lang?: string } | undefined
+            )?.lang,
+          })),
+          exam,
+        ),
+        kind: exam ? "write" : "background",
+        title: exam ? "Writing a mock exam" : "Writing new questions",
+        signal,
+      },
+      (v) =>
+        Array.isArray(v?.questions) && v.questions.length
+          ? []
+          : ["Return the list of questions."],
+    ),
+    seen = new Set<string>(),
+    made: { n: number; id: string; step: Check }[] = reply.questions.flatMap(
+      (q: any) => {
+        const t = list[q?.n - 1],
+          step = tidy({ ...q?.check, type: "check" });
+        // The question stands on its own, there is nothing to show with it.
+        delete step.figure;
+        delete step.guess;
+        if (
+          !t ||
+          step.kind === "tool" ||
+          Lesson.problem(step) ||
+          Recall.asked(c, t).includes(step.prompt) ||
+          seen.has(step.prompt)
+        )
+          return [];
+        seen.add(step.prompt);
+        return [{ n: q.n, id: t.id, step: step as Check }];
+      },
+    ),
+    { found } = made.length
+      ? await reader(
+          c.name,
+          made.map((x) => x.step),
+          { alone: true, signal },
+        )
+      : { found: new Map<number, string[]>() };
+  return made.filter((_, i) => !found.has(i + 1));
 }
 // Lessons in the making that nobody needs any more.
 function drop(courseId: string, ids: string[]) {
@@ -1987,6 +2001,7 @@ export const Writer = {
   rewrite,
   smaller,
   headStart,
+  questions,
   placement,
   drop,
   mode,

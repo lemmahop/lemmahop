@@ -12,6 +12,7 @@ import "./teach.ts";
 import "./passage.ts";
 import "./create.ts";
 import "./project.ts";
+import "./exam.ts";
 import "./course.ts";
 import "./today.ts";
 import "./day.ts";

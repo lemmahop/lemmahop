@@ -3,6 +3,7 @@
 import { App } from "./app.ts";
 import { Blocks } from "./blocks.ts";
 import { Courses } from "./courses.ts";
+import { Exam } from "./exam.ts";
 import { $, h, math } from "./dom.ts";
 import { Flora } from "./flora.ts";
 import { Gaps } from "./gaps.ts";
@@ -319,6 +320,9 @@ function show() {
         const o = outlook(c, now);
         return o ? { c, o } : [];
       });
+  const practice = Courses.all()
+    .filter((c) => c.done.length && Exam.possible(c))
+    .slice(0, 3);
   const plan = Session.mix(Session.choose(Session.due(Courses.all(), now), 12));
   page.replaceChildren(
     ...[
@@ -349,6 +353,22 @@ function show() {
                   }),
               },
               tr`Recall ${plan.length}${due.length > plan.length ? tr` of ${due.length}` : ""} now`,
+            ),
+          // Nothing is due, but somebody may have time.
+          !plan.length &&
+            practice.length > 0 &&
+            h(
+              "div.actions",
+              { style: "margin-top:16px" },
+              practice.map((c) =>
+                h(
+                  "button",
+                  { onclick: () => App.go("exam", { course: c.id }) },
+                  practice.length > 1
+                    ? tr`Practise “${c.name}”`
+                    : "Practise anyway",
+                ),
+              ),
             ),
         ),
         (exams.length > 0 || wrong.length > 0 || gaps.length > 0) &&
@@ -382,6 +402,15 @@ function show() {
                   { style: "display:block;margin-top:12px" },
                   tr`Share of the whole course you would recall on that day.${o.open ? tr` ${o.open}${o.open === 1 ? " lesson is" : " lessons are"} left, about ${o.pace >= 1 ? tr`${Math.ceil(o.pace)} a day.` : tr`one every ${Math.round(1 / o.pace)} days.`}` : ""}`,
                 ),
+                Exam.possible(c) &&
+                  h(
+                    "button",
+                    {
+                      style: "margin-top:14px",
+                      onclick: () => App.go("exam", { course: c.id }),
+                    },
+                    "Practise for it",
+                  ),
               ),
             ),
             gaps.length > 0 &&
