@@ -2445,4 +2445,5 @@ Words.add("es", {
   "“{}” was still there after {} days. That is your longest so far.":
     "«{}» seguía ahí después de {} días. Es tu récord hasta ahora.",
   "“{}”": "«{}»",
+  "Speak your question": "Decir tu pregunta en voz alta",
 });

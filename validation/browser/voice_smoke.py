@@ -43,7 +43,7 @@ APP = """(()=>{
 
 
 def speaking(p):
-    p.evaluate("()=>{voiceIO.start=async()=>{ops.push('start');return async()=>new Uint8Array(100)}}")
+    p.evaluate("()=>{voiceIO.start=async()=>{ops.push('start');return async(cancel)=>{if(cancel){ops.push('thrown away');return}return new Uint8Array(100)}}}")
     p.evaluate("""()=>{const c=Courses.bundled('chance'),t=c.areas[0].lessons[0];
       Courses.update('chance',x=>({...x,done:[t.id]}));App.go('teach',{course:'chance',path:c.areas[0].source})}""")
     speak = p.locator("#teach button[title='Speak your answer']")
@@ -78,6 +78,49 @@ def speaking(p):
     speak.click()
     p.wait_for_function("sent.length===3 && !document.querySelector('#teach button[title=\"Speak your answer\"]').disabled")
     assert p.is_hidden("#teach .notice")
+
+
+def asking(p):
+    # Pip's chat listens too, and tells the model what the lesson is about.
+    p.evaluate("()=>{const c=Courses.bundled('chance');App.go('lesson',{course:'chance',lesson:c.areas[0].lessons[0].id})}")
+    p.evaluate("Pip.open()")
+    talk = "#dock button[title='Speak your question']"
+    field = p.locator("#askForm textarea")
+    field.fill("Tell me:")
+    p.click(talk)
+    p.wait_for_selector("#dock .hearing:has-text('Listening')")
+    if os.environ.get("SHOTS"):
+        p.screenshot(path=os.environ["SHOTS"] + "/ask.png")
+    p.click(talk)
+    p.wait_for_function("document.querySelector('#askForm textarea').value==='Tell me: Because the goal was met.'")
+    assert p.is_hidden("#dock .hearing") and p.evaluate("sent.at(-1).prompt.includes(Courses.bundled('chance').areas[0].lessons[0].name)")
+    # Whoever sends while speaking sends what was said as well.
+    assert p.locator("#talk .me").count() == 0
+    field.fill("")
+    p.click(talk)
+    p.wait_for_selector("#dock .hearing:has-text('Listening')")
+    p.click("#askForm .primary")
+    p.wait_for_selector("#talk .me:has-text('Because the goal was met.')")
+    # If it cannot be written down, nothing is sent and the recording is kept.
+    p.evaluate("broken=true")
+    p.click(talk)
+    p.wait_for_selector("#dock .hearing:has-text('Listening')")
+    p.click("#askForm .primary")
+    p.wait_for_selector("#dock .notice:has-text('Your recording is still here')")
+    assert p.locator("#talk .me").count() == 1
+    p.evaluate("broken=false")
+    # Closing Pip or leaving the page ends the recording, and nothing of it is used.
+    n = p.evaluate("sent.length")
+    p.click(talk)
+    p.wait_for_selector("#dock .hearing:has-text('Listening')")
+    p.click("#closePip")
+    p.wait_for_function("ops.at(-1)==='thrown away'")
+    p.evaluate("()=>{const c=Courses.bundled('chance');App.go('teach',{course:'chance',path:c.areas[0].source})}")
+    p.click("#teach button[title='Speak your answer']")
+    p.wait_for_selector("#teach button:has-text('Listening')")
+    p.evaluate("App.go('today')")
+    p.wait_for_function("ops.filter((x)=>x==='thrown away').length===2")
+    assert p.evaluate("sent.length") == n
 
 
 def choosing(p, shot):
@@ -153,6 +196,7 @@ for motion in ("no-preference", "reduce"):
         shelf.examples(p)
         p.wait_for_timeout(300)
         speaking(p)
+        asking(p)
         choosing(p, motion == "reduce" and os.environ.get("SHOTS") and os.environ["SHOTS"] + "/speech.png")
         cheering(p, motion != "reduce")
         assert not errors, errors

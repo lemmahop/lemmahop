@@ -3360,6 +3360,20 @@ main > #lesson.calculating {
   max-height: 160px;
   resize: none;
 }
+#askForm button[aria-pressed="true"] {
+  background: var(--violet-soft);
+  color: var(--violet);
+  box-shadow: 0 0 0 2px var(--violet);
+}
+#dock > .hearing {
+  padding: 0 16px 8px;
+}
+#dock > .notice {
+  flex: none;
+  max-height: 50%;
+  margin: 0 12px 10px;
+  overflow-y: auto;
+}
 .notice {
   padding: 12px 14px;
   border-radius: 14px;

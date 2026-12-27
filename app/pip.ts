@@ -56,6 +56,7 @@ const dock = h("aside#dock", {
   }),
   send = h("button.primary.icon", { "aria-label": "Ask" }, icon("send")),
   form = h("form#askForm", input, send);
+let mic: ReturnType<typeof microphone>;
 const portrait = (name: keyof typeof Flora.face, size = 34) => {
   const box = h("span");
   box.innerHTML = Flora.face[name];
@@ -141,6 +142,7 @@ function open({
   quote = marked ? { text: marked, around } : "";
   App.notes(false);
   dock.hidden = false;
+  mic ||= microphone(input, form, terms, send);
   document.body.classList.add("docked");
   Player.did("pip");
   if (quote)
@@ -661,14 +663,26 @@ const compact = ({ seen, answers }: NonNullable<Context>) =>
       const { type, scene, ...rest } = s as typeof s & { scene?: unknown };
       return { picture: rest };
     });
+// Whoever is still speaking is done with that, and what they said goes along.
+function sendIt() {
+  if (!mic?.listening()) {
+    mic?.quiet();
+    return submit(input.value);
+  }
+  mic.finish().then((heard) => {
+    if (!heard || dock.hidden) return;
+    mic!.quiet();
+    submit(input.value);
+  });
+}
 form.onsubmit = (e) => {
   e.preventDefault();
-  submit(input.value);
+  sendIt();
 };
 input.onkeydown = (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
-    submit(input.value);
+    sendIt();
   } else if (e.key === "Escape") {
     e.stopPropagation();
     close(true);
@@ -680,27 +694,88 @@ input.oninput = () => {
 };
 
 // --- speaking instead of typing -------------------------------------------------
+// What a question to Pip is probably about.
+function terms() {
+  const ctx = Player.context();
+  return [
+    ctx?.lesson?.name,
+    ctx?.lesson?.concept,
+    quote ? quote.text : ctx?.open?.prompt,
+  ]
+    .filter(Boolean)
+    .join(". ")
+    .slice(0, 500);
+}
+const LONGEST = 240000;
+// Only one recording at a time. This throws the present one away.
+let discard: (() => void) | null = null;
 // `asked` is what the answer is about. A model on this device then hears its terms better.
+// With `before`, it is a small button in front of that one, and the rest stands above `box`.
 function microphone(
   area: HTMLTextAreaElement,
   box: HTMLElement,
   asked = () => "",
+  before?: HTMLElement,
 ) {
   const { possible } = courseTutor.speech?.() || {};
   if (!possible) return;
-  const label = h("span", "Speak"),
+  const label = h(before ? "small.hearing" : "span"),
     button = h(
-      "button",
+      before ? "button.quiet.icon" : "button",
       {
         type: "button",
-        style: "justify-self:start",
-        title: "Speak your answer",
+        style: before ? "" : "justify-self:start",
+        title: before ? "Speak your question" : "Speak your answer",
       },
       icon("mic"),
-      " ",
-      label,
+      ...(before ? [] : [" ", label]),
     );
-  let stop: Stop | null = null;
+  let stop: Stop | null = null,
+    watch = 0;
+  const state = (text = "Speak") => {
+    label.textContent = tr(text);
+    if (!before) return;
+    label.hidden = text === "Speak";
+    button.setAttribute("aria-label", tr(text));
+  };
+  state();
+  const over = () => {
+    clearInterval(watch);
+    stop = discard = null;
+    button.setAttribute("aria-pressed", "false");
+  };
+  function listen(capture: Stop) {
+    const began = Date.now();
+    stop = capture;
+    discard = () => {
+      over();
+      state();
+      Promise.resolve(capture(true)).catch(() => {});
+    };
+    // Nobody is recorded any longer after they have left.
+    watch = window.setInterval(() => {
+      if (!button.getClientRects().length) discard?.();
+      else if (Date.now() - began > LONGEST) finish();
+    }, 300);
+    button.setAttribute("aria-pressed", "true");
+    state("Listening. Press to finish");
+  }
+  // Whether something was written down.
+  async function finish() {
+    const end = stop;
+    if (!end) return false;
+    over();
+    button.disabled = true;
+    try {
+      return await write(await end(false));
+    } catch (e: any) {
+      state();
+      App.toast(String(e.message || e));
+      return false;
+    } finally {
+      button.disabled = false;
+    }
+  }
   const note = h("div.notice", { role: "status", hidden: true });
   const say = (text: string, ...actions: (HTMLElement | false)[]) => {
     note.hidden = !text;
@@ -722,7 +797,8 @@ function microphone(
     );
   async function write(sound: Awaited<ReturnType<Stop>>) {
     button.disabled = true;
-    label.textContent = tr("Writing it down");
+    state("Writing it down");
+    let heard = false;
     try {
       const { config } = courseTutor.speech(),
         text = await voiceIO.send(
@@ -737,6 +813,7 @@ function microphone(
         );
       say("");
       if (text && !area.disabled) {
+        heard = !!text.trim();
         area.value = (area.value + " " + text.trim()).trim();
         area.dispatchEvent(new Event("input"));
         area.focus();
@@ -764,40 +841,35 @@ function microphone(
         settings(),
       );
     } finally {
-      label.textContent = tr("Speak");
+      state();
       button.disabled = false;
     }
+    return heard;
   }
   button.onclick = async () => {
+    if (stop) return finish();
     button.disabled = true;
     try {
-      if (!stop) {
-        say("");
-        const lack = await voiceIO.lacks(courseTutor.speech().config);
-        if (lack) {
-          say(lack.text, settings());
-          if (["model", "path", "format"].includes(lack.need)) models();
-          return;
-        }
-        stop = await voiceIO.start(courseTutor.speech().pulse);
-        button.setAttribute("aria-pressed", "true");
-        label.textContent = tr("Listening. Press to finish");
+      say("");
+      const lack = await voiceIO.lacks(courseTutor.speech().config);
+      if (lack) {
+        say(lack.text, settings());
+        if (["model", "path", "format"].includes(lack.need)) models();
         return;
       }
-      const end = stop;
-      stop = null;
-      button.setAttribute("aria-pressed", "false");
-      await write(await end(false));
+      discard?.();
+      listen(await voiceIO.start(courseTutor.speech().pulse));
     } catch (e: any) {
-      stop = null;
-      button.setAttribute("aria-pressed", "false");
-      label.textContent = tr("Speak");
       App.toast(String(e.message || e));
     } finally {
       button.disabled = false;
     }
   };
-  box.append(button, note);
+  if (before) {
+    before.before(button);
+    box.before(label, note);
+  } else box.append(button, note);
+  return { listening: () => !!stop, finish, quiet: () => say("") };
 }
 
 // --- a different version of a lesson ----------------------------------------------

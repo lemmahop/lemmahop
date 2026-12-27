@@ -2420,4 +2420,5 @@ Words.add("tr", {
   "“{}” was still there after {} days. That is your longest so far.":
     "“{}” {} gün sonra hâlâ aklındaydı. Şimdiye kadarki en uzunu bu.",
   "“{}”": "“{}”",
+  "Speak your question": "Sorunu sesli sor",
 });
