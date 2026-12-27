@@ -1385,12 +1385,39 @@ main > section {
 .askBox form:focus-within {
   border-color: var(--violet);
 }
-.askBox input[type="text"] {
-  border: 0;
-  background: none;
-  font-size: 18px;
+.askBox .grow {
+  display: grid;
+  flex: 1;
+  min-width: 0;
 }
-.askBox input[type="text"]:focus-visible {
+/* The same text once more, unseen, gives the field its height. */
+.askBox .grow::after {
+  content: attr(data-text) " ";
+  visibility: hidden;
+}
+.askBox .grow > textarea,
+.askBox .grow::after {
+  box-sizing: border-box;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.4;
+  /* Five lines. A longer text scrolls, so what is below stays in reach. */
+  max-height: calc(5 * 1.4em + 20px);
+  overflow: hidden auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.askBox .grow > textarea {
+  background: none;
+  resize: none;
+}
+.askBox .grow > textarea:focus-visible {
   outline: none;
 }
 .askBox .primary {
@@ -4308,6 +4335,9 @@ dd {
   }
   .askBox form {
     flex-wrap: wrap;
+  }
+  .askBox .grow {
+    flex-basis: 100%;
   }
   .askBox .primary {
     flex: 1;

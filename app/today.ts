@@ -225,12 +225,22 @@ function working(courses: Course[]) {
 }
 
 // --- asking for something new ---------------------------------------------------------
-const wish = h("input", {
-    type: "text",
+const wish: HTMLTextAreaElement = h("textarea", {
+    rows: 1,
     maxLength: 400,
     placeholder: "For example: how vaccines train the immune system",
     "aria-label": "What do you want to understand?",
+    enterKeyHint: "go",
+    onkeydown(e: KeyboardEvent) {
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      ask.requestSubmit();
+    },
+    oninput: () => grow(),
   }),
+  // As high as what is in it, or as the example. A phone would cut both off.
+  room = h("div.grow", wish),
+  grow = () => (room.dataset.text = wish.value || wish.placeholder),
   pick = h("input", {
     type: "file",
     multiple: true,
@@ -239,7 +249,7 @@ const wish = h("input", {
   }),
   ask = h(
     "form",
-    wish,
+    room,
     h(
       "button.quiet.icon",
       {
@@ -252,6 +262,7 @@ const wish = h("input", {
     ),
     h("button.primary", { type: "submit" }, "Plan a course"),
   );
+grow();
 const askBox = h(
   "div.askBox",
   h("h2", "What do you want to understand?"),
@@ -271,6 +282,7 @@ ask.onsubmit = (e) => {
   e.preventDefault();
   const goal = wish.value.trim();
   wish.value = "";
+  grow();
   App.go("create", { goal, plan: !!goal });
 };
 pick.onchange = () => {
@@ -278,6 +290,7 @@ pick.onchange = () => {
   pick.value = "";
   const goal = wish.value.trim();
   wish.value = "";
+  grow();
   if (files.length) App.go("create", { goal, files });
 };
 for (const type of ["dragover", "dragleave", "drop"] as const)

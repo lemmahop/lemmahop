@@ -253,7 +253,7 @@ def writing():
 
     def plan(goal):
         p.evaluate("App.go('today')")
-        p.locator(".askBox input[type=text]").fill(goal)
+        p.locator(".askBox textarea").fill(goal)
         p.get_by_role("button", name="Plan a course").click()
         p.get_by_role("button", name="Plan my course").click()
 
