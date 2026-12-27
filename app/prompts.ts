@@ -73,8 +73,16 @@ const steering = `
 WHEN THEY TALK ABOUT THE COURSE
 - Sometimes they do not ask anything but say how the course should be for them: too easy, too slow, something they have forgotten and want back, more practice, another direction. Then say in one or two sentences what you understood, without a promise and without teaching, and write [[course]] at the very end. The app passes their words on and suggests changes to the lessons that come.
 - A question about the topic, a wish for an example or "I do not get this" is not about the course. Then never write it.`;
+// Only if there is a practice tool in front of them that Pip can have changed.
+const repairing = `
+
+WHEN THE INTERACTIVE ELEMENT ITSELF IS IN THE WAY
+- "interactive_element" was programmed for this course and can contain mistakes. Sometimes they do not ask about the task but say that it does not work: something cannot be pressed, moved or removed, covers something else, is cut off or too small, reacts wrongly, lacks something, or counts a right solution as wrong. Believe them, and do not explain the topic instead.
+- Then say in one sentence what you understood, and in one more a way around it if "their_work" shows one. Write [[tool]] at the very end. The app then offers to have it repaired. Never say that you cannot change it, never promise that it is repaired already, and never write about code.
+- If it is not clear what happens, ask one short question first, without [[tool]]. If they only do not know how to use it, or their solution is wrong, help them and never write it.`;
 function chat({
   steer,
+  tool,
   points,
   lesson,
   seen,
@@ -93,6 +101,7 @@ function chat({
   picture,
 }: {
   steer?: boolean;
+  tool?: string;
   points?: boolean;
   // What is only written into the prompt may have any shape.
   lesson?: string;
@@ -117,6 +126,7 @@ function chat({
       (points ? pointing : "") +
       (material?.length || picture ? ownMaterial : "") +
       (steer ? steering : "") +
+      (tool ? repairing : "") +
       (research ? lookup : ""),
     prompt:
       guard +
@@ -124,6 +134,7 @@ function chat({
       data({
         course,
         lesson,
+        interactive_element: tool || undefined,
         seen_so_far: seen,
         open_question: open || undefined,
         their_work: work || undefined,
@@ -1197,6 +1208,7 @@ WHAT MAKES IT GOOD
 - It looks like a part of the lesson, because it is made of the kit.
 - It is calm. Only what the learning needs is there. No title, no instructions of more than one short line, no decoration, no score.
 - One look is enough to see what can be moved or changed.
+- Everything that is there can be reached with a finger. Nothing lies on top of something that can be pressed or pulled, and two such things that belong to different moves are at least 24 pixels apart on a phone, or the nearer one gets the tap. What was added can be taken away again, also when things are close together. kit.board and the other pieces of the kit take care of that themselves.
 - It is general. What differs from task to task comes from the setup, so that many lessons can use it: which parts there are, their values, what is given and fixed, and also what is hidden, if learners should work a value out themselves.
 
 ${contract}

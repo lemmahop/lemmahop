@@ -2468,6 +2468,16 @@ Words.add("de", {
     "„{}“ war nach {} Tagen noch da. So lange hast du bisher nichts behalten.",
   "“{}”": "„{}“",
   "Speak your question": "Frage einsprechen",
+  "Pip is still building something for this course. Try it again in a moment.":
+    "Pip baut gerade noch etwas für diesen Kurs. Versuch es gleich noch einmal.",
+  "Pip is repairing it. You can go on with the lesson meanwhile, and what you built stays.":
+    "Pip repariert es. Du kannst solange weiterlernen, und was du gebaut hast, bleibt.",
+  "It is repaired. Try it, and tell me if something is still wrong.":
+    "Es ist repariert. Probier es aus und sag mir, wenn noch etwas nicht stimmt.",
+  "Shall Pip repair “{}”? It takes some minutes and counts towards your AI plan.":
+    "Soll Pip „{}“ reparieren? Das dauert ein paar Minuten und zählt zu deinem KI-Tarif.",
+  "Repair it": "Reparieren",
+  "Remove the wire to {}": "Leitung zu {} entfernen",
   "I did not understand anything. Speak again, or type it.":
     "Ich habe nichts verstanden. Sprich noch einmal oder tippe es ein.",
 });

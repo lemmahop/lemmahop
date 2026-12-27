@@ -86,6 +86,7 @@ const words = [
   "Tap a part to change it.",
   "Turn",
   "Remove",
+  "Remove the wire to {}",
   "Put {} here: {}",
   "Less",
   "More",
@@ -545,6 +546,9 @@ interface MountOptions extends Task {
   leave?: () => void;
   failed?: () => void;
 }
+// What is on the page, by the tool, for the moment when Pip has repaired it.
+const shown = new Set<WeakRef<HTMLElement>>(),
+  anew = new WeakMap<HTMLElement, () => void>();
 function mount(o: MountOptions): Mounted {
   const tool = get(o.tool),
     el = h("div.tool"),
@@ -574,8 +578,9 @@ function mount(o: MountOptions): Mounted {
       close: () => {},
     };
   }
-  const f = frame(
-      tool.code,
+  const build = (code: string): Frame => {
+    const f: Frame = frame(
+      code,
       tr`Practice tool: ${tool.name}`,
       {
         change(next) {
@@ -595,12 +600,15 @@ function mount(o: MountOptions): Mounted {
         },
       },
       () => shelf(tool.id),
-    ),
-    // Whoever made a picture is named where it is shown.
-    credits = Library.named(
-      tool.code + JSON.stringify([o.setup, o.state, o.now]),
-      shelf(tool.id),
-    ).filter((p) => p.page);
+    );
+    return f;
+  };
+  let f = build(tool.code);
+  // Whoever made a picture is named where it is shown.
+  const credits = Library.named(
+    tool.code + JSON.stringify([o.setup, o.state, o.now]),
+    shelf(tool.id),
+  ).filter((p) => p.page);
   el.classList.add("starting");
   el.append(f.el, note);
   if (credits.length)
@@ -610,25 +618,45 @@ function mount(o: MountOptions): Mounted {
         credits.map((p) => h("span", Library.credit(p))),
       ),
     );
-  f.open({
+  const task: Task = {
     setup: o.setup,
     state: o.state,
     now: o.now,
     locked: o.locked,
-  }).then(
-    () => el.classList.remove("starting"),
-    (e) => {
-      if (e.message === "Closed.") return;
-      give(tr("This practice tool does not start."));
-      o.failed?.();
-    },
-  );
+  };
+  const begin = () =>
+    f.open(task).then(
+      () => el.classList.remove("starting"),
+      (e) => {
+        if (e.message === "Closed.") return;
+        give(tr("This practice tool does not start."));
+        o.failed?.();
+      },
+    );
+  begin();
+  el.dataset.tool = o.tool;
+  shown.add(new WeakRef(el));
+  anew.set(el, () => {
+    const code = get(o.tool)?.code;
+    if (!code) return;
+    // They go on with what they had built.
+    task.now = f.state() ?? task.now;
+    f.close();
+    f = build(code);
+    works = true;
+    el.replaceChildren(f.el, note);
+    el.classList.add("starting");
+    begin();
+  });
   return {
     el,
-    state: f.state,
+    state: () => f.state(),
     judge: (goal) => f.ask<Row[]>({ do: "judge", goal }),
     describe: () => f.ask<string>({ do: "describe" }),
-    show: (state, locked) => f.open({ setup: o.setup, state, locked }),
+    show(state, locked) {
+      Object.assign(task, { state, now: undefined, locked });
+      return f.open(task);
+    },
     focus() {
       f.el.focus();
       f.ask({ do: "focus" }).catch(() => {});
@@ -645,8 +673,20 @@ function mount(o: MountOptions): Mounted {
     },
     things: () => f.ask<string[]>({ do: "things" }),
     works: () => works,
-    close: f.close,
+    close() {
+      anew.delete(el);
+      f.close();
+    },
   };
+}
+// Pip has changed a tool. Whoever has it in front of them gets the new one.
+function renew(id: string) {
+  for (const ref of shown) {
+    const el = ref.deref(),
+      again = el && anew.get(el);
+    if (!again) shown.delete(ref);
+    else if (el.dataset.tool === id) again();
+  }
 }
 const figure = (s: Exclude<ToolStep, { type: "check" }>) =>
   mount({
@@ -665,4 +705,5 @@ export const Tools = {
   picture,
   mount,
   figure,
+  renew,
 };

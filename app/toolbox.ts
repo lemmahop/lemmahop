@@ -148,7 +148,11 @@ function open(courseId: string, id: string) {
   play();
 }
 // Takes some minutes. The learner can go on meanwhile and hears when it is there.
-async function run(courseId: string, work: () => Promise<CourseTool>) {
+// It returns whether that worked, or nothing if it was stopped.
+async function run(
+  courseId: string,
+  work: () => Promise<CourseTool>,
+): Promise<boolean | undefined> {
   sorry.delete(courseId);
   try {
     const tool = await work();
@@ -156,6 +160,7 @@ async function run(courseId: string, work: () => Promise<CourseTool>) {
       label: "Try it",
       run: () => open(courseId, tool.id),
     });
+    return true;
   } catch (e: any) {
     if (e.code === "cancelled") return;
     sorry.set(
@@ -165,8 +170,12 @@ async function run(courseId: string, work: () => Promise<CourseTool>) {
         : Tutor.explainError(e),
     );
     window.dispatchEvent(new Event("writing"));
+    return false;
   }
 }
+// From the chat. "wish" is what the learner said about it.
+const repair = (courseId: string, tool: CourseTool, wish: string) =>
+  run(courseId, () => Toolsmith.change(courseId, tool, wish));
 function ask(c: Course) {
   const box = dialog(
     "Something to practise with",
@@ -238,4 +247,9 @@ function section(c: Course) {
       ),
   );
 }
-export const Toolbox = { section, open };
+export const Toolbox = {
+  section,
+  open,
+  repair,
+  sorry: (id: string) => sorry.get(id),
+};

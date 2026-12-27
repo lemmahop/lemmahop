@@ -2464,6 +2464,16 @@ Words.add("fr", {
     "« {} » était encore là après {} jours. C’est ton record jusqu’ici.",
   "“{}”": "« {} »",
   "Speak your question": "Poser ta question à voix haute",
+  "Pip is still building something for this course. Try it again in a moment.":
+    "Pip construit encore quelque chose pour ce cours. Réessaie dans un instant.",
+  "Pip is repairing it. You can go on with the lesson meanwhile, and what you built stays.":
+    "Pip le répare. Tu peux continuer la leçon pendant ce temps, et ce que tu as construit reste.",
+  "It is repaired. Try it, and tell me if something is still wrong.":
+    "C’est réparé. Essaie, et dis-moi si quelque chose ne va toujours pas.",
+  "Shall Pip repair “{}”? It takes some minutes and counts towards your AI plan.":
+    "Pip doit-il réparer « {} » ? Cela prend quelques minutes et compte dans ton forfait d’IA.",
+  "Repair it": "Réparer",
+  "Remove the wire to {}": "Retirer le fil vers {}",
   "I did not understand anything. Speak again, or type it.":
     "Je n’ai rien compris. Reparle, ou écris-le.",
 });

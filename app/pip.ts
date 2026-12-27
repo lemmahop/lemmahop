@@ -21,11 +21,20 @@ import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
 import { Flight } from "./flight.ts";
 import { Speech } from "./speech.ts";
+import { Toolbox } from "./toolbox.ts";
+import { Tools } from "./tools.ts";
+import { Toolsmith } from "./toolsmith.ts";
 import { voiceIO } from "./voice.ts";
 import { tr } from "./words.ts";
 import { Writer } from "./writer.ts";
 import type { Stop } from "./voice.ts";
-import type { Check, ChoiceCheck, Exchange, Step } from "./types.ts";
+import type {
+  Check,
+  ChoiceCheck,
+  CourseTool,
+  Exchange,
+  Step,
+} from "./types.ts";
 
 // What Pip knows about the page.
 type Context = ReturnType<typeof Player.context>;
@@ -405,7 +414,73 @@ function reply(turn: Exchange) {
   return box;
 }
 // Pip's sign that this was about the course and not about the topic.
-const COURSE = "[[course]]";
+const COURSE = "[[course]]",
+  // The practice tool is in the way, and not the topic.
+  TOOL = "[[tool]]",
+  bare = (text: string) => text.replaceAll(COURSE, "").replaceAll(TOOL, "");
+// The practice tool in front of them: the one of the open question or the last one.
+function toolOf(ctx: Context) {
+  const c = ctx && Courses.get(ctx.course),
+    id = [ctx?.open, ...(ctx?.seen || []).toReversed()]
+      .flatMap((s) => [s, (s as Check | undefined)?.figure])
+      .map((s) => s && Tools.uses(s as Step) && (s as { tool?: string }).tool)
+      .find((x) => x);
+  return c?.tools?.find((t) => t.id === id);
+}
+// They decide, because it takes some minutes of their AI plan.
+function mending(course: string, tool: CourseTool, turns: Exchange[]) {
+  const ctx = Player.context(),
+    said = turns
+      .slice(-3)
+      .map((t) => "“" + t.question + "”")
+      .join(" "),
+    wish = [
+      "A learner had trouble with it: " + said,
+      ctx?.open?.kind === "tool" && "The task was: " + ctx.open.prompt,
+      ctx?.work && "What was there at that moment: " + JSON.stringify(ctx.work),
+      "Find the cause in the code and repair it for every task, not only for this one. If something was missing, add it.",
+    ]
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 4000),
+    box: HTMLElement = h("div.notice", { role: "status" }),
+    offer = (text: string, label: string) =>
+      box.replaceChildren(
+        h("p", { style: "margin-bottom:8px" }, text),
+        h("div.actions", h("button.primary", { onclick: go }, label)),
+      );
+  async function go() {
+    if (Toolsmith.site(course))
+      return offer(
+        "Pip is still building something for this course. Try it again in a moment.",
+        "Try again",
+      );
+    const now = Courses.get(course)?.tools?.find((t) => t.id === tool.id);
+    if (!now) return box.remove();
+    box.replaceChildren(
+      h(
+        "p",
+        "Pip is repairing it. You can go on with the lesson meanwhile, and what you built stays.",
+      ),
+    );
+    const worked = await Toolbox.repair(course, now, wish);
+    if (worked)
+      box.replaceChildren(
+        h(
+          "p",
+          "It is repaired. Try it, and tell me if something is still wrong.",
+        ),
+      );
+    else if (worked === false)
+      offer(Toolbox.sorry(course) || "That did not work.", "Try again");
+    else box.remove();
+  }
+  offer(
+    tr`Shall Pip repair “${tool.name}”? It takes some minutes and counts towards your AI plan.`,
+    "Repair it",
+  );
+  return box;
+}
 // Answers grow while they arrive. Redrawing on every word would flicker.
 function grow(host: HTMLElement, numbered: boolean) {
   let text = "",
@@ -415,7 +490,7 @@ function grow(host: HTMLElement, numbered: boolean) {
     timer = null;
     const near = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
     // An unfinished formula stays plain text until its closing dollar arrives.
-    const { text: held, quotes } = Flight.hold(text.replaceAll(COURSE, "")),
+    const { text: held, quotes } = Flight.hold(bare(text)),
       seen = Sources.growing(held, numbered),
       odd = (seen.match(/(?<!\\)\$/g) || []).length % 2;
     const shown = odd ? seen.slice(0, seen.lastIndexOf("$")) : seen;
@@ -524,6 +599,7 @@ async function submit(question: string) {
     ask = (places: Place[] = [], picture?: string) =>
       Prompts.chat({
         steer: Replan.able(c || undefined),
+        tool: toolOf(ctx)?.name,
         points: !!ctx,
         material: places,
         picture,
@@ -565,7 +641,7 @@ async function submit(question: string) {
     const { answer, pages } = await Tutor.seeing(image, send);
     const about = answer.includes(COURSE);
     const found = Sources.cite(
-      answer.replaceAll(COURSE, "").trim(),
+      bare(answer).trim(),
       pages,
       places.map(({ page, i, where }) => ({
         url: "",
@@ -580,6 +656,9 @@ async function submit(question: string) {
     if (chat === mine) host.replaceWith(reply(turn));
     // They did not ask, they said how the course should be.
     if (about && c && Replan.able(Courses.get(c.id))) pass(c.id, question);
+    const tool = answer.includes(TOOL) && toolOf(ctx);
+    if (tool && c && chat === mine)
+      talk.append(mending(c.id, tool, mine.turns));
   } catch (e: any) {
     if (e.code === "cancelled") host.remove();
     else {

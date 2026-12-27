@@ -2421,6 +2421,16 @@ Words.add("tr", {
     "“{}” {} gün sonra hâlâ aklındaydı. Şimdiye kadarki en uzunu bu.",
   "“{}”": "“{}”",
   "Speak your question": "Sorunu sesli sor",
+  "Pip is still building something for this course. Try it again in a moment.":
+    "Pip hâlâ bu kurs için bir şey yapıyor. Birazdan yeniden dene.",
+  "Pip is repairing it. You can go on with the lesson meanwhile, and what you built stays.":
+    "Pip onarıyor. Bu sırada derse devam edebilirsin, yaptıkların kalır.",
+  "It is repaired. Try it, and tell me if something is still wrong.":
+    "Onarıldı. Dene ve hâlâ bir sorun varsa bana söyle.",
+  "Shall Pip repair “{}”? It takes some minutes and counts towards your AI plan.":
+    "Pip “{}” aracını onarsın mı? Birkaç dakika sürer ve yapay zekâ kotandan sayılır.",
+  "Repair it": "Onar",
+  "Remove the wire to {}": "{} bağlantısını kaldır",
   "I did not understand anything. Speak again, or type it.":
     "Hiçbir şey anlayamadım. Yeniden konuş ya da yaz.",
 });

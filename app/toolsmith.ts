@@ -393,6 +393,7 @@ async function change(
   if (!Courses.get(courseId)?.tools?.some((t) => t.id === id))
     throw Object.assign(Error(), { code: "cancelled" });
   save(courseId, next);
+  Tools.renew(id);
   return next;
 }
 // What is being built right now, by course. One after the other, because two lessons

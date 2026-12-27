@@ -2446,6 +2446,16 @@ Words.add("es", {
     "«{}» seguía ahí después de {} días. Es tu récord hasta ahora.",
   "“{}”": "«{}»",
   "Speak your question": "Decir tu pregunta en voz alta",
+  "Pip is still building something for this course. Try it again in a moment.":
+    "Pip todavía está construyendo algo para este curso. Inténtalo de nuevo en un momento.",
+  "Pip is repairing it. You can go on with the lesson meanwhile, and what you built stays.":
+    "Pip lo está reparando. Mientras tanto puedes seguir con la lección, y lo que has construido se conserva.",
+  "It is repaired. Try it, and tell me if something is still wrong.":
+    "Ya está reparado. Pruébalo y dime si algo sigue mal.",
+  "Shall Pip repair “{}”? It takes some minutes and counts towards your AI plan.":
+    "¿Quieres que Pip repare «{}»? Tarda unos minutos y cuenta para tu plan de IA.",
+  "Repair it": "Reparar",
+  "Remove the wire to {}": "Quitar el cable a {}",
   "I did not understand anything. Speak again, or type it.":
     "No he entendido nada. Vuelve a hablar o escríbelo.",
 });

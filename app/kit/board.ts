@@ -167,6 +167,22 @@ function route(
 const edge = (a: Spot, b: Spot) =>
   a[0] < b[0] || a[1] < b[1] ? a + "|" + b : b + "|" + a;
 
+// How far a point is from a wire, in units of the drawing.
+function away([x, y]: Spot, path: Spot[]) {
+  let least = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const [ax, ay, bx, by] = [...path[i - 1], ...path[i]].map((n) => n * CELL),
+      long = (bx - ax) ** 2 + (by - ay) ** 2 || 1,
+      t = ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / long,
+      at = Math.max(0, Math.min(1, t));
+    least = Math.min(
+      least,
+      Math.hypot(x - ax - at * (bx - ax), y - ay - at * (by - ay)),
+    );
+  }
+  return least;
+}
+
 // --- the board itself --------------------------------------------------------------------------
 export function board(o: BoardOptions) {
   const [cols, rows] = o.size || [16, 10],
@@ -191,7 +207,10 @@ export function board(o: BoardOptions) {
     start = "",
     // While something is dragged.
     moving: Part | null = null,
-    loose: Spot | null = null;
+    loose: Spot | null = null,
+    // Where the wires run now, by their position in the list.
+    lanes: Spot[][] = [],
+    pressed = 0;
   const picture = svg("svg", {
       viewBox: `${-EDGE} ${-EDGE} ${cols * CELL + 2 * EDGE} ${rows * CELL + 2 * EDGE}`,
       class: "board",
@@ -254,12 +273,27 @@ export function board(o: BoardOptions) {
       return p.x < q.x + a && q.x < p.x + w && p.y < q.y + b && q.y < p.y + h;
     });
   };
+  // Room for a finger between two connections, and for the wire that joins them.
+  const roomy = (p: Part) => {
+    const ends = (q: Part) =>
+        (o.kinds[q.kind].ports || []).map((at) =>
+          place(o.kinds[q.kind], q, at),
+        ),
+      mine = wired ? ends(p) : [];
+    return !state.parts.some(
+      (q) =>
+        q.id !== p.id &&
+        mine.some(([a, b]) =>
+          ends(q).some(([x, y]) => Math.hypot(a - x, b - y) < 2),
+        ),
+    );
+  };
   // The free place that is nearest to where it should be.
   function nearest(p: Part) {
     const spots: Part[] = [];
     for (let y = 0; y <= rows; y++)
       for (let x = 0; x <= cols; x++) spots.push({ ...p, x, y });
-    return spots
+    const all = spots
       .filter((q) => {
         const same = inside(q);
         return same.x === q.x && same.y === q.y && free(q);
@@ -267,7 +301,8 @@ export function board(o: BoardOptions) {
       .sort(
         (a, b) =>
           Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y),
-      )[0];
+      );
+    return all.find(roomy) || all[0];
   }
   const left = (offer: { kind: string; most?: number }) =>
     (offer.most ?? Infinity) -
@@ -340,6 +375,47 @@ export function board(o: BoardOptions) {
     return best;
   }
 
+  // What a finger at this place can mean, the most likely first. Areas that lie on top of
+  // each other would hide something, so the distance decides and not what is drawn last.
+  function under(e: PointerEvent): string[] {
+    const [x, y] = point(picture, e),
+      // A finger needs the same room on a small drawing.
+      px = 1 / (picture.getScreenCTM()?.a || 1),
+      bodies = state.parts
+        .filter((p) => {
+          const [w, h] = box(o.kinds[p.kind], p.turn);
+          return (
+            x >= p.x * CELL &&
+            x <= (p.x + w) * CELL &&
+            y >= p.y * CELL &&
+            y <= (p.y + h) * CELL
+          );
+        })
+        .map((p) => p.id),
+      lines = lanes
+        .map((path, i) => ({ path, key: "wire:" + i, d: away([x, y], path) }))
+        // On top of a part it has to be the wire itself.
+        .filter((l) => l.d <= (bodies.length ? 6 : Math.max(8, 12 * px)))
+        .sort((a, b) => a.d - b.d),
+      rest = [...lines.map((l) => l.key), ...bodies],
+      port = wired ? near([x, y]) : "";
+    if (!port) return rest;
+    const [a, b] = spot(port)!,
+      d = Math.hypot(a * CELL - x, b * CELL - y),
+      // A short wire keeps its middle for itself.
+      short = Math.min(
+        ...lines
+          .filter((l) => {
+            const w = state.wires[Number(l.key.slice(5))];
+            return w.from === port || w.to === port;
+          })
+          .map((l) => (l.path.length - 1) * CELL * 0.35),
+      );
+    // Whoever has begun a wire is looking for its other end.
+    if (start || d <= Math.min(11, short)) return [port];
+    return rest.length || d > 20 * px ? rest : [port];
+  }
+
   // --- drawing ---------------------------------------------------------------------------------
   function draw() {
     const active = (document.activeElement as HTMLElement | null)?.dataset?.key,
@@ -365,6 +441,7 @@ export function board(o: BoardOptions) {
       root = (x: string): string => (up.has(x) ? root(up.get(x)!) : x);
     for (const w of state.wires)
       if (root(w.from) !== root(w.to)) up.set(root(w.from), root(w.to));
+    lanes = state.wires.map(() => []);
     const wires = state.wires.map((w, i) => {
       const a = spot(w.from),
         b = spot(w.to);
@@ -373,8 +450,12 @@ export function board(o: BoardOptions) {
         path = route(a, b, [cols, rows], blocked, taken, net);
       for (let k = 1; k < path.length; k++)
         taken.set(edge(path[k - 1], path[k]), net);
+      lanes[i] = path;
       return { path, net, i };
     });
+    const picked = (i: number) => chosen === "wire:" + i,
+      lay = (w: { path: Spot[]; i: number }) =>
+        line(w.path, w.i, live.wires?.[w.i]);
     // A dot where three lines of one net meet, as in a drawing on paper.
     const meet = new Map<string, Set<string>>();
     for (const w of o.wires === "arrows" ? [] : wires)
@@ -393,7 +474,7 @@ export function board(o: BoardOptions) {
     picture.replaceChildren(
       ...([
         o.locked ? null : grid(),
-        ...wires.map((w) => w && line(w.path, w.i, live.wires?.[w.i])),
+        ...wires.map((w) => w && !picked(w.i) && lay(w)),
         ...[...meet]
           .filter(([, ends]) => ends.size > 2)
           .map(([at]) => {
@@ -409,6 +490,8 @@ export function board(o: BoardOptions) {
             });
           }),
         ...parts.map((p) => figure(p, live.parts?.[p.id] || {})),
+        // A wire that was tapped shows its whole way, also across a part.
+        ...wires.map((w) => w && picked(w.i) && lay(w)),
         start && loose ? rubber() : null,
         // On top, so that a wire never covers a connection.
         ...(wired ? parts.flatMap(sockets) : []),
@@ -497,7 +580,8 @@ export function board(o: BoardOptions) {
               tabindex: 0,
               role: "button",
               "aria-label": say("Wire from {} to {}", w.from, w.to),
-              onclick: () => pick(key),
+              // From a screen reader, which presses without a place.
+              onclick: () => Date.now() - pressed > 500 && pick(key),
               onkeydown: keys,
             }),
       },
@@ -596,57 +680,51 @@ export function board(o: BoardOptions) {
           ),
         ),
       );
-    if (!o.locked)
-      hold(g, {
-        tap: () => pick(p.id),
-        part: () => (p.fixed ? null : part(p.id) || null),
-      });
+    if (!o.locked) g.style.touchAction = "none";
     return g;
   }
+  // A finger is less steady than a mouse.
+  const steady = (e: PointerEvent) => (e.pointerType === "touch" ? 10 : 6);
   // Moves a part, whether it comes from the board or from the row of parts.
   function hold(
-    thing: Element,
+    e: PointerEvent,
     { tap, part: get }: { tap?: () => void; part: () => Part | null },
   ) {
-    const target = thing as SVGElement;
-    target.style.touchAction = "none";
-    target.addEventListener("pointerdown", (e) => {
-      if (e.button) return;
-      const begin = point(picture, e);
-      let p: Part | null = null,
-        at: Spot = [0, 0];
-      follow(
-        () => picture,
-        e,
-        6,
-        () => {
-          p = get();
-          if (!p) return false;
-          const [w, h] = box(o.kinds[p.kind], p.turn);
-          at = part(p.id)
-            ? [p.x - begin[0] / CELL, p.y - begin[1] / CELL]
-            : [-w / 2, -h / 2];
-        },
-        (e) => {
-          const [x, y] = point(picture, e);
-          moving = inside({ ...p!, x: x / CELL + at[0], y: y / CELL + at[1] });
-          draw();
-        },
-        (moved, cancelled) => {
-          const last = moving;
-          moving = null;
-          if (!moved || !last) {
-            if (!cancelled) tap?.();
-            return;
-          }
-          const to = cancelled ? null : nearest(last);
-          if (!to) return draw();
-          chosen = to.id;
-          if (part(to.id)) put(to);
-          else set({ ...state, parts: [...state.parts, to] });
-        },
-      );
-    });
+    const begin = point(picture, e);
+    let p: Part | null = null,
+      at: Spot = [0, 0];
+    follow(
+      () => picture,
+      e,
+      steady(e),
+      () => {
+        p = get();
+        if (!p) return false;
+        const [w, h] = box(o.kinds[p.kind], p.turn);
+        at = part(p.id)
+          ? [p.x - begin[0] / CELL, p.y - begin[1] / CELL]
+          : [-w / 2, -h / 2];
+      },
+      (e) => {
+        const [x, y] = point(picture, e);
+        moving = inside({ ...p!, x: x / CELL + at[0], y: y / CELL + at[1] });
+        draw();
+      },
+      (moved, cancelled) => {
+        const last = moving;
+        moving = null;
+        if (!moved || !last) {
+          if (!cancelled) tap?.();
+          return;
+        }
+        const to = cancelled ? null : nearest(last);
+        if (!to) return draw();
+        chosen = to.id;
+        if (part(to.id)) put(to);
+        else set({ ...state, parts: [...state.parts, to] });
+        attend(to.id);
+      },
+    );
   }
   function rubber() {
     const a = spot(start);
@@ -680,61 +758,95 @@ export function board(o: BoardOptions) {
                   onkeydown(e: KeyboardEvent) {
                     if (e.key !== "Enter" && e.key !== " ") return keys(e);
                     e.preventDefault();
-                    tap();
+                    tapPort(key);
                   },
                 }),
           },
-          !o.locked && svg("circle", { class: "grip", r: 11 }),
+          !o.locked && svg("circle", { class: "grip", r: 14 }),
           svg("circle", { class: "socket", r: 4 }),
-        ),
-        // Tap one connection and then another one, or pull a wire between them.
-        tap = () => {
-          if (start) return connect(start, key);
-          chosen = "";
-          start = key;
-          draw();
-        };
-      if (o.locked) return g;
-      g.style.touchAction = "none";
-      g.addEventListener("pointerdown", ((e: PointerEvent) => {
-        if (e.button) return;
-        e.stopPropagation();
-        follow(
-          () => picture,
-          e,
-          6,
-          () => {
-            start = key;
-          },
-          (e) => {
-            loose = point(picture, e);
-            const to = near(loose, key),
-              at = to && spot(to);
-            if (at) loose = [at[0] * CELL, at[1] * CELL];
-            draw();
-          },
-          (moved, cancelled) => {
-            if (!moved) return void (cancelled || tap());
-            const to = loose && !cancelled && near(loose, key);
-            if (to) return connect(key, to);
-            start = "";
-            loose = null;
-            draw();
-          },
         );
-      }) as EventListener);
+      if (!o.locked) g.style.touchAction = "none";
       return g;
     });
   }
+  // Tap one connection and then another one, or pull a wire between them.
+  function tapPort(key: string) {
+    if (start) return connect(start, key);
+    chosen = "";
+    start = key;
+    draw();
+  }
+  function pull(key: string, e: PointerEvent) {
+    follow(
+      () => picture,
+      e,
+      steady(e),
+      () => {
+        start = key;
+      },
+      (e) => {
+        loose = point(picture, e);
+        const to = near(loose, key),
+          at = to && spot(to);
+        if (at) loose = [at[0] * CELL, at[1] * CELL];
+        draw();
+      },
+      (moved, cancelled) => {
+        if (!moved) {
+          if (!cancelled) {
+            tapPort(key);
+            attend(key);
+          }
+          return;
+        }
+        const to = loose && !cancelled && near(loose, key);
+        if (to) return connect(key, to);
+        start = "";
+        loose = null;
+        draw();
+      },
+    );
+  }
+  // The keyboard goes on where the finger was, so Delete never hits a neighbour.
+  const attend = (key: string) =>
+    picture
+      .querySelector<SVGElement>(`[data-key="${CSS.escape(key)}"]`)
+      ?.focus({ preventScroll: true });
   function pick(key: string) {
     start = "";
     chosen = chosen === key ? "" : key;
     draw();
   }
+  // After a tap, a browser would move the keyboard to whatever is drawn on top.
+  picture.addEventListener("mousedown", (e) => e.preventDefault());
   picture.addEventListener("pointerdown", (e) => {
-    if (e.target !== picture || (!chosen && !start)) return;
-    chosen = start = "";
-    draw();
+    if (o.locked || e.button) return;
+    pressed = Date.now();
+    // What somebody is typing counts before anything else happens.
+    const field = document.activeElement;
+    if (field instanceof HTMLInputElement) field.blur();
+    let keys = under(e);
+    if (!keys.length) {
+      const own = (e.target as Element).closest<SVGElement>("[data-key]");
+      keys = own ? [own.dataset.key!] : [];
+    }
+    if (!keys.length) {
+      if (!chosen && !start) return;
+      chosen = start = "";
+      return draw();
+    }
+    const [first] = keys,
+      body = keys.map(part).find((p) => p);
+    if (!part(first) && !first.startsWith("wire:")) return pull(first, e);
+    hold(e, {
+      // Another tap at the same place takes what lies below it.
+      tap() {
+        const next = keys[keys.indexOf(chosen) + 1] || "";
+        pick(next || chosen);
+        if (next) attend(next);
+      },
+      part: () => (body && !body.fixed ? part(body.id) || null : null),
+    });
   });
   function keys(e: KeyboardEvent) {
     const key = (e.currentTarget as HTMLElement).dataset.key!,
@@ -748,8 +860,16 @@ export function board(o: BoardOptions) {
       draw();
     } else if (/^r$/i.test(e.key)) turn(key);
     else if (by && p && !p.fixed) {
-      const next = inside({ ...p, x: p.x + by[0], y: p.y + by[1] });
-      if (free(next)) put(next);
+      // Over what is in the way, to the next place with room.
+      const spots: Part[] = [];
+      for (let n = 1; n <= Math.max(cols, rows); n++) {
+        const q = { ...p, x: p.x + n * by[0], y: p.y + n * by[1] },
+          same = inside(q);
+        if (same.x !== q.x || same.y !== q.y) break;
+        if (free(q)) spots.push(q);
+      }
+      const next = spots.find(roomy) || spots[0];
+      if (next) put(next);
     } else return;
     e.preventDefault();
     e.stopPropagation();
@@ -789,11 +909,15 @@ export function board(o: BoardOptions) {
           if (!pulled) add(offer.kind);
           pulled = false;
         });
-        hold(b, {
-          part: () => {
-            pulled = true;
-            return rest > 0 ? fresh(offer.kind) : null;
-          },
+        b.style.touchAction = "none";
+        b.addEventListener("pointerdown", (e) => {
+          if (e.button) return;
+          hold(e, {
+            part: () => {
+              pulled = true;
+              return rest > 0 ? fresh(offer.kind) : null;
+            },
+          });
         });
         return b;
       }),
@@ -808,6 +932,28 @@ export function board(o: BoardOptions) {
     details.replaceChildren(
       ...([
         start && el("span", say("Now tap where the wire should go.")),
+        // The sure way to a wire that is short or lies under others.
+        ...(start ? state.wires : []).map((w, i) => {
+          if (w.from !== start && w.to !== start) return null;
+          const [id, n] = split(w.from === start ? w.to : w.from),
+            other = part(id);
+          return (
+            other &&
+            act(
+              say(
+                "Remove the wire to {}",
+                (o.kinds[other.kind].ports || []).length > 1
+                  ? say("{}, connection {}", name(other), n + 1)
+                  : name(other),
+              ),
+              "do:cut" + i,
+              () => {
+                start = "";
+                remove("wire:" + i);
+              },
+            )
+          );
+        }),
         p && el("strong", name(p)),
         !start &&
           !chosen &&
