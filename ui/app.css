@@ -1164,7 +1164,6 @@ body[data-view="lesson"] #places {
 #gear {
   position: relative;
 }
-#gear[data-sync="warning"]::after,
 #gear[data-sync="pending"]::after {
   content: "";
   position: absolute;
@@ -1173,10 +1172,41 @@ body[data-view="lesson"] #places {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--amber);
-}
-#gear[data-sync="pending"]::after {
   background: var(--sky);
+}
+/* Where the courses are. As long as nothing is wrong, a narrow page only has the
+   dot on the gear. */
+#syncState {
+  color: var(--dim);
+}
+#syncState:is([data-stage="failed"], [data-stage="choice"]),
+.syncLine:is([data-stage="failed"], [data-stage="choice"]) .i {
+  color: var(--amber);
+}
+@media (max-width: 620px) {
+  #syncState:not([data-stage="failed"], [data-stage="choice"]) {
+    display: none;
+  }
+}
+@media (min-width: 621px) {
+  #gear::after {
+    display: none;
+  }
+}
+.syncLine {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.syncLine .i {
+  flex: none;
+  margin-top: 1px;
+}
+.syncLine[data-stage="synced"] .i {
+  color: var(--violet);
+}
+.syncLine small {
+  display: block;
 }
 #outbox {
   min-height: 34px;

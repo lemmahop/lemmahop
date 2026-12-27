@@ -7,6 +7,7 @@ import { tutorHistory } from "./history.ts";
 import { showMath } from "./math.ts";
 import { mergeProgress } from "./merge.ts";
 import { onPersist, setState, state } from "./state.ts";
+import { SyncStatus, type Status } from "./sync-status.ts";
 import { Travel } from "./travel.ts";
 import { tr } from "./words.ts";
 import type { Course, Saves, State } from "./types.ts";
@@ -54,6 +55,9 @@ interface Session {
   busy?: boolean;
   conflict?: { other: State; version: string | null; saves: Saves } | null;
   timer?: ReturnType<typeof setTimeout>;
+  // Looks how far the last save has come, and how often it did.
+  watch?: ReturnType<typeof setTimeout>;
+  looks?: number;
   // The pictures that are shown.
   images?: string | null;
   upload?: boolean;
@@ -67,8 +71,7 @@ interface Delivery {
 let current: Session;
 // The names of these keys are old. Progress is stored under them.
 const HERE = "iris-v1";
-const status = document.querySelector<HTMLElement>("#sync")!,
-  resolve = document.querySelector<HTMLElement>("#resolve")!;
+const resolve = document.querySelector<HTMLElement>("#resolve")!;
 const fresh = () => ({ step: 0, k: 1, score: 0, missed: false, note: "" });
 const encode = ({ step, score, k, missed, note, reviews, courses }: State) =>
   JSON.stringify([
@@ -183,27 +186,53 @@ function common(session: Session, saves: Saves) {
     note: session.base?.note,
   };
 }
-function message(session: Session, text: string) {
+function tell(session: Session, stage: Status["stage"], reason?: string) {
   if (session !== current) return;
-  status.textContent = tr(text);
-  Travel.sync(text, session.mode);
-  const gear = $("#gear");
-  gear.title = tr`Settings · ${text}`;
-  gear.setAttribute("aria-label", tr`Settings · ${text}`);
-  gear.dataset.sync =
-    text.startsWith("Local copy") || session.conflict
-      ? "warning"
-      : !session.call
-        ? "local"
-        : text.startsWith("Saved") || text.startsWith("Ready")
-          ? "ready"
-          : "pending";
+  SyncStatus.set({
+    stage,
+    reason,
+    name: session.name,
+    since: Number(localStorage.getItem(session.key + ":synced")) || undefined,
+  });
+  Travel.sync(SyncStatus.text(), session.mode, stage === "failed");
+}
+// Any on this device has everything. Whether it has reached the network or another
+// device is a question of its own, and Any answers it.
+async function follow(session: Session) {
+  clearTimeout(session.watch);
+  const state = await session.call!("status").catch(() => null);
+  if (
+    session !== current ||
+    session.busy ||
+    session.conflict ||
+    session.record.dirty
+  )
+    return;
+  if (state === "synced") {
+    localStorage.setItem(session.key + ":synced", String(Date.now()));
+    session.looks = 0;
+    return tell(session, "synced");
+  }
+  if (state === "offline") return tell(session, "offline");
+  if (state === "error")
+    return tell(
+      session,
+      "failed",
+      "The network needs a newer version of Any. Update Lemmahop.",
+    );
+  if (!state) return tell(session, "saved");
+  tell(session, "sending");
+  session.looks = (session.looks || 0) + 1;
+  // After a minute the ordinary look every 20 seconds is enough.
+  if (session.looks < 20 && !document.hidden)
+    session.watch = setTimeout(() => follow(session), 3000);
 }
 async function sync(session: Session) {
   if (session !== current || !session.call || session.busy || session.conflict)
     return;
   session.busy = true;
   const record = session.record;
+  let done = false;
   try {
     const remote = await session.call("resume");
     if (session !== current) return;
@@ -222,7 +251,7 @@ async function sync(session: Session) {
       if (!merged) {
         session.conflict = { other, version, saves };
         resolve.hidden = false;
-        message(session, "Another edit arrived. Choose which version to keep.");
+        tell(session, "choice");
         return;
       }
       record.version = version;
@@ -261,22 +290,21 @@ async function sync(session: Session) {
       session.afterSync();
       session.afterSync = null;
     }
-    message(
-      session,
-      record.version
-        ? tr`Saved in Any · ${session.name}`
-        : tr`Ready to save in Any · ${session.name}`,
-    );
+    // Without news the last answer still holds until the next one is there.
+    if (!["synced", "offline", "saved"].includes(SyncStatus.stage()))
+      tell(session, "sending");
+    done = true;
   } catch (e) {
     const unreachable = String(e).includes("Cannot reach Any on port");
     const reason =
       unreachable && session.managed
         ? "Built-in Any didn’t respond. Lemmahop will retry automatically."
         : String(e);
-    message(session, tr`Local copy · ${reason}`);
+    tell(session, "failed", reason);
   } finally {
     session.busy = false;
   }
+  if (done && session === current) follow(session);
 }
 // --- moving between this device and a space -----------------------------------------
 // Whoever starts to sync wants to keep what they have, and whoever stops does, too.
@@ -423,7 +451,10 @@ function connect(
   afterSync?: () => unknown,
   moving?: Moving | null,
 ) {
-  if (current) clearTimeout(current.timer);
+  if (current) {
+    clearTimeout(current.timer);
+    clearTimeout(current.watch);
+  }
   const id = target ? place(target) : HERE;
   const cached = draftCodec.decode(localStorage.getItem(id));
   const record =
@@ -477,7 +508,7 @@ function connect(
   );
   $("#imageError").textContent = "";
   display(record.data);
-  message(current, target ? "Checking Any…" : "Saved on this device");
+  tell(current, target ? "checking" : "here");
   sync(current);
   if (document.readyState !== "loading") Travel.connect();
 }
@@ -492,7 +523,7 @@ function change() {
   session.record.dirty = true;
   remember(session);
   if (session.conflict) return;
-  message(session, "Saving to Any…");
+  tell(session, "saving");
   clearTimeout(session.timer);
   session.timer = setTimeout(() => sync(session), 500);
 }

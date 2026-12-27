@@ -884,7 +884,6 @@ Words.add("es", {
   "For your courses": "Para tus cursos",
   "Unreadable Any progress": "No se puede leer el progreso en Any",
   "Settings · {}": "Ajustes · {}",
-  "Local copy": "Copia local",
   Saved: "Guardado",
   "Missing Any page. Check your workspace.":
     "Falta la página de Any. Revisa tu espacio.",
@@ -892,11 +891,9 @@ Words.add("es", {
     "Llegó otro cambio. Elige qué versión conservar.",
   "Missing save confirmation": "Falta la confirmación de guardado",
   "Saved in Any · {}": "Guardado en Any · {}",
-  "Ready to save in Any · {}": "Todo listo para guardar en Any · {}",
   "Cannot reach Any on port": "No se puede conectar con Any en el puerto",
   "Built-in Any didn’t respond. Lemmahop will retry automatically.":
     "El Any integrado no respondió. Lemmahop volverá a intentarlo automáticamente.",
-  "Local copy · {}": "Copia local · {}",
   "Built-in Any": "Any integrado",
   "Any Desktop": "Any Desktop",
   "Notes and images are visible to space members. Progress stays private.":
@@ -904,7 +901,6 @@ Words.add("es", {
   "Saved on this device only.": "Guardado solo en este dispositivo.",
   "Checking Any…": "Comprobando Any…",
   "Saved on this device": "Guardado en este dispositivo",
-  "Saving to Any…": "Guardando en Any…",
   "Field note image": "Imagen en las notas",
   "Preview unavailable": "Vista previa no disponible",
   "Preparing image…": "Preparando la imagen…",
@@ -1364,8 +1360,6 @@ Words.add("es", {
   "Your Lemmahop account does not open?": "¿No se abre tu cuenta de Lemmahop?",
   "The keyring may have lost the sign-in. Enter your recovery words once more.":
     "Puede que el llavero haya perdido el inicio de sesión. Escribe otra vez tus palabras de recuperación.",
-  "Your courses and your progress are saved here and synced.":
-    "Tus cursos y tu progreso se guardan aquí y se sincronizan.",
   "Synced through Any Desktop. Keep it open.":
     "Sincronizado con Any Desktop. Mantenlo abierto.",
   "Another space": "Otro espacio",
@@ -2300,4 +2294,15 @@ Words.add("es", {
   "You can practise again whenever you want. Other questions come then.":
     "Puedes volver a practicar cuando quieras. Entonces vendrán otras preguntas.",
   "Writing a mock exam": "Escribiendo un simulacro de examen",
+  "Saving…": "Guardando…",
+  "Saved here and on its way to your other devices":
+    "Guardado aquí y en camino a tus otros dispositivos",
+  "Everything is synced": "Todo está sincronizado",
+  "You are offline. It is saved here and synced later.":
+    "Estás sin conexión. Todo está guardado aquí y se sincronizará después.",
+  "Not synced · {}": "Sin sincronizar · {}",
+  "Last synced today at {}": "Última sincronización: hoy a las {}",
+  "Last synced on {} at {}": "Última sincronización: {} a las {}",
+  "The network needs a newer version of Any. Update Lemmahop.":
+    "La red necesita una versión más nueva de Any. Actualiza Lemmahop.",
 });

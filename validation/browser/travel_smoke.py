@@ -406,7 +406,7 @@ def saving():
         p.fill("#notes textarea", "Remember this")
         png = p.evaluate("document.createElement('canvas').toDataURL().split(',')[1]")
         p.evaluate("""async png=>Progress.addPicture(await (await fetch('data:image/png;base64,'+png)).blob())""", png)
-        p.wait_for_function("outbox.textContent.includes('Local copy') && outbox.textContent.includes('1 pending')")
+        p.wait_for_function("document.querySelector('#syncState').dataset.stage === 'failed' && outbox.textContent.includes('1 pending')")
         assert "Image queued" in p.inner_text("#imageError")
         p.evaluate("window.fail=false;dispatchEvent(new Event('online'))")
         p.wait_for_function("window.remote?.note.includes('any://f/s/img')")

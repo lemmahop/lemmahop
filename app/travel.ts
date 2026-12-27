@@ -70,6 +70,7 @@ const live = new Map<string, string>();
 let db: Promise<IDBDatabase> | undefined,
   items: Job[] = [],
   sync = "",
+  failed = false,
   mode = "",
   scopeId: string | null | undefined,
   epoch = 0;
@@ -194,7 +195,6 @@ function draw() {
     !navigator.onLine ? "Offline" : "",
     waiting ? tr`${waiting} pending` : "",
     done ? tr`${done} ready` : "",
-    sync.startsWith("Local copy") ? "Local copy" : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -216,7 +216,7 @@ function draw() {
     );
   if (mode) panel.append(element("p", tr`Workspace · ${mode}`));
   panel.append(element("small", sync));
-  if (mode && sync.startsWith("Local copy"))
+  if (mode && failed)
     panel.append(
       element("button", "Retry sync", async (event) => {
         const button = event.currentTarget;
@@ -572,8 +572,9 @@ export const Travel = {
   move,
   remove,
   open: () => indicator.click(),
-  sync: (text: string, connection = "") => {
+  sync: (text: string, connection = "", trouble = false) => {
     mode = connection;
+    failed = trouble;
     sync = text;
     draw();
   },

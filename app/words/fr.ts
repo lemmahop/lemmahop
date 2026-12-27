@@ -891,7 +891,6 @@ Words.add("fr", {
   "For your courses": "Pour tes cours",
   "Unreadable Any progress": "Progression illisible dans Any",
   "Settings · {}": "Réglages · {}",
-  "Local copy": "Copie locale",
   Saved: "Enregistré",
   "Missing Any page. Check your workspace.":
     "La page Any est introuvable. Vérifie ton espace.",
@@ -899,11 +898,9 @@ Words.add("fr", {
     "Une autre modification est arrivée. Choisis la version à garder.",
   "Missing save confirmation": "Il manque la confirmation d’enregistrement",
   "Saved in Any · {}": "Enregistré dans Any · {}",
-  "Ready to save in Any · {}": "Prêt à enregistrer dans Any · {}",
   "Cannot reach Any on port": "Any est injoignable sur le port",
   "Built-in Any didn’t respond. Lemmahop will retry automatically.":
     "La version intégrée d’Any n’a pas répondu. Lemmahop réessaiera automatiquement.",
-  "Local copy · {}": "Copie locale · {}",
   "Built-in Any": "Any intégré",
   "Any Desktop": "Any Desktop",
   "Notes and images are visible to space members. Progress stays private.":
@@ -911,7 +908,6 @@ Words.add("fr", {
   "Saved on this device only.": "Enregistré seulement sur cet appareil.",
   "Checking Any…": "Vérification d’Any…",
   "Saved on this device": "Enregistré sur cet appareil",
-  "Saving to Any…": "Enregistrement dans Any…",
   "Field note image": "Image dans les notes",
   "Preview unavailable": "Aperçu indisponible",
   "Preparing image…": "Préparation de l’image…",
@@ -1377,8 +1373,6 @@ Words.add("fr", {
     "Ton compte Lemmahop ne s’ouvre pas ?",
   "The keyring may have lost the sign-in. Enter your recovery words once more.":
     "Le trousseau a peut-être perdu la connexion. Saisis encore une fois tes mots de récupération.",
-  "Your courses and your progress are saved here and synced.":
-    "Tes cours et ta progression sont enregistrés ici et synchronisés.",
   "Synced through Any Desktop. Keep it open.":
     "Synchronisé par Any Desktop. Laisse-le ouvert.",
   "Another space": "Autre espace",
@@ -2320,4 +2314,15 @@ Words.add("fr", {
   "You can practise again whenever you want. Other questions come then.":
     "Tu peux t’entraîner à nouveau quand tu veux. Il y aura d’autres questions.",
   "Writing a mock exam": "Écriture d’un examen blanc",
+  "Saving…": "Enregistrement…",
+  "Saved here and on its way to your other devices":
+    "Enregistré ici et en route vers tes autres appareils",
+  "Everything is synced": "Tout est synchronisé",
+  "You are offline. It is saved here and synced later.":
+    "Tu es hors ligne. Tout est enregistré ici et sera synchronisé plus tard.",
+  "Not synced · {}": "Non synchronisé · {}",
+  "Last synced today at {}": "Dernière synchronisation aujourd’hui à {}",
+  "Last synced on {} at {}": "Dernière synchronisation le {} à {}",
+  "The network needs a newer version of Any. Update Lemmahop.":
+    "Le réseau demande une version plus récente d’Any. Mets Lemmahop à jour.",
 });

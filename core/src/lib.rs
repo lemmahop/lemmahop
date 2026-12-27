@@ -35,6 +35,9 @@ fn segment(s: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b".-_".contains(&b))
 }
 
+// How far the changes of this device have come, from good to bad, in the words of Any.
+const STATES: [&str; 5] = ["synced", "unknown", "syncing", "offline", "error"];
+
 pub fn any(request: Value) -> Reply {
     let port = request["port"]
         .as_u64()
@@ -123,6 +126,22 @@ pub fn any(request: Value) -> Reply {
         .as_str()
         .filter(|s| segment(s))
         .ok_or("Choose a space")?;
+    if op == "status" {
+        // Courses are private settings, which travel in a space of the account. Notes and
+        // material are in the space itself. Only what is worse of the two counts.
+        let own = get("account")?["techSpaceId"].take();
+        let own = own
+            .as_str()
+            .filter(|id| segment(id))
+            .ok_or("No sync state")?;
+        let mut worst = 0;
+        for id in [own, space] {
+            let state = get(&format!("spaces/{id}/sync-status"))?["state"].take();
+            let state = state.as_str().unwrap_or_default();
+            worst = worst.max(STATES.iter().position(|s| *s == state).unwrap_or(1));
+        }
+        return Ok(json!(STATES[worst]));
+    }
     let base = format!("spaces/{space}/objects");
     let path = |id: &str| format!("{base}/{id}/editor/editor_blocks/markdown");
     if matches!(op, "resume" | "checkpoint" | "attach" | "image") {
@@ -399,6 +418,19 @@ fn round_trip() {
     assert_eq!(any(r.clone()).unwrap(), json!(0));
     r["account"] = json!("other");
     assert!(any(r).is_err());
+}
+
+#[test]
+#[ignore = "asks a running Any: LEMMAHOP_PORT and LEMMAHOP_SPACE"]
+fn sync_state() {
+    let port: u64 = std::env::var("LEMMAHOP_PORT").unwrap().parse().unwrap();
+    let mut r = any(json!({"op":"connect","port":port})).unwrap();
+    r["port"] = json!(port);
+    r["space"] = json!(std::env::var("LEMMAHOP_SPACE").unwrap());
+    r["op"] = json!("status");
+    let state = any(r).unwrap();
+    println!("{state}");
+    assert!(STATES.contains(&state.as_str().unwrap()));
 }
 
 #[test]

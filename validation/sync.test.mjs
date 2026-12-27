@@ -50,6 +50,7 @@ function device({ quota = Infinity, old = false } = {}) {
       addEventListener() {},
       tutorHistory: { workspace() {} },
       Travel: { sync() {}, connect() {} },
+      SyncStatus: { set() {}, text: () => "", stage: () => "checking" },
       courseMap: { refresh() {} },
       showMath() {},
       $: (name) => (elements[name] ??= node()),

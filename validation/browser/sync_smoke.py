@@ -38,6 +38,8 @@ APP = """(()=>{
     attach: ({ space, png }) => { const id = 'pic' + ++any.clock; any.files[id] = png; return `any://f/${space}/${id}` },
     image: ({ file }) => { if (!any.files[file]) throw 'Missing'; return 'data:image/png;base64,' + any.files[file] },
     migrateOutline: () => 0,
+    // How far the network is. An older Any does not know this question.
+    status: () => { if (!any.reach) throw 'Not found'; return any.reach },
   };
   window.__TAURI__ = { core: { Channel: class {}, invoke: async (cmd, data) => {
     const run = cmd === 'identity' ? identity[data.action] : cmd === 'workspace' ? workspace[data.request.op] : null;
@@ -47,7 +49,7 @@ APP = """(()=>{
 EMPTY = "{bundled:true,own:false,linked:false,spaces:[],rows:{},files:{},clock:0}"
 
 
-def session(work, setup=EMPTY, width=390):
+def session(work, setup=EMPTY, width=390, language=None):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         context = browser.new_context(reduced_motion="reduce", viewport={"width": width, "height": 800})
@@ -57,6 +59,8 @@ def session(work, setup=EMPTY, width=390):
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(APP.replace("SETUP", setup).replace("WORDS", WORDS))
+        if language:
+            p.add_init_script(f"localStorage.setItem('lemmahop-language', '{language}')")
         p.goto(URL)
         work(p)
         assert not errors, errors
@@ -210,11 +214,11 @@ def group(p):
     p.click("#spaces .way:has-text('Study group') button")
     p.wait_for_selector("dialog[open]:has-text('Everyone in “Study group” can then read them')")
     p.click("button:text-is('Leave them here')")
-    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
+    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Not synced')")
     # Not saved yet, so this device keeps it, also after a restart.
     assert "l3" in p.evaluate("localStorage.getItem('iris-v1')")
     p.reload()
-    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
+    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Not synced')")
     p.evaluate("any.offline = false; Progress.retry()")
     saved(p)
     p.wait_for_function("!localStorage.getItem('iris-v1').includes('l3')")
@@ -235,6 +239,48 @@ def group(p):
     print("A shared space, notes that stay private and a missing connection passed")
 
 
+def status(p):
+    """Where the courses are: on their way, safe, offline, or in trouble. In German, because a warning once hung on English words."""
+    cloud = lambda stage: p.wait_for_selector(f"#syncState[data-stage={stage}]")
+    assert p.is_hidden("#syncState")
+    finish(p, "l1")
+    p.click("#gear")
+    p.click("#openAccount")
+    p.click("#signIn")
+    p.click("#spaces .way button")
+    cloud("sending")
+    assert p.get_attribute("#syncState", "title") == "Hier gespeichert und unterwegs zu deinen anderen Geräten"
+    # It arrives without anything else happening.
+    p.evaluate("any.reach = 'synced'")
+    cloud("synced")
+    p.click("#syncState")
+    p.wait_for_selector("#library .syncLine:has-text('Alles ist synchronisiert')")
+    fits(p)
+    # The dialog stays up to date.
+    p.evaluate("any.reach = 'offline'; Progress.retry()")
+    p.wait_for_selector("#library .syncLine:has-text('Du bist offline')")
+    assert "Zuletzt synchronisiert heute um" in p.inner_text("#library .syncLine small")
+    p.evaluate("any.offline = true; Progress.retry()")
+    p.wait_for_selector("#library .syncLine[data-stage=failed]")
+    p.click("#leave")
+    assert p.get_attribute("#gear", "data-sync") == "warning" and p.is_visible("#syncState")
+    p.click("#syncState")
+    p.evaluate("any.offline = false; any.reach = 'synced'")
+    p.click("#syncAgain")
+    p.wait_for_selector("#library .syncLine[data-stage=synced]")
+    assert p.locator("#syncAgain").count() == 0
+    p.click("#leave")
+    p.set_viewport_size({"width": 390, "height": 800})
+    assert p.is_hidden("#syncState")
+    p.evaluate("any.offline = true; Progress.retry()")
+    p.wait_for_selector("#syncState", state="visible")
+    assert p.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # What the network does not take is trouble as well.
+    p.evaluate("any.offline = false; any.reach = 'error'; Progress.retry()")
+    p.wait_for_function("document.querySelector('#sync').textContent.includes('neuere Version von Any')")
+    print("The sync status passed")
+
+
 def windows(p):
     """Without the built-in Any there is no hint, and the dialog says what is needed."""
     finish(p, "l1", "l2", "l3")
@@ -246,10 +292,11 @@ def windows(p):
     print("A computer without the built-in Any passed")
 
 
-with ThreadPoolExecutor(3) as pool:
+with ThreadPoolExecutor(4) as pool:
     jobs = [
         pool.submit(session, newcomer),
         pool.submit(session, group, SHARED, 1000),
+        pool.submit(session, status, SHARED.replace("clock:0", "clock:0,reach:'syncing'"), 1000, "de"),
         pool.submit(session, windows, EMPTY.replace("bundled:true", "bundled:false")),
     ]
     for job in jobs:

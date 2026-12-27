@@ -881,7 +881,6 @@ Words.add("tr", {
   "For your courses": "Kursların için",
   "Unreadable Any progress": "Any’deki ilerleme okunamıyor",
   "Settings · {}": "Ayarlar · {}",
-  "Local copy": "Yerel kopya",
   Saved: "Kaydedildi",
   "Missing Any page. Check your workspace.":
     "Any’deki sayfa bulunamadı. Alanını kontrol et.",
@@ -889,11 +888,9 @@ Words.add("tr", {
     "Başka bir değişiklik geldi. Hangi sürümün kalacağını seç.",
   "Missing save confirmation": "Kaydedildiğine dair onay gelmedi",
   "Saved in Any · {}": "Any’ye kaydedildi · {}",
-  "Ready to save in Any · {}": "Any’ye kaydetmeye hazır · {}",
   "Cannot reach Any on port": "Any’ye ulaşılamıyor, port",
   "Built-in Any didn’t respond. Lemmahop will retry automatically.":
     "Yerleşik Any yanıt vermedi. Lemmahop kendiliğinden yeniden deneyecek.",
-  "Local copy · {}": "Yerel kopya · {}",
   "Built-in Any": "Yerleşik Any",
   "Any Desktop": "Any Desktop",
   "Notes and images are visible to space members. Progress stays private.":
@@ -901,7 +898,6 @@ Words.add("tr", {
   "Saved on this device only.": "Yalnızca bu cihazda kayıtlı.",
   "Checking Any…": "Any kontrol ediliyor…",
   "Saved on this device": "Bu cihazda kayıtlı",
-  "Saving to Any…": "Any’ye kaydediliyor…",
   "Field note image": "Notlardaki resim",
   "Preview unavailable": "Önizleme yok",
   "Preparing image…": "Resim hazırlanıyor…",
@@ -1355,8 +1351,6 @@ Words.add("tr", {
   "Your Lemmahop account does not open?": "Lemmahop hesabın açılmıyor mu?",
   "The keyring may have lost the sign-in. Enter your recovery words once more.":
     "Anahtarlık giriş bilgisini kaybetmiş olabilir. Kurtarma kelimelerini bir kez daha gir.",
-  "Your courses and your progress are saved here and synced.":
-    "Kursların ve ilerlemen burada kaydedilir ve eşitlenir.",
   "Synced through Any Desktop. Keep it open.":
     "Any Desktop üzerinden eşitleniyor. Onu açık tut.",
   "Another space": "Başka bir alan",
@@ -2279,4 +2273,15 @@ Words.add("tr", {
   "You can practise again whenever you want. Other questions come then.":
     "İstediğin zaman yeniden çalışabilirsin. O zaman başka sorular gelir.",
   "Writing a mock exam": "Deneme sınavı yazılıyor",
+  "Saving…": "Kaydediliyor…",
+  "Saved here and on its way to your other devices":
+    "Buraya kaydedildi, diğer cihazlarına gidiyor",
+  "Everything is synced": "Her şey eşitlendi",
+  "You are offline. It is saved here and synced later.":
+    "Çevrimdışısın. Her şey burada kayıtlı, sonra eşitlenecek.",
+  "Not synced · {}": "Eşitlenmedi · {}",
+  "Last synced today at {}": "Son eşitleme bugün {}",
+  "Last synced on {} at {}": "Son eşitleme {} {}",
+  "The network needs a newer version of Any. Update Lemmahop.":
+    "Ağ, Any’nin daha yeni bir sürümünü istiyor. Lemmahop’u güncelle.",
 });

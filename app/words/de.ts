@@ -898,7 +898,6 @@ Words.add("de", {
   "For your courses": "Für deine Kurse",
   "Unreadable Any progress": "Der Fortschritt in Any ist nicht lesbar",
   "Settings · {}": "Einstellungen · {}",
-  "Local copy": "Lokale Kopie",
   Saved: "Gespeichert",
   "Missing Any page. Check your workspace.":
     "Die Seite in Any fehlt. Prüfe deinen Bereich.",
@@ -906,11 +905,9 @@ Words.add("de", {
     "Es gibt eine andere Änderung. Wähle, welche Version bleibt.",
   "Missing save confirmation": "Die Bestätigung für das Speichern fehlt",
   "Saved in Any · {}": "In Any gespeichert · {}",
-  "Ready to save in Any · {}": "Bereit zum Speichern in Any · {}",
   "Cannot reach Any on port": "Any ist nicht erreichbar am Port",
   "Built-in Any didn’t respond. Lemmahop will retry automatically.":
     "Das eingebaute Any hat nicht geantwortet. Lemmahop versucht es von selbst noch einmal.",
-  "Local copy · {}": "Lokale Kopie · {}",
   "Built-in Any": "Eingebautes Any",
   "Any Desktop": "Any Desktop",
   "Notes and images are visible to space members. Progress stays private.":
@@ -918,7 +915,6 @@ Words.add("de", {
   "Saved on this device only.": "Nur auf diesem Gerät gespeichert.",
   "Checking Any…": "Any wird geprüft …",
   "Saved on this device": "Auf diesem Gerät gespeichert",
-  "Saving to Any…": "Wird in Any gespeichert …",
   "Field note image": "Bild in den Notizen",
   "Preview unavailable": "Keine Vorschau möglich",
   "Preparing image…": "Das Bild wird vorbereitet …",
@@ -1383,8 +1379,6 @@ Words.add("de", {
     "Dein Lemmahop-Konto öffnet sich nicht?",
   "The keyring may have lost the sign-in. Enter your recovery words once more.":
     "Vielleicht hat der Schlüsselbund die Anmeldung verloren. Gib deine Wiederherstellungswörter noch einmal ein.",
-  "Your courses and your progress are saved here and synced.":
-    "Deine Kurse und dein Fortschritt werden hier gespeichert und synchronisiert.",
   "Synced through Any Desktop. Keep it open.":
     "Synchronisiert über Any Desktop. Lass es offen.",
   "Another space": "Anderer Bereich",
@@ -2321,4 +2315,15 @@ Words.add("de", {
   "You can practise again whenever you want. Other questions come then.":
     "Du kannst jederzeit wieder üben. Dann kommen andere Fragen.",
   "Writing a mock exam": "Probeklausur wird geschrieben",
+  "Saving…": "Wird gespeichert …",
+  "Saved here and on its way to your other devices":
+    "Hier gespeichert und unterwegs zu deinen anderen Geräten",
+  "Everything is synced": "Alles ist synchronisiert",
+  "You are offline. It is saved here and synced later.":
+    "Du bist offline. Alles ist hier gespeichert und wird später synchronisiert.",
+  "Not synced · {}": "Nicht synchronisiert · {}",
+  "Last synced today at {}": "Zuletzt synchronisiert heute um {}",
+  "Last synced on {} at {}": "Zuletzt synchronisiert am {} um {}",
+  "The network needs a newer version of Any. Update Lemmahop.":
+    "Das Netzwerk braucht eine neuere Version von Any. Aktualisiere Lemmahop.",
 });

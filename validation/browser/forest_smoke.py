@@ -426,7 +426,7 @@ def play(p, t, miss=False):
 
 def study(p, n, other=None):
     p.evaluate(CONNECT, None)
-    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Ready')")
+    p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Saved in Any')")
     shelf.examples(p)
     if other:
         p.evaluate("window.unreachable = true")
@@ -459,7 +459,7 @@ def study(p, n, other=None):
     storage = p.evaluate("({...localStorage})")
     if other:
         # Back online. Five lessons from here and five from the other device become ten.
-        p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Local copy')")
+        p.wait_for_function("document.querySelector('#sync').textContent.startsWith('Not synced')")
         place, remote, _ = other.result()
         assert place == first, "Lessons keep their place on the map"
         p.evaluate("saved => { window.remote = saved; window.unreachable = false; Progress.retry() }", remote)

@@ -7,6 +7,7 @@ import { Journey } from "./journey.ts";
 import { Lesson } from "./lesson.ts";
 import { Progress, begun, type Moving } from "./progress.ts";
 import { state } from "./state.ts";
+import { SyncStatus } from "./sync-status.ts";
 import { Words, tr } from "./words.ts";
 import type { Course, LessonData, Step } from "./types.ts";
 
@@ -330,14 +331,20 @@ async function setup() {
     accounts.push(
       way(
         [named(name), h("span.chip.known", "In use")],
-        managed
-          ? "Your courses and your progress are saved here and synced."
-          : "Synced through Any Desktop. Keep it open.",
+        [
+          SyncStatus.line(),
+          !managed && h("span", "Synced through Any Desktop. Keep it open."),
+        ],
         [
           managed &&
             act(linked ? "signIn" : "own", "Another space", () =>
               launch(linked),
             ),
+          SyncStatus.stage() === "failed" &&
+            act("syncAgain", "Try again", async () => {
+              await Progress.retry();
+              await setup();
+            }),
           act("later", "Stop syncing", stop),
         ],
         h("small", "If you stop, your courses stay on this computer."),
@@ -685,6 +692,7 @@ const account = h("button#openAccount", {
   },
 });
 document.querySelector("#sync")!.after(account);
+document.querySelector<HTMLElement>("#syncState")!.onclick = () => task(setup);
 function refresh(moving?: Moving | null) {
   account.textContent = tr(
     active ? tr`Sync · ${active.name}` : "Sync with Any",
