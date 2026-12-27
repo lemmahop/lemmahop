@@ -49,7 +49,7 @@ APP = """(()=>{
 EMPTY = "{bundled:true,own:false,linked:false,spaces:[],rows:{},files:{},clock:0}"
 
 
-def session(work, setup=EMPTY, width=390, language=None):
+def session(work, setup=EMPTY, width=390, language=None, device=""):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
         context = browser.new_context(reduced_motion="reduce", viewport={"width": width, "height": 800})
@@ -59,6 +59,7 @@ def session(work, setup=EMPTY, width=390, language=None):
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.add_init_script(APP.replace("SETUP", setup).replace("WORDS", WORDS))
+        p.add_init_script(device)
         if language:
             p.add_init_script(f"localStorage.setItem('lemmahop-language', '{language}')")
         p.goto(URL)
@@ -67,7 +68,7 @@ def session(work, setup=EMPTY, width=390, language=None):
         browser.close()
 
 
-HINT = ".updateLine:has-text('only on this computer')"
+HINT = ".updateLine:has-text('only on this device')"
 
 
 def finish(p, *lessons):
@@ -169,7 +170,7 @@ def newcomer(p):
 
     # Stopping takes everything back, and says so before.
     open_sync(p)
-    assert "stay on this computer" in p.inner_text("#accounts")
+    assert "stay on this device" in p.inner_text("#accounts")
     assert p.locator("#accounts button").all_inner_texts() == ["Another space", "Stop syncing"]
     p.click("#later")
     p.wait_for_selector("#library", state="hidden")
@@ -229,13 +230,13 @@ def group(p):
     # Something is left from an earlier version of the app. The dialog offers to take it along.
     p.evaluate("""() => localStorage.setItem('iris-v1', JSON.stringify({ step: 0, score: 0, k: 1, missed: false, note: '', reviews: [], courses: [{ id: 'old', name: 'Old', done: ['o'], pages: [] }] }))""")
     open_sync(p)
-    p.wait_for_selector("#accounts:has-text('1 course is only on this computer')")
+    p.wait_for_selector("#accounts:has-text('1 course is only on this device')")
     fits(p)
     p.click("#bringRest")
     p.wait_for_function("any.rows.g.progress.courses.some(c => c.id === 'old')")
     p.wait_for_function("localStorage.getItem('iris-v1') === null")
     open_sync(p)
-    assert "only on this computer" not in p.inner_text("#accounts")
+    assert "only on this device" not in p.inner_text("#accounts")
     print("A shared space, notes that stay private and a missing connection passed")
 
 
@@ -292,12 +293,38 @@ def windows(p):
     print("A computer without the built-in Any passed")
 
 
-with ThreadPoolExecutor(4) as pool:
+def ipad(p):
+    """An iPad has the built-in Any and no other app to connect to. It says that it is a Mac, but with a touch screen."""
+    finish(p, "l1")
+    open_sync(p)
+    # A step that fails says so here.
+    assert not p.inner_text("#library [role=status]")
+    p.click(".moreWays summary")
+    assert p.locator("#external").count() == 0 and "Any Desktop" not in p.inner_text("#library")
+    fits(p)
+    p.click("#own")
+    p.wait_for_selector("#phrase li")
+    p.click("#leave")
+    p.evaluate("Object.assign(any, { linked: true, spaces: [{ id: 'g', name: 'Lemmahop', role: 'owner' }] })")
+    open_sync(p)
+    p.click("#signIn")
+    p.click("#spaces .way button")
+    saved(p)
+    open_sync(p)
+    assert "In use" in p.inner_text("#accounts")
+    print("An iPad passed")
+
+
+IPAD = """Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)' });"""
+
+with ThreadPoolExecutor(5) as pool:
     jobs = [
         pool.submit(session, newcomer),
         pool.submit(session, group, SHARED, 1000),
         pool.submit(session, status, SHARED.replace("clock:0", "clock:0,reach:'syncing'"), 1000, "de"),
         pool.submit(session, windows, EMPTY.replace("bundled:true", "bundled:false")),
+        pool.submit(session, ipad, EMPTY, 1024, None, IPAD),
     ]
     for job in jobs:
         job.result()

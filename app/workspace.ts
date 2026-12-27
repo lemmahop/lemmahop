@@ -5,6 +5,7 @@ import { Courses } from "./courses.ts";
 import { h, icon, type Child } from "./dom.ts";
 import { Journey } from "./journey.ts";
 import { Lesson } from "./lesson.ts";
+import { ios } from "./platform.ts";
 import { Progress, begun, type Moving } from "./progress.ts";
 import { state } from "./state.ts";
 import { SyncStatus } from "./sync-status.ts";
@@ -48,8 +49,9 @@ async function api(
 ) {
   const call = () =>
     invoke!("workspace", { request: { ...connection, ...data, op } });
-  // The built-in Any picks a new port whenever it restarts.
-  if (connection?.managed && connection === active)
+  // The built-in Any picks a new port whenever it restarts. On an iPad it also restarts
+  // when the other account was open in between.
+  if (connection?.managed && (ios || connection === active))
     connection.port = await startAccount(connection.linked);
   try {
     return await call();
@@ -90,7 +92,7 @@ dialog.innerHTML = `
 <p id="loginHelp"></p>
 <label for="words">Any recovery words</label>
 <input id="words" type="password" maxlength="512" spellcheck="false" autocapitalize="off" autocomplete="off">
-<p><small>Use a computer you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.</small></p>
+<p><small>Use a device you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.</small></p>
 <div class="actions"><button class="primary" id="linkAccount">Sign in and sync</button><button id="cancelLink" class="quiet">Back</button></div>
 </div>
 <div id="backup" hidden data-html2canvas-ignore>
@@ -99,7 +101,7 @@ dialog.innerHTML = `
 <ol id="phrase" class="phrase" translate="no"></ol>
 <button id="copyWords" class="link">Copy them for my password manager</button>
 <ul class="advice">
-<li><strong>Keep them outside this computer.</strong> A password manager on several devices is a good place, or a sheet of paper at home.</li>
+<li><strong>Keep them outside this device.</strong> A password manager on several devices is a good place, or a sheet of paper at home.</li>
 <li><strong>Nobody can give them back to you.</strong> Neither Lemmahop nor Any knows them, and you see them only now.</li>
 <li><strong>Show them to nobody.</strong> Whoever has them can open your account.</li>
 </ul>
@@ -323,8 +325,8 @@ async function setup() {
   $("#accountHint").hidden = !!active;
   $("#accountHint").textContent = tr(
     bundled
-      ? "Use your courses on several computers, and get them back if one breaks. Any syncs them end-to-end encrypted."
-      : "Use your courses on several computers, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.",
+      ? "Use your courses on several devices, and get them back if one breaks. Any syncs them end-to-end encrypted."
+      : "Use your courses on several devices, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.",
   );
   if (active) {
     const { name, managed, linked } = active;
@@ -347,14 +349,14 @@ async function setup() {
             }),
           act("later", "Stop syncing", stop),
         ],
-        h("small", "If you stop, your courses stay on this computer."),
+        h("small", "If you stop, your courses stay on this device."),
       ),
     );
     const left = waiting();
     if (left)
       accounts.push(
         way(
-          tr`${left === 1 ? "1 course is" : tr`${left} courses are`} only on this computer`,
+          tr`${left === 1 ? "1 course is" : tr`${left} courses are`} only on this device`,
           tr`What you did there is not in “${name}” yet, so nothing protects it.`,
           act("bringRest", "Take them along", () => {
             refresh({ notes: false });
@@ -370,12 +372,12 @@ async function setup() {
         linked === "none"
           ? way(
               "You use Any already",
-              "Sign in with the recovery words of your account. This computer becomes one more of your devices.",
+              "Sign in with the recovery words of your account. This device becomes one more of yours.",
               act("signIn", "Sign in with Any", signIn, !active),
             )
           : way(
               "Your Any account",
-              "You are signed in on this computer.",
+              "You are signed in on this device.",
               act("signIn", "Open", signIn, !active),
             ),
       );
@@ -389,12 +391,13 @@ async function setup() {
             )
           : way(
               "Your Lemmahop account",
-              "You created it on this computer.",
+              "You created it on this device.",
               act("own", "Open", create),
             ),
       );
   }
-  (bundled ? more : accounts).push(external);
+  // On an iPad no other app can lend its account.
+  if (!ios) (bundled ? more : accounts).push(external);
   if (bundled)
     for (const [custody, linkedOne, protect, lost] of [
       [
@@ -433,9 +436,11 @@ async function setup() {
   $("#accounts").replaceChildren(...accounts);
   $("#moreAccounts").replaceChildren(...more);
   $<HTMLDetailsElement>(".moreWays").open = false;
-  $("#found").replaceChildren();
-  $<HTMLInputElement>("#port").value =
-    active && !active.managed ? String(active.port) : "";
+  if (!ios) {
+    $("#found").replaceChildren();
+    $<HTMLInputElement>("#port").value =
+      active && !active.managed ? String(active.port) : "";
+  }
   $<HTMLInputElement>("#spaceName").value = "Lemmahop";
 }
 // Courses on this device that the learner put something into, and that are not in the
@@ -565,7 +570,7 @@ function showPhrase() {
   $("#keepWords").hidden = false;
   $("#checkWords").hidden = true;
   $("#whyWords").textContent =
-    tr`These ${phrase.length} words are the key to your account. With them you sign in on your other computers, and get your courses back if this one breaks.`;
+    tr`These ${phrase.length} words are the key to your account. With them you sign in on your other devices, and get your courses back if this one breaks.`;
   $("#copyWords").textContent = tr("Copy them for my password manager");
   $("#phrase").replaceChildren(
     ...phrase.map((word) => {
@@ -664,7 +669,7 @@ async function use({ id, name }: Space) {
     Progress.ownNotes({ ...candidate, space: id, name }) &&
     (await App.confirm({
       title: "Take your notes along?",
-      text: tr`Everyone in “${name}” can then read them. Otherwise they stay on this computer, and you see them again when you stop syncing.`,
+      text: tr`Everyone in “${name}” can then read them. Otherwise they stay on this device, and you see them again when you stop syncing.`,
       action: "Take them along",
       other: "Leave them here",
     }));
@@ -679,7 +684,7 @@ async function stop() {
   refresh();
   dialog.close();
   App.go("today");
-  App.toast("Your courses are only on this computer now.");
+  App.toast("Your courses are only on this device now.");
 }
 
 // --- saving --------------------------------------------------------------------------
@@ -735,7 +740,7 @@ function notice(courses: Course[]) {
           : [
               h(
                 "span",
-                "Your courses are only on this computer. If it breaks, they are gone.",
+                "Your courses are only on this device. If it breaks, they are gone.",
               ),
               h(
                 "button.link",

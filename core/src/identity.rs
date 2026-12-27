@@ -4,14 +4,16 @@ use super::{
 };
 use serde_json::json;
 use serde_json::Value;
-use std::io::{BufRead, BufReader, Write};
+use std::io::Write;
+#[cfg(not(target_os = "ios"))]
+use std::io::{BufRead, BufReader};
 use std::path::Path;
-use std::{
-    path::PathBuf,
-    process::{Child, Command, Stdio},
-    sync::Mutex,
-    time::Duration,
-};
+#[cfg(not(target_os = "ios"))]
+use std::process::{Child, Command, Stdio};
+use std::{path::PathBuf, sync::Mutex, time::Duration};
+
+#[cfg(target_os = "ios")]
+use super::embedded::{stop as stop_child, Child};
 
 use std::collections::VecDeque;
 use std::time::Instant;
@@ -29,6 +31,7 @@ pub(crate) fn log(message: impl AsRef<str>) {
 }
 
 // Never retain stderr text. It may contain credentials, request data or file paths.
+#[cfg(any(test, not(target_os = "ios")))]
 fn diagnostic(line: &str) -> Option<&'static str> {
     let s = line.to_ascii_lowercase();
     [
@@ -64,6 +67,10 @@ impl Restarts {
 }
 static WATCH: [std::sync::Once; 2] = [const { std::sync::Once::new() }; 2];
 fn watch(linked: bool) {
+    // There it ends only with the app, and the next request opens it again when needed.
+    if cfg!(target_os = "ios") {
+        return;
+    }
     WATCH[linked as usize].call_once(|| {
         std::thread::spawn(move || loop {
             std::thread::sleep(Duration::from_secs(2));
@@ -79,9 +86,10 @@ struct Server {
     account: String,
     // Only a managed server has one. It allows to stop it.
     token: Option<Secret>,
-    #[cfg(unix)]
+    #[cfg(all(unix, not(target_os = "ios")))]
     _guard: Option<Guard>,
     // Dropped after Drop::drop has stopped the child.
+    #[cfg(not(target_os = "ios"))]
     _exe: Option<tempfile::TempPath>,
 }
 
@@ -113,9 +121,9 @@ impl Server {
 // Whatever ends this app, its servers end with it. One that stays behind would lock the
 // account, and the app could not open it again. Here a shell waits for the end of a pipe
 // that only this app holds.
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "ios")))]
 struct Guard(Child);
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "ios")))]
 impl Guard {
     fn new(pid: u32) -> Option<Self> {
         crate::command("/bin/sh")
@@ -128,7 +136,7 @@ impl Guard {
             .map(Self)
     }
 }
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "ios")))]
 impl Drop for Guard {
     fn drop(&mut self) {
         let _ = self.0.kill();
@@ -169,6 +177,7 @@ pub fn stop() {
     }
 }
 
+#[cfg(not(target_os = "ios"))]
 fn stop_child(child: &mut Child) {
     if let Ok(None) = child.try_wait() {
         #[cfg(unix)]
@@ -201,7 +210,10 @@ fn root() -> Result<PathBuf, String> {
     #[cfg(windows)]
     let dir = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Missing home directory")?)
         .join("com.devsaur.lemmahop");
-    #[cfg(not(windows))]
+    // The only place there that lasts and that the learner does not see.
+    #[cfg(target_os = "ios")]
+    let dir = home()?.join("Library/Application Support/lemmahop");
+    #[cfg(not(any(windows, target_os = "ios")))]
     let dir = home()?.join(".local/share/lemmahop");
     Ok(dir.join("any"))
 }
@@ -209,7 +221,7 @@ fn root() -> Result<PathBuf, String> {
 // The caller keeps the file until the child exits. macOS kills a process whose
 // executable is unlinked while it runs, because code pages are checked against
 // the signature as they load. Never reuse a cached executable.
-#[cfg(all(feature = "bundled-any", unix))]
+#[cfg(all(feature = "bundled-any", unix, not(target_os = "ios")))]
 fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
     use std::{io::Write, os::unix::fs::PermissionsExt};
     let dir = root()?.with_file_name("runtime");
@@ -258,6 +270,7 @@ fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
     Ok((crate::command(&path), None))
 }
 
+#[cfg(not(target_os = "ios"))]
 fn cli(cmd: &str, dir: &std::path::Path) -> Result<(Command, Option<tempfile::TempPath>), String> {
     #[cfg(feature = "bundled-any")]
     let (mut c, path) = executable()?;
@@ -350,6 +363,56 @@ const MISSING: &str =
     "Account credential missing. Open Workspace and sign in again with your recovery words.";
 const PENDING:&str="Waiting for the first sync. Check your connection, then reopen your Any account to retry. Your sign-in is saved.";
 
+#[cfg(target_os = "ios")]
+fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
+    // Only tests have one, with a network that does not exist.
+    let network = if cfg!(test) {
+        std::fs::read_to_string(dir.join("network.yaml")).ok()
+    } else {
+        None
+    };
+    std::fs::create_dir_all(dir).map_err(|_| START_ERROR)?;
+    let (child, port, token) =
+        super::embedded::start(dir, network.as_deref(), managed).map_err(|code| {
+            log(format!("Any launch failed (code {code})"));
+            match code {
+                6 => "There is too little space on this device to open Any.",
+                _ => START_ERROR,
+            }
+        })?;
+    log(format!("Started Any {}", child.id()));
+    // Searching the local network makes iOS ask for a permission, which only the app could
+    // explain. The servers of Any sync without it.
+    if let Some(token) = &token {
+        let quiet = ureq::AgentBuilder::new()
+            .redirects(0)
+            .timeout(Duration::from_secs(5))
+            .build()
+            .put(&format!("http://127.0.0.1:{port}/v1/local-discovery"))
+            .set("X-Any-Control-Token", token)
+            .send_json(json!({"enabled":false}));
+        if quiet.is_err() {
+            log("Any could not be kept from searching the local network");
+        }
+    }
+    Ok(Server {
+        restarts: Restarts::default(),
+        child,
+        port,
+        account: String::new(),
+        token,
+    })
+}
+#[cfg(target_os = "ios")]
+fn handshake(server: &mut Server, managed: bool) -> Result<Secret, String> {
+    match (&server.token, managed) {
+        (Some(token), true) => Ok(token.clone()),
+        (None, false) => Ok(Secret::default()),
+        _ => Err(START_ERROR.into()),
+    }
+}
+
+#[cfg(not(target_os = "ios"))]
 fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
     let (mut cmd, exe) = cli("run", dir)?;
     if managed {
@@ -384,7 +447,7 @@ fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
         port: 0,
         account: String::new(),
         token: None,
-        #[cfg(unix)]
+        #[cfg(all(unix, not(target_os = "ios")))]
         _guard: Guard::new(pid),
         _exe: exe,
     })
@@ -392,6 +455,7 @@ fn spawn(dir: &Path, managed: bool) -> Result<Server, String> {
 
 // Read the address and control token only from our own child's pipe. Never
 // send account credentials to a port from the webview or a server.addr file.
+#[cfg(not(target_os = "ios"))]
 fn handshake(server: &mut Server, managed: bool) -> Result<Secret, String> {
     let pipe = server.child.stdout.take().ok_or(START_ERROR)?;
     let (send, recv) = std::sync::mpsc::channel();
@@ -623,7 +687,8 @@ fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
                 log(format!("Any PID {pid} exited unexpectedly ({status})"));
                 server.restarts.reported = true;
             }
-            if !server.restarts.allow(Instant::now()) {
+            // On iOS this is no crash. The app was in the background, or used the other account.
+            if !cfg!(target_os = "ios") && !server.restarts.allow(Instant::now()) {
                 return Err(
                     "Built-in Any keeps stopping. Retrying after a one-minute cooldown.".into(),
                 );
@@ -709,7 +774,7 @@ fn run(action: &str, linked: bool, words: Option<Secret>) -> Reply {
 #[cfg(all(
     test,
     feature = "bundled-any",
-    any(target_os = "linux", target_os = "macos", windows)
+    any(target_os = "linux", target_vendor = "apple", windows)
 ))]
 #[test]
 fn bundled_server_opens_and_reopens_a_disposable_account() {
@@ -720,6 +785,14 @@ fn bundled_server_opens_and_reopens_a_disposable_account() {
         include_bytes!("../lab.yaml"),
     )
     .unwrap();
+    // The library takes only the network from it.
+    let network: String = include_str!("../lab.yaml")
+        .lines()
+        .skip(2)
+        .take_while(|l| l.starts_with("    "))
+        .map(|l| format!("{}\n", &l[4..]))
+        .collect();
+    std::fs::write(dir.path().join("network.yaml"), network).unwrap();
     let (mut first, words) = authorize(dir.path(), None, None).unwrap();
     wait_ready(&mut first).unwrap();
     let account = first.account.clone();
@@ -756,7 +829,7 @@ fn a_new_account_shows_its_words_until_they_are_stored() {
     stop();
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "ios")))]
 #[test]
 fn a_server_ends_with_the_app_and_not_before() {
     let sleep = || crate::command("sleep").arg("30").spawn().unwrap();

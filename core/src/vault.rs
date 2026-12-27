@@ -5,7 +5,10 @@ pub type Secret = Zeroizing<String>;
 #[cfg(target_os = "macos")]
 pub const UNAVAILABLE: &str =
     "Unlock your login keychain and allow Lemmahop to access its saved sign-in. Then try again.";
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "ios")]
+pub const UNAVAILABLE: &str =
+    "Unlock this device and try again. Lemmahop keeps your sign-in in its keychain.";
+#[cfg(not(target_vendor = "apple"))]
 pub const UNAVAILABLE: &str = "Unlock your system keyring and try again. On Linux, enable a Secret Service provider such as GNOME Keyring or KWallet.";
 #[cfg(any(target_os = "linux", target_vendor = "apple", windows))]
 mod backend {

@@ -7,5 +7,5 @@
 - [ ] Test the map on a slow laptop and on a packaged macOS build.
 - [ ] Test simultaneous edits on two physical devices.
 - [ ] On macOS, sign in, restart, verify Keychain access and reopen an existing course. Test PDF selection, microphone and bundled Any in a packaged build.
-- [ ] On iPad, test Pencil, touch, offline voice and persistence. A mobile Any client is still needed for sync without a computer.
+- [ ] On iPad, test Pencil, touch, offline voice and persistence. Sync with the built-in Any between an iPad and a computer, also after the app was in the background for a while.
 - [ ] Verify video playback in packaged WebViews.

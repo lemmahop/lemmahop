@@ -22,6 +22,91 @@ fn tool(name: &str) -> Command {
     })
 }
 
+fn download(url: &str, file: &Path) {
+    let status = tool("curl")
+        .args([
+            "-q",
+            "--fail",
+            "--location",
+            "--proto",
+            "=https",
+            "--retry",
+            "2",
+            "--max-time",
+            "600",
+            "--silent",
+            "--show-error",
+            "--output",
+        ])
+        .arg(file)
+        .arg(url)
+        .status()
+        .expect("Cannot run curl");
+    assert!(
+        status.success(),
+        "Could not download Any. For offline builds set LEMMAHOP_ANY_BIN to the official v0.7.3 executable, or for iOS LEMMAHOP_ANY_XCFRAMEWORK to the unpacked any.xcframework."
+    );
+}
+
+// iOS starts no programs. The same release has a library for it, which Cargo puts into the app.
+fn ios_any() {
+    let simulator = env::var("CARGO_CFG_TARGET_ABI").is_ok_and(|abi| abi == "sim");
+    assert_eq!(
+        env::var("CARGO_CFG_TARGET_ARCH").unwrap(),
+        "aarch64",
+        "Any has a library only for ARM"
+    );
+    let (name, hash) = if simulator {
+        (
+            "ios-arm64-simulator",
+            "f629629d551c7c07f407a40a07d28d67dc3e1224ebc231dd416aaa25776a4735",
+        )
+    } else {
+        (
+            "ios-arm64",
+            "4476fd3fb74dc2b962684200b761bb55a8b8d3242c31bf69fbcff76690cd6a51",
+        )
+    };
+    println!("cargo:rerun-if-env-changed=LEMMAHOP_ANY_XCFRAMEWORK");
+    let dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
+    let lib = dir.join("libanylib.a");
+    if let Some(framework) = env::var_os("LEMMAHOP_ANY_XCFRAMEWORK") {
+        let path = PathBuf::from(framework).join(name).join("anylib.a");
+        std::fs::copy(&path, &lib).expect("Cannot read LEMMAHOP_ANY_XCFRAMEWORK");
+    } else if !matches_sha256(&lib, hash) {
+        let archive = dir.join("any.xcframework.zip");
+        download(
+            "https://github.com/anyproto/any/releases/download/v0.7.3/any.xcframework.zip",
+            &archive,
+        );
+        assert!(
+            matches_sha256(
+                &archive,
+                "d4f0064aaf28d7c58d5065318ffcef1f6c6c4b4e047ccf928fafcf4812d6b4e8"
+            ),
+            "Any archive checksum mismatch"
+        );
+        let output = tool("unzip")
+            .arg("-p")
+            .arg(&archive)
+            .arg(format!("any.xcframework/{name}/anylib.a"))
+            .output()
+            .expect("Cannot run unzip");
+        assert!(output.status.success(), "Could not extract Any");
+        std::fs::write(&lib, output.stdout).expect("Cannot cache Any");
+        let _ = std::fs::remove_file(archive);
+    }
+    assert!(
+        matches_sha256(&lib, hash),
+        "Expected the library of Any v0.7.3 for {name}"
+    );
+    println!("cargo:rustc-link-search=native={}", dir.display());
+    println!("cargo:rustc-link-lib=static=anylib");
+    for framework in ["CoreFoundation", "Security"] {
+        println!("cargo:rustc-link-lib=framework={framework}");
+    }
+}
+
 // The official server for macOS and Windows. The checksums are those of the release.
 fn official_any(os: &str) -> PathBuf {
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
@@ -64,29 +149,7 @@ fn official_any(os: &str) -> PathBuf {
         "https://github.com/anyproto/any/releases/download/v0.7.3/any-v0.7.3-{name}.tar.gz"
     );
     println!("cargo:warning=Fetching Any v0.7.3 for {name}");
-    let status = tool("curl")
-        .args([
-            "-q",
-            "--fail",
-            "--location",
-            "--proto",
-            "=https",
-            "--retry",
-            "2",
-            "--max-time",
-            "180",
-            "--silent",
-            "--show-error",
-            "--output",
-        ])
-        .arg(&archive)
-        .arg(url)
-        .status()
-        .expect("Cannot run curl");
-    assert!(
-        status.success(),
-        "Could not download Any. Set LEMMAHOP_ANY_BIN to the official v0.7.3 executable for {name} for offline builds."
-    );
+    download(&url, &archive);
     assert!(
         matches_sha256(&archive, archive_hash),
         "Any archive checksum mismatch"
@@ -114,6 +177,9 @@ fn main() {
     }
     println!("cargo:rerun-if-env-changed=LEMMAHOP_ANY_BIN");
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    if os == "ios" {
+        return ios_any();
+    }
     let path = match os.as_str() {
         "linux" => local_any(),
         os => official_any(os),

@@ -1334,22 +1334,22 @@ Words.add("es", {
   "Open the native app or select a web service in Settings.":
     "Abre la app o elige un servicio web en los ajustes.",
   "Use HTTPS or HTTP on localhost.": "Usa HTTPS, o HTTP en localhost.",
-  "Use your courses on several computers, and get them back if one breaks. Any syncs them end-to-end encrypted.":
-    "Usa tus cursos en varios equipos y recupéralos si uno deja de funcionar. Any los sincroniza con cifrado de extremo a extremo.",
-  "Use your courses on several computers, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.":
-    "Usa tus cursos en varios equipos y recupéralos si uno deja de funcionar. Para eso, Lemmahop necesita aquí la app Any Desktop.",
+  "Use your courses on several devices, and get them back if one breaks. Any syncs them end-to-end encrypted.":
+    "Usa tus cursos en varios dispositivos y recupéralos si uno deja de funcionar. Any los sincroniza con cifrado de extremo a extremo.",
+  "Use your courses on several devices, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.":
+    "Usa tus cursos en varios dispositivos y recupéralos si uno deja de funcionar. Para eso, Lemmahop necesita aquí la app Any Desktop.",
   "You use Any already": "Ya usas Any",
-  "Sign in with the recovery words of your account. This computer becomes one more of your devices.":
-    "Inicia sesión con las palabras de recuperación de tu cuenta. Este equipo se suma a tus dispositivos.",
+  "Sign in with the recovery words of your account. This device becomes one more of yours.":
+    "Inicia sesión con las palabras de recuperación de tu cuenta. Este dispositivo se suma a tus dispositivos.",
   "Your Any account": "Tu cuenta de Any",
-  "You are signed in on this computer.":
-    "Tu sesión está iniciada en este equipo.",
+  "You are signed in on this device.":
+    "Tu sesión está iniciada en este dispositivo.",
   "New to Any": "Primera vez con Any",
   "Create an account here, without an email address. You get a few words that you have to keep safe.":
     "Crea una cuenta aquí, sin correo electrónico. Recibes unas palabras que tienes que guardar bien.",
   "Create an account": "Crear una cuenta",
   "Your Lemmahop account": "Tu cuenta de Lemmahop",
-  "You created it on this computer.": "La creaste en este equipo.",
+  "You created it on this device.": "La creaste en este dispositivo.",
   "Protect your Any account": "Protege tu cuenta de Any",
   "Protect your Lemmahop account": "Protege tu cuenta de Lemmahop",
   "Its key is still in a file that is not encrypted. Move it to the keyring of the system.":
@@ -1363,9 +1363,9 @@ Words.add("es", {
     "Sincronizado con Any Desktop. Mantenlo abierto.",
   "Another space": "Otro espacio",
   "Stop syncing": "Dejar de sincronizar",
-  "If you stop, your courses stay on this computer.":
-    "Si dejas de sincronizar, tus cursos se quedan en este equipo.",
-  "{} only on this computer": "{} solo en este equipo",
+  "If you stop, your courses stay on this device.":
+    "Si dejas de sincronizar, tus cursos se quedan en este dispositivo.",
+  "{} only on this device": "{} solo en este dispositivo",
   "1 course is": "1 curso está",
   "{} courses are": "{} cursos están",
   "What you did there is not in “{}” yet, so nothing protects it.":
@@ -1381,12 +1381,12 @@ Words.add("es", {
   "No running account found. Open Any Desktop first, or enter its address.":
     "No se encontró ninguna cuenta en marcha. Abre primero Any Desktop o escribe su dirección.",
   "Your recovery words": "Tus palabras de recuperación",
-  "These {} words are the key to your account. With them you sign in on your other computers, and get your courses back if this one breaks.":
-    "Estas {} palabras son la llave de tu cuenta. Con ellas inicias sesión en tus otros equipos y recuperas tus cursos si este deja de funcionar.",
+  "These {} words are the key to your account. With them you sign in on your other devices, and get your courses back if this one breaks.":
+    "Estas {} palabras son la llave de tu cuenta. Con ellas inicias sesión en tus otros dispositivos y recuperas tus cursos si este deja de funcionar.",
   "Copy them for my password manager":
     "Copiarlas para mi gestor de contraseñas",
   "Copied. Paste them there right away.": "Copiadas. Pégalas allí enseguida.",
-  "Keep them outside this computer.": "Guárdalas fuera de este equipo.",
+  "Keep them outside this device.": "Guárdalas fuera de este dispositivo.",
   "A password manager on several devices is a good place, or a sheet of paper at home.":
     "Un buen lugar es un gestor de contraseñas en varios dispositivos o una hoja de papel en casa.",
   "Nobody can give them back to you.": "Nadie te las puede devolver.",
@@ -1410,13 +1410,13 @@ Words.add("es", {
   "my course": "mi curso",
   "my {} courses": "mis {} cursos",
   "Take your notes along?": "¿Llevar también tus notas?",
-  "Everyone in “{}” can then read them. Otherwise they stay on this computer, and you see them again when you stop syncing.":
-    "Entonces todos en “{}” podrán leerlas. Si no, se quedan en este equipo y las vuelves a ver cuando dejes de sincronizar.",
+  "Everyone in “{}” can then read them. Otherwise they stay on this device, and you see them again when you stop syncing.":
+    "Entonces todos en “{}” podrán leerlas. Si no, se quedan en este dispositivo y las vuelves a ver cuando dejes de sincronizar.",
   "Leave them here": "Dejarlas aquí",
-  "Your courses are only on this computer now.":
-    "Ahora tus cursos solo están en este equipo.",
-  "Your courses are only on this computer. If it breaks, they are gone.":
-    "Tus cursos solo están en este equipo. Si deja de funcionar, se pierden.",
+  "Your courses are only on this device now.":
+    "Ahora tus cursos solo están en este dispositivo.",
+  "Your courses are only on this device. If it breaks, they are gone.":
+    "Tus cursos solo están en este dispositivo. Si deja de funcionar, se pierden.",
   "Keep them safe": "Ponerlos a salvo",
   "There is too little space to keep your courses on this device, so syncing stays on.":
     "No hay espacio suficiente para conservar tus cursos en este dispositivo, así que la sincronización sigue activa.",
@@ -1463,8 +1463,8 @@ Words.add("es", {
   "this device": "este dispositivo",
   Connect: "Conectar",
   "Show the connection log": "Mostrar el registro de conexión",
-  "Use a computer you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.":
-    "Usa un equipo en el que confíes. Lemmahop guarda tus palabras de recuperación en el llavero del sistema. Any guarda en el disco una clave del dispositivo y datos de estudio.",
+  "Use a device you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.":
+    "Usa un dispositivo en el que confíes. Lemmahop guarda tus palabras de recuperación en el llavero del sistema. Any guarda en el disco una clave del dispositivo y datos de estudio.",
   "Any recovery words": "Palabras de recuperación de Any",
   "Choose a study space": "Elige un espacio de estudio",
   "Your spaces": "Tus espacios",

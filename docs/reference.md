@@ -259,15 +259,15 @@ If a request fails, the message contains what the service itself said, for examp
 
 Open **⚙ → Tutor settings** from any course or the course list. **ChatGPT** and **ChatGPT · Codex CLI** are the two ways to use a ChatGPT plan. Settings show the email when it is known. Use **Refresh account and models** after switching accounts. Choose a Codex model, a Claude alias, or enter a custom model ID. **CLI default** leaves the model flag unset, and **Automatic** takes the model that OpenAI lists first for your plan. The choice applies to new tutor requests, including planning and deadline extraction. Check the account before using **Sign in with ChatGPT**, which launches the official `codex login` browser flow and changes the desktop CLI login. Lemmahop never reads the tokens of a CLI. Codex uses ephemeral read-only exec in a temporary directory, with user config ignored. Claude Code uses the installed signed-in `claude -p`. Its only tool is the web search, and only for requests that need it. Availability, limits and billing follow your CLI account and provider terms. Neither CLI supplies the transcription service. Use a vision-capable model for photos or sketches.
 
-Browser and iPad users can choose OpenRouter or an OpenAI-compatible chat completions endpoint. The desktop CLI, Any server launcher, media import tools and GitHub CLI are desktop features. The iOS target requires macOS, Xcode, CMake, Rust iOS targets and Tauri iOS project generation and signing. On macOS, `nix develop .#ios` has the tools apart from Xcode and rustup. Set `APPLE_DEVELOPMENT_TEAM` to your team. Run `pnpm ios:init` then `pnpm ios:dev` or `pnpm ios:build` after installing the frontend dependencies. Native iPad capture and local inference are experimental and have not yet been device-tested.
+Browser and iPad users can choose OpenRouter or an OpenAI-compatible chat completions endpoint. The desktop CLI, media import tools and GitHub CLI are desktop features. The iOS target requires macOS, Xcode, CMake, Rust iOS targets and Tauri iOS project generation and signing. On macOS, `nix develop .#ios` has the tools apart from Xcode and rustup. Set `APPLE_DEVELOPMENT_TEAM` to your team. Run `pnpm ios:init` then `pnpm ios:dev` or `pnpm ios:build` after installing the frontend dependencies. Native iPad capture and local inference are experimental and have not yet been device-tested.
 
 ## Sync with Any
 
-The desktop app includes Any v0.7.3 on Linux, macOS and Windows and starts it on loopback with a free port. Choose **⚙ → Sync with Any**.
+The desktop app includes Any v0.7.3 on Linux, macOS and Windows and starts it on loopback with a free port. On iPad the same version runs inside the app, see [Any on iPad](#any-on-ipad). Choose **⚙ → Sync with Any**.
 
-- **You use Any already → Sign in with Any** adds this computer as a separate device of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
-- **New to Any → Create an account** makes an independent account and a study space called Lemmahop. The app shows the recovery words, explains where to keep them and asks for three of them. Until then it shows them again whenever you come back. On your next computer, use the same words under **Sign in with Any**.
-- **More options → Any Desktop** uses an account that is already running. Keep Desktop open.
+- **You use Any already → Sign in with Any** adds this device as a separate one of your account. Enter the recovery words only in the local app. The first sync needs a sync node or another synced device.
+- **New to Any → Create an account** makes an independent account and a study space called Lemmahop. The app shows the recovery words, explains where to keep them and asks for three of them. Until then it shows them again whenever you come back. On your next device, use the same words under **Sign in with Any**.
+- **More options → Any Desktop** uses an account that is already running on this computer. Keep Desktop open. It does not exist on iPad.
 
 Your courses and progress come along into the space you choose, unless you untick that. This device keeps its copy until Any has confirmed the save. If a course is there already, the answers of both count. Notes come along by themselves only into a new space, because everyone in a space can read them. For any other space the app asks first. Exercise sheets, plans in the making and queued questions stay on this device and move with the courses.
 
@@ -284,7 +284,17 @@ On a narrow page the cloud only appears when something is wrong. An Any Desktop 
 
 **Stop syncing** copies everything from the space back to this device, where you go on alone. The space keeps what it has. When you start again, only what changed since then is merged.
 
-If you have finished three lessons and do not sync yet, one line on the start page says that your courses are only on this computer. **Later** puts it off until there is a lot more to lose. It comes three times at most.
+If you have finished three lessons and do not sync yet, one line on the start page says that your courses are only on this device. **Later** puts it off until there is a lot more to lose. It comes three times at most.
+
+### Any on iPad
+
+iOS lets an app start no other programs, so Lemmahop contains the library that Any publishes with each release (`any.xcframework`). The build downloads it and checks its SHA-256. For offline builds, set `LEMMAHOP_ANY_XCFRAMEWORK` to the unpacked folder under `[env]` in `~/.cargo/config.toml`, because Tauri does not pass it on from the shell. The library needs iOS 18.4 or later.
+
+It works like the managed server on a computer, with the recovery words in the keychain of the device and the data in the folder of the app. Three things are different:
+
+- Only one account can be open at a time. Opening the other one closes the first.
+- iOS pauses the app in the background, and nothing syncs until you open it again. If iOS closed the connection meanwhile, the next save or check opens the account again.
+- Devices do not look for each other in the local network. Syncing needs the servers of Any.
 
 ### Recovery
 

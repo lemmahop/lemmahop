@@ -6,6 +6,7 @@ import { courseMap } from "./course-map.ts";
 import { tutorHistory } from "./history.ts";
 import { Journey } from "./journey.ts";
 import { showMath } from "./math.ts";
+import { ios } from "./platform.ts";
 import { Progress } from "./progress.ts";
 import { persist, state } from "./state.ts";
 import { Theme } from "./theme.ts";
@@ -160,10 +161,6 @@ const defaults: Record<"speech" | "tutor", Record<string, string[]>> = {
 };
 const prefs = JSON.parse(localStorage.getItem(store) || "{}");
 const native = !!window.__TAURI__;
-const ios =
-  native &&
-  (/iPad|iPhone/.test(navigator.userAgent) ||
-    (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 if (ios)
   for (const option of el<HTMLSelectElement>("tutor").options)
     if (["claude", "chatgpt", "codex"].includes(option.value))

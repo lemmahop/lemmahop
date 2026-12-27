@@ -1,5 +1,7 @@
 mod chatgpt;
 pub mod connect;
+#[cfg(all(target_os = "ios", feature = "bundled-any"))]
+mod embedded;
 pub mod feedback;
 #[cfg(target_os = "linux")]
 pub mod mic;

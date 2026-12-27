@@ -1326,21 +1326,21 @@ Words.add("tr", {
     "Masaüstü uygulamasını aç veya Ayarlar’dan bir web hizmeti seç.",
   "Use HTTPS or HTTP on localhost.":
     "HTTPS kullan. localhost üzerinde HTTP de olur.",
-  "Use your courses on several computers, and get them back if one breaks. Any syncs them end-to-end encrypted.":
-    "Kurslarını birkaç bilgisayarda kullan ve biri bozulursa onları geri al. Any kurslarını uçtan uca şifreli olarak eşitler.",
-  "Use your courses on several computers, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.":
-    "Kurslarını birkaç bilgisayarda kullan ve biri bozulursa onları geri al. Lemmahop’un burada bunun için Any Desktop uygulamasına ihtiyacı var.",
+  "Use your courses on several devices, and get them back if one breaks. Any syncs them end-to-end encrypted.":
+    "Kurslarını birkaç cihazda kullan ve biri bozulursa onları geri al. Any kurslarını uçtan uca şifreli olarak eşitler.",
+  "Use your courses on several devices, and get them back if one breaks. For that, Lemmahop needs the app Any Desktop here.":
+    "Kurslarını birkaç cihazda kullan ve biri bozulursa onları geri al. Lemmahop’un burada bunun için Any Desktop uygulamasına ihtiyacı var.",
   "You use Any already": "Any’yi zaten kullanıyorsun",
-  "Sign in with the recovery words of your account. This computer becomes one more of your devices.":
-    "Hesabının kurtarma kelimeleriyle giriş yap. Bu bilgisayar da cihazlarına eklenir.",
+  "Sign in with the recovery words of your account. This device becomes one more of yours.":
+    "Hesabının kurtarma kelimeleriyle giriş yap. Bu cihaz da cihazlarına eklenir.",
   "Your Any account": "Any hesabın",
-  "You are signed in on this computer.": "Bu bilgisayarda giriş yaptın.",
+  "You are signed in on this device.": "Bu cihazda giriş yaptın.",
   "New to Any": "Any’de yenisin",
   "Create an account here, without an email address. You get a few words that you have to keep safe.":
     "Burada e-posta adresi olmadan bir hesap oluştur. Sana güvenle saklaman gereken birkaç kelime verilir.",
   "Create an account": "Hesap oluştur",
   "Your Lemmahop account": "Lemmahop hesabın",
-  "You created it on this computer.": "Bu hesabı bu bilgisayarda oluşturdun.",
+  "You created it on this device.": "Bu hesabı bu cihazda oluşturdun.",
   "Protect your Any account": "Any hesabını koru",
   "Protect your Lemmahop account": "Lemmahop hesabını koru",
   "Its key is still in a file that is not encrypted. Move it to the keyring of the system.":
@@ -1354,9 +1354,9 @@ Words.add("tr", {
     "Any Desktop üzerinden eşitleniyor. Onu açık tut.",
   "Another space": "Başka bir alan",
   "Stop syncing": "Eşitlemeyi durdur",
-  "If you stop, your courses stay on this computer.":
-    "Durdurursan kursların bu bilgisayarda kalır.",
-  "{} only on this computer": "{} yalnızca bu bilgisayarda",
+  "If you stop, your courses stay on this device.":
+    "Durdurursan kursların bu cihazda kalır.",
+  "{} only on this device": "{} yalnızca bu cihazda",
   "1 course is": "1 kurs",
   "{} courses are": "{} kurs",
   "What you did there is not in “{}” yet, so nothing protects it.":
@@ -1372,11 +1372,11 @@ Words.add("tr", {
   "No running account found. Open Any Desktop first, or enter its address.":
     "Çalışan bir hesap bulunamadı. Önce Any Desktop’ı aç veya adresini gir.",
   "Your recovery words": "Kurtarma kelimelerin",
-  "These {} words are the key to your account. With them you sign in on your other computers, and get your courses back if this one breaks.":
-    "Bu {} kelime hesabının anahtarı. Onlarla öbür bilgisayarlarında giriş yaparsın ve bu bilgisayar bozulursa kurslarını geri alırsın.",
+  "These {} words are the key to your account. With them you sign in on your other devices, and get your courses back if this one breaks.":
+    "Bu {} kelime hesabının anahtarı. Onlarla öbür cihazlarında giriş yaparsın ve bu cihaz bozulursa kurslarını geri alırsın.",
   "Copy them for my password manager": "Parola yöneticim için kopyala",
   "Copied. Paste them there right away.": "Kopyalandı. Hemen oraya yapıştır.",
-  "Keep them outside this computer.": "Onları bu bilgisayarın dışında sakla.",
+  "Keep them outside this device.": "Onları bu cihazın dışında sakla.",
   "A password manager on several devices is a good place, or a sheet of paper at home.":
     "Birkaç cihazda çalışan bir parola yöneticisi iyi bir yerdir. Evdeki bir kâğıt da olur.",
   "Nobody can give them back to you.": "Kimse onları sana geri veremez.",
@@ -1400,13 +1400,13 @@ Words.add("tr", {
   "my course": "Kursumu",
   "my {} courses": "{} kursumu",
   "Take your notes along?": "Notların da taşınsın mı?",
-  "Everyone in “{}” can then read them. Otherwise they stay on this computer, and you see them again when you stop syncing.":
-    "O zaman “{}” alanındaki herkes onları okuyabilir. Yoksa bu bilgisayarda kalırlar ve eşitlemeyi durdurduğunda onları yeniden görürsün.",
+  "Everyone in “{}” can then read them. Otherwise they stay on this device, and you see them again when you stop syncing.":
+    "O zaman “{}” alanındaki herkes onları okuyabilir. Yoksa bu cihazda kalırlar ve eşitlemeyi durdurduğunda onları yeniden görürsün.",
   "Leave them here": "Burada bırak",
-  "Your courses are only on this computer now.":
-    "Kursların artık yalnızca bu bilgisayarda.",
-  "Your courses are only on this computer. If it breaks, they are gone.":
-    "Kursların yalnızca bu bilgisayarda. Bozulursa hepsi gider.",
+  "Your courses are only on this device now.":
+    "Kursların artık yalnızca bu cihazda.",
+  "Your courses are only on this device. If it breaks, they are gone.":
+    "Kursların yalnızca bu cihazda. Bozulursa hepsi gider.",
   "Keep them safe": "Güvene al",
   "There is too little space to keep your courses on this device, so syncing stays on.":
     "Kurslarını bu cihazda tutmak için yeterli yer yok. Bu yüzden eşitleme açık kalıyor.",
@@ -1452,8 +1452,8 @@ Words.add("tr", {
   "this device": "bu cihaz",
   Connect: "Bağlan",
   "Show the connection log": "Bağlantı günlüğünü göster",
-  "Use a computer you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.":
-    "Güvendiğin bir bilgisayar kullan. Lemmahop kurtarma kelimelerini sistemin anahtarlığına kaydeder. Any, bir cihaz anahtarını ve çalışma verilerini diskte tutar.",
+  "Use a device you trust. Lemmahop saves your recovery words in the system keyring. Any keeps a device key and study data on disk.":
+    "Güvendiğin bir cihaz kullan. Lemmahop kurtarma kelimelerini sistemin anahtarlığına kaydeder. Any, bir cihaz anahtarını ve çalışma verilerini diskte tutar.",
   "Any recovery words": "Any kurtarma kelimeleri",
   "Choose a study space": "Bir çalışma alanı seç",
   "Your spaces": "Alanların",
