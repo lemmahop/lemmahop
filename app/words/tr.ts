@@ -705,6 +705,15 @@ Words.add("tr", {
   "Choose one": "Birini seç",
   "Work it out": "Hesapla",
   "Put these in order": "Sıraya koy",
+  "This lesson went on without you.": "Bu ders sensiz devam etti.",
+  "Go there": "Oraya git",
+  "You finished this lesson on another device.":
+    "Bu dersi başka bir cihazda bitirdin.",
+  "You are further on another device.": "Başka bir cihazda daha ileridesin.",
+  "Continue from there": "Oradan devam et",
+  "You wrote something else on another device.":
+    "Başka bir cihazda farklı bir şey yazdın.",
+  "Use that text": "O metni kullan",
   "Sort these": "Gruplara ayır",
   "Fill the gap": "Boşluğu doldur",
   "In your own words": "Kendi sözlerinle",

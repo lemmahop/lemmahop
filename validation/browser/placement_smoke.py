@@ -67,7 +67,7 @@ def reply(p, n=None):
 
 
 def main(p):
-    p.fill("#today .askBox input[type=text]", "Eight ideas")
+    p.fill("#today .askBox textarea", "Eight ideas")
     p.click("#today button:text-is('Plan a course')")
     p.evaluate("hold.add('find')")
     p.click("#create button:text-is('Plan my course')")

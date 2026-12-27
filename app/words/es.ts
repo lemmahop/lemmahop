@@ -706,6 +706,15 @@ Words.add("es", {
   "Choose one": "Elige una",
   "Work it out": "Calcúlalo",
   "Put these in order": "Ponlo en orden",
+  "This lesson went on without you.": "Esta lección siguió sin ti.",
+  "Go there": "Ir allí",
+  "You finished this lesson on another device.":
+    "Terminaste esta lección en otro dispositivo.",
+  "You are further on another device.": "En otro dispositivo vas más adelante.",
+  "Continue from there": "Continuar desde allí",
+  "You wrote something else on another device.":
+    "En otro dispositivo escribiste otra cosa.",
+  "Use that text": "Usar ese texto",
   "Sort these": "Clasifica esto",
   "Fill the gap": "Completa el hueco",
   "In your own words": "Con tus propias palabras",

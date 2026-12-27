@@ -118,7 +118,7 @@ def cancel(p):
 
 def typing(p):
     """Typing goes on while a lesson is written in the background."""
-    field = p.locator(".askBox input[type=text], .askBox input:not([type])").first
+    field = p.locator(".askBox textarea").first
     field.click()
     p.keyboard.type("how vac")
     p.evaluate("dispatchEvent(new Event('writing'))")

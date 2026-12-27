@@ -2,7 +2,7 @@
 //! what was learned there is here at once and not only with the next look.
 use serde_json::{json, Value};
 use std::{
-    io::{BufRead, BufReader},
+    io::{BufRead, BufReader, Read},
     sync::atomic::{AtomicU64, Ordering},
     time::Duration,
 };
@@ -38,28 +38,52 @@ fn listen(
     mut told: impl FnMut(),
     wanted: impl Fn() -> bool,
 ) -> Result<(), String> {
-    // Any sends a sign of life every 25 seconds.
-    let agent = ureq::AgentBuilder::new()
-        .redirects(0)
-        .timeout_connect(Duration::from_secs(5))
-        .timeout_read(Duration::from_secs(60))
-        .build();
     // The progress is in the settings of this row. What changed there does not matter,
     // whoever is told reads it anyway. So only the ID is sent.
-    let stream = agent
+    let stream = agent()
         .post(&format!("{server}/v1/spaces/query/subscribe"))
         .send_json(json!({"filter":{"id":space},"projection":{"id":1}}))
         .map_err(|_| "Any does not report changes")?
         .into_reader();
+    frames(stream, wanted, |event, _| {
+        if matches!(event, "ready" | "changes") {
+            told()
+        }
+    })
+}
+
+// Any sends a sign of life every 25 seconds.
+pub(crate) fn agent() -> ureq::Agent {
+    ureq::AgentBuilder::new()
+        .redirects(0)
+        .timeout_connect(Duration::from_secs(5))
+        .timeout_read(Duration::from_secs(60))
+        .build()
+}
+
+/// Reads what Any reports, each with its name and its data, until somebody ends it.
+pub(crate) fn frames(
+    stream: impl Read,
+    wanted: impl Fn() -> bool,
+    mut on: impl FnMut(&str, &str),
+) -> Result<(), String> {
+    let (mut event, mut data) = (String::new(), String::new());
     for line in BufReader::new(stream).lines() {
         let line = line.map_err(|_| "The connection to Any was closed")?;
         if !wanted() {
             break;
         }
-        match line.strip_prefix("event:").map(str::trim) {
-            Some("ready" | "changes") => told(),
-            Some("closed") => break,
-            _ => {}
+        if let Some(name) = line.strip_prefix("event:") {
+            event = name.trim().to_owned();
+        } else if let Some(part) = line.strip_prefix("data:") {
+            data.push_str(part.trim_start());
+        } else if line.is_empty() && !event.is_empty() {
+            if event == "closed" {
+                break;
+            }
+            on(&event, &data);
+            event.clear();
+            data.clear();
         }
     }
     Ok(())
@@ -68,7 +92,7 @@ fn listen(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Read, Write};
+    use std::io::Write;
 
     fn heard(status: &str, body: &str, wanted: impl Fn() -> bool) -> (Result<(), String>, usize) {
         let door = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
@@ -117,9 +141,11 @@ mod tests {
         r["space"] = json!(std::env::var("LEMMAHOP_SPACE").unwrap());
         let (tell, told) = std::sync::mpsc::channel();
         let asked = r.clone();
-        std::thread::spawn(move || watch(&asked, || {
+        std::thread::spawn(move || {
+            watch(&asked, || {
                 let _ = tell.send(());
-            }));
+            })
+        });
         let wait = Duration::from_secs(5);
         told.recv_timeout(wait).unwrap();
         r["op"] = json!("resume");

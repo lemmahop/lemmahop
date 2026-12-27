@@ -26,6 +26,24 @@ async fn watch(request: Value, on_event: tauri::ipc::Channel<()>) -> Result<(), 
     .await
     .map_err(|e| e.to_string())?
 }
+// The same for the lesson that is open, with what is being typed on another device.
+#[tauri::command]
+async fn watch_lesson(
+    request: Value,
+    on_event: tauri::ipc::Channel<Value>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        lemmahop_core::records::watch(&request, |news| {
+            let _ = on_event.send(news);
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+fn leave_lesson() {
+    lemmahop_core::records::stop()
+}
 #[tauri::command]
 async fn identity(action: String) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || lemmahop_core::identity::identity(&action))
@@ -195,6 +213,7 @@ fn stop_all() {
     lemmahop_core::tutor::stop();
     lemmahop_core::python::stop();
     lemmahop_core::live::stop();
+    lemmahop_core::records::stop();
     lemmahop_core::identity::stop()
 }
 
@@ -221,6 +240,8 @@ pub fn run() {
     app.invoke_handler(tauri::generate_handler![
         workspace,
         watch,
+        watch_lesson,
+        leave_lesson,
         export_notebook,
         export_certificate,
         identity,

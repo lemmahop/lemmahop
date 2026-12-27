@@ -717,6 +717,16 @@ Words.add("de", {
   "Choose one": "Wähle eine",
   "Work it out": "Rechne es aus",
   "Put these in order": "Bring das in die richtige Reihenfolge",
+  "This lesson went on without you.": "Diese Lektion ging ohne dich weiter.",
+  "Go there": "Dorthin",
+  "You finished this lesson on another device.":
+    "Du hast diese Lektion auf einem anderen Gerät beendet.",
+  "You are further on another device.":
+    "Auf einem anderen Gerät bist du schon weiter.",
+  "Continue from there": "Dort weitermachen",
+  "You wrote something else on another device.":
+    "Auf einem anderen Gerät hast du etwas anderes geschrieben.",
+  "Use that text": "Diesen Text nehmen",
   "Sort these": "Sortiere das",
   "Fill the gap": "Füll die Lücke",
   "In your own words": "In deinen Worten",

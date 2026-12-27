@@ -6,6 +6,7 @@ import { h, icon, type Child } from "./dom.ts";
 import { Journey } from "./journey.ts";
 import { Lesson } from "./lesson.ts";
 import { ios } from "./platform.ts";
+import { Records } from "./records.ts";
 import { Progress, begun, type Moving } from "./progress.ts";
 import { state } from "./state.ts";
 import { SyncStatus } from "./sync-status.ts";
@@ -61,7 +62,7 @@ async function api(
     if (
       connection?.managed &&
       connection === active &&
-      ["resume", "read", "list"].includes(op) &&
+      ["resume", "read", "list", "records"].includes(op) &&
       String(error).includes("Cannot reach Any on port")
     ) {
       connection.port = await startAccount(connection.linked);
@@ -720,6 +721,24 @@ function refresh(moving?: Moving | null) {
     () => api("migrateOutline", {}, target).catch(() => {}),
     moving,
     (told) => listen(target!, told),
+  );
+  Records.connect(
+    Progress.scope(),
+    target && {
+      space: target.space,
+      send: (op, data) => api(op, data, target),
+      async hear(about, told) {
+        const { Channel } = window.__TAURI__!.core,
+          channel = new Channel<any>();
+        channel.onmessage = told;
+        if (target.managed) target.port = await startAccount(target.linked);
+        await invoke!("watch_lesson", {
+          request: { ...target, about },
+          onEvent: channel,
+        });
+      },
+      leave: () => void invoke!("leave_lesson").catch(() => {}),
+    },
   );
 }
 

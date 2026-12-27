@@ -118,8 +118,9 @@ with sync_playwright() as pw:
     p.click("#deck .primary")
     second = now(p)
     assert second != first and p.evaluate("Player.context().open === undefined")
-    place = "JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('lemmahop-place:')))).at"
-    assert p.evaluate(place) == 1
+    place = "JSON.parse(JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('lemmahop-lesson:')))).rows['p.' + localStorage['lemmahop-device']]).at"
+    second_step = f"Lesson.steps({LESSON}).findIndex((s, i) => i && !(s.type === 'figure' || s.type === 'try'))"
+    assert p.evaluate(place) == [p.evaluate(second_step), 0]
     # After a restart it is the same step, and the test left no trace.
     p.reload()
     p.evaluate(f"App.go('lesson', {{ course: 'chance', lesson: {LESSON}.id }})")
@@ -169,7 +170,7 @@ with sync_playwright() as pw:
     assert steps(p) == 3 and now(p) != text, "The hard step waits until later"
     p.click("#deck .primary")
     assert "A smaller step" in p.text_content("#lesson .step .kind >> nth=-1")
-    assert p.evaluate(place) == 1
+    assert p.evaluate(place) == [p.evaluate(second_step), 0]
     answer(p)
     p.click("#deck .primary")
     assert now(p) == text

@@ -343,7 +343,7 @@ def creation(p):
 
     # The plan appears while it is written. Stopping returns to the question.
     hold("plan", True)
-    p.fill("#today .askBox input[type=text]", "Make decisions under uncertainty")
+    p.fill("#today .askBox textarea", "Make decisions under uncertainty")
     p.click("#today .askBox button:text-is('Plan a course')")
     assert p.input_value("#goalText") == "Make decisions under uncertainty"
     fits(p)

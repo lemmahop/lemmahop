@@ -224,6 +224,11 @@ export const codeEditor = ({
       });
     },
     text: () => view.state.doc.toString(),
+    // What somebody has typed on another device.
+    put: (text: string) =>
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: text },
+      }),
     lock: () =>
       view.dispatch({
         effects: [

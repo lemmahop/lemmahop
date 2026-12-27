@@ -365,7 +365,10 @@ const bothNotes = (own: string, there: string) =>
     : [there, own].filter((x) => x.trim()).join("\n\n");
 async function move(from: string, to: string) {
   for (const key of Object.keys(localStorage))
-    if (/^lemmahop-(place|code):/.test(key) && key.includes(`:${from}:`)) {
+    if (
+      /^lemmahop-(place|code|lesson):/.test(key) &&
+      key.includes(`:${from}:`)
+    ) {
       const value = localStorage.getItem(key)!;
       localStorage.removeItem(key);
       localStorage.setItem(

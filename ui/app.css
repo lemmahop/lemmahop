@@ -1385,6 +1385,15 @@ main > section {
 .askBox form:focus-within {
   border-color: var(--violet);
 }
+.elsewhere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding-bottom: 8px;
+  color: var(--dim);
+  font-size: 16px;
+}
 .askBox .grow {
   display: grid;
   flex: 1;

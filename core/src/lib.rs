@@ -8,6 +8,7 @@ pub mod mic;
 pub mod notebook;
 mod outline;
 pub mod python;
+pub mod records;
 mod storage;
 pub mod studio;
 pub mod tutor;
@@ -115,7 +116,8 @@ pub fn any(request: Value) -> Reply {
             .as_array()
             .ok_or("Unable to list spaces")?
             .iter()
-            .filter(|s| s["status"] == "active")
+            // Nobody studies in the one that Lemmahop keeps for itself.
+            .filter(|s| s["status"] == "active" && s["anySpaceType"] != records::USE)
             .map(|s| json!({"id":s["id"],"name":s["name"],"role":s["ownRole"]}))
             .collect();
         return Ok(json!({"account":account,"network":health["networkId"],"spaces":spaces}));
@@ -136,16 +138,24 @@ pub fn any(request: Value) -> Reply {
         .as_str()
         .filter(|s| segment(s))
         .ok_or("Choose a space")?;
+    if matches!(op, "records" | "record" | "typing") {
+        return records::run(op, &request, &call, &api, account);
+    }
     if op == "status" {
-        // Courses are private settings, which travel in a space of the account. Notes and
-        // material are in the space itself. Only what is worse of the two counts.
+        // Courses are private settings, which travel in a space of the account. Open lessons
+        // have one of their own. Notes and material are in the space itself. Only the worst
+        // of them counts.
         let own = get("account")?["techSpaceId"].take();
         let own = own
             .as_str()
             .filter(|id| segment(id))
             .ok_or("No sync state")?;
         let mut worst = 0;
-        for id in [own, space] {
+        let spaces = get("spaces")?;
+        for id in [Some(own), Some(space), records::own(&spaces)]
+            .into_iter()
+            .flatten()
+        {
             let state = get(&format!("spaces/{id}/sync-status"))?["state"].take();
             let state = state.as_str().unwrap_or_default();
             worst = worst.max(STATES.iter().position(|s| *s == state).unwrap_or(1));

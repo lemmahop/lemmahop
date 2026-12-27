@@ -106,13 +106,10 @@ with sync_playwright() as pw:
     p.wait_for_selector("text=You left out one.")
     assert p.evaluate(STORED.format("t") + ".steps[3].answer") == 12 and dots().endswith("of 6")
     p.evaluate("document.querySelector('.objection').remove()")
-    # Coming back, the same question is there once more.
+    # Coming back, the answer is still there, and they can still object to how it was marked.
     p.evaluate("App.go('lesson', { course: 'x', lesson: 't' })")
-    assert dots().endswith("of 5"), dots()
-    for _ in range(3):
-        p.fill("#lesson input", "11")
-        p.click("#deck .primary")
     assert dots().endswith("of 6"), dots()
+    assert p.locator("#lesson input:enabled").count() == 0
     # Pip needs a while, and the learner goes on.
     p.evaluate("hold = true")
     object_("5, 6, 7, 8, 9, 10, 11")

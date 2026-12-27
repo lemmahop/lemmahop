@@ -43,6 +43,8 @@ import { Rating } from "./rating.ts";
 import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
+import { device, Records } from "./records.ts";
+import * as Trail from "./trail.ts";
 import { Project } from "./project.ts";
 import { Recall } from "./recall.ts";
 import { Replan } from "./replan.ts";
@@ -102,6 +104,9 @@ interface Finished {
   // The learner grades a free answer, this one is suggested.
   suggested?: number;
   rate?: boolean;
+  grade?: Grade;
+  // The drafts of other devices that went into it.
+  saw?: Record<string, number>;
   // Called when Pip has read the answer. The learner may have gone on by then.
   arrived?: () => void;
 }
@@ -113,6 +118,8 @@ interface Beat {
   done?: boolean;
   result?: "right" | "missed" | null;
   answer?: Finished;
+  // The number of its record.
+  kept?: number;
   // The hardest question, asked early.
   test?: boolean;
   // Where the bookmark points while this beat is not part of the lesson.
@@ -137,6 +144,8 @@ interface Beat {
   // How easy the learner said it was. "rerate" takes another word for it.
   grade?: Grade;
   rerate?: (g: Grade) => void;
+  // What was thought wrongly on the way to the answer.
+  misses?: Trail.Miss[];
   did?: (() => void) | null;
 }
 // A question that comes again: where in the lesson, which step, and how often.
@@ -217,10 +226,36 @@ interface Run {
   // In a practice tool: itself, and what has a name in it.
   tool?: Mounted;
   things?: (() => string[]) | null;
+  // What is kept of a lesson, also for the other devices.
+  trail?: {
+    records: ReturnType<typeof Records.open>;
+    round: number;
+    // How many answers there are, and the misses before the open question.
+    n: number;
+    missed: number;
+    // The open question: takes over what another device has written.
+    draft?: {
+      mark: Trail.Mark;
+      put: (d: Heard) => void;
+      mine: () => boolean;
+      typed: number;
+      // The number of what was written here.
+      n: () => number;
+      // Something came in while they were typing.
+      later?: ReturnType<typeof setTimeout>;
+      flush: () => void;
+    } | null;
+  } | null;
   // Which conditions of a task in a practice tool held at the last check.
   rows?: Row[] | null;
 }
 // A lesson that is open, and a search for the starting point.
+// A draft of another device, with its number there.
+interface Heard {
+  by: string;
+  n: number;
+  text: string;
+}
 type Studying = Run & { course: string; lesson: LessonData };
 type Finding = Run & { course: string; test: Testing };
 
@@ -452,18 +487,304 @@ const placeKey = (c: string, id: string) =>
   "lemmahop-place:" + Progress.scope() + ":" + c + ":" + id;
 // The page can hold more than the lesson: a test, or smaller steps from Pip.
 // The bookmark always counts in the lesson itself.
+const markOf = (beat?: Beat | null): Trail.Mark | null => {
+  if (!beat) return null;
+  const own = beat.place === undefined ? beat : run!.base![beat.place],
+    step = own ? run!.steps!.indexOf(own.steps[0]) : -1;
+  return step < 0 ? null : [step, own.again || 0];
+};
 function bookmark(on = true) {
-  if (run?.mode !== "learn" || run!.redo || run!.writing) return;
-  const beat = run!.beats[run!.at],
-    value = on && beat ? (beat.place ?? run!.base!.indexOf(beat)) : 0;
+  const t = run?.trail;
+  if (!t || run!.writing) return;
+  const at = on ? markOf(run!.beats[run!.at]) : ([0, 0] as Trail.Mark);
+  if (!at) return;
+  const known = t.records.rows().some((r) => r.id.startsWith("p."));
+  // Who only looked in has not begun.
+  if (on && !known && !run!.beats[run!.at].answer && !run!.at) return;
+  const place: Trail.Place = {
+    round: t.round + (on ? 0 : 1),
+    at,
+    ...(on && run!.slow ? { slow: run!.slow } : {}),
+    ...(on && run!.fast ? { fast: true } : {}),
+    ...(on && run!.peeked ? { peeked: true } : {}),
+  };
+  t.records.put([{ id: Trail.id.place(device), data: JSON.stringify(place) }]);
+  if (!on) leave();
+}
+function leave() {
+  run?.trail?.draft?.flush();
+  run?.trail?.records.close();
+  if (run) run.trail = null;
+}
+// Every answer is a record of its own, so the grade is right after a restart too.
+function keep(beat: Beat, s: Check, r: Finished) {
+  const t = run?.trail;
+  if (!t || beat.extra) return;
+  const step = run!.steps!.indexOf(s),
+    mark = step >= 0 ? ([step, beat.again || 0] as Trail.Mark) : markOf(beat);
+  if (!mark) return;
+  // They stay with the answer when it is written once more, with another grade.
+  if (run!.wrong.length > t.missed) beat.misses = run!.wrong.slice(t.missed);
+  const counts =
+      !s.guess &&
+      !["said", "seen"].includes(r.result) &&
+      !beat.again &&
+      !s.play &&
+      (!beat.test || r.result === "right"),
+    // A test that went wrong leaves no trace. The question comes again.
+    went: Trail.Went | null =
+      beat.test && r.result !== "right"
+        ? null
+        : {
+            n: (beat.kept ??= t.n++),
+            kind: s.kind,
+            result: r.result,
+            mark: beat.result || null,
+            counts,
+            first: counts && r.result === "right",
+            ...(beat.test ? { test: true } : {}),
+            ...(r.answer !== undefined ? { answer: r.answer } : {}),
+            ...(r.tries ? { tries: r.tries } : {}),
+            ...(r.hinted ? { hinted: true } : {}),
+            ...(r.grade ? { grade: r.grade } : {}),
+            ...(r.saw && Object.keys(r.saw).length ? { saw: r.saw } : {}),
+            ...(beat.misses ? { wrong: beat.misses } : {}),
+          };
+  if (went)
+    t.records.put([
+      {
+        id: Trail.id.answer(t.round, mark),
+        data: JSON.stringify(went),
+      },
+    ]);
+}
+// Before there were records, the bookmark was a number, and what was missed came with it.
+function oldPlace(c: string, id: string, steps: Step[]) {
+  const key = placeKey(c, id);
   try {
-    if (value > 0)
-      localStorage.setItem(
-        placeKey(run!.course!, run!.lesson!.id),
-        JSON.stringify({ at: value, more: run!.more }),
-      );
-    else localStorage.removeItem(placeKey(run!.course!, run!.lesson!.id));
-  } catch {}
+    const old = JSON.parse(localStorage.getItem(key)!),
+      at = old?.at ?? (Number(old) || 0);
+    if (!at) return [];
+    const base = beats(steps),
+      line: Trail.Mark[] = base.map((b) => [steps.indexOf(b.steps[0]), 0]),
+      rows: Trail.Row[] = [];
+    ((old?.more || []) as Extra[]).forEach(([at, index, again], n) => {
+      if (steps[index]?.type !== "check") return;
+      line.splice(at, 0, [index, again]);
+      rows.push({
+        id: Trail.id.answer(0, [index, again - 1]),
+        data: JSON.stringify({
+          n,
+          kind: (steps[index] as Check).kind,
+          result: "wrong",
+          mark: "missed",
+        } satisfies Trail.Went),
+      });
+    });
+    return [
+      ...rows,
+      {
+        id: Trail.id.place(device),
+        data: JSON.stringify({
+          round: 0,
+          at: line[Math.min(at, line.length - 1)],
+        } satisfies Trail.Place),
+      },
+    ];
+  } catch {
+    return [];
+  }
+}
+const look = (r: Run) =>
+  Trail.walk(
+    r.trail!.records.rows(),
+    beats(r.steps!).map((b) => r.steps!.indexOf(b.steps[0])),
+    r.steps!.map((s) => (s.type === "check" ? s.kind : undefined)),
+    isFinal(beats(r.steps!).at(-1)),
+  );
+// Nobody wants the text to change under their hands. Once they pause, the last save says
+// what is there.
+const QUIET = 1500;
+function hand(draft: NonNullable<Run["trail"]>["draft"] & {}, d: Heard) {
+  const wait = draft.typed + QUIET - Date.now();
+  if (wait <= 0) return draft.put(d);
+  clearTimeout(draft.later);
+  draft.later = setTimeout(caughtUp, wait + 20);
+}
+// Listens to the lesson on this and every other device.
+function follow(fresh?: boolean) {
+  const mine = run!,
+    { course, lesson } = mine as Studying,
+    records = Records.open(course, lesson.id, {
+      changed: () => run === mine && caughtUp(),
+      typing(d) {
+        const t = mine.trail;
+        if (run !== mine || !t?.draft || d?.round !== t.round) return;
+        if (String(d.mark) !== String(t.draft.mark)) return;
+        if (typeof d.text === "string" && Number.isInteger(d.n))
+          hand(t.draft, d);
+      },
+    });
+  mine.trail = { records, round: 0, n: 0, missed: 0 };
+  if (!records.rows().length)
+    records.put(oldPlace(course, lesson.id, mine.steps!));
+  localStorage.removeItem(placeKey(course, lesson.id));
+  const past = look(mine);
+  mine.trail.round = past.round;
+  if (fresh && (past.begun || past.answers.size)) {
+    mine.trail.round++;
+    records.put([
+      {
+        id: Trail.id.place(device),
+        data: JSON.stringify({
+          round: mine.trail.round,
+          at: [0, 0],
+        } satisfies Trail.Place),
+      },
+    ]);
+    return look(mine);
+  }
+  return past;
+}
+// Puts what was answered before into the lesson, here or on another device.
+function restore(past: Trail.Trail) {
+  const r = run!,
+    first = r.base!;
+  r.base = past.line.map(
+    ([step, again]) =>
+      (again ? null : first.find((b) => b.steps[0] === r.steps![step])) || {
+        steps: [r.steps![step]],
+        again,
+      },
+  );
+  r.more = past.line.flatMap(([step, again], i): Extra[] =>
+    again ? [[i, step, again]] : [],
+  );
+  for (const [i, mark] of past.line.entries()) {
+    const went = past.answers.get(String(mark)),
+      beat = r.base[i];
+    if (!went) continue;
+    beat.kept = went.n;
+    beat.result = went.mark;
+    beat.misses = went.wrong;
+    beat.answer = {
+      result: went.result,
+      answer: went.answer,
+      tries: went.tries,
+      hinted: went.hinted,
+    };
+    if (went.counts) r.asked++;
+    if (went.first) r.right++;
+    r.wrong.push(...(went.wrong || []));
+    if (went.grade) r.grade = went.grade;
+  }
+  r.trail!.n = Math.max(0, ...[...past.answers.values()].map((w) => w.n + 1));
+  r.trail!.missed = r.wrong.length;
+  r.slow = past.slow || undefined;
+  r.fast = past.fast || undefined;
+  r.peeked = past.peeked || undefined;
+  r.beats = [...r.base];
+  r.start = r.at = past.at;
+}
+// Another device has gone on in this lesson. This one comes along, unless somebody has
+// begun to do something here.
+let offer: HTMLElement | null = null;
+function elsewhere(says: string, label: string, act: Act) {
+  offer?.remove();
+  offer = h(
+    "div.column.elsewhere",
+    { role: "status" },
+    h("span", says),
+    h(
+      "button.link",
+      {
+        onclick() {
+          offer?.remove();
+          offer = null;
+          act();
+        },
+      },
+      label,
+    ),
+  );
+  deck.insertBefore(offer, bar);
+}
+function caughtUp() {
+  const mine = run!,
+    t = mine?.trail;
+  if (!t || mine.writing || App.view() !== "lesson") return;
+  const { course, lesson } = mine as Studying,
+    past = look(mine),
+    go = () => {
+      if (run !== mine) return;
+      t.draft = null;
+      App.go("lesson", {
+        course,
+        lesson: lesson.id,
+        then: mine.then,
+        from: mine.from,
+      });
+    },
+    // What was begun here was finished there.
+    used = () => {
+      if (!t.draft) return false;
+      const id = Trail.id.answer(t.round, t.draft.mark),
+        row = t.records.rows().find((r) => r.id === id),
+        went: Trail.Went | null = row ? JSON.parse(row.data) : null;
+      return (went?.saw?.[device] || 0) >= t.draft.n() && !!went;
+    },
+    engaged = () =>
+      (!!t.draft?.mine() && !used()) ||
+      !!mine.test ||
+      !!helping ||
+      Pip.isOpen();
+  if (past.round > t.round) {
+    // The course itself says that it is done, and that can take a moment longer.
+    const over = () => {
+      if (run !== mine || mine.trail !== t) return;
+      if (!Courses.done(Courses.get(course)!, lesson.id)) return go();
+      App.toast("You finished this lesson on another device.");
+      App.go("course", { id: course, at: lesson.id });
+    };
+    const end = () =>
+      engaged()
+        ? elsewhere("This lesson went on without you.", "Go there", over)
+        : over();
+    if (Courses.done(Courses.get(course)!, lesson.id)) return end();
+    setTimeout(end, 4000);
+    return;
+  }
+  const beat = mine.beats[mine.at],
+    mark = markOf(beat),
+    here = mark ? Trail.find(past.line, mark) : -1,
+    ahead =
+      past.at > here ||
+      (past.at === here &&
+        !beat?.answer &&
+        !beat?.test &&
+        past.answers.has(String(mark)));
+  if (ahead)
+    return engaged()
+      ? elsewhere(
+          "You are further on another device.",
+          "Continue from there",
+          go,
+        )
+      : go();
+  if (!t.draft || beat?.answer) return;
+  const { now, other } = Trail.drafts(
+    t.records.rows(),
+    t.round,
+    t.draft.mark,
+    device,
+  );
+  if (other)
+    elsewhere(
+      "You wrote something else on another device.",
+      "Use that text",
+      () => t.draft?.put(other),
+    );
+  else if (now && now.by !== device) hand(t.draft, now);
 }
 
 function insert([at, index, again]: Extra) {
@@ -844,6 +1165,8 @@ interface Control {
   // Instead of the usual one, for a gap inside the question.
   prompt?: HTMLElement;
   answer?(): Answer;
+  // Takes over a text. Whatever cannot is drawn anew.
+  put?(text: string): void;
   ready?(): boolean;
   focus?(): unknown;
   key?(n: number): void;
@@ -919,6 +1242,7 @@ const inputs: Makers = {
     return {
       el: h("div.entry", input, s.unit && math("span.unit", s.unit)),
       answer: () => input.value.trim(),
+      put: (text) => (input.value = text),
       ready: () => input.value.trim() !== "",
       focus: () => input.focus({ preventScroll: true }),
       show() {},
@@ -968,6 +1292,10 @@ const inputs: Makers = {
             el: h("div"),
           }),
       answer: () => input.value,
+      put(text) {
+        input.value = text;
+        fit();
+      },
       ready: () => input.value.trim() !== "",
       focus: () => input.focus({ preventScroll: true }),
       show() {},
@@ -1178,6 +1506,7 @@ const inputs: Makers = {
             ),
       ),
       answer: editor.text,
+      put: editor.put,
       ready: () => true,
       // On a phone the keyboard would hide the task before it is read.
       focus: () =>
@@ -1258,6 +1587,7 @@ const inputs: Makers = {
       el: box,
       answer: () => area.value.trim(),
       settled: mic?.settled,
+      put: (text) => (area.value = text),
       ready: () => true,
       focus: () => area.focus({ preventScroll: true }),
       show() {},
@@ -1272,17 +1602,36 @@ const inputs: Makers = {
     };
   },
 };
-// What was typed into a coding task or built in a practice tool survives closing the
-// app, and so do the tries that failed.
+// What was typed or built survives closing the app, and so do the tries that failed. In
+// a lesson it also goes to the other devices. Doing a lesson once more stays on this one.
 const draftKey = () => "lemmahop-code:" + Progress.scope() + ":" + run!.course;
 interface Draft {
   // For a practice tool its state as JSON.
   code: string;
   trail: Try[];
+  // Its number, and which drafts of other devices went into it.
+  n?: number;
+  saw?: Record<string, number>;
 }
 const kept = (s: Check) =>
   ["code", "tool"].includes(s.kind) && run?.mode === "learn";
+const packed = (answer: Answer | undefined) =>
+  answer === undefined
+    ? ""
+    : typeof answer === "object"
+      ? JSON.stringify(answer)
+      : String(answer);
+const markFor = (s: Check): Trail.Mark | null => {
+  const step = run?.trail ? run.steps!.indexOf(s) : -1;
+  return step < 0 ? null : [step, run!.beats[run!.at]?.again || 0];
+};
 function drafted(s: Check): Draft | null {
+  const mark = markFor(s),
+    t = run?.trail;
+  if (t && mark) {
+    const { now } = Trail.drafts(t.records.rows(), t.round, mark, device);
+    if (now) return { code: now.text, trail: (now.trail as Try[]) || [] };
+  }
   if (!kept(s)) return null;
   try {
     const old = JSON.parse(localStorage.getItem(draftKey()) || "null");
@@ -1294,6 +1643,30 @@ function drafted(s: Check): Draft | null {
   }
 }
 function draft(s: Check, now: Draft | null) {
+  const mark = markFor(s),
+    t = run?.trail;
+  if (t && mark) {
+    const rows = t.records.rows(),
+      id = Trail.id.draft(t.round, mark, device),
+      had = rows.some((r) => r.id === id),
+      { next, saw } = Trail.drafts(rows, t.round, mark, device);
+    for (const [by, n] of Object.entries(now?.saw || {}))
+      saw[by] = Math.max(saw[by] || 0, n);
+    localStorage.removeItem(draftKey());
+    // Any takes a lot, but the state of a practice tool can be anything.
+    if ((!now && !had) || (now && now.code.length > 100000)) return;
+    return t.records.put([
+      {
+        id,
+        data: JSON.stringify({
+          n: Math.max(now?.n || 0, now ? 1 : next),
+          text: now?.code || "",
+          saw,
+          ...(now?.trail.length ? { trail: now.trail } : {}),
+        } satisfies Trail.Draft),
+      },
+    ]);
+  }
   if (!kept(s)) return;
   try {
     if (!now) localStorage.removeItem(draftKey());
@@ -1437,6 +1810,8 @@ interface Asking {
   // How long the idea rests in days, with a bet and without.
   bet?: { good: number; easy: number } | null;
   finish: (r: Finished) => void;
+  // It was answered before, here or on another device.
+  past?: Finished;
   // Where they can say that a wrong answer was right. "win" ends an open question.
   object?: (
     answer: Answer,
@@ -1451,7 +1826,7 @@ interface CheckBox extends HTMLDivElement {
 }
 function check(
   given: Check,
-  { recall, again, last, kind, test, bet, finish, object }: Asking,
+  { recall, again, last, kind, test, bet, finish, object, past }: Asking,
 ) {
   const s: Check =
     given.kind === "gap" ? { ...given, ...codeGap(given) } : given;
@@ -1459,14 +1834,96 @@ function check(
     notes = h("div"),
     doubt = h("div.doubt"),
     wager = h("div.wager"),
-    old = drafted(s),
-    item = (inputs[s.kind] as Maker<Check>)(s, submit, update, old?.code);
+    old = past
+      ? { code: packed(past.answer), trail: [] }
+      : drafted(given) || null,
+    make = (text?: string | null): Control =>
+      (inputs[s.kind] as Maker<Check>)(s, submit, update, text || null);
+  let item: Control = make(old?.code);
   let tries = 0,
     trail = old?.trail || [],
     hinted = false,
     sure = false,
     over = false,
-    busy = false;
+    busy = false,
+    putting = false,
+    later: ReturnType<typeof setTimeout> | undefined;
+  const written = () => {
+      const state = item.tool?.state();
+      return s.kind === "tool"
+        ? state
+          ? JSON.stringify(state)
+          : ""
+        : s.kind === "choice"
+          ? ""
+          : packed(item.answer?.());
+    },
+    first = written();
+  // What is there without anybody having done something.
+  let start = first,
+    known = old?.code || first,
+    own = false,
+    number = 0;
+  const saw: Record<string, number> = {};
+  // Higher than every draft that is known here.
+  function count() {
+    const t = run?.trail,
+      mark = markFor(given);
+    if (t && mark)
+      number = Math.max(
+        number,
+        Trail.drafts(t.records.rows(), t.round, mark, device).next - 1,
+        ...Object.values(saw),
+      );
+    return ++number;
+  }
+  function wrote() {
+    const text = written();
+    if (over || putting || text === known) return;
+    known = text;
+    own = true;
+    const t = run?.trail,
+      mark = markFor(given);
+    if (!t || !mark) return draft(given, { code: text, trail });
+    if (t.draft) t.draft.typed = Date.now();
+    count();
+    if (s.kind !== "tool")
+      t.records.typing({
+        round: t.round,
+        mark,
+        by: device,
+        n: number,
+        text,
+      });
+    clearTimeout(later);
+    // Every save stays in the history of Any, so one when they pause is enough.
+    later = setTimeout(saveDraft, 1000);
+  }
+  function saveDraft() {
+    clearTimeout(later);
+    later = undefined;
+    if (!over) draft(given, { code: known, trail, n: number, saw });
+  }
+  // Another device has written this.
+  function put({ by, n, text }: Heard) {
+    if (over || busy || !box.isConnected || (saw[by] || 0) > n) return;
+    saw[by] = n;
+    if (text === written()) return;
+    putting = true;
+    clearTimeout(later);
+    if (item.put && text) item.put(text);
+    else {
+      const next = make(text);
+      item.el.replaceWith(next.el);
+      item = next;
+      run!.tool = item.tool;
+      run!.things = item.things || null;
+    }
+    known = text;
+    own = false;
+    putting = false;
+    update();
+  }
   const prompt = item.prompt || h("div.prompt", Blocks.prose(s.prompt));
   new MutationObserver(() => requestAnimationFrame(() => clear(notes))).observe(
     notes,
@@ -1574,7 +2031,6 @@ function check(
     item.lock(true);
     if (s.kind === "code") {
       if (run!.tested) missed(run!.tested);
-      draft(s, null);
       notes.replaceChildren(
         feedback("plain", "Here is how it works", s.why),
         solved(),
@@ -1583,7 +2039,6 @@ function check(
     }
     if (s.kind === "tool") {
       if (run!.rows) unmet(run!.rows);
-      draft(s, null);
       notes.replaceChildren(feedback("plain", "This is one solution", s.why));
       return done("unsure");
     }
@@ -1605,8 +2060,12 @@ function check(
   }
   function done(result: Finished["result"], more: Partial<Finished> = {}) {
     over = true;
+    clearTimeout(later);
+    // What was handed in is kept as an answer.
+    draft(given, null);
+    if (run?.trail) run.trail.draft = null;
     wager.remove();
-    finish({ result, tries, hinted, sure, trail, ...more });
+    finish({ result, tries, hinted, sure, trail, saw, ...more });
   }
   function submit(answer: Answer) {
     if (over || busy) return;
@@ -1705,13 +2164,15 @@ function check(
     if (r.unavailable) return unavailable();
     run!.tested = r;
     if (!CodeTask.own(r.error)) tries++;
-    if (!r.passed) trail = Gaps.note(trail, s as CodeCheck, code, r);
+    if (!r.passed) {
+      trail = Gaps.note(trail, s as CodeCheck, code, r);
+      draft(given, { code, trail, n: count(), saw });
+    }
     const parts = outcome(s as CodeCheck, r);
     if (!r.passed && !r.error)
       wrong(code, parts.map((el) => el.textContent).join("\n"));
     if (r.passed) {
       item.lock();
-      draft(s, null);
       const good = feedback(
         "right",
         tries === 1 ? praise() : "Now it works",
@@ -1771,7 +2232,6 @@ function check(
       answer = item.answer!();
     if (rows.every((r) => r.ok)) {
       item.lock(false);
-      draft(s, null);
       const good = feedback(
         "right",
         tries === 1 ? praise() : "Now it works",
@@ -1901,6 +2361,7 @@ function check(
         result: "said",
         answer,
         suggested: answer ? 0 : 1,
+        saw,
         rate: true,
       },
       marks = (s as ExplainCheck).points.map(() => h("span.mark", "•")),
@@ -1961,9 +2422,7 @@ function check(
   function update() {
     if (over) return;
     const open = s.kind === "explain";
-    if (s.kind === "code") draft(s, { code: item.answer!() as string, trail });
-    if (item.tool?.state())
-      draft(s, { code: JSON.stringify(item.tool.state()), trail });
+    wrote();
     controls({
       label:
         s.kind === "choice"
@@ -2001,9 +2460,65 @@ function check(
   run!.work = ["code", "tool"].includes(s.kind)
     ? () => item.answer!() as string
     : null;
+  // How it ended, without the tries that led there.
+  function settle(r: Finished) {
+    over = true;
+    const good = ["right", "fixed"].includes(r.result),
+      guess = r.result === "guess";
+    if (guess && r.answer !== undefined && s.kind === "choice")
+      item.show("guess", r.answer);
+    if (
+      good &&
+      r.answer !== undefined &&
+      ["choice", "order", "sort"].includes(s.kind)
+    )
+      item.show(Lesson.grade(s, r.answer), r.answer);
+    item.lock(!good && !guess);
+    if (good) box.classList.add("won");
+    notes.replaceChildren(
+      ...(guess
+        ? []
+        : [
+            feedback(
+              good ? "right" : "plain",
+              good
+                ? r.result === "right"
+                  ? "That’s right"
+                  : "Now it works"
+                : "Here is how it works",
+              [
+                !good && ["number", "gap"].includes(s.kind)
+                  ? tr`The answer is **${short(s)}**.`
+                  : "",
+                s.why,
+              ]
+                .filter(Boolean)
+                .join(" "),
+            ),
+          ]),
+      ...(s.kind === "code"
+        ? [solved(good ? "One way to write it" : "A solution")]
+        : []),
+    );
+    if (r.result === "wrong" && r.answer !== undefined) wrong(r.answer);
+  }
   box.start = () => {
+    if (past) return settle(past);
+    const t = run!.trail,
+      mark = markFor(given);
+    if (t && mark)
+      t.draft = {
+        mark,
+        put,
+        mine: () => (own && !!known && known !== start) || tries > 0 || busy,
+        typed: 0,
+        n: () => number,
+        flush: () => later && saveDraft(),
+      };
     if (item.tool) {
       if (!item.tool.works()) return absent();
+      start = written();
+      known ||= start;
       item.el.addEventListener("failed", absent);
     }
     if (!CodeTask.possible(s)) {
@@ -2203,6 +2718,7 @@ function showCheck(beat: Beat, s: Check) {
       recall && !beat.again && s.kind !== "explain" && beat.from
         ? Sure.stake(Courses.get(beat.from.course.id)!, beat.from.lesson.id)
         : null,
+    past: beat.answer,
     kind: beat.test
       ? "The hardest question"
       : beat.extra
@@ -2258,6 +2774,7 @@ function showCheck(beat: Beat, s: Check) {
   if (run!.at > run!.start || recall || beat.test || beat.extra)
     reach(el, false);
   box.start();
+  if (beat.answer) controls({ label: onward(), act: step });
   bookmark();
 }
 function answered(
@@ -2276,6 +2793,8 @@ function answered(
         ? "right"
         : "missed";
   beat.answer = r;
+  if (!r.rate) keep(beat, s, r);
+  if (run!.trail) run!.trail.missed = run!.wrong.length;
   if (s.kind === "code" && (!beat.test || r.result === "right"))
     learnFrom(beat, s, r, box);
   for (const x of list.children) (x as HTMLElement).hidden = false;
@@ -2515,13 +3034,15 @@ function rate(
         why: r.verdict.misconception,
       });
     beat.plan = plan;
+    keep(beat, s, r);
+    if (mine.trail) mine.trail.missed = mine.wrong.length;
     step();
     // In a lesson the grades are still in view above, and at the end they come again.
     if (mine.mode === "recall" && !beat.again && mine.beats[mine.at])
       list.append(said(beat));
   }
   function settle(g: Grade) {
-    beat.grade = g;
+    beat.grade = r.grade = g;
     beat.result = g >= 3 ? "right" : "missed";
     choose(buttons, g);
     if (mine.mode === "learn")
@@ -2530,6 +3051,7 @@ function rate(
   beat.rerate = (g) => {
     if (g === beat.grade) return;
     settle(g);
+    if (run === mine) keep(beat, s, r);
     if (mine.mode === "learn") mine.recount?.();
     else if (!beat.again) again(mine, beat, g, r);
   };
@@ -2727,6 +3249,9 @@ function acquit(
     beat.answer.result = "right";
   }
   beat.result = "right";
+  delete beat.misses;
+  if (run === mine && beat.answer) keep(beat, s, beat.answer);
+  if (mine.trail) mine.trail.missed = mine.wrong.length;
   const moot = dropAgain(mine, beat, s);
   if (beat.from) {
     const { before } = beat;
@@ -3649,6 +4174,7 @@ function resume() {
   primary = p.primary;
   advance(run!.at);
   window.scrollTo(0, p.top);
+  caughtUp();
 }
 
 // --- entry ----------------------------------------------------------------------
@@ -3745,7 +4271,15 @@ const base = (mode: Run["mode"]): Run => ({
   told: new Set(),
 });
 function show(data: any) {
-  if (!data) return place();
+  if (!data) {
+    // Another device may have gone on while something else was on the screen.
+    queueMicrotask(caughtUp);
+    return place();
+  }
+  // A look into another lesson comes back to this one.
+  if (!data.resume) leave();
+  offer?.remove();
+  offer = null;
   if (!data.resume) paused = null;
   Pip.close?.();
   letGo();
@@ -3809,22 +4343,9 @@ function show(data: any) {
       run!.base = beats(run!.steps);
       CodeTask.warm(run!.steps!);
       run!.more = [];
-      let at = 0;
-      try {
-        if (!data.fresh && !data.redo) {
-          const place = JSON.parse(localStorage.getItem(placeKey(c.id, t.id))!);
-          at = place?.at ?? (Number(place) || 0);
-          // Questions that were missed before come again, also after a restart.
-          for (const extra of place?.more || [])
-            if (run!.steps![extra[1]]) {
-              insert(extra);
-              run!.more!.push(extra);
-            }
-        }
-      } catch {}
-      run!.beats = [...run!.base!];
+      if (data.redo) run!.beats = [...run!.base!];
       // Come back to the same step. What was read before stays above it.
-      run!.start = run!.at = Math.min(at, run!.beats.length - 1);
+      else restore(follow(data.fresh));
       if (!c.started?.includes(t.id) && !c.done.includes(t.id))
         Courses.update(c.id, (x) => ({
           ...x,
@@ -4007,6 +4528,8 @@ function land(t: LessonData, here: boolean) {
       started: [...(x.started || []), t.id],
     }));
   header();
+  follow();
+  for (const b of seen) if (b.answer) keep(b, b.steps[0] as Check, b.answer);
   if (!here) return bookmark();
   if (waited) showBeat();
   else {
@@ -4015,6 +4538,10 @@ function land(t: LessonData, here: boolean) {
   }
   advance(run!.at);
 }
+document.addEventListener(
+  "visibilitychange",
+  () => document.hidden && run?.trail?.draft?.flush(),
+);
 window.addEventListener("writing", () => keepUp());
 Courses.onChange(() => keepUp());
 
@@ -4073,6 +4600,7 @@ App.register("lesson", {
   hide() {
     line.hidden = true;
     deck.hidden = true;
+    run?.trail?.draft?.flush();
     Listen.stop();
     // Python takes a lot of memory.
     CodeTask.release();
