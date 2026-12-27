@@ -2,6 +2,7 @@
 import english
 import shelf
 import shutil
+import time
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -94,10 +95,17 @@ def retry(p):
     """After a short failure the lesson is tried again by itself."""
     p.clock.install()
     p.evaluate("()=>{window.n=0;Tutor.ready=()=>true;Tutor.json=async()=>{n++;throw Object.assign(Error('busy'),{code:'failed'})};%s}" % PLANNED)
-    p.clock.run_for(2500)
-    first = p.evaluate("n")
-    p.clock.run_for(24000)
-    assert first and p.evaluate("n") > first, (first, p.evaluate("n"))
+    def tries(more, step):
+        """Lets time pass in small steps, because what happens in between takes real time."""
+        for _ in range(60):
+            if p.evaluate("n") > more:
+                break
+            p.clock.run_for(step)
+            time.sleep(0.05)
+        return p.evaluate("n")
+
+    first = tries(0, 500)
+    assert first and tries(first, 1000) > first, (first, p.evaluate("n"))
 
 
 def cancel(p):
