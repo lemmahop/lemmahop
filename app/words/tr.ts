@@ -2319,4 +2319,22 @@ Words.add("tr", {
   "One idea is left out.": "Bir kavram listeden çıkarıldı.",
   "{} ideas are left out.": "{} kavram listeden çıkarıldı.",
   "Show them again": "Yeniden göster",
+  "Daily reminder": "Günlük hatırlatma",
+  "One idea is waiting to be recalled": "Bir kavram tekrar edilmeyi bekliyor",
+  "{} ideas are waiting to be recalled": "{} kavram tekrar edilmeyi bekliyor",
+  "About {}{}, beginning with “{}”.": "Yaklaşık {}{}, ilk sırada “{}” var.",
+  "About {}{}.": "Yaklaşık {}{}.",
+  "Time of the reminder": "Hatırlatma saati",
+  At: "Saat",
+  "Show me one now": "Şimdi bir tane göster",
+  "A short message on this computer when ideas are due, also while Lemmahop is closed. It stays quiet when nothing is due, or when you have learned already that day.":
+    "Tekrar zamanı gelen kavramlar olduğunda bu bilgisayarda kısa bir bildirim; Lemmahop kapalıyken de gelir. Bekleyen bir şey yoksa veya o gün zaten çalıştıysan gelmez.",
+  "Remind me once a day": "Bana günde bir kez hatırlat",
+  "Your system did not accept the reminder: {}":
+    "Sistemin hatırlatmayı kabul etmedi: {}",
+  "This is what a reminder looks like": "Bir hatırlatma böyle görünür",
+  "It tells you how many ideas are due and how long they take.":
+    "Kaç kavramın sırada olduğunu ve ne kadar süreceğini söyler.",
+  "Sent. If you see nothing, look at the notification settings of your system.":
+    "Gönderildi. Bir şey görmüyorsan sisteminin bildirim ayarlarına bak.",
 });

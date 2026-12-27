@@ -2340,4 +2340,22 @@ Words.add("es", {
   "One idea is left out.": "Has quitado una idea.",
   "{} ideas are left out.": "Has quitado {} ideas.",
   "Show them again": "Volver a mostrar",
+  "Daily reminder": "Recordatorio diario",
+  "One idea is waiting to be recalled": "Una idea espera su repaso",
+  "{} ideas are waiting to be recalled": "{} ideas esperan su repaso",
+  "About {}{}, beginning with “{}”.": "Unos {}{}, empezando por «{}».",
+  "About {}{}.": "Unos {}{}.",
+  "Time of the reminder": "Hora del recordatorio",
+  At: "A las",
+  "Show me one now": "Mostrarme uno ahora",
+  "A short message on this computer when ideas are due, also while Lemmahop is closed. It stays quiet when nothing is due, or when you have learned already that day.":
+    "Un mensaje breve en este ordenador cuando haya ideas pendientes, también con Lemmahop cerrado. Si no hay nada pendiente o ya has estudiado ese día, no llega ninguno.",
+  "Remind me once a day": "Recuérdamelo una vez al día",
+  "Your system did not accept the reminder: {}":
+    "Tu sistema no ha aceptado el recordatorio: {}",
+  "This is what a reminder looks like": "Así se ve un recordatorio",
+  "It tells you how many ideas are due and how long they take.":
+    "Te dice cuántas ideas tocan y cuánto tiempo llevan.",
+  "Sent. If you see nothing, look at the notification settings of your system.":
+    "Enviado. Si no ves nada, mira los ajustes de notificaciones de tu sistema.",
 });

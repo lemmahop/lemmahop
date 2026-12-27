@@ -61,6 +61,12 @@ A course can end with a project of your own. Pip suggests three that fit your go
 - **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.
 - The search on that page, or **/** anywhere, looks through the lessons you have done, your talks with Pip, your field notes and the material of your courses. A result opens the very step, question or page. Every word has to be there. If nothing fits, other forms of the words count, too.
 
+## Daily reminder
+
+**Settings → Daily reminder** in the desktop app sends one message a day at the time you choose, when ideas are due, also while Lemmahop is closed. It stays quiet when nothing is due or you have already learned that day. If you have been away for longer than a week, it comes only once a week, and after four weeks no more. A click on the message opens the app.
+
+It is off until you turn it on. Your system does the waiting: a systemd timer of your user on Linux, a launch agent on a Mac and the task scheduler on Windows. A computer that was off at that time shows the message later. The calendar for it stays on this computer. Turn the reminder off before you uninstall Lemmahop, so that nothing of it is left behind.
+
 ## Practise and mock exams
 
 **Practise** beside the map asks about lessons you have learned, whether a recall is due or not. Tick the paths, or only what is shaky: what you missed the last time or would soon forget.

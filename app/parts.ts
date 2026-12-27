@@ -31,6 +31,7 @@ import { Plugins } from "./plugins.ts";
 import { LocalPython } from "./plugins/pytorch.ts";
 import { Progress } from "./progress.ts";
 import { Recall } from "./recall.ts";
+import { Remind } from "./remind.ts";
 import { Replan } from "./replan.ts";
 import { Search } from "./search.ts";
 import { Sources } from "./sources.ts";
@@ -77,6 +78,7 @@ Object.assign(window, {
   Plugins,
   Progress,
   Recall,
+  Remind,
   Replan,
   Search,
   Sources,

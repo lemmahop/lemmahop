@@ -162,4 +162,17 @@ function rhythm(courses: Course[], goal = 4, now = Date.now()) {
   return { week, days: week.filter((d) => d.on).length, goal, weeks };
 }
 export type DayPlan = ReturnType<typeof plan>;
-export const Session = { due, choose, mix, next, done, plan, upcoming, rhythm };
+// Minutes for so many recalls.
+const lasts = (recalls: number) =>
+  Math.max(1, Math.round((recalls * RECALL) / 60));
+export const Session = {
+  due,
+  choose,
+  mix,
+  next,
+  done,
+  plan,
+  lasts,
+  upcoming,
+  rhythm,
+};

@@ -1,6 +1,8 @@
 #[cfg(desktop)]
 mod moved;
 #[cfg(desktop)]
+mod remind;
+#[cfg(desktop)]
 mod update;
 use serde_json::Value;
 #[tauri::command]
@@ -181,6 +183,10 @@ fn stop_all() {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg(desktop)]
+    if std::env::args().nth(1).as_deref() == Some("--remind") {
+        return remind::show();
+    }
+    #[cfg(desktop)]
     moved::data();
     let app = tauri::Builder::default();
     // The icon clicked again shows the window that is open. A second one could not open the
@@ -194,39 +200,44 @@ pub fn run() {
     }));
     #[cfg(desktop)]
     let app = update::add(app);
-    app
-        .invoke_handler(tauri::generate_handler![
-            workspace,
-            export_notebook,
-            export_certificate,
-            identity,
-            link_any,
-            protect_any,
-            extract,
-            feedback,
-            feedback_direct,
-            feedback_draft,
-            studio,
-            tutor,
-            tutor_cancel,
-            tutor_tools,
-            tutor_connect,
-            open_link,
-            python_local,
-            #[cfg(desktop)]
-            print_page,
-            #[cfg(desktop)]
-            update::app_version,
-            #[cfg(desktop)]
-            update::update_check,
-            #[cfg(desktop)]
-            update::update_install
-        ])
-        .build(tauri::generate_context!())
-        .expect("launch failed")
-        .run(|_, event| {
-            if matches!(event, tauri::RunEvent::Exit) {
-                stop_all()
-            }
-        });
+    app.invoke_handler(tauri::generate_handler![
+        workspace,
+        export_notebook,
+        export_certificate,
+        identity,
+        link_any,
+        protect_any,
+        extract,
+        feedback,
+        feedback_direct,
+        feedback_draft,
+        studio,
+        tutor,
+        tutor_cancel,
+        tutor_tools,
+        tutor_connect,
+        open_link,
+        python_local,
+        #[cfg(desktop)]
+        print_page,
+        #[cfg(desktop)]
+        remind::reminder,
+        #[cfg(desktop)]
+        remind::reminder_possible,
+        #[cfg(desktop)]
+        remind::reminder_try,
+        #[cfg(desktop)]
+        update::app_version,
+        #[cfg(desktop)]
+        update::update_check,
+        #[cfg(desktop)]
+        update::update_install
+    ])
+    .build(tauri::generate_context!())
+    .expect("launch failed")
+    .run(|_, event| {
+        if matches!(event, tauri::RunEvent::Exit) {
+            stop_all()
+        }
+    });
 }

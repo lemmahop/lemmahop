@@ -17,6 +17,7 @@ import "./exam.ts";
 import "./course.ts";
 import "./today.ts";
 import "./day.ts";
+import "./remind.ts";
 import "./mind.ts";
 import "./notebook.ts";
 import "./assignments.ts";
