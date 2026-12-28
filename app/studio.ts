@@ -47,6 +47,7 @@ d.innerHTML = `
 <label><input type="checkbox" id="tutorSaved"> Use saved key for this endpoint</label>
 <div class="strip"><button id="tutorSave">Save key</button><button id="tutorForget">Forget key</button></div>
 </div>
+<div id="tutorTest"><button id="tutorTry">Test the connection</button><p id="tutorResult" class="tried" role="status" hidden></p><button id="tutorAddress" hidden></button></div>
 <button id="promptHistory">Prompt history</button>
 <label>Parallel tutor requests<select id="tutorLimit"></select></label>
 <small>Shared across jobs. Higher limits can use your quota faster.</small>
@@ -69,6 +70,7 @@ d.innerHTML = `
 <label><input type="checkbox" id="speechSaved"> Use saved key for this endpoint</label>
 <div class="strip"><button id="speechSave">Save key</button><button id="speechForget">Forget key</button></div>
 </div>
+<div id="speechTest"><button id="speechTry">Test the connection</button><p id="speechResult" class="tried" role="status" hidden></p></div>
 </div>
 </div>
 <small>Keys stay in memory unless you choose Save key. Saved keys use the system keyring and are specific to the endpoint and task. Remote services receive the audio or study content you submit and may charge for use. Use HTTPS for Tailscale Serve.</small>
@@ -114,7 +116,7 @@ const guard =
     try {
       await fn(...args);
     } catch (e) {
-      status(String(e));
+      status(voiceIO.explain(e));
     }
   };
 const click = (id: string, fn: () => unknown) => (el(id).onclick = guard(fn));
@@ -346,6 +348,11 @@ for (const k of ["speech", "tutor"] as const) {
     ).checked;
     el<HTMLInputElement>(k + "Model").value = saved?.model || model;
     el<HTMLInputElement>(k + "Model").parentElement!.hidden = !model;
+    // The programs answer only inside the app, and speech on the device needs no service.
+    el(k + "Test").hidden =
+      k === "speech"
+        ? provider === "local"
+        : !native && ["chatgpt", "codex", "claude"].includes(provider);
     if (k === "tutor") refreshCLI();
     el("localSetup").hidden = el<HTMLSelectElement>("speech").value !== "local";
   }
@@ -386,9 +393,140 @@ for (const k of ["speech", "tutor"] as const) {
     });
 }
 el<HTMLInputElement>("speakBack").checked = !!prefs.speakBack;
+// --- trying what the form says, before anything is saved ---------------------------
+interface Test {
+  stop: AbortController;
+  // What the form said when the test began.
+  about: string;
+  worked?: boolean;
+}
+const tests: { tutor?: Test; speech?: Test } = {};
+const about = (k: "tutor" | "speech") =>
+  JSON.stringify(k === "tutor" ? courseTutor.config() : config(k));
+function report(k: "tutor" | "speech", text: string, state = "") {
+  const line = el(k + "Result");
+  line.hidden = !text;
+  line.textContent = tr(text);
+  line.className = "tried " + state;
+}
+// The result belongs to what the form said. Any change makes it old.
+function forget(k: "tutor" | "speech") {
+  const test = tests[k];
+  if (!test || test.about === about(k)) return;
+  test.stop.abort();
+  delete tests[k];
+  report(k, "");
+  el(k + "Try").textContent = tr("Test the connection");
+  if (k === "tutor") el("tutorAddress").hidden = true;
+}
+for (const event of ["input", "change", "click"])
+  el("settings").addEventListener(event, () => {
+    forget("tutor");
+    forget("speech");
+  });
+// Many copy the address of the whole service and not that of the chat.
+function chatAddress(url: string) {
+  if (!URL.canParse(url) || url.endsWith("/chat/completions")) return "";
+  const u = new URL(url);
+  if (!["https:", "http:"].includes(u.protocol)) return "";
+  const path = u.pathname
+    .replace(/\/+$/, "")
+    .replace(/\/(chat|completions|responses|models)$/, "")
+    .replace(/^\/api(\/generate)?$/, "");
+  return (
+    u.origin + path + (/\/v\d/.test(path) ? "" : "/v1") + "/chat/completions"
+  );
+}
+async function tryOut(
+  k: "tutor" | "speech",
+  // Returns what to say when it worked.
+  ask: (signal: AbortSignal) => Promise<string>,
+  explain: (e: unknown) => string,
+) {
+  const running = tests[k];
+  if (running && running.worked === undefined) {
+    running.stop.abort();
+    delete tests[k];
+    el(k + "Try").textContent = tr("Test the connection");
+    return report(k, "Stopped.");
+  }
+  const test: Test = (tests[k] = {
+    stop: new AbortController(),
+    about: about(k),
+  });
+  el(k + "Try").textContent = tr("Stop");
+  report(k, k === "tutor" ? "Asking it to say hello." : "Sending it silence.");
+  let text: string;
+  try {
+    text = await ask(test.stop.signal);
+    test.worked = true;
+  } catch (e) {
+    text = explain(e);
+    test.worked = false;
+  }
+  if (tests[k] !== test) return;
+  el(k + "Try").textContent = tr("Test the connection");
+  report(k, text, test.worked ? "good" : "bad");
+}
+click("tutorTry", async () => {
+  const c = courseTutor.config(),
+    started = performance.now();
+  el("tutorAddress").hidden = true;
+  await tryOut(
+    "tutor",
+    async (signal) => {
+      const { answer } = await Tutor.ask({
+        prompt: "Say hello in one short sentence.",
+        kind: "chat",
+        title: "Trying the connection",
+        signal,
+        only: c,
+        // Lessons arrive piece by piece, so the test asks for that as well.
+        onText() {},
+      });
+      const seconds = Words.number(
+        Math.max(0.1, (performance.now() - started) / 1000),
+        { maximumFractionDigits: 1 },
+      );
+      return tr`It works. The answer took ${seconds} seconds: “${answer.trim().slice(0, 160)}”`;
+    },
+    (e) => {
+      const code = (e as { code?: string }).code || "",
+        better = c.provider === "api" ? chatAddress(c.url!) : "";
+      if (better && ["failed", "refused", "model"].includes(code)) {
+        const button = el("tutorAddress");
+        button.hidden = false;
+        button.textContent = tr`Try ${better}`;
+      }
+      return Tutor.explainError(e);
+    },
+  );
+});
+click("tutorAddress", () => {
+  const field = el<HTMLInputElement>("tutorUrl"),
+    key = el<HTMLInputElement>("tutorKey").value;
+  field.value = chatAddress(field.value.trim());
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  el<HTMLInputElement>("tutorKey").value = key;
+  el("tutorTry").click();
+});
+click("speechTry", () =>
+  tryOut(
+    "speech",
+    async () => {
+      await voiceIO.probe({ ...config("speech"), op: "voice" });
+      return "It works. The service takes your recordings.";
+    },
+    voiceIO.explain,
+  ),
+);
 function settings(show: boolean) {
   if (busy || active) return;
-  if (!show) remember();
+  if (!show) {
+    remember();
+    // Whatever kept it from answering may be solved now.
+    Tutor.wake(courseTutor.config());
+  }
   settingsVisible = show;
   if (show) {
     tutorUsage.render();
@@ -649,7 +787,7 @@ export const courseTutor = {
     if (native && Connect) Connect.open(callback);
     else courseTutor.settings(callback);
   },
-  settings(callback?: (() => unknown) | null) {
+  settings(callback?: ((worked?: boolean) => unknown) | null) {
     configuring = true;
     el("sourceTitle").textContent = tr("Course tutor");
     el("options").hidden = true;
@@ -662,7 +800,7 @@ export const courseTutor = {
         el("options").hidden = false;
         el("applySettings").textContent = tr("Back to study");
         window.dispatchEvent(new Event("tutorChanged"));
-        callback?.();
+        callback?.(!!tests.tutor?.worked);
       },
       { once: true },
     );
@@ -937,7 +1075,7 @@ async function finish(cancel: boolean): Promise<void> {
     updateDraft();
     status("Check the text before sending.");
   } catch (e) {
-    status(String(e));
+    status(voiceIO.explain(e));
   } finally {
     lock(false);
   }

@@ -29,11 +29,36 @@ fn endpoint(s: &str) -> Result<String, String> {
 }
 fn http(e: ureq::Error) -> String {
     match e {
-        ureq::Error::Status(n, _) => {
-            format!("Service returned HTTP {n}. Check URL, credentials and model.")
+        ureq::Error::Status(n, response) => {
+            let mut body = Vec::new();
+            let _ = response.into_reader().take(64_000).read_to_end(&mut body);
+            let said = crate::tutor::said(n, &String::from_utf8_lossy(&body));
+            let mut text = format!("Service returned HTTP {n}. Check URL, credentials and model.");
+            let words = field(&said, "said");
+            // Only the number again would explain nothing.
+            if words != n.to_string() {
+                text += &format!(" It says: “{words}”");
+            }
+            text
         }
         _ => "Connection failed. Check the server and TLS certificate.".into(),
     }
+}
+/// One second without a sound, 16 kHz mono as the page records it.
+fn silent_wav() -> Vec<u8> {
+    let data = 32_000u32;
+    let mut wav = b"RIFF".to_vec();
+    wav.extend((36 + data).to_le_bytes());
+    wav.extend(b"WAVEfmt ");
+    wav.extend(16u32.to_le_bytes());
+    wav.extend([1, 0, 1, 0]); // PCM, one channel
+    wav.extend(16_000u32.to_le_bytes());
+    wav.extend(32_000u32.to_le_bytes());
+    wav.extend([2, 0, 16, 0]); // two bytes for each value
+    wav.extend(b"data");
+    wav.extend(data.to_le_bytes());
+    wav.resize(wav.len() + data as usize, 0);
+    wav
 }
 /// Can a recording be transcribed? Asked before anybody starts to speak.
 /// Returns "ready" or what is missing: "model", "path", "format", "cli", "key" or "server".
@@ -527,7 +552,14 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
             png.as_deref(),
         );
     }
-    let audio = field(&v, "audio");
+    // A second of silence shows whether a speech service can be used.
+    let trying = op == "voice" && v["test"] == true;
+    let silence = if trying {
+        STANDARD.encode(silent_wav())
+    } else {
+        String::new()
+    };
+    let audio = if trying { &silence } else { field(&v, "audio") };
     let wav = if op == "voice" {
         let data = STANDARD.decode(audio).map_err(|_| "Invalid recording")?;
         if !(45..=10_000_000).contains(&data.len())
@@ -607,6 +639,9 @@ pub fn run(v: Value, dir: &Path) -> Result<String, String> {
     } else {
         &reply["choices"][0]["message"]["content"]
     };
+    if trying && text.is_string() {
+        return Ok(String::new()); // there was nothing to hear
+    }
     text.as_str()
         .map(str::trim)
         .filter(|s| !s.is_empty())
@@ -703,6 +738,64 @@ mod tests {
         ] {
             assert!(endpoint(s).is_ok())
         }
+    }
+    // Answers one request and returns what it was sent.
+    fn once(status: &str, body: &str) -> (String, std::thread::JoinHandle<Vec<u8>>) {
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/test", server.local_addr().unwrap());
+        let answer = format!(
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let handle = std::thread::spawn(move || {
+            use std::io::BufRead;
+            let (mut stream, _) = server.accept().unwrap();
+            let mut reader = std::io::BufReader::new(&stream);
+            let mut length = 0;
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                if line == "\r\n" {
+                    break;
+                }
+                if let Some(size) = line.to_lowercase().strip_prefix("content-length: ") {
+                    length = size.trim().parse().unwrap()
+                }
+            }
+            let mut sent = vec![0; length];
+            reader.read_exact(&mut sent).unwrap();
+            stream.write_all(answer.as_bytes()).unwrap();
+            sent
+        });
+        (url, handle)
+    }
+    #[test]
+    fn a_speech_service_can_be_tried() {
+        let ask = |url: &str| {
+            run(
+                json!({"op":"voice","test":true,"provider":"api","model":"whisper-1","url":url}),
+                Path::new("."),
+            )
+        };
+        let (url, sent) = once("200 OK", r#"{"text":""}"#);
+        assert_eq!(ask(&url).unwrap(), "");
+        let sent = sent.join().unwrap();
+        assert!(sent.len() > 32_000 && sent.windows(4).any(|w| w == b"RIFF"));
+        // The service says what is wrong.
+        let (url, _) = once(
+            "404 Not Found",
+            r#"{"error":{"message":"No model whisper-1"}}"#,
+        );
+        let error = ask(&url).unwrap_err();
+        assert!(error.starts_with("Service returned HTTP 404."), "{error}");
+        assert!(
+            error.ends_with("It says: “No model whisper-1 (404)”"),
+            "{error}"
+        );
+        let (url, _) = once("401 Unauthorized", "");
+        assert!(!ask(&url).unwrap_err().contains("It says"));
+        let (url, _) = once("200 OK", r#"{"error":"x"}"#);
+        assert!(ask(&url).is_err());
     }
     #[test]
     fn compatible_services() {

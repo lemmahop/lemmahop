@@ -919,7 +919,7 @@ function microphone(
     } catch (e: any) {
       // What was said is not lost. It can be sent again.
       say(
-        tr`${String(e.message || e)} Your recording is still here.`,
+        tr`${voiceIO.explain(e)} Your recording is still here.`,
         h(
           "button.primary",
           { type: "button", onclick: () => write(sound) },

@@ -2443,4 +2443,24 @@ Words.add("tr", {
   "I did not understand anything. Speak again, or type it.":
     "Hiçbir şey anlayamadım. Yeniden konuş ya da yaz.",
   "Change how easy it was": "Ne kadar kolay olduğunu değiştir",
+  "Test the connection": "Bağlantıyı test et",
+  "Sending it silence.": "Bir saniyelik sessizlik gönderiliyor.",
+  "It works. The answer took {} seconds: “{}”":
+    "Çalışıyor. Yanıt {} saniye sürdü: “{}”",
+  "Try {}": "{} adresini dene",
+  "It works. The service takes your recordings.":
+    "Çalışıyor. Hizmet kayıtlarını kabul ediyor.",
+  "No connection to {}.": "{} ile bağlantı yok.",
+  "The speech service answered with an error (HTTP {}). Check the address, the key and the model.":
+    "Konuşma hizmeti bir hata bildirdi (HTTP {}). Adresi, anahtarı ve modeli kontrol et.",
+  "{} It says: “{}”": "{} Hizmetin yanıtı: “{}”",
+  "{} did not accept the API key.": "{} API anahtarını kabul etmedi.",
+  "{} does not have the model “{}”.": "{} üzerinde “{}” modeli yok.",
+  "{} needs the name of a model.": "{} için bir model adı gerekiyor.",
+  "No server was found under this address. Check it for typing mistakes, and your connection.":
+    "Bu adreste sunucu bulunamadı. Yazım hatası olup olmadığına ve bağlantına bak.",
+  "Nothing answers at this address. Is the server running?":
+    "Bu adreste yanıt veren yok. Sunucu çalışıyor mu?",
+  "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
+    "Sunucu yanıt veriyor, ama bu bilgisayarın güvendiği güvenli bir bağlantıyla değil. https:// kısmını ve sertifikayı kontrol et.",
 });

@@ -1041,7 +1041,7 @@ pub(crate) fn http_fail(status: u16, body: &str) -> Fail {
 
 // The words of the service for the learner, who can then see what is wrong. Anything
 // that could be a key or a token is left out.
-fn said(status: u16, body: &str) -> Value {
+pub(crate) fn said(status: u16, body: &str) -> Value {
     let v: Value = serde_json::from_str(body).unwrap_or_default();
     let v = if v.is_array() { &v[0] } else { &v };
     let error = [&v["error"], v].into_iter().find(|e| e.is_object());
@@ -1089,6 +1089,21 @@ fn transport(e: &ureq::Transport) -> Fail {
         BadHeader => LOGIN, // the key is the only variable header
         Io if e.to_string().contains("timed out") => TIMEOUT,
         InvalidUrl | UnknownScheme => ADDRESS,
+        Dns => fail(
+            "offline",
+            "No server was found under this address. Check it for typing mistakes, and your connection.",
+        ),
+        ConnectionFailed => {
+            let text = e.to_string().to_lowercase();
+            if ["certificate", "tls", "corrupt message"].iter().any(|s| text.contains(s)) {
+                fail(
+                    "offline",
+                    "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.",
+                )
+            } else {
+                fail("offline", "Nothing answers at this address. Is the server running?")
+            }
+        }
         _ => OFFLINE,
     }
 }
@@ -2555,7 +2570,34 @@ mod tests {
         let server = Server::new();
         let v = server.request(json!({}));
         drop(server);
-        assert_eq!(code(&Lab::new().ask(v).0), "offline");
+        let nobody = Lab::new().ask(v).0;
+        assert_eq!(code(&nobody), "offline");
+        assert!(nobody
+            .unwrap_err()
+            .message
+            .contains("Is the server running"));
+    }
+
+    #[test]
+    fn a_wrong_address_is_named() {
+        // A server without a certificate, asked over https.
+        let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = server.local_addr().unwrap().port();
+        std::thread::spawn(move || {
+            while let Ok((mut stream, _)) = server.accept() {
+                let _ = stream.read(&mut [0; 4096]);
+                let _ = stream.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n");
+            }
+        });
+        for (url, expected) in [
+            (format!("https://127.0.0.1:{port}/v1"), "secure connection"),
+            ("https://nobody.invalid/v1".into(), "No server was found"),
+        ] {
+            let v = json!({"id":unique(),"provider":"api","url":url,"model":"m","key":"k","prompt":"x"});
+            let error = Lab::new().ask(v).0.unwrap_err();
+            assert_eq!(error.code, "offline");
+            assert!(error.message.contains(expected), "{url}: {}", error.message);
+        }
     }
 
     #[test]

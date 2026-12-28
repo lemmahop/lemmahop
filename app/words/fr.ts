@@ -2487,4 +2487,24 @@ Words.add("fr", {
   "I did not understand anything. Speak again, or type it.":
     "Je n’ai rien compris. Reparle, ou écris-le.",
   "Change how easy it was": "Changer le niveau de facilité",
+  "Test the connection": "Tester la connexion",
+  "Sending it silence.": "L’appli envoie une seconde de silence.",
+  "It works. The answer took {} seconds: “{}”":
+    "Ça marche. La réponse a pris {} secondes : « {} »",
+  "Try {}": "Essayer {}",
+  "It works. The service takes your recordings.":
+    "Ça marche. Le service accepte tes enregistrements.",
+  "No connection to {}.": "Pas de connexion avec {}.",
+  "The speech service answered with an error (HTTP {}). Check the address, the key and the model.":
+    "Le service vocal a répondu par une erreur (HTTP {}). Vérifie l’adresse, la clé et le modèle.",
+  "{} It says: “{}”": "{} Le service répond : « {} »",
+  "{} did not accept the API key.": "{} n’a pas accepté la clé API.",
+  "{} does not have the model “{}”.": "{} n’a pas le modèle « {} ».",
+  "{} needs the name of a model.": "{} a besoin du nom d’un modèle.",
+  "No server was found under this address. Check it for typing mistakes, and your connection.":
+    "Aucun serveur trouvé à cette adresse. Vérifie qu’elle est bien écrite et que tu es en ligne.",
+  "Nothing answers at this address. Is the server running?":
+    "Rien ne répond à cette adresse. Le serveur est-il lancé ?",
+  "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
+    "Le serveur répond, mais pas par une connexion sécurisée à laquelle cet ordinateur fait confiance. Vérifie https:// et le certificat.",
 });

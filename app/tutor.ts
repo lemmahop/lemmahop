@@ -144,6 +144,8 @@ class Problem extends Error {
   declare said?: string;
   // Whose problem it is.
   declare who?: string;
+  // The model of a key or server of the learner's own, or "" if it has no name.
+  declare model?: string;
   constructor(code: string, message: string) {
     super(message);
     this.code = code;
@@ -171,8 +173,36 @@ const asProblem = (e: any): Problem => {
   return new Problem("failed", text);
 };
 function explainError(error: unknown): string {
-  const e = asProblem(error),
-    who = e.who || name();
+  const e = asProblem(error);
+  return e.model === undefined ? explain(e) : ownService(e);
+}
+// Whoever entered an address, a key and a model has to know which one is wrong. So
+// this names what it was, and what the service itself says about it.
+function ownService(e: Problem): string {
+  const { who, said = "" } = e,
+    text =
+      (
+        {
+          // Without words of a service it is about the saved key.
+          login: said ? tr`${who} did not accept the API key.` : "",
+          model: e.model
+            ? tr`${who} does not have the model “${e.model}”.`
+            : tr`${who} needs the name of a model.`,
+          refused: tr`${who} refused the request.`,
+          limit: tr`${who} has reached its usage limit for now.`,
+          // The desktop app knows why, a browser does not.
+          offline: native() ? "" : tr`No connection to ${who}.`,
+        } as Record<string, string>
+      )[e.code] || tr(explain(e, true));
+  if (!said || e.code === "cancelled") return text;
+  return /^\d+$/.test(said)
+    ? `${text} (HTTP ${said})`
+    : tr`${text} It says: “${said}”`;
+}
+function explain(e: Problem, own = false): string {
+  const who = e.who || name();
+  if (own && ["login", "offline"].includes(e.code) && e.message)
+    return e.message;
   return (
     (
       {
@@ -404,11 +434,13 @@ async function send(
 }
 // The browser version talks to OpenAI compatible services directly.
 async function http(r: Call, { onText, signal }: Listeners) {
-  const url = new URL(
+  const address =
     r.provider === "router"
       ? "https://openrouter.ai/api/v1/chat/completions"
-      : r.url!,
-  );
+      : r.url!;
+  if (!URL.canParse(address))
+    throw new Problem("input", "Use HTTPS, or HTTP on this computer.");
+  const url = new URL(address);
   if (
     url.username ||
     url.password ||
@@ -454,15 +486,39 @@ async function http(r: Call, { onText, signal }: Listeners) {
     signal: signal ? AbortSignal.any([signal, limit]) : limit,
   });
   if (!response.ok) {
-    const problem = asProblem(Error("HTTP " + response.status)),
-      words = await response.json().catch(() => null);
-    problem.said = String(words?.error?.message || "").slice(0, 300);
+    const { status } = response,
+      problem = asProblem(Error("HTTP " + status)),
+      reply = await response.json().catch(() => null),
+      words = Array.isArray(reply) ? reply[0] : reply,
+      said = words?.error?.message || words?.detail || words?.error;
+    problem.said =
+      typeof said === "string" && said
+        ? `${said.slice(0, 300)} (${status})`
+        : String(status);
+    // A page that is not there is an address, and only words can be about a model.
+    if (status === 404 && !/model/i.test(problem.said))
+      throw Object.assign(
+        new Problem(
+          "failed",
+          "The tutor address was not found. Check it in Settings.",
+        ),
+        { said: problem.said },
+      );
     throw problem;
   }
   let answer = "",
     usage = null;
   if (!(response.headers.get("content-type") || "").includes("event-stream")) {
-    const body = await response.json();
+    const body = await response.json().catch(() => null);
+    if (!body)
+      throw new Problem(
+        "failed",
+        "The tutor address did not answer as expected. Check it in Settings.",
+      );
+    if (body.error)
+      throw Object.assign(new Problem("failed", ""), {
+        said: String(body.error.message || body.error).slice(0, 300),
+      });
     answer = body.choices?.[0]?.message?.content || "";
     usage = body.usage;
     if (answer) onText?.(answer);
@@ -552,6 +608,10 @@ async function ask(
         { code } = problem,
         known = rests.has(id(c));
       problem.who = label(c);
+      if (["router", "api"].includes(c.provider)) {
+        problem.model = c.model || "";
+        if (c.url && URL.canParse(c.url)) problem.who = new URL(c.url).host;
+      }
       if (request.only) throw problem;
       if (MINUTES[code])
         rests.set(id(c), { code, until: Date.now() + MINUTES[code] * 60000 });

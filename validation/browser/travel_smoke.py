@@ -113,7 +113,7 @@ def questions():
         p.click("#askPip")
         p.get_by_label("Your question").fill("Question 0")
         p.keyboard.press("Enter")
-        p.wait_for_selector('#talk .notice:has-text("No connection to the tutor")')
+        p.wait_for_selector('#talk .notice:has-text("No connection to OpenRouter.")')
         p.get_by_role("button", name="Answer me later").click()
         p.wait_for_selector('#talk:has-text("Saved work")')
         for n in (1, 2):
@@ -265,7 +265,7 @@ def writing():
         # Without a connection the goal stays in the form.
         offline(True)
         plan("Alpha decisions")
-        p.wait_for_selector('#create:has-text("No connection to the tutor")')
+        p.wait_for_selector('#create:has-text("No connection to OpenRouter.")')
         assert p.input_value("#goalText") == "Alpha decisions" and not calls
         offline(False)
         # An unusable plan is asked for twice, then the learner hears about it and keeps the goal.

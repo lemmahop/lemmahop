@@ -1,6 +1,7 @@
 // Capture once, downsample to the same PCM format for all providers.
 import { Travel } from "./travel.ts";
 import { tutorUsage } from "./usage.ts";
+import { tr } from "./words.ts";
 
 const invoke = window.__TAURI__?.core.invoke;
 function wav(chunks: Float32Array[], rate: number) {
@@ -141,6 +142,8 @@ export interface VoiceRequest {
   account?: string;
   prompt?: string;
   image?: string;
+  // Only find out whether the service answers. The app sends a second of silence.
+  test?: boolean;
   // For saving a key.
   purpose?: "voice" | "chat";
 }
@@ -228,11 +231,33 @@ async function send(
     credentials: "omit",
     signal: AbortSignal.timeout(150000),
   });
-  if (!res.ok) throw Error("Service returned HTTP " + res.status);
+  if (!res.ok) {
+    const said = (await res.json().catch(() => null))?.error?.message;
+    throw Error(
+      `Service returned HTTP ${res.status}.` +
+        (said ? ` It says: “${String(said).slice(0, 300)}”` : ""),
+    );
+  }
   const data = await res.json();
   if (bytes) return data.text;
   const answer = data.choices?.[0]?.message?.content;
   if (answer) tutorUsage.record(provider!, data.usage);
   return answer;
 }
-export const voiceIO = { start, lacks, send };
+// What a speech service answered, in the language of the app and with its own words.
+function explain(error: unknown): string {
+  const text = String(error).replace(/^Error: /, ""),
+    [, code, said] =
+      text.match(/^Service returned HTTP (\d+)\.(?:.*? It says: “(.*)”)?/s) ||
+      [];
+  if (!code) return tr(text);
+  const plain = tr`The speech service answered with an error (HTTP ${code}). Check the address, the key and the model.`;
+  return said ? tr`${plain} It says: “${said}”` : plain;
+}
+// Does the service take a recording? Silence is enough to find out.
+const probe = (config: VoiceRequest) =>
+  send(
+    { ...config, op: "voice", test: true },
+    invoke ? undefined : wav([new Float32Array(16000)], 16000),
+  );
+export const voiceIO = { start, lacks, send, explain, probe };

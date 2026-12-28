@@ -2468,4 +2468,24 @@ Words.add("es", {
   "I did not understand anything. Speak again, or type it.":
     "No he entendido nada. Vuelve a hablar o escríbelo.",
   "Change how easy it was": "Cambiar lo fácil que fue",
+  "Test the connection": "Probar la conexión",
+  "Sending it silence.": "Se envía un segundo de silencio.",
+  "It works. The answer took {} seconds: “{}”":
+    "Funciona. La respuesta tardó {} segundos: «{}»",
+  "Try {}": "Probar {}",
+  "It works. The service takes your recordings.":
+    "Funciona. El servicio acepta tus grabaciones.",
+  "No connection to {}.": "No hay conexión con {}.",
+  "The speech service answered with an error (HTTP {}). Check the address, the key and the model.":
+    "El servicio de voz respondió con un error (HTTP {}). Revisa la dirección, la clave y el modelo.",
+  "{} It says: “{}”": "{} El servicio dice: «{}»",
+  "{} did not accept the API key.": "{} no aceptó la clave de API.",
+  "{} does not have the model “{}”.": "{} no tiene el modelo «{}».",
+  "{} needs the name of a model.": "{} necesita el nombre de un modelo.",
+  "No server was found under this address. Check it for typing mistakes, and your connection.":
+    "No se encontró ningún servidor en esta dirección. Comprueba que esté bien escrita y que tengas conexión.",
+  "Nothing answers at this address. Is the server running?":
+    "Nadie responde en esta dirección. ¿Está en marcha el servidor?",
+  "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
+    "El servidor responde, pero no con una conexión segura en la que confíe este equipo. Revisa https:// y el certificado.",
 });

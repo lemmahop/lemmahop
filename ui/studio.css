@@ -91,6 +91,27 @@
 #studio .fields > div > :last-child {
   margin-bottom: 0;
 }
+#studio .fields :is(#tutorTest, #speechTest) {
+  margin: 0 0 14px;
+}
+#studio .fields .tried {
+  margin: 8px 0 0;
+  font: 500 15px/1.5 var(--sans);
+  overflow-wrap: anywhere;
+}
+#studio .fields .tried.good {
+  color: var(--mint);
+}
+#studio .fields .tried.bad {
+  color: var(--peach);
+}
+#studio .fields #tutorAddress {
+  margin-top: 8px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
 #studio .fields details[open] > summary {
   margin-bottom: 12px;
 }

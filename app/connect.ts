@@ -64,7 +64,7 @@ let dialog: HTMLDialogElement | null = null,
   asking: AbortController | null = null,
   // The way through Codex shows up once somebody tried the direct one.
   through = false,
-  // The program that was in use when the page opened stays at the top.
+  // The program or own server that was in use when the page opened stays at the top.
   lead = "",
   others = false,
   // Whether the next one that works comes behind the others or before them.
@@ -341,7 +341,7 @@ function draw() {
     further = ios
       ? []
       : Object.keys(programs).filter((id) => id !== lead && !listed(id));
-  if (lead && !listed(lead)) rows.unshift(program(lead));
+  if (programs[lead] && !listed(lead)) rows.unshift(program(lead));
   if (through && further.includes("codex"))
     rows.push(program(further.splice(further.indexOf("codex"), 1)[0]));
   rows.push(
@@ -384,27 +384,34 @@ function draw() {
     id: "api",
     name: "Your own key or server",
     text: "For an API key or any server that speaks the API of OpenAI. You enter the address and the model.",
-    actions: button(using === "api" ? "Change" : "Enter it yourself", () => {
-      const done = after;
-      after = null;
-      dialog!.close();
-      courseTutor.settings(done);
-    }),
+    actions: [
+      using === "api" &&
+        button("Try it", () => use("api", Tutor.config()), failed("api")),
+      button(using === "api" ? "Change" : "Enter it yourself", () => {
+        const done = after;
+        after = null;
+        dialog!.close();
+        courseTutor.settings(done);
+      }),
+    ],
   });
-  rows.push(
-    ios
-      ? own
-      : h(
-          "details.moreWays",
-          {
-            open: others,
-            ontoggle: (e: Event) =>
-              (others = (e.currentTarget as HTMLDetailsElement).open),
-          },
-          h("summary", "Claude Code, Codex or your own key"),
-          h("div.aiWays", further.map(program), own),
-        ),
-  );
+  const first = lead === "api" && !listed("api");
+  if (first) rows.unshift(own);
+  if (!first || !ios)
+    rows.push(
+      ios
+        ? own
+        : h(
+            "details.moreWays",
+            {
+              open: others,
+              ontoggle: (e: Event) =>
+                (others = (e.currentTarget as HTMLDetailsElement).open),
+            },
+            h("summary", "Claude Code, Codex or your own key"),
+            h("div.aiWays", further.map(program), !first && own),
+          ),
+    );
   list.replaceChildren(...[chain()].filter((x) => x !== null), ...rows);
 }
 // What is connected already can only be tried. Its place in the order stays.
@@ -636,7 +643,7 @@ async function use(row: string, choice: TutorConfig, note = "") {
     const who = programs[row]?.name || "It";
     show(
       row,
-      (error as Problem).code === "login"
+      (error as Problem).code === "login" && c.provider !== "api"
         ? tr`${who} did not accept the sign-in. Sign in again.`
         : Tutor.explainError(error),
       { failed: true },
@@ -662,8 +669,9 @@ async function open(callback?: ((worked?: boolean) => unknown) | null) {
   if (!dialog) build();
   after = callback || null;
   state = {};
-  others = active() === "api";
-  lead = programs[active()] ? active() : "";
+  lead = programs[active()] || active() === "api" ? active() : "";
+  // With a backup it stands in the order above, and its form is among the others.
+  others = lead === "api" && courseTutor.all().length > 1;
   draw();
   if (!dialog!.open) dialog!.showModal();
   (list.querySelector<HTMLElement>(".primary") || dialog!).focus();
