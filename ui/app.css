@@ -411,6 +411,14 @@ svg.i {
   white-space: nowrap;
   min-width: max-content;
 }
+/* A fraction cannot break. One that is wider than its text moves on its own. */
+.formulas,
+.gapLine:has(.formulas),
+p:has(> .formulas),
+:is(ul, ol):has(> li > .formulas) {
+  max-width: 100%;
+  overflow: auto hidden;
+}
 .katex-display {
   margin: 0.6em 0;
   overflow-x: auto;
@@ -1930,6 +1938,14 @@ body:is(.docked, .noted) main > #lesson {
 .step.enter {
   animation: rise 0.36s var(--ease);
 }
+/* A word that is longer than the line breaks. Numbers and tables stay whole. */
+.step,
+.lessonHead {
+  overflow-wrap: anywhere;
+}
+.step :is(b, output, table) {
+  overflow-wrap: break-word;
+}
 .step h3 {
   margin-bottom: 8px;
 }
@@ -2280,7 +2296,7 @@ body:is(.docked, .noted) main > #lesson {
 }
 .steppers {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 10px 20px;
 }
 .stepper {
@@ -2534,11 +2550,12 @@ body:is(.docked, .noted) main > #lesson {
 }
 .options {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 .option {
   display: grid;
-  grid-template-columns: 26px 1fr;
+  grid-template-columns: 26px minmax(0, 1fr);
   gap: 12px;
   align-items: center;
   min-height: 54px;
@@ -2638,6 +2655,10 @@ body:is(.docked, .noted) main > #lesson {
   cursor: grab;
   touch-action: none;
 }
+/* A long formula moves sideways, the row up and down. */
+.orderList .formulas {
+  touch-action: pan-x;
+}
 /* Dragging a row must not select its text. Afterwards it can be selected again. */
 .orderList li:not([data-locked]) {
   -webkit-user-select: none;
@@ -2672,8 +2693,8 @@ body:is(.docked, .noted) main > #lesson {
   gap: 8px;
 }
 .sortItem {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px 14px;
   align-items: center;
   padding: 10px 12px 10px 16px;
@@ -2682,19 +2703,29 @@ body:is(.docked, .noted) main > #lesson {
   background: var(--raised);
   font-size: 17px;
 }
+/* Without room for both, the groups go below the text, in all rows alike. */
+.sortItem > span {
+  flex: 1 1 12em;
+}
 .sortItem.wrong {
   border-color: var(--berry);
 }
 .sortItem.right {
   border-color: var(--moss);
 }
+/* Long names go on in a second row. The lines between them are the ground of the box. */
 .segments {
   display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  max-width: 100%;
   border: 1px solid var(--line);
   border-radius: 12px;
+  background: var(--line);
   overflow: hidden;
 }
 .segments button {
+  flex: 1 1 auto;
   min-height: 38px;
   padding: 6px 12px;
   border: 0;
@@ -2702,16 +2733,13 @@ body:is(.docked, .noted) main > #lesson {
   background: var(--ground);
   font-size: 15px;
 }
-.segments button + button {
-  border-left: 1px solid var(--line);
-}
 .segments button[aria-pressed="true"] {
   background: var(--violet);
   color: var(--on-violet);
 }
 .feedback {
   display: grid;
-  grid-template-columns: 26px 1fr;
+  grid-template-columns: 26px minmax(0, 1fr);
   gap: 4px 12px;
   margin-top: 16px;
   padding: 14px 16px;
@@ -4310,11 +4338,22 @@ dd {
   .grades {
     grid-template-columns: repeat(2, 1fr);
   }
-  .sortItem {
-    grid-template-columns: 1fr;
+  .sortItem > span {
+    flex-basis: 100%;
   }
-  .sortItem .segments {
-    justify-self: start;
+  /* One below the other, so that no arrow begins a row. */
+  .flowFigure {
+    flex-direction: column;
+    gap: 30px;
+  }
+  .flowFigure li {
+    flex: none;
+  }
+  .flowFigure li + li::before {
+    content: "↓";
+    left: 0;
+    right: 0;
+    top: -15px;
   }
   #deck {
     padding: 14px 16px 16px;

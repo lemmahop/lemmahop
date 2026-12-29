@@ -8,6 +8,7 @@ const UNIT =
 const units = (text: string) => text.replace(UNIT, "$1\u00a0");
 export const showMath = (el: HTMLElement, text: string) => {
   el.replaceChildren();
+  el.classList.remove("formulas");
   const formula =
     /`([^`\n]+)`|(?<!\\)(?:\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\((.+?)\\\)|\$([^$\n]+?)\$)/g;
   let end = 0;
@@ -38,6 +39,7 @@ export const showMath = (el: HTMLElement, text: string) => {
       span.textContent = match[0];
     }
     el.append(span);
+    el.classList.add("formulas");
   }
   el.append(units(text.slice(end)));
   return end > 0;
