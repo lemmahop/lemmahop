@@ -185,6 +185,8 @@ async function search(
   const tries = [said + FILTER[kind], said],
     few = said.split(" ");
   if (few.length > 2) tries.push(few.slice(0, 2).join(" ") + FILTER[kind]);
+  // The name alone finds more than the name of a thing with one of its parts.
+  if (few.length > 1 && few[0].length > 3) tries.push(few[0] + FILTER[kind]);
   for (const q of tries) {
     const reply = await ask(
       {

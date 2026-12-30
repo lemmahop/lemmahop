@@ -45,6 +45,7 @@ def entry(n, title, mime="image/jpeg", licence="CC BY-SA 4.0", by="<a href='//x'
 FOUND = {
     "ceramic disc capacitor": [entry(2, "Disc.jpg"), entry(1, "Advert.jpg", licence="Fair use"), entry(3, "Many.jpg")],
     "capacitor symbol": [entry(1, "Capacitor.svg", "image/svg+xml", "CC BY 3.0")],
+    "Zither": [entry(1, "Zither on a table.jpg")],
     "breadboard top": [entry(1, "Board.jpg", licence="Public domain", by="Unknown authorUnknown author")],
 }
 calls, busy = [], [1]
@@ -262,6 +263,9 @@ with sync_playwright() as pw:
     # --- without permission nothing goes out, and Pip can still draw
     p.locator(".toolSwitch", has_text="Wikimedia Commons").locator("input").uncheck()
     assert p.evaluate("Courses.get('x').plan.pictures") is False
+    # Nothing holds all of the words. The name alone finds the thing.
+    names = "Commons.search('Zither tuning pins', 'photo').then((found) => found.map((x) => x.title))"
+    assert p.evaluate(names) == ["Zither on a table"]
     calls.clear()
     p.evaluate("picks.push([{ name: 'Ground', number: 3, shows: 'Three lines.', svg: '<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 9 9\"><path d=\"M1 1H8\" stroke=\"#000\"/></svg>' }]); asked.length = 0")
     found = p.evaluate("Library.find('x', Library.wants([{ name: 'Ground', as: 'symbol', search: 'ground', shows: '' }, { name: 'capacitor', as: 'symbol' }])).then((m) => [...m.keys()])")
