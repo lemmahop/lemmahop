@@ -1,11 +1,10 @@
 // The start page: today's plan as a brook to cross, then the courses.
 import { App, type MenuItem } from "./app.ts";
-import { Atlas } from "./atlas.ts";
 import { Brook } from "./brook.ts";
 import { Certificate } from "./certificate.ts";
-import { CourseMap } from "./course.ts";
 import { Case } from "./case.ts";
 import { Courses } from "./courses.ts";
+import { Cover } from "./cover.ts";
 import { Create } from "./create.ts";
 import { $, h, icon, math, type Child } from "./dom.ts";
 import { languageChoice } from "./language.ts";
@@ -306,16 +305,6 @@ for (const type of ["dragover", "dragleave", "drop"] as const)
   });
 
 // --- courses ----------------------------------------------------------------------------
-// The picture on a card is the island somebody is working on.
-function island(c: Course) {
-  const next = Courses.next(c),
-    paths = CourseMap.model(c).paths;
-  return (
-    paths.find((p) => p.stops.some((s) => s.id === next?.id)) ||
-    paths.findLast((p) => p.stops.some((s) => s.stage > 0)) ||
-    paths[0]
-  );
-}
 function card(c: Course) {
   const all = Courses.lessons(c),
     left = Writer.missing(c).length,
@@ -347,6 +336,16 @@ function card(c: Course) {
   const el = h(
     "article.courseCard",
     canvas,
+    // The words below say the same.
+    c.done.length > 0 &&
+      total > 0 &&
+      h(
+        "div.far",
+        { "aria-hidden": "true" },
+        h("i", {
+          style: `width:${Math.min(100, (c.done.length / total) * 100)}%`,
+        }),
+      ),
     due > 0 && h("span.chip.due", tr`${due} due`),
     Writer.busy(c.id) && !due && h("span.chip.next", "Writing…"),
     h(
@@ -364,7 +363,7 @@ function card(c: Course) {
     more,
   );
   return Object.assign(el, {
-    paint: () => Atlas.preview(canvas, island(c), Theme.light()),
+    paint: () => Cover.paint(canvas, c, Theme.light()),
   });
 }
 const newCard = () =>

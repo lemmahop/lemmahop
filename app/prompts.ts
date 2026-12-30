@@ -1721,10 +1721,18 @@ Math goes in $...$ as LaTeX. Write in the language of the question.`,
 });
 
 // --- small pictures for the map --------------------------------------------------------
-const draw = (lessons: { name: string; idea?: string; object?: string }[]) => ({
+const draw = (
+  lessons: {
+    name: string;
+    idea?: string;
+    object?: string;
+    whole_course?: boolean;
+  }[],
+) => ({
   system: `You draw small pictures for the lessons of a learning app. They stand on a map and help people remember what a lesson was about.
 
 Draw what the lesson is about, as concretely as possible: the thing, the data or the relationship. No letters, no mascots, no decoration without meaning. One clear shape that is recognisable at the size of a stamp.
+The entry with "whole_course" stands for the whole course, large on its card. Draw the one thing that everybody who knows the subject connects with it and with no other, over the full height, with 6 to 18 layers and the details that make it unmistakable.
 
 A picture has a "cue" that says in one sentence what it shows, and "layers" from back to front on a canvas of 100 by 100 with y pointing down. Its foot stands near the bottom centre. Use 3 to 14 layers. Each layer is a list that begins with a shape and a colour.
 ["oval","sky",centerX,centerY,width,height,rotation?]

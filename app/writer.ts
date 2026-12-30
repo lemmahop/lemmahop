@@ -1852,7 +1852,7 @@ function pump() {
   // One drawing request at a time, and not while the learner waits for a lesson.
   for (const c of painting || jobs.size ? [] : Courses.all()) {
     const bad = trouble.get(key(c.id, "pictures"));
-    if (bad?.count! >= 3 || !plain(c).length) continue;
+    if (bad?.count! >= 3 || !(plain(c).length || uncovered(c))) continue;
     if (bad && Date.now() < bad.until) next = Math.min(next, bad.until);
     else {
       decorate(c.id);
@@ -2052,29 +2052,50 @@ function plain(c: Course) {
   // What the learner sees next comes first.
   return at > 0 ? [...list.slice(at), ...list.slice(0, at)] : list;
 }
+// The picture for the card of the course. One that comes with the app has its own.
+const uncovered = (c: Course) =>
+  !!c.plan &&
+  c.plan.write !== "paused" &&
+  Courses.lessons(c).length > 0 &&
+  !c.scenery?.[Scenes.COVER];
 async function decorate(courseId: string) {
-  const rows = plain(Courses.get(courseId)!).slice(0, 8),
+  const course = Courses.get(courseId)!,
+    lessons = plain(course).slice(0, 8),
+    whole = uncovered(course),
+    ids = [...(whole ? [Scenes.COVER] : []), ...lessons.map((t) => t.id)],
     scope = Progress.scope(),
     k = key(courseId, "pictures");
   painting = true;
   try {
     const { pictures } = await Tutor.json(
         {
-          ...Prompts.draw(
-            rows.map((t) => ({
+          ...Prompts.draw([
+            ...(whole
+              ? [
+                  {
+                    name: course.name,
+                    idea: (course.plan!.about || course.target?.goal)?.slice(
+                      0,
+                      400,
+                    ),
+                    whole_course: true,
+                  },
+                ]
+              : []),
+            ...lessons.map((t) => ({
               name: t.name,
               idea: t.body?.[0]?.slice(0, 400),
               object: cues.get(t.id),
             })),
-          ),
+          ]),
           kind: "background",
           title: "Drawing for the map",
           repairs: 0,
         },
         (v) => (v?.pictures?.some?.(Scenes.valid) ? [] : ["No valid picture"]),
       ),
-      made = rows
-        .map((t, i) => [t.id, pictures[i]])
+      made = ids
+        .map((id, i) => [id, pictures[i]])
         .filter(([, scene]) => Scenes.valid(scene));
     if (scope !== Progress.scope() || !Courses.get(courseId)) return;
     Courses.update(courseId, (c) => ({

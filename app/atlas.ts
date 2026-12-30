@@ -616,33 +616,6 @@ function water(theme: Light) {
   return tile;
 }
 
-// --- a still picture for course cards ---------------------------------
-function preview(canvas: HTMLCanvasElement, path: MapPath, theme: Light) {
-  const w = canvas.clientWidth || 260,
-    h = canvas.clientHeight || 120,
-    ratio = Math.min(2, devicePixelRatio || 1),
-    g = canvas.getContext("2d")!;
-  canvas.width = w * ratio;
-  canvas.height = h * ratio;
-  g.scale(ratio, ratio);
-  const p = F.light(theme),
-    sky = g.createLinearGradient(0, 0, 0, h);
-  sky.addColorStop(0, p.water[0]);
-  sky.addColorStop(1, p.water[1]);
-  g.fillStyle = sky;
-  g.fillRect(0, 0, w, h);
-  const tile = g.createPattern(water(theme), "repeat");
-  g.fillStyle = tile!;
-  g.fillRect(0, 0, w, h);
-  if (!path) return;
-  const { islands } = layout([path]),
-    island = islands[0],
-    s = Math.min(w / (island.rx * 2 + 70), h / (island.ry * 2 + 96)) * 1.16;
-  g.translate(w / 2, h / 2 + 12 * s);
-  g.scale(s, s);
-  paint(g, island, theme);
-}
-
 // --- the interactive map ----------------------------------------------
 interface MapOptions {
   open?(stop: Stop): void;
@@ -1304,4 +1277,4 @@ function create(
     chosen: () => chosen,
   };
 }
-export const Atlas = { create, layout, preview, paint };
+export const Atlas = { create, layout, paint };

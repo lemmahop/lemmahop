@@ -40,7 +40,7 @@ function valid(s: any): s is Scene {
     s.layers.length >= 1 &&
     s.layers.length <= 20 &&
     s.layers.every((row: unknown) => {
-      if (!Array.isArray(row) || row.length > 22) return false;
+      if (!Array.isArray(row) || row.length > 42) return false;
       const [kind, color, ...args] = row;
       if (
         typeof color !== "string" ||
@@ -378,6 +378,24 @@ function resolve(c: Course, t: LessonData): Scene {
     }
   );
 }
+// What stands for a whole course: what was drawn for it, or for its first lesson, or
+// what a word in its name says.
+const COVER = "course";
+function cover(c: Course): Scene {
+  const drawn = c.scenery?.[COVER],
+    first = Courses.lessons(c)
+      .map((t) => own(c, t))
+      .find((s) => s);
+  return valid(drawn)
+    ? drawn
+    : first || {
+        cue: c.name,
+        layers: (
+          motifs.find((m) => m.words?.test(c.name)) ||
+          free[seed(c.id) % free.length]
+        ).layers,
+      };
+}
 function paint(g: CanvasRenderingContext2D, s: Scene) {
   if (!valid(s)) return;
   g.save();
@@ -528,4 +546,4 @@ function paint(g: CanvasRenderingContext2D, s: Scene) {
   }
   g.restore();
 }
-export const Scenes = { valid, own, resolve, paint, motifs };
+export const Scenes = { valid, own, resolve, cover, COVER, paint, motifs };
