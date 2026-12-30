@@ -1,6 +1,8 @@
 """The learner begins with the first steps of a lesson while the tutor writes and checks the rest."""
 import english
+import base64
 import json
+import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -16,11 +18,12 @@ class Quiet(SimpleHTTPRequestHandler):
 
 server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="ui"))
 Thread(target=server.serve_forever, daemon=True).start()
+PIXEL = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")
 # The stand-in for the tutor. It writes only as many steps as "shown" says and
 # finishes nothing before "solve" and "end" allow it.
 TUTOR = """(()=>{
   if(window.origin==='null')return;
-  Object.assign(window,{shown:0,solve:false,end:false,fix:null,attempts:0,broken:0});
+  Object.assign(window,{shown:0,solve:false,end:false,fix:null,attempts:0,broken:0,pictured:false,picked:0});
   localStorage.setItem('lemmahop-studio-1',JSON.stringify({tutor:{provider:'claude'}}));
   const until=ok=>new Promise(r=>{const t=setInterval(()=>ok()&&(clearInterval(t),r()),10)});
   const source=()=>structuredClone(Courses.bundled('learning').areas[0].lessons[0]);
@@ -32,6 +35,8 @@ TUTOR = """(()=>{
       if(data.lesson.name!=='First')await until(()=>false);
       const {steps,cards}=source(),n=++attempts;
       steps[0]={type:'text',text:'Beginning number '+n+'.'};
+      if(pictured)steps.splice(1,0,{type:'figure',kind:'picture',name:'Zither',as:'photo',search:'zither',shows:'All of it.'},
+        {type:'figure',kind:'picture',name:'Unicorn',as:'photo',search:'unicorn',shows:'A unicorn.'});
       say('{"steps":[');
       for(let i=0;i<steps.length;i++){
         await until(()=>shown>i);
@@ -48,6 +53,7 @@ TUTOR = """(()=>{
         const k=key.find(y=>y.prompt===x.prompt);
         return {step:x.step,doubt:'',answer:k.kind==='sort'?x.items.map(t=>k.bins[k.items.find(i=>i.text===t).bin]).join(' | '):k.kind==='order'?k.items.join(' | '):Lesson.solution(k)}})};
     }
+    if(r.system.startsWith('You choose pictures')){picked++;return {pictures:data.wanted.map(w=>({name:w.name,number:w.found.length&&1,shows:'A zither on a table.'}))}}
     if(r.system.startsWith('You repair'))return {changes:[fix]};
     throw {code:'failed',message:'Not today'};
   };
@@ -63,6 +69,16 @@ TUTOR = """(()=>{
 })()"""
 
 
+def commons(route):
+    """Wikimedia Commons with one photo."""
+    head, host = {"access-control-allow-origin": "*"}, "https://upload.wikimedia.org/"
+    if "/w/api.php" not in route.request.url:
+        return route.fulfill(body=PIXEL, content_type="image/png", headers=head)
+    page = {"index": 1, "title": "File:Zither.png", "imageinfo": [{"size": 500, "width": 800, "height": 400, "mime": "image/png", "url": host + "Zither.png", "thumburl": host + "small.png",
+        "descriptionurl": "https://commons.wikimedia.org/wiki/File:Zither.png", "extmetadata": {"LicenseShortName": {"value": "CC0"}}}]}
+    route.fulfill(json={"query": {"pages": [page]}} if "ither" in route.request.url else {"batchcomplete": True}, headers=head)
+
+
 def begin(work, width=390):
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
@@ -72,6 +88,9 @@ def begin(work, width=390):
         p.on("pageerror", lambda e: errors.append(str(e)))
         p.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         p.add_init_script(TUTOR)
+        p.route(re.compile(r"^https://\w+\.wikimedia\.org/"), commons)
+        if work is pictured:
+            p.add_init_script("window.pictured = true")
         p.goto(f"http://127.0.0.1:{server.server_port}/")
         p.evaluate("App.go('create', { goal: 'How do I remember things?' })")
         p.click("text=Plan my course")
@@ -135,6 +154,27 @@ def straight(p):
     assert p.locator("#lesson .step").count() >= 4
 
 
+def pictured(p):
+    """The first lesson of a new course has a picture, and nobody waits for the end to see it."""
+    p.evaluate("shown = 4")
+    p.wait_for_selector("#lesson:has-text('Beginning number 1.')")
+    p.wait_for_function("document.querySelector('#lesson .original.photo img')?.naturalWidth === 1")
+    # One that nobody found is missing without a trace, and what follows can be read.
+    p.evaluate("shown = 5")
+    on(p)
+    p.wait_for_selector("#lesson .option")
+    assert "nicorn" not in p.inner_text("#lesson") and lesson(p) == 0
+    p.evaluate("shown = 99; end = solve = true")
+    p.wait_for_function("Courses.lessons(Courses.all().find((c) => c.name === 'Remembering')).length === 1")
+    c = p.evaluate("Courses.all().find((c) => c.name === 'Remembering')")
+    [one] = c["library"]
+    steps = c["areas"][0]["lessons"][0]["steps"]
+    assert one["name"] == "Zither" and [s["picture"] for s in steps if s.get("kind") == "picture"] == [one["id"]], [one, steps[:3]]
+    assert p.locator("#lesson .original.photo").count() == 1 and p.locator(".corrected").count() == 0
+    p.reload()
+    assert p.evaluate("(id) => Library.get(id)?.name", one["id"]) == "Zither"
+
+
 def corrected(p):
     """The check changes a step that was read already."""
     p.evaluate("fix = { at: 1, step: { type: 'text', text: 'A better beginning.' } }; shown = 99")
@@ -188,7 +228,7 @@ def failed(p):
     p.wait_for_selector("#lesson:has-text('Beginning number')")
 
 
-with ThreadPoolExecutor(5) as pool:
-    for part in [pool.submit(begin, work) for work in (straight, corrected, removed, anew, failed)]:
+with ThreadPoolExecutor(6) as pool:
+    for part in [pool.submit(begin, work) for work in (straight, pictured, corrected, removed, anew, failed)]:
         part.result()
 print("A lesson begins while it is written, corrected steps are marked, and a new attempt starts over")

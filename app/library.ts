@@ -108,12 +108,21 @@ function photo(url: string): Promise<string> {
   return made;
 }
 
+// The course that gets the pictures: its id, or itself while nobody has saved it yet.
+// Its first lesson is written before that.
+type Home = string | Course;
+const at = (home: Home) =>
+  typeof home === "string" ? Courses.get(home) : home;
+
 // --- finding them -----------------------------------------------------------------------------
+// The ones of a course that nobody has saved yet. Its first steps can be read already.
+const loose = new Map<string, CoursePicture>();
 const get = (id: string): CoursePicture | undefined => {
   for (const c of Courses.all()) {
     const found = c.library?.find((p) => p.id === id);
     if (found) return found;
   }
+  return loose.get(id);
 };
 const guides = (c?: { library?: CoursePicture[] }): PictureGuide[] =>
   (c?.library || []).map(({ id, name, shows, kind, ratio }) => ({
@@ -208,11 +217,11 @@ async function taken(
 // Gets what is wanted into the library of the course. What nobody found is missing in
 // the result.
 async function find(
-  courseId: string,
+  home: Home,
   list: Want[],
   { signal, report }: Work = {},
 ): Promise<Map<string, CoursePicture>> {
-  const c = Courses.get(courseId)!,
+  const c = at(home)!,
     result = new Map<string, CoursePicture>(),
     missing = list.filter((w) => {
       const there = c.library?.find((p) => same(p.name, w.name));
@@ -227,10 +236,10 @@ async function find(
     const [one, two] = await Promise.all([
       drawn(c, diagrams, { signal, report }),
       open.length
-        ? find(courseId, open, { signal, report })
+        ? find(home, open, { signal, report })
         : new Map<string, CoursePicture>(),
     ]);
-    add(courseId, one);
+    add(home, one);
     for (const p of one) result.set(p.name, p);
     for (const [name, p] of two) result.set(name, p);
     return result;
@@ -324,20 +333,22 @@ async function find(
     news.push(picture);
     result.set(w.name, picture);
   }
-  add(courseId, news);
+  add(home, news);
   return result;
 }
 const weight = (c: Course) =>
   (c.library || []).reduce((n, p) => n + (p.svg?.length || 0), 0);
-function add(courseId: string, news: CoursePicture[]) {
-  if (!Courses.get(courseId))
-    throw Object.assign(Error(), { code: "cancelled" });
-  if (news.length)
-    Courses.update(courseId, (x) => ({
-      ...x,
-      library: [...(x.library || []), ...news],
-    }));
+function add(home: Home, news: CoursePicture[]) {
+  if (!at(home)) throw Object.assign(Error(), { code: "cancelled" });
+  if (!news.length) return;
+  if (typeof home === "string") Courses.update(home, (x) => having(x, news));
+  else {
+    Object.assign(home, having(home, news));
+    for (const p of news) loose.set(p.id, p);
+  }
 }
+const having = (c: Course, news: CoursePicture[] = []): Course =>
+  news.length ? { ...c, library: [...(c.library || []), ...news] } : c;
 // Diagrams for the steps of a lesson. The tutor looks at what it drew and corrects it
 // once. Without that look a drawing still counts, if it is one.
 async function drawn(
@@ -434,7 +445,7 @@ const of = (s: any) =>
 // The writer of a lesson describes a picture. Here it gets one from the library, and
 // what nobody found is left out together with the questions about it.
 async function fill(
-  courseId: string,
+  home: Home,
   parts: Step[][],
   work: Work = {},
 ): Promise<Step[][]> {
@@ -444,11 +455,11 @@ async function fill(
     );
   if (list.length)
     try {
-      await find(courseId, list, work);
+      await find(home, list, work);
     } catch (e: any) {
       if (work.signal?.aborted || e.code === "cancelled") throw e;
     }
-  const library = Courses.get(courseId)?.library || [],
+  const library = at(home)?.library || [],
     one = (f: any) =>
       library.find((p) => p.id === f.picture) ||
       library.find((p) => same(p.name, word(f.name || f.picture, 60)));
@@ -615,6 +626,7 @@ export const Library = {
   find,
   ask,
   fill,
+  having,
   of,
   show,
   image,

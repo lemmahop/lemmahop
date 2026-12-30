@@ -42,6 +42,7 @@ import type {
   Area,
   Check,
   Course,
+  CoursePicture,
   ExplainCheck,
   LessonData,
   SheetEntry,
@@ -133,6 +134,8 @@ export interface Written {
   // What a drawing of it could show.
   cue: string;
   sources?: WebPage[];
+  // Found while the course was not saved yet.
+  library?: CoursePicture[];
 }
 // A lesson that is being written now.
 interface Job {
@@ -472,8 +475,13 @@ const stepsOf = (value: Reply, originals?: Found[]): any[] =>
         originals,
       )
     : [];
-// The beginning of a lesson whose last step may still be growing.
-function openingOf(raw: any[], originals?: Found[]): Step[] {
+// The beginning of a lesson whose last step may still be growing. look() gives what a
+// step with a picture became, and nothing while the picture is still being looked for.
+function openingOf(
+  raw: any[],
+  originals: Found[] | undefined,
+  look: (s: Step) => Step[] | undefined,
+): Step[] {
   const whole = raw.slice(0, -1);
   // A picture belongs to the text before it, so that text waits for what follows.
   if (
@@ -481,7 +489,18 @@ function openingOf(raw: any[], originals?: Found[]): Step[] {
     !["text", "check", "example", "do"].includes(raw.at(-1)?.type)
   )
     whole.pop();
-  return beginning(stepsOf({ steps: whole }, originals));
+  const steps: Step[] = [];
+  for (const s of stepsOf({ steps: whole }, originals)) {
+    const there = Library.of(s) ? look(s) : [s];
+    if (!there) {
+      if (steps.at(-1)?.type === "text") steps.pop();
+      break;
+    }
+    steps.push(...there);
+    // What comes after it is not shown yet, so nobody has to look for its pictures.
+    if (beginning(steps).length < steps.length) break;
+  }
+  return beginning(steps);
 }
 // Code that is explained line by line has to be a program, or nobody can try it.
 const unfinished = (steps: Step[]) =>
@@ -839,10 +858,30 @@ async function draft(
     image = sheet ? { image: sheet } : {};
   report?.("Writing");
   let raw = "",
-    count = 0;
+    count = 0,
+    soFar: any[] = [],
+    looking = Promise.resolve();
+  // The learner may read along, so a picture at the beginning does not wait for the end.
+  const seen = new Map<string, Step[] | undefined>(),
+    show = () => onSteps?.(count, openingOf(soFar, originals, look)),
+    look = (s: Step) => {
+      const k = JSON.stringify(s);
+      if (!seen.has(k) && input.find) {
+        seen.set(k, undefined);
+        looking = looking
+          .then(() => input.find!([[s]], { signal }))
+          .then(([found]) => {
+            seen.set(k, found);
+            if (count) show();
+          })
+          .catch(() => {});
+      }
+      return seen.get(k);
+    };
   const anew = () => {
     raw = "";
     count = 0;
+    soFar = [];
     onSteps?.(0, []);
   };
   anew();
@@ -856,10 +895,11 @@ async function draft(
       onRepair: anew,
       onJson(delta: string) {
         raw += delta;
-        const soFar = Tutor.partial(raw)?.steps;
-        if (!Array.isArray(soFar) || soFar.length <= count) return;
-        count = soFar.length;
-        onSteps?.(count, openingOf(soFar, originals));
+        const now = Tutor.partial(raw)?.steps;
+        if (!Array.isArray(now) || now.length <= count) return;
+        soFar = now;
+        count = now.length;
+        if (onSteps) show();
       },
     },
     (v) =>
@@ -867,6 +907,8 @@ async function draft(
         ? []
         : ["Return the lesson as a list of steps."],
   );
+  // The same picture is not looked for twice.
+  await looking;
   if (!input.build || stepsOf(value).length >= 5)
     return { ...value, tools: input.tools };
   // Something to practise with is missing. It is built first.
@@ -1079,25 +1121,23 @@ const idea = (t: LessonData) =>
     (s): s is ExplainCheck => (s as Check).kind === "explain",
   )?.answer;
 // What the writer of a lesson can use, and order if it is missing. The first lesson of
-// a course is there at once, so nothing is built for it.
+// a course is there at once, so no tool is built for it.
 const workshop = (
   c: Course,
   row: { id: string; name: string },
   orders = 2,
-  looks = orders > 0,
 ): ToolOffer => ({
   tools: c.tools,
   library: Library.guides(c),
-  ...(looks || c.library?.length
-    ? { find: (parts: Step[][], work: Work) => Library.fill(c.id, parts, work) }
-    : {}),
+  find: (parts, work) =>
+    Library.fill(Courses.get(c.id) ? c.id : c, parts, work),
   ...(orders && Toolsmith.may(c, row.id)
     ? {
         build: async (order: unknown, work: Work) => {
           await Toolsmith.fulfil(c.id, row, order, work);
           return {
             build: undefined,
-            ...workshop(Courses.get(c.id)!, row, orders - 1, true),
+            ...workshop(Courses.get(c.id)!, row, orders - 1),
           };
         },
       }
@@ -1881,7 +1921,7 @@ function write(courseId: string, lessonId: string): Promise<void> {
           ? now
           : Placement.settle(
               place(
-                now,
+                Library.having(now, reply.library),
                 now.plan.paths.find((p) => p.id === path.id)!,
                 build(row, reply, reference),
               ),
@@ -1980,7 +2020,12 @@ function headStart(
       making,
       control,
       promise: brief(c, path, row).then(({ reference, ...input }) =>
-        resume(c, row, input, { signal: control.signal, ...follow(making) }),
+        resume(c, row, input, {
+          signal: control.signal,
+          ...follow(making),
+        }).then((reply) =>
+          Courses.get(c.id) ? reply : { ...reply, library: c.library },
+        ),
       ),
     };
   entry.promise.catch(() => {});
