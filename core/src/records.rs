@@ -327,6 +327,8 @@ mod tests {
         let (end, seen) = with("record", one, none("synced"), "three");
         assert_eq!(end, Ok(json!({"home":"own.1"})));
         assert_eq!(seen[3].1["anySpaceType"], USE);
+        let bad = json!({"about":"l","records":[{"id":"a/b","data":""}]});
+        assert!(with("record", bad, any, "four").0.is_err());
     }
     #[test]
     fn every_device_chooses_the_same_space() {
@@ -373,8 +375,6 @@ mod tests {
                 .0
                 .is_err());
         }
-        let bad = json!({"about":"l","records":[{"id":"a/b","data":""}]});
-        assert!(with("record", bad, any, "four").0.is_err());
     }
     #[test]
     #[ignore = "asks two running Any of one account: LEMMAHOP_PORT, LEMMAHOP_OTHER"]
