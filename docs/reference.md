@@ -4,13 +4,15 @@ Details that the [README](../README.md) leaves out.
 
 ## Making a course
 
-Type what you want to understand on the start page. Add what you already know, a deadline or material if you have some: files (PDF, text, captions, notebooks), a whole course folder, a YouTube or web link, or pasted text.
+Type what you want to understand on the start page. Add what you already know, a deadline or material if you have some: files (PDF, text, captions, notebooks), a whole course folder, a link to a YouTube video, a web page or a PDF, or pasted text.
 
 1. The tutor proposes a plan in a few seconds. Rename lessons, leave some out or say what should change.
 2. Choose **Start learning**. The first lessons are written first, the rest follow while you learn. Unwritten lessons are sketched on the map.
 3. Before you see a lesson, the app checks its format and a second model solves every question without seeing the answers. Mistakes go back for one repair. A question that stays in dispute is dropped. A check like this finds many errors, not all of them. If your answer was marked wrong and you see it differently, use **I think I was right**. If something else looks wrong, ask Pip or have the lesson rewritten from its **⋯** menu.
 
 Without your own material, Pip looks up what a lesson will claim before writing it: numbers, dates, versions, findings. Only facts from a page that the web search returned go into the lesson, and you find these pages at its end. A plan for something that changes, such as an exam or a program, starts with a search as well.
+
+If a goal depends on one particular document, such as the rules of a game, the manual of a device or the documentation of a program, Pip looks for it before planning, and Lemmahop fetches it from its website. It appears above the plan with a link and becomes part of your material, so lessons follow it and can show its figures. Leave it out with one click if you don't want it. For general knowledge Pip does not search for a document. Links are only opened if they lead to a public HTTPS address, and pages behind a login cannot be read.
 
 Figures in your PDFs come into the lessons as they are, such as a graph from the slides that may return in the exam. Lemmahop finds the figures on the pages behind a lesson and gives them numbers. Pip picks the ones that carry the idea, explains how to read them and asks about them, again in a later review. The link below a figure opens its page. The course only remembers the place in the PDF. The PDF stays on the device where you added it, and other devices show a description of the figure. This works with Claude, ChatGPT and Codex, for PDFs up to 60 MB.
 

@@ -113,6 +113,13 @@ ${[
     ),
   ),
   item(
+    t("Websites with material.", "Websites mit Material."),
+    t(
+      "If you add a link, the app opens this page. If your goal depends on a document, such as the rules of a game, Pip looks for it, and the app fetches it from its website. That website sees your internet address and which page was opened.",
+      "Fügst du einen Link hinzu, öffnet die App diese Seite. Hängt dein Ziel an einem Dokument, zum Beispiel an der Anleitung eines Spiels, sucht Pip es, und die App lädt es von seiner Website. Diese Website sieht deine Internetadresse und welche Seite geöffnet wurde.",
+    ),
+  ),
+  item(
     "YouTube.",
     t(
       "Plays the lecture video behind a lesson, only after you select it.",

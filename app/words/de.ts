@@ -411,7 +411,7 @@ Words.add("de", {
   "Only save the material": "Nur das Material speichern",
   Files: "Dateien",
   "a whole course or a project": "ein ganzer Kurs oder ein Projekt",
-  "YouTube or a web page": "YouTube oder eine Webseite",
+  "YouTube, a web page or a PDF": "YouTube, eine Webseite oder ein PDF",
   Text: "Text",
   "paste anything": "füge ein, was du willst",
   Recording: "Aufnahme",
@@ -2539,4 +2539,25 @@ Words.add("de", {
   Deadline: "Termin",
   Plan: "Plan",
   Project: "Projekt",
+  "Looking for material": "Material wird gesucht",
+  "Fetching “{}”": "„{}“ wird geladen",
+  "Pip found this and builds the course on it:":
+    "Das hat Pip gefunden, und darauf baut der Kurs auf:",
+  "There is no readable text on this page.":
+    "Auf dieser Seite steht kein lesbarer Text.",
+  "This is not a web address.": "Das ist keine Webadresse.",
+  "Enter a public HTTPS address.": "Gib eine öffentliche HTTPS-Adresse ein.",
+  "This page does not let apps read it. Save it as a file and add the file.":
+    "Diese Seite lässt sich nicht von Apps lesen. Speichere sie als Datei und füge die Datei hinzu.",
+  "There is nothing at this address.": "Unter dieser Adresse gibt es nichts.",
+  "The server had a problem. Try again later.":
+    "Der Server hatte ein Problem. Versuch es später noch einmal.",
+  "This address cannot be reached.": "Diese Adresse ist nicht erreichbar.",
+  "Only web pages, PDFs and plain texts can be read from a link.":
+    "Über einen Link lassen sich nur Webseiten, PDFs und einfache Texte lesen.",
+  "The PDF is larger than 60 MB. Save it as a file and add the file.":
+    "Das PDF ist größer als 60 MB. Speichere es als Datei und füge die Datei hinzu.",
+  "The page is larger than 5 MB.": "Die Seite ist größer als 5 MB.",
+  "The connection broke off. Try again.":
+    "Die Verbindung ist abgebrochen. Versuch es noch einmal.",
 });

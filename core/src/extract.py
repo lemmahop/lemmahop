@@ -10,10 +10,8 @@ import socket
 import subprocess
 import sys
 import tempfile
-from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, ProxyHandler, build_opener
 
 
 def public(url):
@@ -24,33 +22,6 @@ def public(url):
         if not ipaddress.ip_address(entry[4][0]).is_global:
             raise ValueError('Private network addresses are unsupported.')
     return u.hostname
-
-
-class Redirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        public(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-class Article(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.skip = 0
-        self.chunks = []
-
-    def handle_starttag(self, tag, attrs):
-        if tag in ('script', 'style', 'noscript', 'svg', 'template'):
-            self.skip += 1
-        if not self.skip and tag in ('p', 'br', 'li', 'div', 'h1', 'h2', 'h3'):
-            self.chunks.append('\n')
-
-    def handle_endtag(self, tag):
-        if tag in ('script', 'style', 'noscript', 'svg', 'template'):
-            self.skip = max(0, self.skip - 1)
-
-    def handle_data(self, data):
-        if not self.skip:
-            self.chunks.append(data)
 
 
 def run(*args):
@@ -72,16 +43,6 @@ def transcribe(path, folder):
 
 
 def extract(kind, source, folder):
-    if kind == 'website':
-        name = public(source)
-        with build_opener(ProxyHandler({}), Redirect()).open(source, timeout=20) as response:
-            data = response.read(5000001)
-            if len(data) > 5000000 or response.headers.get_content_type() not in ('text/html','text/plain'):
-                raise ValueError('Use a text or HTML page under 5 MB.')
-            html = data.decode(response.headers.get_content_charset() or 'utf8', errors='replace')
-        article = Article()
-        article.feed(html)
-        return name, source + '\n\n' + '\n'.join(' '.join(s.split()) for s in ''.join(article.chunks).splitlines() if s.strip())
     if kind == 'youtube':
         if public(source) not in ('www.youtube.com','youtube.com','m.youtube.com','youtu.be'):
             raise ValueError('Enter a YouTube video URL.')

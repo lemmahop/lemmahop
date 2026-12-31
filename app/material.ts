@@ -359,7 +359,7 @@ async function files(
 }
 // Pages, videos and recordings need the desktop app, which fetches them.
 const native = () => window.__TAURI__?.core.invoke;
-async function link(url: string) {
+async function link(url: string): Promise<Item & { video?: string }> {
   url = url.trim();
   if (!/^https:\/\//i.test(url))
     url = "https://" + url.replace(/^http:\/\//i, "");
@@ -368,17 +368,64 @@ async function link(url: string) {
       "Links can be read in the desktop app. Here you can paste the text instead.",
     );
   const youtube =
-      /^https:\/\/(?:(?:www|m)\.)?(?:youtube\.com|youtu\.be)\//i.test(url),
-    r = await native()!("extract", {
-      kind: youtube ? "youtube" : "website",
-      source: url,
-    });
+    /^https:\/\/(?:(?:www|m)\.)?(?:youtube\.com|youtu\.be)\//i.test(url);
+  if (!youtube) return fetched(url);
+  const r = await native()!("extract", { kind: "youtube", source: url });
   return {
     id: crypto.randomUUID(),
     name: r.name,
     text: r.text,
     role: "reading",
-    video: Visuals.videoId(r.videoLink || (youtube ? url : "")),
+    video: Visuals.videoId(r.videoLink || url),
+  };
+}
+// A page or a document. A PDF keeps its pages, so lessons can show figures from it.
+async function fetched(url: string) {
+  const all = new Uint8Array(await native()!("fetch_link", { link: url })),
+    cut = all.indexOf(10),
+    head = JSON.parse(new TextDecoder().decode(all.subarray(0, cut))),
+    body = all.slice(cut + 1);
+  let name = String(head.file || "");
+  try {
+    name = decodeURIComponent(name);
+  } catch {}
+  name = name.replace(/\.(pdf|html?|txt|md)$/i, "").replace(/[_+\s]+/g, " ");
+  if (head.kind === "pdf") {
+    const [item] = await files([
+      new File([body], (name.trim() || head.host) + ".pdf", {
+        type: "application/pdf",
+      }),
+    ]);
+    if (item.error) throw Error(item.error);
+    return item;
+  }
+  // What the server says, then what the page says about itself.
+  const said =
+    head.charset ||
+    new TextDecoder("latin1")
+      .decode(body.subarray(0, 2048))
+      .match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1];
+  let raw: string;
+  try {
+    raw = new TextDecoder(said || "utf-8").decode(body);
+  } catch {
+    raw = new TextDecoder().decode(body);
+  }
+  const html = head.kind === "html",
+    text = html ? CourseFolder.htmlText(raw) : raw.trim();
+  // Pages that a script fills arrive empty.
+  if (text.length < 40) throw Error("There is no readable text on this page.");
+  const title =
+    html &&
+    new DOMParser()
+      .parseFromString(raw, "text/html")
+      .title.replace(/\s+/g, " ")
+      .trim();
+  return {
+    id: crypto.randomUUID(),
+    name: (title || name.trim() || head.host).slice(0, 80),
+    text: url + "\n\n" + text,
+    role: "reading",
   };
 }
 async function recording() {

@@ -82,6 +82,8 @@ export interface PlanInput {
   course?: Course | null;
   pages?: Page[];
   strict?: boolean;
+  // Pip looked the pages up, nobody gave them.
+  found?: boolean;
   // An earlier suggestion and what should be different.
   previous?: Outline;
   wish?: string;
@@ -307,6 +309,45 @@ async function digest(passages: Numbered[], { signal, report }: Work) {
   );
   return rows.flat();
 }
+// What the course should be built on if nobody gave any material. Mostly nothing.
+async function seek({
+  goal,
+  background,
+  course,
+  signal,
+}: PlanInput): Promise<{ url: string; name: string }[]> {
+  if (!goal || !Tutor.searches()) return [];
+  try {
+    const { documents } = await Tutor.json({
+      ...Prompts.sources({
+        goal,
+        background,
+        known: course
+          ? Courses.lessons(course)
+              .map((t) => t.name)
+              .slice(-60)
+          : [],
+      }),
+      kind: "background",
+      research: true,
+      urgent: true,
+      signal,
+      title: "Looking for material",
+    });
+    return (Array.isArray(documents) ? documents : [])
+      .map((d: any) => ({
+        url: String(d?.url || ""),
+        name: words(d?.name, 80),
+      }))
+      .filter((d: any) => /^https:\/\/\S{4,400}$/i.test(d.url) && d.name)
+      .slice(0, 3);
+  } catch (error: any) {
+    // Without these there will be no plan either.
+    if (["cancelled", "limit", "login", "missing", "plan"].includes(error.code))
+      throw error;
+    return [];
+  }
+}
 // Returns { name, about, paths, gaps } with ids, ready to be edited and stored.
 async function plan({
   goal,
@@ -316,6 +357,7 @@ async function plan({
   course,
   pages = [],
   strict,
+  found,
   previous,
   wish,
   signal,
@@ -351,6 +393,7 @@ async function plan({
         minutes,
         deadline,
         strict,
+        found,
         wish,
         material,
         research: !material.length && Tutor.searches(),
@@ -377,7 +420,7 @@ async function plan({
         if (early?.paths?.length) onPlan?.(shape(early, passages));
       },
     },
-    (v) => checkPlan(v, passages.length),
+    (v) => checkPlan(v, found ? 0 : passages.length),
   );
   return shape(reply, passages);
 }
@@ -2266,6 +2309,7 @@ Courses.onChange(() => {
   timer = setTimeout(pump, 400);
 });
 export const Writer = {
+  seek,
   plan,
   adopt,
   write,

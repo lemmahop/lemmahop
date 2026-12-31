@@ -4229,12 +4229,16 @@ mark {
   border-radius: 14px;
   background: var(--panel);
 }
-.file span {
+.file span,
+.file a {
   flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.foundMaterial > p {
+  margin: 0 0 8px;
 }
 .drop {
   outline: 3px dashed var(--violet);

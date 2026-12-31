@@ -28,10 +28,7 @@ async fn watch(request: Value, on_event: tauri::ipc::Channel<()>) -> Result<(), 
 }
 // The same for the lesson that is open, with what is being typed on another device.
 #[tauri::command]
-async fn watch_lesson(
-    request: Value,
-    on_event: tauri::ipc::Channel<Value>,
-) -> Result<(), String> {
+async fn watch_lesson(request: Value, on_event: tauri::ipc::Channel<Value>) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         lemmahop_core::records::watch(&request, |news| {
             let _ = on_event.send(news);
@@ -67,6 +64,13 @@ async fn extract(kind: String, source: String) -> Result<Value, String> {
     tauri::async_runtime::spawn_blocking(move || lemmahop_core::material::extract(kind, source))
         .await
         .map_err(|e| e.to_string())?
+}
+#[tauri::command]
+async fn fetch_link(link: String) -> Result<tauri::ipc::Response, String> {
+    tauri::async_runtime::spawn_blocking(move || lemmahop_core::material::fetch(link))
+        .await
+        .map_err(|e| e.to_string())?
+        .map(tauri::ipc::Response::new)
 }
 #[tauri::command]
 async fn feedback(title: String, body: String, image: Option<String>) -> Result<u64, String> {
@@ -248,6 +252,7 @@ pub fn run() {
         link_any,
         protect_any,
         extract,
+        fetch_link,
         feedback,
         feedback_direct,
         feedback_draft,

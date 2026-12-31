@@ -408,7 +408,7 @@ Words.add("tr", {
   "Only save the material": "Yalnızca kaynağı kaydet",
   Files: "Dosyalar",
   "a whole course or a project": "bütün bir kurs veya proje",
-  "YouTube or a web page": "YouTube veya web sayfası",
+  "YouTube, a web page or a PDF": "YouTube, web sayfası veya PDF",
   Text: "Metin",
   "paste anything": "ne istersen yapıştır",
   Recording: "Kayıt",
@@ -2490,4 +2490,23 @@ Words.add("tr", {
   Deadline: "Son tarih",
   Plan: "Plan",
   Project: "Proje",
+  "Looking for material": "Materyal aranıyor",
+  "Fetching “{}”": "“{}” alınıyor",
+  "Pip found this and builds the course on it:":
+    "Pip bunu buldu ve kursu buna göre kuruyor:",
+  "There is no readable text on this page.": "Bu sayfada okunabilir metin yok.",
+  "This is not a web address.": "Bu bir web adresi değil.",
+  "Enter a public HTTPS address.": "Herkese açık bir HTTPS adresi gir.",
+  "This page does not let apps read it. Save it as a file and add the file.":
+    "Bu sayfa uygulamaların okumasına izin vermiyor. Dosya olarak kaydet ve dosyayı ekle.",
+  "There is nothing at this address.": "Bu adreste bir şey yok.",
+  "The server had a problem. Try again later.":
+    "Sunucuda bir sorun oluştu. Daha sonra tekrar dene.",
+  "This address cannot be reached.": "Bu adrese ulaşılamıyor.",
+  "Only web pages, PDFs and plain texts can be read from a link.":
+    "Bağlantıdan yalnızca web sayfaları, PDF’ler ve düz metinler okunabilir.",
+  "The PDF is larger than 60 MB. Save it as a file and add the file.":
+    "PDF 60 MB’tan büyük. Dosya olarak kaydet ve dosyayı ekle.",
+  "The page is larger than 5 MB.": "Sayfa 5 MB’tan büyük.",
+  "The connection broke off. Try again.": "Bağlantı koptu. Tekrar dene.",
 });

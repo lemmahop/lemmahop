@@ -410,7 +410,7 @@ Words.add("fr", {
   "Only save the material": "Enregistrer seulement les supports",
   Files: "Fichiers",
   "a whole course or a project": "un cours entier ou un projet",
-  "YouTube or a web page": "YouTube ou une page web",
+  "YouTube, a web page or a PDF": "YouTube, une page web ou un PDF",
   Text: "Texte",
   "paste anything": "colle ce que tu veux",
   Recording: "Enregistrement",
@@ -2534,4 +2534,25 @@ Words.add("fr", {
   Deadline: "Échéance",
   Plan: "Plan",
   Project: "Projet",
+  "Looking for material": "Recherche de documents",
+  "Fetching “{}”": "Chargement de « {} »",
+  "Pip found this and builds the course on it:":
+    "Pip a trouvé ceci et construit le cours dessus :",
+  "There is no readable text on this page.":
+    "Il n’y a pas de texte lisible sur cette page.",
+  "This is not a web address.": "Ce n’est pas une adresse web.",
+  "Enter a public HTTPS address.": "Saisis une adresse HTTPS publique.",
+  "This page does not let apps read it. Save it as a file and add the file.":
+    "Cette page refuse d’être lue par des applications. Enregistre-la dans un fichier et ajoute le fichier.",
+  "There is nothing at this address.": "Il n’y a rien à cette adresse.",
+  "The server had a problem. Try again later.":
+    "Le serveur a eu un problème. Réessaie plus tard.",
+  "This address cannot be reached.": "Cette adresse est inaccessible.",
+  "Only web pages, PDFs and plain texts can be read from a link.":
+    "Un lien ne permet de lire que des pages web, des PDF et des textes simples.",
+  "The PDF is larger than 60 MB. Save it as a file and add the file.":
+    "Le PDF dépasse 60 Mo. Enregistre-le dans un fichier et ajoute le fichier.",
+  "The page is larger than 5 MB.": "La page dépasse 5 Mo.",
+  "The connection broke off. Try again.":
+    "La connexion a été interrompue. Réessaie.",
 });

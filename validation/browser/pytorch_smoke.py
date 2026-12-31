@@ -232,7 +232,7 @@ with sync_playwright() as pw:
     first = planned()[0]
     assert "torch" not in first["can_run"] and [x["id"] for x in first["addons"]] == ["pytorch", "rust"] and "neural networks" in first["addons"][0]["if"], first
     # The first lesson waits for the answer, because it depends on it.
-    assert p.locator(".addonOffer").count() == 1 and "Add PyTorch?" in p.inner_text(".addonOffer") and p.evaluate("asked.length") == 1
+    assert p.locator(".addonOffer").count() == 1 and "Add PyTorch?" in p.inner_text(".addonOffer") and p.evaluate("asked.filter((r) => !r.system.startsWith('Somebody wants to learn')).length") == 1
     p.click(".addonOffer >> text=Set up PyTorch")
     p.click("text=Set it up")
     p.wait_for_selector("text=430 MB")

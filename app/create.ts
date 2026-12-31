@@ -41,6 +41,8 @@ interface Entry extends Omit<Item, "original"> {
   // What a file of a folder may be, and whether the learner chose it.
   roles?: string[];
   fixed?: boolean;
+  // Pip found it on the web at this address.
+  found?: string;
   // It belongs to the course already.
   stored?: boolean;
 }
@@ -95,6 +97,8 @@ interface Run {
   folder?: string;
   sorted?: boolean;
   pages?: Readable[];
+  // Pip has looked for material already.
+  sought?: boolean;
   // While planning. "line" and "share" say how far it is.
   control?: AbortController | null;
   wish?: string;
@@ -215,7 +219,7 @@ function ask(mine: Run) {
     way("branch", "A folder", "a whole course or a project", () =>
       folder.click(),
     ),
-    way("link", "A link", "YouTube or a web page", () => paste("link")),
+    way("link", "A link", "YouTube, a web page or a PDF", () => paste("link")),
     way("pen", "Text", "paste anything", () => paste("text")),
     Material.native() &&
       way("mic", "Recording", "audio or video, on this device", recording),
@@ -548,7 +552,8 @@ function paste(kind: "link" | "text") {
     add = h("button.primary", { type: "submit" }, link ? "Fetch" : "Add"),
     form = h(
       "form.plan",
-      { style: "margin-top:10px" },
+      // Addresses are often pasted without https in front.
+      { style: "margin-top:10px", noValidate: true },
       field,
       h(
         "div.actions",
@@ -696,8 +701,13 @@ async function plan(wish?: string, mine = run!): Promise<unknown> {
       );
       mine.sorted = true;
     }
-    const pages = await sources(mine);
+    let pages = await sources(mine);
     if (!on(mine)) return;
+    if (!pages.length && !wish && !mine.sought && !mine.course?.pages.length) {
+      await seek(mine, goal, report);
+      if (!on(mine)) return;
+      pages = await sources(mine);
+    }
     signal.throwIfAborted();
     mine.pages = pages;
     // Now the text of every file is known and does not have to be read again.
@@ -721,6 +731,7 @@ async function plan(wish?: string, mine = run!): Promise<unknown> {
       course: mine.course,
       pages: pages.map((p) => ({ id: p.id, name: p.name, text: p.text })),
       strict: mine.strict.checked,
+      found: pages.length > 0 && pages.every((p) => p.found),
       previous,
       wish,
       signal,
@@ -760,6 +771,44 @@ async function plan(wish?: string, mine = run!): Promise<unknown> {
     else if (run !== mine && PAUSE[code!]) later(mine, code!);
     else become(mine, "failed");
   }
+}
+
+// The rules of a game or the manual of a device should not come from memory. Whatever
+// cannot be read is left out, the plan works without it.
+async function seek(mine: Run, goal: string, report: Report) {
+  const { signal } = mine.control!;
+  report("Looking for material");
+  const list = await Writer.seek({
+    goal,
+    background: mine.background.value.trim(),
+    course: mine.course,
+    signal,
+  });
+  signal.throwIfAborted();
+  if (list.length) {
+    report(tr`Fetching “${list.map((x) => x.name).join(", ")}”`);
+    const stop = new Promise<never>((_, no) =>
+      signal.addEventListener("abort", () => no(signal.reason), { once: true }),
+    );
+    const got = await Promise.race([
+      Promise.allSettled(list.map(({ url }) => Material.link(url))),
+      stop,
+    ]);
+    if (!on(mine)) return;
+    got.forEach((r, i) => {
+      if (
+        r.status === "fulfilled" &&
+        Material.bytes(r.value.text!) <= Material.MAX
+      )
+        mine.items.push({
+          ...r.value,
+          name: list[i].name,
+          found: list[i].url,
+        });
+    });
+    draw(mine);
+  }
+  mine.sought = true;
 }
 
 // --- plans in the background ----------------------------------------------------------------
@@ -1006,7 +1055,7 @@ const target = (mine: Run) => ({
   goal: mine.goal.value.trim() || mine.outline!.about,
   background: mine.background.value.trim(),
   deadline: mine.deadline.value,
-  basis: mine.pages!.length ? "source" : "goal",
+  basis: mine.pages!.some((p) => !p.found) ? "source" : "goal",
 });
 // While the plan arrives, new lines appear below the ones already there.
 function sketch(box: HTMLElement, early: Outline) {
@@ -1124,6 +1173,19 @@ function review(mine: Run) {
     },
     "Skip what I know",
   );
+  // Without it the plan stays, and Pip writes these lessons from what it knows.
+  const found = mine.pages?.filter((p) => p.found) || [];
+  const leave = (page: Readable) => {
+    mine.cancelStart?.();
+    mine.items = mine.items.filter((x) => x.id !== page.id);
+    mine.pages = mine.pages!.filter((x) => x.id !== page.id);
+    for (const t of o.paths.flatMap((p) => p.lessons))
+      if (t.from) t.from = t.from.filter(([id]) => id !== page.id);
+    draw(mine);
+    review(mine);
+    begin(mine);
+    keep(mine);
+  };
   // What the course needs and is not there yet. The first lesson waits for it.
   const offers = Plugins.offers(o.addons, {
     answered: () => begin(mine),
@@ -1138,6 +1200,35 @@ function review(mine: Run) {
         tr`${all}${all === 1 ? " lesson" : " lessons"} of about 5 minutes. You can rename them or leave some out.`,
       ),
       ...offers,
+      found.length > 0 &&
+        h(
+          "section.foundMaterial",
+          h("p", "Pip found this and builds the course on it:"),
+          h(
+            "div.files",
+            found.map((p) =>
+              h(
+                "div.file",
+                icon("file"),
+                h(
+                  "a",
+                  { href: p.found, target: "_blank", rel: "noreferrer" },
+                  p.name,
+                ),
+                h("small", new URL(p.found!).hostname.replace(/^www\./, "")),
+                h(
+                  "button.quiet.icon",
+                  {
+                    "aria-label": tr`Leave out ${p.name}`,
+                    title: "Leave out",
+                    onclick: () => leave(p),
+                  },
+                  icon("close"),
+                ),
+              ),
+            ),
+          ),
+        ),
       ...paths,
       o.gaps &&
         h(

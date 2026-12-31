@@ -235,6 +235,63 @@ THIS COURSE FOLLOWS GIVEN MATERIAL
 - "from" lists the numbers of the passages the lesson is built on, at most 12. Every lesson needs at least one.
 - If something important is missing in the material, for example an example that was only worked out aloud, say so in "gaps".
 - Ideas in "already_in_course" are taught elsewhere. Do not plan them again, but you may build on them.`;
+// Pip found this material by itself, so the course may go beyond it.
+const fromFound = `
+THIS MATERIAL WAS FOUND FOR THE COURSE
+- "passages" comes from documents that were just looked up for this goal. Plan the course for the goal, not for the documents. What they say about the subject is right where your memory disagrees.
+- "from" lists the numbers of the passages a lesson is built on, at most 12. Leave it out for a lesson they say nothing about.
+- Skip what does not serve the goal, such as legal notes, advertising and navigation. Say nothing about the documents in "gaps".
+- Ideas in "already_in_course" are taught elsewhere. Do not plan them again, but you may build on them.`;
+// Before the plan: is there a document this course should be built on?
+const sources = ({
+  goal,
+  background,
+  known,
+}: {
+  goal: string;
+  background?: string;
+  known?: string[];
+}) => ({
+  system: `Somebody wants to learn something, and a course will be planned for it. You decide whether the course should be built on documents from the web, and find them.
+
+Most goals need none. If it is about general knowledge that every textbook has, return an empty list right away, without searching.
+It needs one if the goal is about one particular thing whose details people get wrong from memory: the rules of a certain game, the manual of a device, the documentation of a tool or a version, a standard, a law, the official content of an exam, a certain text. Then search for it.
+
+- At most 3, usually 1. Each one has to contain the details itself. A page about the document, a shop, a forum, a video or a list of links does not help.
+- Prefer the version of whoever is responsible for the thing, then the most complete one. A PDF is good. It has to be readable for everybody, without an account.
+- For large documentation, name the pages this goal needs, not the start page.
+- Take the version in the language of the goal if there is a complete one.
+- "url" is an address that you really found just now. Never put one together or write one from memory. If you found nothing that fits, return an empty list.`,
+  prompt:
+    guard +
+    "\n" +
+    data({
+      goal,
+      already_knows: background || undefined,
+      already_in_course: known?.length ? known : undefined,
+    }),
+  schema: {
+    type: "object",
+    properties: {
+      documents: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            url: { type: "string" },
+            name: {
+              type: "string",
+              description:
+                "what it is, 2 to 6 words, in the language of the goal",
+            },
+          },
+          required: ["url", "name"],
+        },
+      },
+    },
+    required: ["documents"],
+  },
+});
 const planSchema = {
   type: "object",
   properties: {
@@ -311,6 +368,7 @@ const outline = ({
   runs,
   addons,
   research,
+  found,
 }: {
   goal?: string;
   background?: string;
@@ -324,11 +382,13 @@ const outline = ({
   runs?: string;
   addons?: unknown[];
   research?: boolean;
+  // Nobody gave this material. It was looked up.
+  found?: boolean;
 }) => ({
   system:
     outlineSystem +
     (research ? newcomer : "") +
-    (material?.length ? fromMaterial : "") +
+    (material?.length ? (found ? fromFound : fromMaterial) : "") +
     (material?.length && strict
       ? "\n- Stay within the material. Do not add topics it does not cover."
       : ""),
@@ -2164,6 +2224,7 @@ Return
 export const Prompts = {
   chat,
   judge,
+  sources,
   outline,
   digest,
   tries,
