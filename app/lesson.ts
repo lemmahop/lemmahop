@@ -23,6 +23,7 @@ import type {
   LessonData,
   PlotStep,
   Slider,
+  SortCheck,
   Step,
   TextStep,
   TryBarsStep,
@@ -396,6 +397,54 @@ const found = (s: any, wanted: string[]) =>
   wanted.every((name) =>
     s.marks?.some((m: any) => m?.name === name && Shapes.valid(m)),
   );
+// Statements to judge instead of an answer in own words. Only if there are enough of
+// them and not all have the same answer.
+function judged(s: ExplainCheck): SortCheck | null {
+  const { claims } = s;
+  if (
+    !list(
+      claims,
+      3,
+      8,
+      (x) =>
+        text(x?.text, 260) &&
+        typeof x.true === "boolean" &&
+        (!x.why || text(x.why, 320)),
+    ) ||
+    new Set(claims!.map((x) => x.true)).size < 2
+  )
+    return null;
+  return {
+    type: "check",
+    kind: "sort",
+    prompt: s.prompt,
+    ...(s.figure ? { figure: s.figure } : {}),
+    ...(s.point ? { point: s.point, marks: s.marks } : {}),
+    ...(s.code ? { code: s.code, lang: s.lang } : {}),
+    bins: [tr("True"), tr("Not true")],
+    items: claims!.map((x) => ({
+      text: x.text,
+      bin: x.true ? 0 : 1,
+      ...(x.why ? { why: x.why } : {}),
+    })),
+    why: s.answer,
+    ...(s.hint ? { hint: s.hint } : {}),
+  };
+}
+// Whether a kept answer is one to these statements and no text.
+function judging(s: SortCheck, kept?: string | null) {
+  if (!kept?.startsWith("[")) return false;
+  try {
+    const all = JSON.parse(kept);
+    return (
+      Array.isArray(all) &&
+      all.length === s.items.length &&
+      all.every((x) => x === null || x === 0 || x === 1)
+    );
+  } catch {
+    return false;
+  }
+}
 // All names to choose from. They keep this order, because an answer counts by it.
 const names = (s: { parts: string[]; extra?: string[] }) => [
   ...s.parts,
@@ -932,6 +981,15 @@ const asked = (s: Check, gap = "…") =>
   s.kind !== "code" && s.code
     ? s.prompt + "\n\n```\n" + s.code.replace("___", gap) + "\n```"
     : s.prompt.replace("___", gap);
+// An explanation that was given by judging statements.
+const judgments = (s: ExplainCheck, answer: unknown[]) => {
+  const all = judged(s);
+  return all
+    ? all.items.map(
+        (x, i) => x.text + ": " + (all.bins[answer[i] as number] ?? "?"),
+      )
+    : undefined;
+};
 // What somebody answered, in words.
 const said = (s: Check, answer: unknown) =>
   answer === undefined || answer === ""
@@ -953,7 +1011,9 @@ const said = (s: Check, answer: unknown) =>
                   (part, i) =>
                     part + ": " + (names(s)[(answer as number[])[i]] ?? "?"),
                 )
-              : String(answer);
+              : s.kind === "explain" && Array.isArray(answer)
+                ? judgments(s, answer)
+                : String(answer);
 // The older fields for the version that has no steps.
 function classic(steps: Step[]) {
   const texts = steps.filter((s) => s.type === "text").map((s) => s.text),
@@ -1012,6 +1072,8 @@ export const Lesson = {
   bare,
   written,
   names,
+  judged,
+  judging,
   classic,
   sentences,
   group,

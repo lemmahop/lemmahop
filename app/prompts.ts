@@ -472,9 +472,10 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
 {"type":"check","kind":"number","prompt":"...","answer":0.375,"tolerance":0.005,"unit":"","traps":[{"value":0.6,"why":"You divided by ..."}],"why":"...","hint":"..."}
 {"type":"check","kind":"order","prompt":"...","items":["3 to 7, in the correct order"],"why":"...","hint":"..."}
 {"type":"check","kind":"sort","prompt":"...","bins":["2 or 3 groups"],"items":[{"text":"...","bin":0}],"why":"...","hint":"..."}
-{"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"why":"...","hint":"..."}
-{"type":"check","kind":"gap","prompt":"Which symbol lends \`values\` without giving it away?","code":"let n = count(___values);","lang":"rust","accept":["&"],"why":"...","hint":"..."}
+{"type":"check","kind":"gap","prompt":"A sentence with one ___ in it.","accept":["word","synonym"],"decoys":["other word","other word","other word"],"why":"...","hint":"..."}
+{"type":"check","kind":"gap","prompt":"Which symbol lends \`values\` without giving it away?","code":"let n = count(___values);","lang":"rust","accept":["&"],"decoys":["*","mut ","move "],"why":"...","hint":"..."}
   If something is missing in code, "prompt" is only the question and "code" the line, or a few lines, with the ___. Every sign counts, so "accept" holds exactly what belongs there, in every form that works.
+  Somebody with a phone picks the word instead of typing it. "decoys" are 3 wrong ones for that, of the same kind and in the same form as the right one, so that nothing but the meaning tells them apart. Each is clearly wrong in this gap, and none is another word for the right one.
   A check of any other kind that asks about a program, such as what it prints, takes "code" and "lang" in the same way, without a gap. The program then stands below the question. Never put it into "prompt".
 {"type":"check","kind":"code","prompt":"What \`mean(values)\` must do, in words, and one example: \`mean([1, 2, 6])\` is \`3\`.","starter":"def mean(values):\\n    ...","solution":"def mean(values):\\n    return sum(values) / len(values)","tests":[{"call":"mean([1, 2, 6])","want":"3"},{"call":"mean([])","want":"0","why":"the mistake this test catches"}],"why":"...","hint":"..."}
   The learner completes code and runs it against tests, as in a coding interview. "starter" is valid code and holds what is not the point of the task: data, imports, a finished helper. "solution" is the whole program, 1 to 12 lines.
@@ -483,7 +484,8 @@ A lesson is a list of steps. The learner sees one step at a time on a page that 
   - javascript: plain modern JavaScript without a page, network, imports or packages. The gap in the starter is the line "// ...".
   - python: only the standard library, unless "packages" lists more; name those in "uses":["numpy"]. The gap in the starter is "...".
   In every language: no network, no keyboard input, no randomness, no files except those the starter code writes itself, a second at most.${(Plugins.rules() || []).map((x) => "\n" + x).join("")}
-{"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"hint":"..."}
+{"type":"check","kind":"explain","prompt":"...","answer":"model answer in 1 to 3 sentences","points":["1 to 4 things a complete answer mentions"],"claims":[{"text":"...","true":true},{"text":"...","true":false,"why":"what is right instead"}],"hint":"..."}
+  "claims" ask the same for somebody on a train who can neither speak nor type. They judge 4 to 6 statements of 5 to 20 words each, 2 or 3 of them true. Together the true ones say what the model answer says. Every false one is a mistake that people really make about this idea, with a "why". True and false ones sound alike and are equally long. Each is clearly true or clearly false by itself, without the others.
   "why" is shown afterwards and says why the answer is right. "hint" points at the next thought and never contains the answer. A choice or number check with "guess":true is a prediction before the explanation. It is never scored and needs no "why".
 
 Math goes in $...$ as LaTeX. Text is plain, with **bold** for a new term at its first use. A number with its unit in a sentence is plain text: 5 kg, not $5$ kg. In a formula the unit goes inside: $m = 5\\,\\text{kg}$.
@@ -772,6 +774,19 @@ const lessonSchema = {
                 fill: { type: "boolean" },
               },
               required: ["y"],
+            },
+          },
+          decoys: { type: "array", items: looseText },
+          claims: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                text: looseText,
+                true: { type: "boolean" },
+                why: looseText,
+              },
+              required: ["text", "true"],
             },
           },
           points: {
@@ -1680,6 +1695,7 @@ For every check return
 - step: its number
 - answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" exactly what belongs in the gap and nothing else, for "explain" one sentence, for "code", "tool", "spot" and "label" the word "skip", because the app runs these itself and has made sure that everything named in them can be found in the picture. Doubt a "spot" check only if "target" is not the one right answer to its question. Doubt a "code" check only if a test wants something that does not follow from the question, and a "tool" check only if "goal" demands something that the question does not say
 - doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
+- holds: for an "explain" with "claims" the statements that are true, copied letter for letter. For a "gap" with "decoys" those of them that would be a right answer as well. For every other check an empty list.
 
 Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text${alone ? "" : ", code in a question, an option or a sentence that is not between `backticks`"}. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.${
     pictures
@@ -1722,8 +1738,9 @@ Steps of the kind "tool" are interactive elements. "practice_tools" explains the
             step: { type: "integer" },
             answer: { type: "string" },
             doubt: { type: "string" },
+            holds: { type: "array", items: { type: "string" } },
           },
-          required: ["step", "answer", "doubt"],
+          required: ["step", "answer", "doubt", "holds"],
         },
       },
       errors: {
@@ -1785,6 +1802,13 @@ const blind = (steps: Step[]) =>
       ...(s.type === "check" && s.kind === "code"
         ? {
             tests: list(tests).map((t) => ({ call: t?.call, want: t?.want })),
+          }
+        : {}),
+      ...(s.kind === "explain" && s.claims
+        ? {
+            claims: list(s.claims)
+              .map((x) => x?.text)
+              .sort(),
           }
         : {}),
       ...(s.kind === "order" ? { items: [...list(s.items)].sort() } : {}),

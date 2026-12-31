@@ -347,6 +347,8 @@ with sync_playwright() as pw:
 
     # --- on a phone: the keys a phone keyboard hides, and no zoom into the editor
     p, errors = page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    # Pieces come first there, and the choice to type holds from then on.
+    p.evaluate("Ways.tap(false)")
     task(p)
     assert p.evaluate("parseFloat(getComputedStyle(document.querySelector('.codeTask .cm-content')).fontSize)") >= 16
     write(p, "def mean")

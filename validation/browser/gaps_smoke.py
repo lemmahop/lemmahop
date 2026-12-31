@@ -176,6 +176,7 @@ with sync_playwright() as pw:
 
     # Whoever goes on before Pip has finished reads it at the end. On a phone it fits.
     p, errors = page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    p.evaluate("Ways.tap(false)")
     task(p, WRONG, GOOD)
     finish(p)
     assert "just for this" not in p.inner_text(".finish")

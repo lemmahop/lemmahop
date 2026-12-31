@@ -650,6 +650,27 @@ function tidy(s: any): any {
     t.code = plainCode(t.code);
   if (t.type === "check" && t.kind === "gap") {
     if (Array.isArray(t.accept)) t.accept = t.accept.map(Lesson.bare);
+    // One that would be right as well cannot be picked as the wrong one.
+    const wrong = Array.isArray(t.accept)
+      ? names(t.decoys)
+          .map(Lesson.bare)
+          .filter((x) => x && !Lesson.grade(t, x).right)
+          .slice(0, 4)
+      : [];
+    if (wrong.length > 1) t.decoys = wrong;
+    else delete t.decoys;
+  } else delete t.decoys;
+  if (t.claims !== undefined) {
+    t.claims = (Array.isArray(t.claims) ? t.claims : [])
+      .filter((x: any) => words(x?.text, 1) && typeof x.true === "boolean")
+      .map((x: any) => ({
+        text: words(x.text, 260),
+        true: x.true,
+        ...(!x.true && words(x.why, 1) ? { why: words(x.why, 320) } : {}),
+      }))
+      .slice(0, 6);
+    if (t.type !== "check" || t.kind !== "explain" || !Lesson.judged(t))
+      delete t.claims;
   }
   if (t.type === "check") {
     if (typeof t.answer === "string" && t.kind === "number") {
@@ -692,6 +713,20 @@ function tidy(s: any): any {
     }
   }
   return t;
+}
+// What stands in for typing and speaking is only as good as its second look. A statement
+// that key and reader judge differently teaches something wrong, so all of them go.
+function second(s: Step, holds: unknown) {
+  if (s.type !== "check") return;
+  const list = (Array.isArray(holds) ? holds : []).map(String),
+    said = new Set(list.map(Lesson.exact));
+  if (s.kind === "explain" && s.claims)
+    if (!s.claims.every((x) => x.true === said.has(Lesson.exact(x.text))))
+      delete s.claims;
+  if (s.kind === "gap" && s.decoys) {
+    s.decoys = s.decoys.filter((x) => !list.some((y) => y.trim() === x.trim()));
+    if (s.decoys.length < 2) delete s.decoys;
+  }
 }
 // Compares the reader's answer with the key. Returns "" when they agree.
 function disagrees(s: Check, said: unknown) {
@@ -825,6 +860,12 @@ async function reader(
       wrong.add(i + 1);
       add(i + 1, text.replace(/\.?$/, "."));
     }
+  all.forEach((s, i) =>
+    second(
+      s,
+      report.checks.find((row: { step: number }) => row.step === i + 1)?.holds,
+    ),
+  );
   for (const row of report.checks) {
     const s = all[row.step - 1];
     // A malformed check is repaired for that reason already.
@@ -1098,6 +1139,15 @@ async function written(
             ? (await input.find([placed], { signal, report }))[0]
             : placed;
         if (next && !Lesson.problem(next)) {
+          // Nobody looks at these a second time after a repair.
+          const had = all[i];
+          for (const k of ["claims", "decoys"] as const)
+            if (
+              k in next &&
+              JSON.stringify((next as any)[k]) !==
+                JSON.stringify((had as any)[k])
+            )
+              delete (next as any)[k];
           all[i] = next;
           changed.add(i);
         }

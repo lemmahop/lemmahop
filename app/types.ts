@@ -192,6 +192,8 @@ export type SortCheck = CheckBase & {
 export type GapCheck = CheckBase & {
   kind: "gap";
   accept: string[];
+  // Wrong words to pick from beside the right one, for a device without a keyboard.
+  decoys?: string[];
 };
 export interface CodeTest {
   call: string;
@@ -213,7 +215,14 @@ export type ExplainCheck = CheckBase & {
   kind: "explain";
   answer: string;
   points: string[];
+  // The same question for somebody who can neither speak nor type now.
+  claims?: Claim[];
 };
+export interface Claim {
+  text: string;
+  true: boolean;
+  why?: string;
+}
 // Something to do in a practice tool until its goal is reached.
 export type ToolCheck = CheckBase & ToolUse & { goal: any; solved: any };
 // A practice tool in any of its three roles.

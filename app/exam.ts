@@ -3,6 +3,7 @@
 // until it is handed in, and then goes through every answer.
 import { App } from "./app.ts";
 import { Blocks } from "./blocks.ts";
+import { languageOf } from "./code.ts";
 import { Courses } from "./courses.ts";
 import { $, h, icon, math } from "./dom.ts";
 import { Journey } from "./journey.ts";
@@ -245,14 +246,22 @@ function control(q: Question): Control {
   let item = controls.get(q);
   if (item) return item;
   const { step: s } = q,
+    c = Courses.get(open!.course),
+    t = c && Courses.find(c, q.id)?.lesson,
+    lang = t ? languageOf(Lesson.steps(t)) : "",
     note = () => {
       const now = item!.answer?.();
-      q.answer = blank(s, now) ? undefined : now;
+      q.answer = item!.empty?.() || blank(s, now) ? undefined : now;
       save();
       numbers();
     };
   item = Player.control(
-    s.kind === "gap" ? { ...s, ...Player.codeGap(s) } : s,
+    s.kind === "gap"
+      ? { ...s, ...Player.codeGap(s) }
+      : // An exam wants an answer in own words.
+        s.kind === "explain"
+        ? { ...s, claims: undefined }
+        : s,
     (answer) => {
       if (s.kind === "choice") {
         q.answer = answer;
@@ -264,6 +273,7 @@ function control(q: Question): Control {
     },
     note,
     packed(q),
+    lang && Languages.id(lang),
   );
   controls.set(q, item);
   return item;
@@ -944,7 +954,9 @@ function answered(x: Sheet, c: Course, q: Question, i: number) {
                   h("li", math("span", s.items[n])),
                 ),
               )
-            : math("p", Objection.said(s, q.answer)),
+            : s.kind === "explain"
+              ? Blocks.prose(String(q.answer))
+              : math("p", Objection.said(s, q.answer)),
     settle = (share: number) => () => {
       regrade(x, q, share);
       redraw(c.id);

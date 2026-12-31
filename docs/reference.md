@@ -67,6 +67,22 @@ A course can end with a project of your own. Pip suggests three that fit your go
 - **What you know** estimates how likely you are to recall each idea. With a deadline it also shows what would be left on that day.
 - The search on that page, or **/** anywhere, looks through the lessons you have done, your talks with Pip, your field notes and the material of your courses. A result opens the very step, question or page. Every word has to be there. If nothing fits, other forms of the words count, too.
 
+### Ways to answer
+
+A lesson is the same on every device. How you answer depends on whether you have a finger or a mouse, and each device remembers what you chose.
+
+| Question          | On a phone or tablet                | Instead                                            |
+| ----------------- | ----------------------------------- | -------------------------------------------------- |
+| Write a program   | Tap or drag pieces into their lines | **Type it myself**                                 |
+| Fill the gap      | Pick one of a few words             | **Type it myself**                                 |
+| In your own words | Speak, or type                      | **I can’t speak right now**, then judge statements |
+
+- The pieces are cut from the solution of the task, with up to two wrong ones between them. The tests judge the program, so another order that works counts as well. A tap puts a piece at the end of the marked line and takes it out again. This needs no AI and works in old lessons too. A program that cannot be cut well is typed.
+- **I can’t speak right now** holds for an hour on this device. Questions in your own words then show statements to judge, and in a recall the ones without statements wait behind the others. **Say it in my own words** goes back, and what you had written is still there.
+- Words to pick and statements are written with the lesson, so lessons from before have none. The second look at a new lesson judges them without seeing the key. If it disagrees about a statement, all statements of that question are dropped.
+- **Add code** below an answer in your own words opens a code field, in courses about programming. Quotes stay straight there, and Pip gets text and code together.
+- **Enter** sends a short answer. Once it has several lines or code, **Enter** makes a new line and **Ctrl/Cmd + Enter** sends. On a phone only the button sends.
+
 ## Daily reminder
 
 **Settings → Daily reminder** in the desktop app sends one message a day at the time you choose, when ideas are due, also while Lemmahop is closed. It stays quiet when nothing is due or you have already learned that day. If you have been away for longer than a week, it comes only once a week, and after four weeks no more. A click on the message opens the app.
@@ -158,6 +174,8 @@ On the start page completed courses move to **Finished**, below the others, the 
 - A finished project appears on the certificate. The checkbox **Your project** there hides it.
 
 ## Coding tasks
+
+On a phone or tablet you put the program together from pieces, see [Ways to answer](#ways-to-answer).
 
 A lesson can hold a check of the kind `code` with starter code, a solution, 1 to 14 tests, a language (`lang`) and the Python packages it needs. A test is an expression and the value it should have. Numbers may differ by rounding.
 
@@ -428,6 +446,8 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 | `app/session.ts`                                  | What is worth doing today                                             |
 | `app/recall.ts`                                   | Which question brings an idea back                                    |
 | `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it                  |
+| `app/ways.ts`, `app/pieces.ts`, `app/build.ts`    | Answers that fit the device, and programs put together from pieces    |
+| `app/answer.ts`                                   | An answer in own words, with a field for code                         |
 | `app/words.ts`, `app/words/`                      | The language of the app, one list for each                            |
 | `app/prompts.ts`                                  | Every instruction the app sends to a tutor                            |
 | `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages                       |

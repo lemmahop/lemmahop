@@ -3044,6 +3044,126 @@ body:is(.docked, .noted) main > #lesson {
   line-height: 1.4;
   text-align: center;
 }
+/* A program from pieces, for a finger. */
+.program {
+  overflow: hidden;
+  margin-top: 12px;
+  padding: 8px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.program .codeLine {
+  padding: 3px 12px;
+  border-left: 3px solid transparent;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+}
+.program .codeLine.open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 50px;
+  margin-top: 1px;
+  background: color-mix(in srgb, var(--violet) 7%, transparent);
+}
+.program .codeLine[aria-current] {
+  border-left-color: var(--violet);
+  background: color-mix(in srgb, var(--violet) 16%, transparent);
+}
+.program .codeLine[data-bad] {
+  border-left-color: var(--berry);
+}
+.piece {
+  min-width: 40px;
+  min-height: 42px;
+  max-width: 100%;
+  padding: 6px 11px;
+  text-align: left;
+  font-weight: 400;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.piece code {
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.program .piece:disabled {
+  opacity: 1;
+}
+.piece.away {
+  opacity: 0.25;
+}
+.piece.held {
+  position: fixed;
+  z-index: 60;
+  margin: 0;
+  pointer-events: none;
+  border-color: var(--violet);
+  box-shadow: 0 8px 24px #0006;
+}
+.caret {
+  align-self: stretch;
+  width: 3px;
+  min-height: 36px;
+  border-radius: 2px;
+  background: var(--violet);
+}
+.ways {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.ways > .link,
+.program ~ .link,
+.build + .link,
+.codeTask + .link,
+.sortItems + .link {
+  margin-top: 12px;
+  padding-inline: 0;
+}
+.ways:empty,
+.ways[hidden] {
+  display: none;
+}
+.judge {
+  margin: 0 0 8px;
+  color: var(--dim);
+}
+/* Speaking comes first where typing is slow. */
+.answerBox.aloud > button {
+  order: -1;
+  width: 100%;
+  min-height: 56px;
+  border-color: var(--violet);
+  font-size: 18px;
+}
+.answerBox.aloud textarea {
+  min-height: 72px;
+}
+.answerBox.hushed > button {
+  display: none;
+}
+.inCode {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.inCode .cm-editor {
+  width: 100%;
+}
+.entry .codeKeys button {
+  min-width: 48px;
+}
 .orderList {
   list-style: none;
   margin: 0;
@@ -3301,7 +3421,7 @@ label.speechModel {
   width: 100%;
   margin-top: 6px;
 }
-.answerBox.said > :not(textarea) {
+.answerBox.said > :not(textarea, .inCode) {
   display: none;
 }
 .answerBox.said textarea {

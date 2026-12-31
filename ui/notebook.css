@@ -62,7 +62,7 @@
   min-height: 72px;
   margin: 8px 0;
 }
-:is(#notebook, .codeTask) .cm-editor {
+:is(#notebook, .codeTask, .inCode) .cm-editor {
   margin: 8px 0;
   background: var(--ground);
   color: var(--text);
@@ -70,33 +70,33 @@
   border-radius: 10px;
   overflow: hidden;
 }
-:is(#notebook, .codeTask) .cm-editor.cm-focused {
+:is(#notebook, .codeTask, .inCode) .cm-editor.cm-focused {
   outline: 2px solid var(--violet);
   outline-offset: 1px;
 }
-:is(#notebook, .codeTask) .cm-scroller {
+:is(#notebook, .codeTask, .inCode) .cm-scroller {
   font: 15px/1.6 var(--mono);
 }
-:is(#notebook, .codeTask) .cm-content {
+:is(#notebook, .codeTask, .inCode) .cm-content {
   padding-block: 10px;
   caret-color: var(--text);
 }
-:is(#notebook, .codeTask) .cm-cursor {
+:is(#notebook, .codeTask, .inCode) .cm-cursor {
   border-left: 2px solid var(--text);
 }
 /* Vim says its mode in a line below the code. */
-:is(#notebook, .codeTask) .cm-editor .cm-panels {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-panels {
   border-top: 1px solid var(--line);
   background: transparent;
   color: var(--dim);
 }
-:is(#notebook, .codeTask) .cm-editor .cm-vim-panel {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-vim-panel {
   align-items: center;
   min-height: 30px;
   padding: 0 12px;
   font: 14px/1.4 var(--mono);
 }
-:is(#notebook, .codeTask) .cm-vim-panel input {
+:is(#notebook, .codeTask, .inCode) .cm-vim-panel input {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -104,57 +104,60 @@
   color: var(--text);
   font: inherit;
 }
-:is(#notebook, .codeTask) .cm-editor .cm-fat-cursor {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-fat-cursor {
   border: 0;
   background: var(--violet);
   color: var(--ground) !important;
 }
-:is(#notebook, .codeTask) .cm-editor:not(.cm-focused) .cm-fat-cursor {
+:is(#notebook, .codeTask, .inCode) .cm-editor:not(.cm-focused) .cm-fat-cursor {
   background: none;
   outline: 1px solid var(--violet);
   color: transparent !important;
 }
-:is(#notebook, .codeTask) .cm-gutters {
+:is(#notebook, .codeTask, .inCode) .cm-gutters {
   background: transparent;
   color: var(--faint);
   border: 0;
 }
-:is(#notebook, .codeTask) .cm-activeLine,
-:is(#notebook, .codeTask) .cm-activeLineGutter {
+:is(#notebook, .codeTask, .inCode) .cm-activeLine,
+:is(#notebook, .codeTask, .inCode) .cm-activeLineGutter {
   background: transparent;
 }
-:is(#notebook, .codeTask)
+:is(#notebook, .codeTask, .inCode)
   .cm-focused
   :is(.cm-activeLine, .cm-activeLineGutter) {
   background: color-mix(in srgb, var(--text) 6%, transparent);
 }
-:is(#notebook, .codeTask) .cm-editor .cm-line.cm-trouble {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-line.cm-trouble {
   background: color-mix(in srgb, var(--berry) 20%, transparent);
   box-shadow: inset 3px 0 var(--berry);
 }
-:is(#notebook, .codeTask) .cm-editor .cm-selectionBackground {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-selectionBackground {
   background: color-mix(in srgb, var(--sky) 32%, transparent) !important;
 }
-:is(#notebook, .codeTask) .cm-editor .cm-matchingBracket {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-matchingBracket {
   background: color-mix(in srgb, var(--moss) 28%, transparent);
 }
-:is(#notebook, .codeTask) .cm-editor .cm-nonmatchingBracket {
+:is(#notebook, .codeTask, .inCode) .cm-editor .cm-nonmatchingBracket {
   background: color-mix(in srgb, var(--berry) 28%, transparent);
 }
-:is(#notebook, .codeTask) .cm-tooltip {
+:is(#notebook, .codeTask, .inCode) .cm-tooltip {
   background: var(--raised);
   color: var(--text);
   border: 1px solid var(--line);
   border-radius: 10px;
   overflow: hidden;
 }
-:is(#notebook, .codeTask) .cm-tooltip-autocomplete > ul {
+:is(#notebook, .codeTask, .inCode) .cm-tooltip-autocomplete > ul {
   font: 14px/1.5 var(--mono);
 }
-:is(#notebook, .codeTask) .cm-tooltip-autocomplete > ul > li {
+:is(#notebook, .codeTask, .inCode) .cm-tooltip-autocomplete > ul > li {
   padding: 4px 10px;
 }
-:is(#notebook, .codeTask) .cm-tooltip-autocomplete > ul > li[aria-selected] {
+:is(#notebook, .codeTask, .inCode)
+  .cm-tooltip-autocomplete
+  > ul
+  > li[aria-selected] {
   background: var(--hover);
   color: var(--text);
 }
@@ -249,6 +252,9 @@
   margin-top: 6px;
   color: var(--dim);
 }
+.inCode .cm-content {
+  min-height: 4.5em;
+}
 .codeTask .cm-content {
   min-height: 7em;
 }
@@ -318,7 +324,7 @@ details.solution pre {
   margin-top: 10px;
 }
 @media (pointer: coarse) {
-  :is(#notebook, .codeTask) .cm-scroller {
+  :is(#notebook, .codeTask, .inCode) .cm-scroller {
     font-size: 16px;
   }
 }

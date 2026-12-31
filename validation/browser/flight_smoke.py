@@ -134,6 +134,7 @@ with sync_playwright() as pw:
         assert p.is_hidden("#flight")
 
         # --- a line of code: where the program stopped, and the part that Pip means
+        p.evaluate("Ways.tap(false)")
         p.click("#deck button.primary")
         p.wait_for_selector(".codeTask .cm-content")
         p.click("#deck button.primary")

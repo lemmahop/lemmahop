@@ -15,6 +15,8 @@ await load(
   "journey",
   "memory",
   "courses",
+  "shapes",
+  "ways",
   "recall",
 );
 
@@ -180,4 +182,26 @@ test("a long break orders questions for one day only", () => {
   };
   for (const t of many) [c] = answer(c, t, 3, noon);
   assert.equal(Recall.wanted(c, noon + 200 * DAY).length, 12);
+});
+test("where nobody can speak, a question to tap comes before one to explain", () => {
+  const t = {
+      id: "h",
+      name: "H",
+      steps: [{ type: "text", text: "A." }, explain("Why?")],
+      cards: [explain("Tell me."), number("How many?"), number("And now?")],
+    },
+    c = {
+      id: "hush",
+      areas: [{ source: "p", lessons: [t] }],
+      evidence: { h: [{ type: "recall", q: 2, time: 1, result: true }] },
+    };
+  const before = Recall.next(c, t).step.kind;
+  globalThis.matchMedia = () => ({ matches: true });
+  globalThis.localStorage = {
+    getItem: (k) =>
+      k === "lemmahop-ways-quiet" ? String(Date.now() + 60000) : null,
+  };
+  assert.equal(before, "explain");
+  assert.equal(Recall.next(c, t).step.kind, "number");
+  delete globalThis.matchMedia;
 });

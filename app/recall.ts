@@ -5,6 +5,7 @@ import { Courses } from "./courses.ts";
 import { Lesson } from "./lesson.ts";
 import { Memory } from "./memory.ts";
 import { CodeTask } from "./task.ts";
+import { Ways } from "./ways.ts";
 import type { Check, Course, LessonData } from "./types.ts";
 
 // How the answer says that it belongs to a question written later.
@@ -55,6 +56,8 @@ function lastKind(c: Course, t: LessonData) {
       ? Lesson.cards(t)[q]?.kind
       : "explain";
 }
+const hushed = (s: Check) =>
+  s.kind === "explain" && Ways.finger() && Ways.quiet() && !Lesson.judged(s);
 // The first difference decides.
 const compare = (a: number[], b: number[]) =>
   a.map((x, i) => x - b[i]).find((x) => x) || 0;
@@ -70,7 +73,8 @@ function next(c: Course, t: LessonData, before?: Check): Pick | null {
     // A skipped idea is first asked with a question that has a clear answer.
     +(!!t.brief && first && x.step.kind === "explain"),
     // New ones, then those from the lesson, then the one asked longest ago.
-    x.at >= 0 ? 2 + x.at : +x.known,
+    // On a train a free answer waits, unless it can be given by tapping.
+    x.at >= 0 ? 2 + x.at : +x.known + (hushed(x.step) ? 1.5 : 0),
     // Another kind than the last time, and than a moment ago.
     2 * +(x.step.kind === last) + +(x.step.kind === before?.kind),
     x.card,

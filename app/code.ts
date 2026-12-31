@@ -89,6 +89,34 @@ let vimmed = false;
 try {
   vimmed = localStorage.getItem(VIM) === "on";
 } catch {}
+// A keyboard that writes nice quotes for letters does the same in a program, where they
+// mean nothing. What is typed becomes what a program needs. What is pasted stays.
+const NICE: Record<string, string> = {
+  "„": '"',
+  "“": '"',
+  "”": '"',
+  "«": '"',
+  "»": '"',
+  "‚": "'",
+  "‘": "'",
+  "’": "'",
+  "…": "...",
+  "—": "--",
+};
+const straight = EditorState.transactionFilter.of((tr) => {
+  if (!tr.docChanged || !tr.isUserEvent("input.type")) return tr;
+  const changes: { from: number; to: number; insert: string }[] = [];
+  tr.changes.iterChanges((_from, _to, at, _end, inserted) => {
+    [...inserted.toString().matchAll(/[„“”«»‚‘’…—]/g)].forEach((m) =>
+      changes.push({
+        from: at + m.index,
+        to: at + m.index + 1,
+        insert: NICE[m[0]],
+      }),
+    );
+  });
+  return changes.length ? [tr, { changes, sequential: true }] : tr;
+});
 const bindings = () => (vimmed ? vim({ status: true }) : []);
 export const VimKeys = {
   on: () => vimmed,
@@ -176,6 +204,7 @@ export const codeEditor = ({
               bracketMatching(),
               closeBrackets(),
               autocompletion({ icons: false }),
+              straight,
               keymap.of([
                 ...closeBracketsKeymap,
                 ...completionKeymap,

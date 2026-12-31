@@ -4,8 +4,10 @@
 //   recall  only questions, mixed across courses, never with the text in view
 //   read    a finished lesson as a reference page
 //   find    a few hard questions that decide where a course starts
+import { answerField, strong } from "./answer.ts";
 import { App } from "./app.ts";
 import { Blocks } from "./blocks.ts";
+import { build } from "./build.ts";
 import { Calculator } from "./calculator.ts";
 import { Case } from "./case.ts";
 import { Certificate } from "./certificate.ts";
@@ -41,6 +43,8 @@ import { Flight } from "./flight.ts";
 import type { Place } from "./flight.ts";
 import { Pip } from "./pip.ts";
 import { Rating } from "./rating.ts";
+import { Pieces } from "./pieces.ts";
+import type { Plan } from "./pieces.ts";
 import { Placement } from "./placement.ts";
 import { Plugins } from "./plugins.ts";
 import { Progress } from "./progress.ts";
@@ -60,6 +64,7 @@ import type { Mounted, Row } from "./tools.ts";
 import { Toolsmith } from "./toolsmith.ts";
 import { Tutor } from "./tutor.ts";
 import { Visuals } from "./visuals.ts";
+import { Ways } from "./ways.ts";
 import { Words, tr } from "./words.ts";
 import { Workspace } from "./workspace.ts";
 import { Writer } from "./writer.ts";
@@ -1171,6 +1176,10 @@ interface Control {
   // Takes over a text. Whatever cannot is drawn anew.
   put?(text: string): void;
   ready?(): boolean;
+  // Several lines, where Enter makes another one.
+  long?(): boolean;
+  // Nothing is there yet that anybody has done.
+  empty?(): boolean;
   focus?(): unknown;
   key?(n: number): void;
   // How it was graded, "guess", or for code the line where it stopped.
@@ -1186,10 +1195,185 @@ type Maker<S extends Check> = (
   submit: (answer: Answer) => unknown,
   changed: () => void,
   old?: string | null,
+  // What its lesson programs in, if the page does not know.
+  lang?: string,
 ) => Control;
 type Makers = {
   [K in Check["kind"]]: Maker<Extract<Check, { kind: K }>>;
 };
+const examplesOf = (s: CodeCheck) => {
+  const examples = CodeTask.open(s),
+    hidden = s.tests.length - examples.length;
+  return h(
+    "div.examples",
+    examples.map((t) =>
+      h("p", h("code", t.call), " gives ", h("code", t.want)),
+    ),
+    hidden > 0 &&
+      h(
+        "small",
+        hidden === 1
+          ? "One more test is hidden."
+          : tr`${hidden} more tests are hidden.`,
+      ),
+  );
+};
+const typed: Maker<CodeCheck> = (s, submit, changed, old) => {
+  const editor = codeEditor({
+    value: old ?? s.starter + "\n",
+    lang: Languages.id(s.lang),
+    label: tr("Your code"),
+    onChange: changed,
+    onRun: () => submit(editor.text()),
+  });
+  const language = Languages.of(s)!;
+  return {
+    el: h(
+      "div.codeTask",
+      examplesOf(s),
+      editor.dom,
+      // Characters a phone keyboard hides on its second and third page.
+      Ways.finger()
+        ? h(
+            "div.codeKeys",
+            language.keys.map((c) =>
+              h(
+                "button",
+                {
+                  "aria-label": c === "\t" ? "Indent" : c,
+                  onpointerdown: (e) => e.preventDefault(),
+                  onclick: () => editor.type(c),
+                },
+                c === "\t" ? "⇥" : c,
+              ),
+            ),
+          )
+        : h(
+            "small",
+            VimKeys.on()
+              ? "Shift + Enter or :w runs your code, :q leaves the editor."
+              : "Shift + Enter runs your code.",
+          ),
+    ),
+    answer: editor.text,
+    put: editor.put,
+    ready: () => true,
+    // On a phone the keyboard would hide the task before it is read.
+    focus: () =>
+      matchMedia("(pointer: fine)").matches && editor.focus(language.gap),
+    show: editor.mark,
+    spot: () => boxOf(editor.dom.querySelector(".cm-trouble")),
+    lock() {
+      editor.lock();
+      (this.el.lastElementChild as HTMLElement).hidden = true;
+    },
+  };
+};
+// A program can be typed or put together from its pieces. Both give the same text, so the
+// tests, the tries and Pip know no difference.
+function eitherWay(
+  s: CodeCheck,
+  plan: Plan,
+  submit: (answer: Answer) => unknown,
+  changed: () => void,
+  old?: string | null,
+): Control {
+  const rowsOf = (text?: string | null) =>
+      text && text.trim() !== s.starter.trim() ? Pieces.rows(plan, text) : null,
+    pieces = (text?: string | null) => {
+      const made = build(plan, {
+        lang: Languages.id(s.lang),
+        changed,
+        start: rowsOf(text),
+      });
+      return {
+        el: h("div.codeTask", examplesOf(s), made.el),
+        answer: made.text,
+        empty: made.empty,
+        ready: made.ready,
+        focus() {},
+        show: (line) => made.show(Number(line) || 0),
+        spot: () => boxOf(made.trouble()),
+        lock: made.lock,
+      } satisfies Control;
+    };
+  // What was typed waits while somebody looks at the pieces, and the other way round.
+  let written = old || "",
+    built = "",
+    putting = Ways.tapping() && (!written || !!rowsOf(written)),
+    now: Control = putting ? pieces(written) : typed(s, submit, changed, old);
+  const turn = h("button.link", {
+      type: "button",
+      onclick() {
+        const text = now.answer!() as string;
+        if (!putting) written = text;
+        else if (!now.empty!()) written = built = text;
+        putting = !putting;
+        Ways.tap(putting);
+        now = putting
+          ? pieces(rowsOf(written) ? written : built)
+          : typed(s, submit, changed, written);
+        draw();
+        changed();
+        now.focus?.();
+      },
+    }),
+    el = h("div");
+  function draw() {
+    turn.textContent = tr(
+      putting ? "Type it myself" : "Put it together from pieces",
+    );
+    el.replaceChildren(now.el, turn);
+  }
+  draw();
+  return {
+    el,
+    answer: () => now.answer!(),
+    empty: () => !!now.empty?.(),
+    ready: () => now.ready!(),
+    focus: () => now.focus?.(),
+    show: (result, answer) => now.show(result, answer),
+    spot: () => now.spot!(),
+    lock(reveal) {
+      now.lock(reveal);
+      turn.hidden = true;
+    },
+  };
+}
+// The characters that the keyboard of a phone hides or does not have.
+const keysFor = (
+  input: HTMLInputElement,
+  keys: string[],
+  act: (key: string) => boolean = () => false,
+) =>
+  h(
+    "div.codeKeys",
+    keys
+      .filter((key) => key !== "\t")
+      .map((key) =>
+        h(
+          "button",
+          {
+            type: "button",
+            "aria-label": key,
+            // The field keeps the cursor.
+            onpointerdown: (e) => e.preventDefault(),
+            onclick() {
+              if (input.disabled) return;
+              if (!act(key))
+                input.setRangeText(
+                  key,
+                  input.selectionStart ?? input.value.length,
+                  input.selectionEnd ?? input.value.length,
+                  "end",
+                );
+              input.dispatchEvent(new Event("input"));
+            },
+          },
+          key,
+        ),
+      ),
+  );
 const inputs: Makers = {
   choice(s: ChoiceCheck, submit, changed, old) {
     const box = h("div.options", { role: "group" }),
@@ -1245,7 +1429,21 @@ const inputs: Makers = {
     });
     input.onkeydown = enter;
     return {
-      el: h("div.entry", input, s.unit && math("span.unit", s.unit)),
+      el: h(
+        "div.entry",
+        input,
+        s.unit && math("span.unit", s.unit),
+        // The number keys of an iPhone have none of these.
+        Ways.finger() &&
+          keysFor(input, ["−", "/", "%"], (key) => {
+            // A minus belongs in front, wherever the cursor is.
+            if (key !== "−") return false;
+            input.value = /^\s*[-−]/.test(input.value)
+              ? input.value.replace(/^\s*[-−]\s*/, "")
+              : "-" + input.value;
+            return true;
+          }),
+      ),
       answer: () => input.value.trim(),
       put: (text) => (input.value = text),
       ready: () => input.value.trim() !== "",
@@ -1278,6 +1476,64 @@ const inputs: Makers = {
     };
     fit();
     input.onkeydown = enter;
+    // With a finger a word is picked, as long as nobody has typed another one.
+    const words = [s.accept[0], ...(s.decoys || [])],
+      order = shuffled(words.length),
+      below = h("div.ways");
+    let picking =
+      Ways.tapping() &&
+      !!s.decoys?.length &&
+      (!input.value || words.includes(input.value));
+    const pick = (word: string) => {
+        input.value = input.value === word ? "" : word;
+        fit();
+        ways();
+        changed();
+      },
+      turn = () => {
+        picking = !picking;
+        Ways.tap(picking);
+        if (picking && !words.includes(input.value)) input.value = "";
+        fit();
+        ways();
+        changed();
+        if (!picking) input.focus({ preventScroll: true });
+      };
+    // What stands below the sentence.
+    function ways() {
+      input.readOnly = picking;
+      below.hidden = input.disabled || !Ways.finger();
+      if (below.hidden) return below.replaceChildren();
+      below.replaceChildren(
+        picking
+          ? h(
+              "div.chips",
+              { role: "group", "aria-label": "Words" },
+              order.map((i) =>
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-pressed": String(input.value === words[i]),
+                    onclick: () => pick(words[i]),
+                  },
+                  s.code ? h("code", words[i]) : math("span", words[i]),
+                ),
+              ),
+            )
+          : s.code
+            ? keysFor(input, Languages.of(s)?.keys || [])
+            : "",
+        s.decoys?.length
+          ? h(
+              "button.link",
+              { type: "button", onclick: turn },
+              picking ? "Type it myself" : "Show words to pick",
+            )
+          : "",
+      );
+    }
+    ways();
     let [before, after = ""] = s.prompt.split("___");
     // Inside a piece of code both halves are code.
     if (before.split("`").length % 2 === 0) {
@@ -1286,7 +1542,7 @@ const inputs: Makers = {
     }
     return {
       ...(s.code
-        ? { el: paintGap(h("pre.codeGap"), s, input) }
+        ? { el: h("div", paintGap(h("pre.codeGap"), s, input), below) }
         : {
             prompt: h(
               "div.prompt.gapLine",
@@ -1294,19 +1550,24 @@ const inputs: Makers = {
               input,
               math("span", after),
             ),
-            el: h("div"),
+            el: below,
           }),
       answer: () => input.value,
       put(text) {
         input.value = text;
+        if (text && !words.includes(text)) picking = false;
         fit();
+        ways();
       },
       ready: () => input.value.trim() !== "",
-      focus: () => input.focus({ preventScroll: true }),
+      // On a phone the keyboard would come up for nothing.
+      focus: () => picking || input.focus({ preventScroll: true }),
       show() {},
       lock(reveal) {
         input.disabled = true;
         if (reveal) input.value = s.accept[0];
+        fit();
+        ways();
       },
     };
   },
@@ -1460,69 +1721,10 @@ const inputs: Makers = {
     };
   },
   code(s: CodeCheck, submit, changed, old) {
-    const editor = codeEditor({
-      value: old ?? s.starter + "\n",
-      lang: Languages.id(s.lang),
-      label: tr("Your code"),
-      onChange: changed,
-      onRun: () => submit(editor.text()),
-    });
-    const language = Languages.of(s)!,
-      examples = CodeTask.open(s),
-      hidden = s.tests.length - examples.length;
-    return {
-      el: h(
-        "div.codeTask",
-        h(
-          "div.examples",
-          examples.map((t) =>
-            h("p", h("code", t.call), " gives ", h("code", t.want)),
-          ),
-          hidden > 0 &&
-            h(
-              "small",
-              hidden === 1
-                ? "One more test is hidden."
-                : tr`${hidden} more tests are hidden.`,
-            ),
-        ),
-        editor.dom,
-        // Characters a phone keyboard hides on its second and third page.
-        matchMedia("(pointer: coarse)").matches
-          ? h(
-              "div.codeKeys",
-              language.keys.map((c) =>
-                h(
-                  "button",
-                  {
-                    "aria-label": c === "\t" ? "Indent" : c,
-                    onpointerdown: (e) => e.preventDefault(),
-                    onclick: () => editor.type(c),
-                  },
-                  c === "\t" ? "⇥" : c,
-                ),
-              ),
-            )
-          : h(
-              "small",
-              VimKeys.on()
-                ? "Shift + Enter or :w runs your code, :q leaves the editor."
-                : "Shift + Enter runs your code.",
-            ),
-      ),
-      answer: editor.text,
-      put: editor.put,
-      ready: () => true,
-      // On a phone the keyboard would hide the task before it is read.
-      focus: () =>
-        matchMedia("(pointer: fine)").matches && editor.focus(language.gap),
-      show: editor.mark,
-      spot: () => boxOf(editor.dom.querySelector(".cm-trouble")),
-      lock() {
-        editor.lock();
-        (this.el.lastElementChild as HTMLElement).hidden = true;
-      },
-    };
+    const plan = Ways.finger() && Pieces.of(s);
+    return plan
+      ? eitherWay(s, plan, submit, changed, old)
+      : typed(s, submit, changed, old);
   },
   spot: (s, submit, changed, old) => Marks.spot(s, changed, old),
   label: (s, submit, changed, old) => Marks.label(s, changed, old),
@@ -1572,35 +1774,73 @@ const inputs: Makers = {
       },
     };
   },
-  explain(s: ExplainCheck, submit, changed, old) {
+  explain(s: ExplainCheck, submit, changed, old, lang) {
     const area = h("textarea", {
-      value: old ?? "",
       rows: 4,
       maxLength: 4000,
       placeholder: "A few words are enough. Say it as you would to a friend.",
       "aria-label": "Your answer",
       oninput: changed,
     });
-    area.onkeydown = (e) => {
-      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
-        e.preventDefault();
-        e.stopPropagation();
-        primary?.();
-      }
-    };
-    const box = h("div.answerBox", area);
-    const mic = Pip.microphone?.(area, box, () => s.prompt);
+    const field = answerField({
+        area,
+        lang: lang ?? tongue(),
+        old: old ?? "",
+        changed,
+        send: () => primary?.(),
+      }),
+      box = h("div.answerBox", area),
+      mic = Pip.microphone?.(area, box, () => s.prompt),
+      // Talking to a phone is easier than typing on it, but not everywhere.
+      aloud = h("div.ways");
+    function ways() {
+      const quiet = !!mic && Ways.quiet(),
+        judged = Lesson.judged(s),
+        link = (label: string, act: () => void) =>
+          h("button.link", { type: "button", onclick: act }, label);
+      box.classList.toggle("aloud", !!mic && !quiet);
+      box.classList.toggle("hushed", quiet);
+      aloud.replaceChildren(
+        quiet
+          ? link("I can speak again", () => {
+              Ways.hush(false);
+              ways();
+            })
+          : mic
+            ? link("I can’t speak right now", () => {
+                Ways.hush(true);
+                App.toast(tr("For an hour nothing asks you to speak."));
+                ways();
+                if (judged && !field.value()) turn();
+                else area.focus({ preventScroll: true });
+              })
+            : "",
+        judged && (quiet || !mic) ? link("Answer by tapping", turn) : "",
+      );
+    }
+    // The question itself takes another form, so its box has to do that.
+    const turn = () => box.dispatchEvent(new Event("turn", { bubbles: true }));
+    if (Ways.finger()) {
+      box.append(aloud);
+      ways();
+    }
+    // Beside the button to speak.
+    box.append(field.el);
     return {
       el: box,
-      answer: () => area.value.trim(),
+      answer: field.value,
+      long: field.long,
       settled: mic?.settled,
-      put: (text) => (area.value = text),
+      put: field.put,
       ready: () => true,
-      focus: () => area.focus({ preventScroll: true }),
+      // The keyboard would cover the question and the button to speak.
+      focus: () => box.matches(".aloud") || area.focus({ preventScroll: true }),
       show() {},
       // Now it is there to be compared, so it takes only the room it needs.
       lock() {
         area.disabled = true;
+        field.lock();
+        area.hidden = !area.value.trim() && !field.el.hidden;
         box.classList.add("said");
         area.style.transition = "none";
         area.style.height = "0";
@@ -1835,8 +2075,7 @@ function check(
   given: Check,
   { recall, again, last, kind, test, bet, finish, object, past }: Asking,
 ) {
-  const s: Check =
-    given.kind === "gap" ? { ...given, ...codeGap(given) } : given;
+  let s: Check = given.kind === "gap" ? { ...given, ...codeGap(given) } : given;
   const box = h("div.check") as CheckBox,
     notes = h("div"),
     doubt = h("div.doubt"),
@@ -1846,7 +2085,47 @@ function check(
       : drafted(given) || null,
     make = (text?: string | null): Control =>
       (inputs[s.kind] as Maker<Check>)(s, submit, update, text || null);
-  let item: Control = make(old?.code);
+  // Whoever can neither speak nor type judges statements instead of explaining. What was
+  // answered in that form, here or on another device, is shown in it again.
+  const judged = given.kind === "explain" ? Lesson.judged(given) : null,
+    form = (text?: string | null) => {
+      if (judged) s = Lesson.judging(judged, text) ? judged : given;
+    },
+    task = h("p.judge", "Judge every statement."),
+    back = h(
+      "button.link",
+      { type: "button", onclick: () => turn() },
+      "Say it in my own words",
+    );
+  form(old?.code);
+  if (judged && !past && !old?.code && Ways.finger() && Ways.quiet())
+    s = judged;
+  let item: Control = make(old?.code),
+    words = "";
+  const dress = () => {
+    task.hidden = s !== judged;
+    back.hidden = s !== judged || !!past;
+  };
+  dress();
+  box.addEventListener("turn", turn);
+  function turn() {
+    if (!judged || over || busy) return;
+    if (s !== judged) words = written();
+    else Ways.hush(false);
+    s = s === judged ? given : judged;
+    swap(s === judged ? "" : words);
+    notes.replaceChildren();
+    dress();
+    update();
+    item.focus?.();
+  }
+  function swap(text: string) {
+    const next = make(text);
+    item.el.replaceWith(next.el);
+    item = next;
+    run!.tool = item.tool;
+    run!.things = item.things || null;
+  }
   let tries = 0,
     trail = old?.trail || [],
     hinted = false,
@@ -1863,7 +2142,10 @@ function check(
           : ""
         : s.kind === "choice"
           ? ""
-          : packed(item.answer?.());
+          : s === judged &&
+              (item.answer!() as unknown[]).every((x) => x === null)
+            ? ""
+            : packed(item.answer?.());
     },
     first = written();
   // What is there without anybody having done something.
@@ -1918,13 +2200,12 @@ function check(
     if (text === written()) return;
     putting = true;
     clearTimeout(later);
-    if (item.put && text) item.put(text);
+    const before = s;
+    if (text) form(text);
+    if (item.put && text && s === before) item.put(text);
     else {
-      const next = make(text);
-      item.el.replaceWith(next.el);
-      item = next;
-      run!.tool = item.tool;
-      run!.things = item.things || null;
+      swap(text);
+      dress();
     }
     known = text;
     own = false;
@@ -1968,7 +2249,9 @@ function check(
           })!,
         ]
       : []),
+    ...(judged ? [task] : []),
     item.el,
+    ...(judged ? [back] : []),
     ...(bet ? [wager] : []),
     notes,
     doubt,
@@ -2068,6 +2351,7 @@ function check(
   }
   function done(result: Finished["result"], more: Partial<Finished> = {}) {
     over = true;
+    back.hidden = true;
     clearTimeout(later);
     // What was handed in is kept as an answer.
     draft(given, null);
@@ -2125,7 +2409,7 @@ function check(
       );
       return done("wrong", { answer });
     }
-    report(given, answer, result);
+    report(s === judged ? s : given, answer, result);
     wrong(answer);
     if (recall || tries >= (s.kind === "choice" ? s.options.length - 1 : 3)) {
       item.lock(true);
@@ -2470,7 +2754,11 @@ function check(
       hint: !s.guess && s.hint && !hinted && !test ? hint : null,
       unsure: s.guess ? null : unsure,
       busy,
-      ...(["code", "tool"].includes(s.kind) ? { key: "⇧ ↵" } : {}),
+      ...(["code", "tool"].includes(s.kind)
+        ? { key: "⇧ ↵" }
+        : item.long?.()
+          ? { key: strong() }
+          : {}),
     });
   }
   run!.key = (n) => !over && item.key?.(n);
@@ -4755,7 +5043,8 @@ export const Player = {
     submit: (answer: Answer) => unknown,
     changed: () => void,
     old?: string | null,
-  ) => (inputs[s.kind] as Maker<Check>)(s, submit, changed, old),
+    lang?: string,
+  ) => (inputs[s.kind] as Maker<Check>)(s, submit, changed, old, lang),
   codeGap,
   kinds,
   outcome,

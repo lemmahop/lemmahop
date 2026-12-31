@@ -2,6 +2,7 @@
 // the brook. Lemma can only hop on when the main idea of a point came across.
 // She asks about one point twice at most, and Pip explains what is still wrong. The names of the open ones show up
 // after a while, because nobody can guess what a summary was meant to contain.
+import { sends } from "./answer.ts";
 import { App } from "./app.ts";
 import { Blocks } from "./blocks.ts";
 import { Brook } from "./brook.ts";
@@ -576,7 +577,7 @@ hint.onclick = () => {
   topics.scrollIntoView({ block: "nearest", behavior: "smooth" });
 };
 area.onkeydown = (e) => {
-  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+  if (sends(e, area.value.includes("\n"))) {
     e.preventDefault();
     send();
   }

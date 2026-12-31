@@ -50,6 +50,7 @@ import { Travel } from "./travel.ts";
 import { Tutor } from "./tutor.ts";
 import { Updates } from "./updates.ts";
 import { voiceIO } from "./voice.ts";
+import { Ways } from "./ways.ts";
 import { Words } from "./words.ts";
 import { Writer } from "./writer.ts";
 import { setState, state } from "./state.ts";
@@ -97,6 +98,7 @@ Object.assign(window, {
   Travel,
   Tutor,
   Updates,
+  Ways,
   Words,
   Writer,
   assignments,
