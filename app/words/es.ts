@@ -888,8 +888,6 @@ Words.add("es", {
   "Unreadable Any progress": "No se puede leer el progreso en Any",
   "Settings · {}": "Ajustes · {}",
   Saved: "Guardado",
-  "Missing Any page. Check your workspace.":
-    "Falta la página de Any. Revisa tu espacio.",
   "Missing save confirmation": "Falta la confirmación de guardado",
   "Saved in Any · {}": "Guardado en Any · {}",
   "Cannot reach Any on port": "No se puede conectar con Any en el puerto",

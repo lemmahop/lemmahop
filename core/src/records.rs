@@ -53,9 +53,9 @@ pub(crate) fn own(spaces: &Value) -> Option<&str> {
 
 // Not in the space where Any keeps the list of spaces, because every device has to load all
 // of that, with its history, before anything works.
-fn home(call: Call, server: &str, account: &str) -> Result<(String, String), String> {
+pub(crate) fn private(call: Call) -> Result<String, String> {
     let spaces = call("GET", "spaces", Value::Null)?;
-    let space = match own(&spaces) {
+    Ok(match own(&spaces) {
         Some(id) => id.to_owned(),
         None => {
             // Another device may have made it already. The list of this one says so only
@@ -74,7 +74,11 @@ fn home(call: Call, server: &str, account: &str) -> Result<(String, String), Str
             )?;
             text(&made["id"], "space")?.to_owned()
         }
-    };
+    })
+}
+
+fn home(call: Call, server: &str, account: &str) -> Result<(String, String), String> {
+    let space = private(call)?;
     if let Some([s, a, known, root]) = &*HOME.lock().unwrap() {
         if s == server && a == account && *known == space {
             return Ok((space, root.clone()));

@@ -127,9 +127,14 @@ fn managed() {
     info["name"] = json!("Learning");
     let id = any(info.clone()).unwrap()["id"].clone();
     info["space"] = id.clone();
+    // This network is not there, so nobody else can have made the place for courses.
+    ureq::post(&format!("http://127.0.0.1:{}/v1/spaces", info["port"]))
+        .send_json(json!({"name":"Private","anySpaceType":"lemmahop"}))
+        .unwrap();
+    info["device"] = json!("d1");
     info["op"] = json!("checkpoint");
     info["note"] = json!("");
-    info["progress"] = json!({"step":0,"score":0,"k":1,"missed":false,"courses":[{"id":"c1","name":"Calculus","pages":[],"done":[]}]});
+    info["progress"] = json!({"saves":{"d1":1},"step":0,"score":0,"k":1,"missed":false,"courses":[{"id":"c1","name":"Calculus","pages":[],"done":[]}]});
     // A semester of generated lecture paths should survive a server restart.
     let areas: Vec<_> = (0..20).map(|i|json!({"source":format!("lecture-{i}"), "name":"Probability", "lessons":[{"name":"Prior", "body": ["Example. ".repeat(500)]}]})).collect();
     info["progress"]["courses"][0]["areas"] = json!(areas);
@@ -146,13 +151,17 @@ fn managed() {
     assert_eq!(resumed["spaces"][0]["id"], id);
     info["port"] = port;
     info["op"] = json!("resume");
+    info["device"] = json!("d2");
     let saved = any(info.clone()).unwrap();
     assert!(saved["progress"] == info["progress"]);
     info["op"] = json!("checkpoint");
+    info["device"] = json!("d1");
     info["version"] = saved["version"].clone();
     info["progress"]["courses"] = json!([]);
+    info["progress"]["saves"] = json!({"d1":2});
     any(info.clone()).unwrap();
     info["op"] = json!("resume");
+    info["device"] = json!("d2");
     assert_eq!(any(info.clone()).unwrap()["progress"], info["progress"]);
     assert!(device == std::fs::read(dir.join("device.key")).unwrap());
     stop();

@@ -1,6 +1,6 @@
 // The real progress.ts and merge.ts on simulated devices of one account. Every
-// device has its own Any. Two of them that saved the same settings key while
-// apart keep only one of the values, like the real one does.
+// device has its own Any with a save of every device. Of two notes that were written
+// while apart only one stays, and so does what earlier versions saved, like in the real one.
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -14,30 +14,81 @@ const source = await script([
 ]);
 const copy = (x) => JSON.parse(JSON.stringify(x));
 let clock = 0;
+const total = (x) => Object.values(x.saves).reduce((a, b) => a + b, 0);
+const place = () => ({
+  saves: {},
+  version: null,
+  note: "",
+  at: 0,
+  legacy: null,
+  // What somebody finds who knows nothing yet.
+  get row() {
+    const [progress] = Object.values(this.saves).sort(
+      (x, y) => total(y) - total(x),
+    );
+    return progress ? { note: this.note, progress } : null;
+  },
+});
 
 function device({ quota = Infinity, old = false } = {}) {
   const disk = new Map(),
     spaces = {},
     me = { writes: 0, disk, quota };
-  const any = (space) => (spaces[space] ??= { row: null, at: 0 });
+  const any = (space) => (spaces[space] ??= place());
   const call = (space) => async (op, data) => {
     const here = any(space);
     if (me.offline) throw Error("Cannot reach Any on port 1.");
-    if (op === "resume") return here.row && copy(here.row);
+    if (op === "status") return "syncing";
+    if (me.wait) throw "Waiting for the first sync";
+    // The same as in core/src/lib.rs and core/src/saves.rs.
+    if (op === "resume") {
+      const { version, note, legacy } = here,
+        now = { version, note: note || "" };
+      if (legacy && legacy.mark !== data.legacy)
+        return copy({
+          ...now,
+          progress: legacy.progress,
+          legacy: legacy.mark,
+          kept: false,
+        });
+      const has = (x, y) => Object.entries(y).every(([d, n]) => x[d] >= n),
+        saves = Object.entries(here.saves);
+      const [, found] =
+        saves
+          .sort(([, x], [, y]) => total(y) - total(x))
+          .find(([d, x]) => d !== data.device && !has(data.saves, x.saves)) ||
+        [];
+      return copy({
+        ...now,
+        progress: found ?? null,
+        kept: saves.some(([, x]) => has(x.saves, data.saves)),
+      });
+    }
     assert.equal(op, "checkpoint");
     if (me.full) throw Error("HTTP 413");
-    assert.equal(data.version, here.row?.version ?? null);
+    assert.equal(data.version, here.version);
     // The same fields that core/src/lib.rs accepts.
     const { step, score, k, missed, reviews, courses, saves, pace } =
       data.progress;
-    here.row = copy({
-      version: "v" + ++clock,
-      note: data.note,
-      progress: { step, score, k, missed, reviews, courses, saves, pace },
+    assert.ok(Object.keys(saves).length);
+    clock++;
+    here.saves[data.device] = copy({
+      step,
+      score,
+      k,
+      missed,
+      reviews,
+      courses,
+      saves,
+      pace,
     });
-    here.at = clock;
+    if (data.note !== (here.note || "")) {
+      here.note = data.note;
+      here.version = "v" + clock;
+      here.at = clock;
+    }
     me.writes++;
-    return { version: here.row.version };
+    return { version: here.version };
   };
   me.open = async (space = "s") => {
     const elements = {},
@@ -58,7 +109,11 @@ function device({ quota = Infinity, old = false } = {}) {
       addEventListener() {},
       tutorHistory: { workspace() {} },
       Travel: { sync() {}, connect() {} },
-      SyncStatus: { set() {}, text: () => "", stage: () => "checking" },
+      SyncStatus: {
+        set: ({ stage }) => (me.stage = stage),
+        text: () => "",
+        stage: () => "checking",
+      },
       courseMap: { refresh() {} },
       Choice: { open() {}, sum: () => "" },
       showMath() {},
@@ -129,22 +184,26 @@ function device({ quota = Infinity, old = false } = {}) {
     await me.sync();
   };
   me.any = any;
-  // An earlier version takes what is in Any and drops the fields it does not know.
-  me.oldSave = (fn, space = "s") => {
-    const here = any(space),
-      row = copy(here.row);
-    delete row.progress.saves;
-    fn(row.progress.courses, row);
-    here.row = { ...row, version: "v" + ++clock };
-    here.at = clock;
+  // An earlier version only knows its own place, and drops the fields it does not know.
+  me.oldSave = (progress, space = "s") => {
+    any(space).legacy = copy({ progress, mark: "m" + ++clock, at: clock });
   };
   return me;
 }
-// Two devices see each other. `wins` decides which value of the key stays.
+// Two devices see each other. `wins` decides which note stays.
 function meet(a, b, wins, space = "s") {
-  const [x, y] = [a.any(space), b.any(space)],
-    from = wins ? wins.any(space) : x.at >= y.at ? x : y;
-  for (const to of [x, y]) Object.assign(to, copy(from));
+  const [x, y] = [a.any(space), b.any(space)];
+  for (const id of new Set([
+    ...Object.keys(x.saves),
+    ...Object.keys(y.saves),
+  ])) {
+    // A device only writes its own, so the one with its higher count is the later one.
+    const n = (z) => z.saves[id]?.saves[id] || 0;
+    x.saves[id] = y.saves[id] = copy((n(x) >= n(y) ? x : y).saves[id]);
+  }
+  const { note, version, at } = wins ? wins.any(space) : x.at >= y.at ? x : y,
+    legacy = (x.legacy?.at || 0) >= (y.legacy?.at || 0) ? x.legacy : y.legacy;
+  for (const to of [x, y]) Object.assign(to, { note, version, at, legacy });
 }
 // Everyone online until nobody writes any more.
 async function settle(...devices) {
@@ -259,35 +318,80 @@ test("a new device takes over what is there without writing", async () => {
   all([tablet], ["a"]);
   assert.equal(tablet.writes, 0);
 });
-test("devices with an earlier version take part", async () => {
-  const phone = device(),
-    old = device();
+const old = (done, more, saves) => ({
+  step: 0,
+  score: 0,
+  k: 1,
+  missed: false,
+  courses: [{ id: "c", done, ...more, ...(saves && { saves }) }],
+});
+test("what earlier versions saved is taken over once, and every device then has a save", async () => {
+  const [phone, desktop] = [device(), device()];
+  // They have diverged, and what each of them finds in Any is only its own.
+  phone.oldSave(old(["a", "p"], {}, { x: 3 }));
+  desktop.oldSave(old(["a", "d"], {}, { y: 5 }));
   await phone.open();
-  await phone.learn("a");
-  meet(phone, old);
-  // It has seen everything. What it removes or renames stays that way.
-  old.oldSave((courses, row) => {
-    courses[0].done = ["b"];
-    courses[0].name = "Renamed";
-    row.note = "Written there";
-  });
-  meet(phone, old);
-  await phone.sync();
-  all([phone], ["b"]);
-  assert.equal(phone.page.state.note, "Written there");
-  // Now both save apart, and the earlier version wins.
-  await phone.learn("p");
-  old.oldSave(([c]) => void c.done.push("o"));
-  meet(phone, old, old);
-  await phone.sync();
-  all([phone], ["b", "o", "p"]);
-  // Progress from before the update has no history at all.
-  const later = device();
-  later.any("s").row = copy(old.any("s").row);
-  later.oldSave(([c]) => void delete c.saves);
-  meet(phone, later, later);
-  await phone.sync();
-  all([phone], ["b", "o", "p"]);
+  await desktop.open();
+  all([phone], ["a", "p"]);
+  all([desktop], ["a", "d"]);
+  // The one place of the earlier versions keeps only one of them, or none ever arrives.
+  assert.equal(phone.writes, 1);
+  assert.equal(desktop.writes, 1);
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "d", "p"]);
+  const writes = phone.writes + desktop.writes;
+  await phone.open();
+  await settle(phone, desktop);
+  assert.equal(phone.writes + desktop.writes, writes);
+});
+test("a device that was up to date before the update sends what it has", async () => {
+  const phone = device();
+  phone.disk.set(
+    'iris-v2:["n","a","s"]',
+    JSON.stringify({
+      data: { ...old(["a", "p"]), note: "" },
+      version: "of an earlier version",
+      dirty: false,
+      device: "x",
+      saves: { x: 3 },
+    }),
+  );
+  phone.oldSave(old(["a", "p"], {}, { x: 3 }));
+  await phone.open();
+  assert.equal(phone.writes, 1);
+  const desktop = device();
+  meet(phone, desktop);
+  desktop.any("s").legacy = null;
+  await desktop.open();
+  all([phone, desktop], ["a", "p"]);
+});
+test("devices with an earlier version can still add something", async () => {
+  const [phone, desktop] = await pair();
+  phone.oldSave(old(["a", "o"], {}, { z: 1 }));
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "o"]);
+  // Even without any count, and what this device has seen long ago changes nothing.
+  phone.oldSave(old(["q"]));
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "o", "q"]);
+  await phone.learn("later");
+  phone.oldSave(old(["a", "o"], {}, { z: 1 }));
+  phone.edit(([c]) => void (c.done = c.done.filter((id) => id !== "o")));
+  await settle(phone, desktop);
+  all([phone, desktop], ["a", "later", "q"]);
+});
+test("a new account waits for its place, and nothing is lost until then", async () => {
+  const d = device();
+  await d.open();
+  d.wait = true;
+  await d.learn("a");
+  assert.equal(d.writes, 0);
+  assert.equal(d.stage, "sending");
+  await d.open();
+  all([d], ["a"]);
+  d.wait = false;
+  await d.sync();
+  assert.deepEqual(d.any("s").row.progress.courses[0].done, ["a"]);
 });
 const learned = (c, day, id) => {
   c.done.push(id);
@@ -450,10 +554,7 @@ test("the goal for the week is the same everywhere, the latest counts", async ()
   await settle(phone, desktop);
   for (const d of [phone, desktop]) assert.equal(d.page.state.pace.days, 5);
   // An earlier version leaves it out.
-  phone.oldSave(([c], row) => {
-    delete row.progress.pace;
-    c.done.push("old");
-  });
+  phone.oldSave(old(["a", "old"]));
   meet(phone, desktop, phone);
   await settle(phone, desktop);
   for (const d of [phone, desktop]) {

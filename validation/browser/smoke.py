@@ -312,7 +312,7 @@ ANY = """window.__TAURI__={core:{invoke:async(cmd,params)=>{
       }
       if(r.op==="resume")window.lastPort=r.port
       if(r.op==="connect")return {account:"acct",network:"official",spaces:[{id:"s",name:"Calculus",role:"owner"}]}
-      if(r.op==="resume"&&r.space==="s"){window.resumed=true;return null}
+      if(r.op==="resume"&&r.space==="s"){window.resumed=true;return {version:null,kept:true}}
       if(r.op==="migrateOutline"&&r.space==="s"&&window.resumed){window.migrations=(window.migrations||0)+1;return 3}
     }
     throw Error("Unexpected operation")

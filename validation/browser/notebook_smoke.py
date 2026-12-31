@@ -1,5 +1,6 @@
 """Offline Python, notebook round trip, tutor preview and the course page at three widths."""
 import english
+from saves import NEWS
 import shelf
 import json
 import shutil
@@ -139,13 +140,14 @@ def notebook():
         print("Offline Python, export, import, tutor preview and reset passed", flush=True)
         # Another workspace starts with a clean notebook and saves its own copy.
         p.evaluate("""() => {
-          window.saved=null;
+          window.saved=null;const NEWS=""" + NEWS + """;
           App.go("today");
           Progress.connect({network:"official",account:"test",space:"s",name:"Test"},
             async (op,data)=>{
-              if(op==="resume")return window.saved;
+              if(op==="resume")return NEWS(window.saved,data);
               if(op!=="checkpoint")throw Error(op);
-              return window.saved=structuredClone({...data,version:crypto.randomUUID()});
+              window.saved=structuredClone({...data,version:crypto.randomUUID()});
+              return {version:data.note?window.saved.version:null};
             });
         }""")
         p.wait_for_function("Progress.scope()")

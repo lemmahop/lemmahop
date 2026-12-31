@@ -1,5 +1,6 @@
 """Simulate train outages against the built UI. No external tutor or Any account."""
 import english
+from saves import NEWS
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -387,12 +388,13 @@ def saving():
     with sync_playwright() as pw:
         ctx, p = open_page(pw)
         p.evaluate("""()=>{
-          window.fail=true;window.uploads=0;
+          window.fail=true;window.uploads=0;const NEWS=""" + NEWS + """;
           Progress.connect({network:'mock',account:'me',space:'s',name:'Train'},async(op,data)=>{
-            if(op==='resume')return window.remote||null;
+            if(op==='resume')return NEWS(window.remote,data);
             if(op==='checkpoint'){
               if(window.fail)throw Error('Cannot reach Any');
-              return window.remote={...data,version:crypto.randomUUID()};
+              window.remote={...data,version:crypto.randomUUID()};
+              return {version:data.note?window.remote.version:null};
             }
             if(op==='attach'){
               if(window.fail)throw Error('Cannot reach Any');

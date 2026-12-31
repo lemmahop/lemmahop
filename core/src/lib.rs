@@ -9,6 +9,7 @@ pub mod notebook;
 mod outline;
 pub mod python;
 pub mod records;
+mod saves;
 mod storage;
 pub mod studio;
 pub mod tutor;
@@ -141,10 +142,14 @@ pub fn any(request: Value) -> Reply {
     if matches!(op, "records" | "record" | "typing") {
         return records::run(op, &request, &call, &api, account);
     }
+    if op == "place" {
+        let place = saves::place(&call, &api, account)?;
+        return Ok(json!([place.space, place.root]));
+    }
     if op == "status" {
-        // Courses are private settings, which travel in a space of the account. Open lessons
-        // have one of their own. Notes and material are in the space itself. Only the worst
-        // of them counts.
+        // Courses and open lessons are in the private space of Lemmahop, and the list of spaces
+        // in one of the account. Notes and material are in the space itself. Only the worst of
+        // them counts. This is about what this device has sent, Any cannot say what is missing.
         let own = get("account")?["techSpaceId"].take();
         let own = own
             .as_str()
@@ -249,30 +254,41 @@ pub fn any(request: Value) -> Reply {
                 STANDARD.encode(bytes)
             )));
         }
-        let progress = &settings["lemmahopIrisV1"];
         let note = match page {
             Some(id) => get(&path(id))?,
             None => Value::Null,
         };
-        use storage::revision;
-        let version = revision(
-            progress,
-            if note["content"] == "" {
-                &Value::Null
+        let version = |note: &Value, content: &str| {
+            if content.is_empty() {
+                Value::Null
             } else {
-                &note["version"]
-            },
-        );
+                note.clone()
+            }
+        };
+        let old = note["content"].as_str().unwrap_or("").to_owned();
+        let seen = version(&note["version"], &old);
         if op == "resume" {
-            let data: Value = match progress.as_str() {
-                Some(_) => storage::restore(&settings)?,
-                None => json!({"step":0,"score":0,"k":1,"missed":false}),
+            let (own, saves) = saves::checked(&request)?;
+            let place = saves::place(&call, &api, account)?;
+            // Earlier versions keep everything in the settings. They are only read, because
+            // what one of them has not sent yet may still arrive there.
+            let legacy = settings["lemmahopIrisV1"].as_str().map(storage::mark);
+            let found = match &legacy {
+                Some(mark) if request["legacy"] != **mark => storage::restore(&settings).ok(),
+                _ => None,
             };
-            return Ok(
-                json!({"version":version,"progress":data,"note":note["content"].as_str().unwrap_or("")}),
-            );
+            let (progress, kept) = match found {
+                Some(progress) => {
+                    return Ok(json!({"version":seen,"note":old,"progress":progress,
+                        "legacy":legacy,"kept":false}))
+                }
+                None => place.news(&call, space, own, &saves)?,
+            };
+            return Ok(json!({"version":seen,"note":old,"progress":progress,"kept":kept}));
         }
-        if request["version"] != version {
+        let (own, _) = saves::checked(&request)?;
+        let place = saves::place(&call, &api, account)?;
+        if request["version"] != seen {
             return Err("Any changed. Checking again shortly.".into());
         }
         let data = &request["progress"];
@@ -313,13 +329,12 @@ pub fn any(request: Value) -> Reply {
         if let Some(saves) = data["saves"].as_object().filter(|s| s.len() <= 200) {
             snapshot["saves"] = json!(saves);
         }
-        let value = storage::encode(&snapshot)?;
         let content = request["note"]
             .as_str()
             .filter(|s| s.len() <= 64000)
             .ok_or("Field notes exceed 64 KB")?;
         let mut v = note["version"].clone();
-        if note["content"].as_str().unwrap_or("") != content {
+        if old != content {
             let id = ensure_page()?;
             if v.is_null() {
                 v = get(&path(&id))?["version"].clone()
@@ -330,13 +345,8 @@ pub fn any(request: Value) -> Reply {
             v = call("PUT", &path(&id), json!({"content":content,"ifVersion":v}))?["version"]
                 .clone();
         }
-        let value = storage::publish(
-            &settings,
-            value,
-            || Ok(get(&space_path)?["settings"].take()),
-            |body| call("PATCH", &format!("{space_path}/settings"), body),
-        )?;
-        return Ok(json!({"version":revision(&value,if content.is_empty(){&Value::Null}else{&v})}));
+        place.save(&call, space, own, snapshot)?;
+        return Ok(json!({"version":version(&v, content)}));
     }
     if op == "migrateOutline" {
         return outline::migrate(&call, space, account);
@@ -473,6 +483,11 @@ fn progress_versions() {
     r["op"] = json!("create");
     r["name"] = json!("Checkpoint test");
     r["space"] = any(r.clone()).unwrap()["id"].clone();
+    // This network is not there, so nobody else can have made the place for courses.
+    ureq::post("http://127.0.0.1:21461/v1/spaces")
+        .send_json(json!({"name":"Private","anySpaceType":records::USE}))
+        .unwrap();
+    r["device"] = json!("d1");
     r["op"] = json!("resume");
     assert!(any(r.clone()).unwrap()["version"].is_null());
     r["op"] = json!("checkpoint");
@@ -492,14 +507,14 @@ fn progress_versions() {
     });
     r["progress"]["courses"][0]["semester"] = json!("Evidence and likelihood ".repeat(60000));
     r["note"] = json!("");
-    let v = any(r.clone()).unwrap()["version"].clone();
-    assert!(v.is_string());
+    assert!(any(r.clone()).unwrap()["version"].is_null());
     r["note"] = json!("Iris notes");
-    assert!(any(r.clone()).is_err());
-    r["version"] = v;
     let saved = any(r.clone()).unwrap();
+    assert!(saved["version"].is_string());
     assert!(any(r.clone()).is_err());
     r["op"] = json!("resume");
+    assert!(any(r.clone()).unwrap()["progress"].is_null());
+    r["device"] = json!("d2");
     let restored = any(r.clone()).unwrap();
     assert_eq!(restored["version"], saved["version"]);
     assert_eq!(restored["note"], "Iris notes");
@@ -559,7 +574,9 @@ fn migrate_pre_outline_library() {
         {"id":"a","name":"Chances","pages":[{"id":source}]},
         {"id":"b","name":"Statistics","conceptPages":{"bayes":concept}}
     ]});
-    ureq::patch(&format!("{base}/settings")).send_json(json!({"set":{"lemmahopIrisV1":storage::encode(&progress).unwrap(),"lemmahopIrisNoteV1":note}})).unwrap();
+    ureq::patch(&format!("{base}/settings"))
+        .send_json(json!({"set":{"lemmahopIrisV1":progress.to_string(),"lemmahopIrisNoteV1":note}}))
+        .unwrap();
     r["op"] = json!("migrateOutline");
     assert_eq!(any(r.clone()).unwrap(), json!(4));
     assert_eq!(any(r.clone()).unwrap(), json!(0));
@@ -599,6 +616,7 @@ fn migrate_pre_outline_library() {
     }
     assert!(parent(&unrelated).is_null());
     r["op"] = json!("resume");
+    r["device"] = json!("d1");
     let resumed = any(r).unwrap();
     assert_eq!(resumed["progress"], progress);
     assert_eq!(

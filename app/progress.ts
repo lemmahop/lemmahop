@@ -33,6 +33,8 @@ interface Draft {
   dirty: boolean;
   device: string;
   saves: Saves;
+  // What an earlier version of the app saved last, as far as this device has read it.
+  legacy?: string;
   // Only while there are unsent changes.
   base?: { version: string | null; data: State };
   // What is on this device still has to move into the space.
@@ -113,13 +115,12 @@ const encode = ({
     courses || null,
     pace || null,
   ]);
-// Any keeps a single value when two devices saved apart. So every save counts
-// which saves of which device it contains. The first course carries the counts
-// as well, because earlier versions only pass on the fields they know.
-function stamp({ note, ...progress }: State, saves: Saves) {
-  const courses = progress.courses?.map((c, i) => (i ? c : { ...c, saves }));
-  return { note, progress: { ...progress, courses, saves } };
-}
+// Every device has a save of its own in Any, which counts the saves of the others that
+// it contains. So each one sees whether another has something new.
+const stamp = ({ note, ...progress }: State, saves: Saves) => ({
+  note,
+  progress: { ...progress, saves },
+});
 function join(...counts: (Saves | undefined)[]): Saves {
   const all: Saves = {};
   for (const [id, n] of counts.flatMap((c) => Object.entries(c || {})))
@@ -262,42 +263,79 @@ async function follow(session: Session) {
   if (session.looks < 20 && !document.hidden)
     session.watch = setTimeout(() => follow(session), 3000);
 }
+// Brings together what is here and what another device has saved, or a changed note.
+function take(
+  session: Session,
+  other: State,
+  saves: Saves,
+  version: string | null,
+) {
+  const { record } = session,
+    { data: merged, open } =
+      encode(record.data) !== encode(other)
+        ? combine(common(session, saves), record.data, other)
+        : { data: other, open: [] };
+  // A newer answer to the same question replaces the older one.
+  const fresh = new Set(open.map((x) => x.path.join("\n")));
+  record.open = left(merged, [
+    ...(record.open || []).filter((x) => !fresh.has(x.path.join("\n"))),
+    ...open,
+  ]);
+  record.version = version;
+  confirm(session, other, saves);
+  record.saves = join(record.saves, saves);
+  record.data = merged;
+  record.dirty = encode(merged) !== encode(other);
+  // First, because the next change starts from what is shown.
+  display(merged);
+  remember(session);
+  rememberPast(session);
+  ask(session);
+}
 async function sync(session: Session) {
   if (session !== current || !session.call || session.busy) return;
   session.busy = true;
   const record = session.record;
   let done = false;
   try {
-    const remote = await session.call("resume");
-    if (session !== current) return;
-    const version = remote?.version ?? null;
-    if (version !== record.version) {
-      if (!remote) throw Error("Missing Any page. Check your workspace.");
-      const other = decode(remote);
-      const saves = join(
-        remote.progress.saves,
-        ...(remote.progress.courses || []).map((c: any) => c.saves),
-      );
-      const { data: merged, open } =
-        encode(record.data) !== encode(other)
-          ? combine(common(session, saves), record.data, other)
-          : { data: other, open: [] };
-      // A newer answer to the same question replaces the older one.
-      const fresh = new Set(open.map((x) => x.path.join("\n")));
-      record.open = left(merged, [
-        ...(record.open || []).filter((x) => !fresh.has(x.path.join("\n"))),
-        ...open,
-      ]);
-      record.version = version;
-      confirm(session, other, saves);
-      record.saves = join(record.saves, saves);
-      record.data = merged;
-      record.dirty = encode(merged) !== encode(other);
-      // First, because the next change starts from what is shown.
-      display(merged);
-      remember(session);
-      rememberPast(session);
-      ask(session);
+    // One after the other, until there is nothing that this device does not have.
+    for (let more = true; more;) {
+      const remote = await session.call("resume", {
+        device: record.device,
+        saves: record.saves,
+        legacy: record.legacy,
+      });
+      if (session !== current) return;
+      more = !!remote.progress;
+      const version = remote.version ?? null,
+        // Earlier versions put the counts into the first course as well.
+        saves = join(
+          remote.progress?.saves,
+          ...(remote.progress?.courses || []).map((c: any) => c.saves),
+        ),
+        old = remote.legacy && remote.legacy !== record.legacy,
+        // Whoever counts nothing may have something new.
+        news =
+          more &&
+          !(old && Object.keys(saves).length && contains(record.saves, saves));
+      if (old) record.legacy = remote.legacy;
+      if (news || version !== record.version)
+        take(
+          session,
+          news
+            ? decode(remote)
+            : { ...(session.base || record.data), note: remote.note },
+          news ? saves : session.past.at(-1)?.saves || {},
+          version,
+        );
+      else if (old) remember(session);
+      // Nobody else has all of this, for example because it was saved by an earlier version.
+      if (
+        !more &&
+        !remote.kept &&
+        (record.legacy || Object.keys(record.saves).length)
+      )
+        record.dirty = true;
     }
     if (record.moving && !record.moving.taken) await bring(session);
     while (record.dirty && session === current) {
@@ -310,12 +348,13 @@ async function sync(session: Session) {
       const saved = await session.call("checkpoint", {
         ...stamp(snapshot, saves),
         version: record.version,
+        device: record.device,
       });
-      if (!saved.version) throw Error("Missing save confirmation");
+      if (!saved) throw Error("Missing save confirmation");
       if (session !== current) return;
       confirm(session, snapshot, saves);
       record.saves = saves;
-      record.version = saved.version;
+      record.version = saved.version ?? null;
       record.dirty = content !== encode(record.data);
       remember(session);
       rememberPast(session);
@@ -330,6 +369,23 @@ async function sync(session: Session) {
       tell(session, "sending");
     done = true;
   } catch (e) {
+    // A new account has no place for courses before Any has seen its other devices.
+    if (String(e).endsWith("Waiting for the first sync")) {
+      const reach = await session.call("status").catch(() => null);
+      tell(
+        session,
+        reach === "offline"
+          ? "offline"
+          : reach === "plan_required"
+            ? "plan"
+            : "sending",
+      );
+      if (session === current) {
+        clearTimeout(session.timer);
+        session.timer = setTimeout(() => sync(session), 3000);
+      }
+      return;
+    }
     const unreachable = String(e).includes("Cannot reach Any on port");
     const reason =
       unreachable && session.managed

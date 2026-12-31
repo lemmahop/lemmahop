@@ -1,5 +1,6 @@
 """One lesson on two devices at the same time: the place, the answers, and what is still being typed."""
 import english
+from saves import news
 import json
 import shelf
 import shutil
@@ -13,7 +14,7 @@ from playwright.sync_api import sync_playwright
 rows, talk, bell = {}, [], Condition()
 # The space in Any where the records are.
 home = ["private"]
-progress = {"row": None, "clock": 0}
+progress = {"rows": {}, "note": "", "version": None, "clock": 0}
 
 
 class Any(SimpleHTTPRequestHandler):
@@ -39,14 +40,16 @@ class Any(SimpleHTTPRequestHandler):
                     bell.wait(1)
                 reply = {"next": len(talk), "news": [n for about, n in talk[start:] if about == r["about"]]}
             elif op == "resume":
-                reply = progress["row"]
+                reply = {"version": progress["version"], "note": progress["note"], **news(progress["rows"], r)}
             elif op == "checkpoint":
-                if (progress["row"] or {}).get("version") != r["version"]:
+                if progress["version"] != r["version"]:
                     reply = {"error": "Changed elsewhere"}
                 else:
                     progress["clock"] += 1
-                    progress["row"] = {"version": f"v{progress['clock']}", "note": r["note"], "progress": r["progress"]}
-                    reply = {"version": progress["row"]["version"]}
+                    progress["rows"][r["device"]] = r["progress"]
+                    if r["note"] != progress["note"]:
+                        progress.update(note=r["note"], version=f"v{progress['clock']}" if r["note"] else None)
+                    reply = {"version": progress["version"]}
                     talk.append(("progress", None))
             bell.notify_all()
         body = json.dumps(reply).encode()

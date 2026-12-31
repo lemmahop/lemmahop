@@ -3,7 +3,10 @@
 use serde_json::{json, Value};
 use std::{
     io::{BufRead, BufReader, Read},
-    sync::atomic::{AtomicU64, Ordering},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        mpsc,
+    },
     time::Duration,
 };
 
@@ -16,7 +19,7 @@ pub fn stop() {
 
 /// Calls "told" once when it begins to listen, because something may have changed before,
 /// and then after every change. Returns when Any has closed the connection.
-pub fn watch(request: &Value, told: impl FnMut()) -> Result<(), String> {
+pub fn watch(request: &Value, mut told: impl FnMut()) -> Result<(), String> {
     let turn = TURN.fetch_add(1, Ordering::SeqCst) + 1;
     let port = &request["port"];
     let now = crate::any(json!({"op":"connect","port":port}))?;
@@ -27,9 +30,36 @@ pub fn watch(request: &Value, told: impl FnMut()) -> Result<(), String> {
         .as_str()
         .filter(|s| crate::segment(s))
         .ok_or("Choose a space")?;
-    listen(&format!("http://127.0.0.1:{port}"), space, told, || {
-        TURN.load(Ordering::SeqCst) == turn
-    })
+    let server = format!("http://127.0.0.1:{port}");
+    let saves = crate::saves::of(request)?;
+    let courses = saves.listen(&format!("{server}/v1"), space)?;
+    let wanted = move || TURN.load(Ordering::SeqCst) == turn;
+    let (tell, news) = mpsc::channel();
+    let (row, space) = (tell.clone(), space.to_owned());
+    std::thread::spawn(move || {
+        let _ = frames(courses, wanted, |event, _| {
+            if matches!(event, "ready" | "changes") {
+                let _ = tell.send(true);
+            }
+        });
+        let _ = tell.send(false);
+    });
+    std::thread::spawn(move || {
+        let heard = || {
+            let _ = row.send(true);
+        };
+        let _ = listen(&server, &space, heard, wanted);
+        let _ = row.send(false);
+    });
+    // Whoever no longer listens is let go soon, not only with the next sign of life.
+    while wanted() {
+        match news.recv_timeout(Duration::from_millis(500)) {
+            Ok(true) => told(),
+            Ok(false) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    }
+    Ok(())
 }
 
 fn listen(
@@ -38,7 +68,7 @@ fn listen(
     mut told: impl FnMut(),
     wanted: impl Fn() -> bool,
 ) -> Result<(), String> {
-    // The progress is in the settings of this row. What changed there does not matter,
+    // Earlier versions save in the settings of this row. What changed there does not matter,
     // whoever is told reads it anyway. So only the ID is sent.
     let stream = agent()
         .post(&format!("{server}/v1/spaces/query/subscribe"))
@@ -148,6 +178,7 @@ mod tests {
         });
         let wait = Duration::from_secs(5);
         told.recv_timeout(wait).unwrap();
+        r["device"] = json!("test");
         r["op"] = json!("resume");
         let version = crate::any(r.clone()).unwrap()["version"].take();
         r["op"] = json!("checkpoint");

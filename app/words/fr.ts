@@ -896,8 +896,6 @@ Words.add("fr", {
   "Unreadable Any progress": "Progression illisible dans Any",
   "Settings · {}": "Réglages · {}",
   Saved: "Enregistré",
-  "Missing Any page. Check your workspace.":
-    "La page Any est introuvable. Vérifie ton espace.",
   "Missing save confirmation": "Il manque la confirmation d’enregistrement",
   "Saved in Any · {}": "Enregistré dans Any · {}",
   "Cannot reach Any on port": "Any est injoignable sur le port",

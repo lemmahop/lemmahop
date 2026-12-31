@@ -1,5 +1,6 @@
 """Syncing with Any: the hint, a new account and its recovery words, courses that come along, stopping and starting again."""
 import english
+from saves import NEWS
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -29,12 +30,13 @@ APP = """(()=>{
   const workspace = {
     connect: () => ({ account: 'me', network: 'net', spaces: any.spaces }),
     create: ({ name }) => { any.spaces.push({ id: 'new', name, role: 'owner' }); return { id: 'new', name } },
-    resume: ({ space }) => { if (any.offline) throw 'Cannot reach Any on port 21000.'; return any.rows[space] || null },
+    // Another device has news when its save counts something that this one does not contain.
+    resume: ({ space, saves }) => { if (any.offline) throw 'Cannot reach Any on port 21000.'; return NEWS(any.rows[space], { saves }) },
     checkpoint: ({ space, note, progress, version }) => {
       const row = any.rows[space];
-      if ((row?.version ?? null) !== version) throw 'Changed elsewhere';
-      any.rows[space] = { version: 'v' + ++any.clock, note, progress: { ...progress, missed: !!progress.missed } };
-      return { version: any.rows[space].version } },
+      if ((row?.note ? row.version : null) !== version) throw 'Changed elsewhere';
+      any.rows[space] = { version: note === row?.note ? row.version : 'v' + ++any.clock, note, progress: { ...progress, missed: !!progress.missed } };
+      return { version: note ? any.rows[space].version : null } },
     attach: ({ space, png }) => { const id = 'pic' + ++any.clock; any.files[id] = png; return `any://f/${space}/${id}` },
     image: ({ file }) => { if (!any.files[file]) throw 'Missing'; return 'data:image/png;base64,' + any.files[file] },
     migrateOutline: () => 0,
@@ -61,7 +63,7 @@ def session(work, setup=EMPTY, width=390, language=None, device=""):
         p.set_default_timeout(20000)
         errors = []
         p.on("pageerror", lambda e: errors.append(str(e)))
-        p.add_init_script(APP.replace("SETUP", setup).replace("WORDS", WORDS))
+        p.add_init_script(APP.replace("NEWS", NEWS).replace("SETUP", setup).replace("WORDS", WORDS))
         p.add_init_script(device)
         if language:
             p.add_init_script(f"localStorage.setItem('lemmahop-language', '{language}')")
@@ -200,7 +202,7 @@ def newcomer(p):
 
 
 SHARED = """{bundled:true,own:false,linked:true,spaces:[{id:'g',name:'Study group',role:'writer'},{id:'l',name:'Lemmahop',role:'owner'}],files:{},clock:0,
-  rows:{g:{version:'g0',note:'From the group',progress:{step:0,score:0,k:1,missed:false,reviews:[],courses:[{id:'chance',name:'Chance',done:['x'],pages:[]}]}}}}"""
+  rows:{g:{version:'g0',note:'From the group',progress:{saves:{other:1},step:0,score:0,k:1,missed:false,reviews:[],courses:[{id:'chance',name:'Chance',done:['x'],pages:[]}]}}}}"""
 
 
 def group(p):

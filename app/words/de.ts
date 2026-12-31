@@ -903,8 +903,6 @@ Words.add("de", {
   "Unreadable Any progress": "Der Fortschritt in Any ist nicht lesbar",
   "Settings · {}": "Einstellungen · {}",
   Saved: "Gespeichert",
-  "Missing Any page. Check your workspace.":
-    "Die Seite in Any fehlt. Prüfe deinen Bereich.",
   "Missing save confirmation": "Die Bestätigung für das Speichern fehlt",
   "Saved in Any · {}": "In Any gespeichert · {}",
   "Cannot reach Any on port": "Any ist nicht erreichbar am Port",

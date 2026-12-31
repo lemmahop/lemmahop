@@ -885,8 +885,6 @@ Words.add("tr", {
   "Unreadable Any progress": "Any’deki ilerleme okunamıyor",
   "Settings · {}": "Ayarlar · {}",
   Saved: "Kaydedildi",
-  "Missing Any page. Check your workspace.":
-    "Any’deki sayfa bulunamadı. Alanını kontrol et.",
   "Missing save confirmation": "Kaydedildiğine dair onay gelmedi",
   "Saved in Any · {}": "Any’ye kaydedildi · {}",
   "Cannot reach Any on port": "Any’ye ulaşılamıyor, port",

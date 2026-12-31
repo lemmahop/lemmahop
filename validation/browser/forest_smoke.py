@@ -1,5 +1,6 @@
 """The course map and the ten lessons of the bundled course: move on the map, ask about a passage, solve everything, sync two devices."""
 import english
+from saves import NEWS
 import shelf
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
@@ -31,12 +32,12 @@ CONNECT = """saved => {
   Progress.connect({network:"official", account:"test", space:"s", name:"Study"},
     async (op, data) => {
       if (window.unreachable) throw Error("Cannot reach Any on port 21323");
-      if (op === "resume") return window.remote;
+      if (op === "resume") return NEWS(window.remote, data);
       if (op !== "checkpoint") throw Error(op);
       window.remote = structuredClone({...data, version:crypto.randomUUID()});
-      return window.remote;
+      return { version: data.note ? window.remote.version : null };
     });
-}"""
+}""".replace("NEWS", NEWS)
 
 
 def session(work, width=1180, height=920, storage=None):
