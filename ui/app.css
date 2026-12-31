@@ -1521,6 +1521,11 @@ main > section {
   position: absolute;
   inset: 0;
 }
+/* Buttons move while they are pressed. Then this would only cover the words, and a click on
+   the picture would end beside it. */
+.courseCard .open:active:not(:disabled) {
+  transform: none;
+}
 .courseCard .open strong {
   font: 400 21px/1.2 var(--serif);
 }

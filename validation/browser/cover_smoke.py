@@ -65,6 +65,13 @@ with sync_playwright() as pw:
     bar = p.evaluate("(() => { const far = document.querySelector('#today .far'); return far.firstElementChild.getBoundingClientRect().width / far.getBoundingClientRect().width; })()")
     assert 0.24 < bar < 0.26, bar
 
+    # A click on the picture opens the course, not only one on the words.
+    picture = p.locator("#today .courseCard canvas").first.bounding_box()
+    p.mouse.click(picture["x"] + picture["width"] / 2, picture["y"] + picture["height"] / 2)
+    p.wait_for_selector("#today", state="hidden")
+    p.evaluate("App.go('today')")
+    p.wait_for_selector("#today .courseCard canvas")
+
     # The tutor draws one thing for the whole course, once. The others have no plan and keep their first lesson's.
     p.evaluate("Writer.pump()")
     p.wait_for_function("Courses.get('same-8').scenery?.course")
