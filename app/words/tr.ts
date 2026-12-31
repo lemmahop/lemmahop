@@ -2465,4 +2465,6 @@ Words.add("tr", {
     "Sunucu yanıt veriyor, ama bu bilgisayarın güvendiği güvenli bir bağlantıyla değil. https:// kısmını ve sertifikayı kontrol et.",
   "Completed on {}": "Tamamlandı: {}",
   Finished: "Tamamlananlar",
+  "Look closer": "Yakından bak",
+  "Show all of it (0)": "Tamamını göster (0)",
 });

@@ -2,6 +2,7 @@
 import { Deadlines } from "./deadlines.ts";
 import { h, icon } from "./dom.ts";
 import { Material } from "./material.ts";
+import { Viewer } from "./viewer.ts";
 import { tr } from "./words.ts";
 import type { Course, LessonData, Page } from "./types.ts";
 
@@ -49,6 +50,44 @@ async function page(id: string, number: number, width = 700) {
     await task.destroy();
   }
 }
+// A page that is on the screen can be looked at closely.
+function closely(
+  frame: HTMLElement,
+  canvas: HTMLCanvasElement,
+  source: Page,
+  number: number,
+) {
+  const said = canvas.getAttribute("aria-label") || source.name,
+    named = (el: HTMLCanvasElement) => {
+      el.setAttribute("aria-label", said);
+      el.setAttribute("role", "img");
+      el.style.cssText = "";
+      return el;
+    };
+  Viewer.closer(frame, () => {
+    const copy = h("canvas", { width: canvas.width, height: canvas.height });
+    copy.getContext("2d")!.drawImage(canvas, 0, 0);
+    return {
+      title: said,
+      ratio: canvas.width / canvas.height,
+      content: named(copy),
+      source: h("small", new Text(said)),
+      sharper: async () => {
+        // An iPhone refuses larger pictures than 16 million points.
+        const width = Math.min(
+            3600,
+            Math.sqrt((12e6 * canvas.width) / canvas.height),
+          ),
+          big = await page(
+            source.id,
+            number,
+            width / Math.min(2, devicePixelRatio || 1),
+          );
+        return big && named(big);
+      },
+    };
+  });
+}
 function media(box: HTMLElement, t: LessonData, c: Course) {
   const area = c.areas?.find((a) => a.lessons.some((l) => l.id === t.id)),
     source = c.pages.find(
@@ -65,15 +104,17 @@ function media(box: HTMLElement, t: LessonData, c: Course) {
     ),
   );
   box.append(row);
-  if (source.slides?.[number])
-    box.append(
-      h("img", {
-        alt: label,
-        src: "data:image/jpeg;base64," + source.slides[number],
-        style: "max-width:100%;border-radius:12px;margin-top:12px",
-      }),
-    );
-  else if (number)
+  if (source.slides?.[number]) {
+    const src = "data:image/jpeg;base64," + source.slides[number],
+      img = h("img", { alt: label, src, style: "border-radius:12px" }),
+      frame = h("div", { style: "margin-top:12px" }, img);
+    Viewer.closer(frame, () => ({
+      title: label,
+      ratio: img.naturalWidth / img.naturalHeight || 1,
+      content: h("img", { alt: label, src }),
+    }));
+    box.append(frame);
+  } else if (number)
     Material.original(source.id).then((bytes) => {
       if (!bytes || !row.isConnected) return;
       const show = h(
@@ -85,7 +126,9 @@ function media(box: HTMLElement, t: LessonData, c: Course) {
         try {
           const canvas = await page(source.id, number, box.clientWidth || 700);
           canvas!.setAttribute("aria-label", source.name + ", " + label);
-          box.append(h("figure.figure", { style: "margin-top:12px" }, canvas));
+          const frame = h("div", canvas);
+          closely(frame, canvas!, source, number);
+          box.append(h("figure.figure", { style: "margin-top:12px" }, frame));
           show.remove();
         } catch {
           show.textContent = tr("The original could not be opened");
@@ -177,7 +220,9 @@ async function open(source: Page, where: number | { at: number }) {
     ));
   if (canvas) {
     canvas.setAttribute("aria-label", place.where);
-    body.replaceChildren(canvas);
+    const frame = h("div", canvas);
+    closely(frame, canvas, source, place.number!);
+    body.replaceChildren(frame);
   }
 }
 // A page as a picture for the tutor, base64 without its header.

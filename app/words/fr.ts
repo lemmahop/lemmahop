@@ -2509,4 +2509,6 @@ Words.add("fr", {
     "Le serveur répond, mais pas par une connexion sécurisée à laquelle cet ordinateur fait confiance. Vérifie https:// et le certificat.",
   "Completed on {}": "Terminé le {}",
   Finished: "Terminés",
+  "Look closer": "Regarder de près",
+  "Show all of it (0)": "Tout afficher (0)",
 });

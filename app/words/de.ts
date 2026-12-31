@@ -2514,4 +2514,6 @@ Words.add("de", {
     "Der Server antwortet, aber nicht über eine sichere Verbindung, der dieser Computer vertraut. Prüfe https:// und das Zertifikat.",
   "Completed on {}": "Abgeschlossen am {}",
   Finished: "Geschafft",
+  "Look closer": "Genauer ansehen",
+  "Show all of it (0)": "Alles zeigen (0)",
 });

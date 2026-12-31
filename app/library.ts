@@ -11,6 +11,7 @@ import { Prompts } from "./prompts.ts";
 import { clean, painted } from "./svg.ts";
 import { Theme } from "./theme.ts";
 import { Tutor } from "./tutor.ts";
+import { Viewer } from "./viewer.ts";
 import { tr } from "./words.ts";
 import type { Course, CoursePicture, Step, Work } from "./types.ts";
 
@@ -543,6 +544,7 @@ function show(s: { picture: string; shows: string }): Child {
   frame.style.aspectRatio = String(p.ratio);
   frame.append(
     image(p, s.shows, () => {
+      frame.classList.remove("closer");
       frame.style.aspectRatio = "";
       frame.classList.add("gone");
       frame.replaceChildren(
@@ -551,6 +553,16 @@ function show(s: { picture: string; shows: string }): Child {
       );
     }),
   );
+  Viewer.closer(frame, () => {
+    const content = image(p, s.shows);
+    content.classList.toggle("plain", !!p.plain);
+    return {
+      title: s.shows,
+      ratio: p.ratio,
+      content,
+      source: h("small", credit(p)),
+    };
+  });
   return [frame, h("small.from", credit(p))];
 }
 

@@ -2133,6 +2133,95 @@ body:is(.docked, .noted) main > #lesson {
   max-width: 100%;
   max-height: 560px;
 }
+/* A picture that opens as large as the window. */
+.closer {
+  position: relative;
+}
+.closer > :is(img, canvas) {
+  cursor: zoom-in;
+}
+.closer .look {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  border-color: transparent;
+  background: rgb(20 26 24 / 72%);
+  color: #fff;
+  opacity: 0.85;
+}
+.closer .look:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.original.symbol .look {
+  display: none;
+}
+.stage {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-x pan-y;
+}
+.stage:is(.free, .near) {
+  touch-action: none;
+}
+.stage.near {
+  cursor: grab;
+}
+.stage.near:active {
+  cursor: grabbing;
+}
+.stage .sheet {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+.stage .sheet > :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  background: #fff;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.stage .sheet > .plain {
+  background: var(--panel);
+}
+.viewer {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #0d1210;
+  color: #eef3ef;
+}
+.viewer[open] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.viewerBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 8px max(14px, env(safe-area-inset-right))
+    max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  background: #1a211e;
+}
+.viewerBar :is(button, small, a, output) {
+  color: inherit;
+}
+.viewerBar output {
+  min-width: 56px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
 /* From the library of the course. A symbol takes the colours of the page. */
 .original.plain {
   background: none;

@@ -10,6 +10,7 @@ import { Deadlines } from "./deadlines.ts";
 import { h } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { Material } from "./material.ts";
+import { Viewer } from "./viewer.ts";
 import { Visuals } from "./visuals.ts";
 import { tr } from "./words.ts";
 import type {
@@ -530,6 +531,19 @@ function picture(from: Spot) {
   }
   return cache.get(id)!;
 }
+// Drawn anew from the file, so that small print can be read.
+const fine = (from: Spot, shows: string) =>
+  pdf(from.page, async (doc) => {
+    // An iPhone refuses larger pictures than 16 million points.
+    const width = Math.min(3600, Math.sqrt(12e6 * from.ratio)),
+      { canvas } = await cut(doc, from.at, from.box, width);
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", shows);
+    return canvas as HTMLElement;
+  });
+// A lesson keeps the place in English, whatever the language of the app is.
+const placed = (where: string) =>
+  where.replace(/(Slide|Page)(?= \d+$)/, (word) => tr(word));
 function show(s: OriginalFigure): Child {
   const source = Courses.page(s.from.page),
     img = h("img", { alt: s.shows }),
@@ -538,7 +552,16 @@ function show(s: OriginalFigure): Child {
   picture(s.from)
     .catch(() => "")
     .then((data) => {
-      if (data) return (img.src = data);
+      if (data) {
+        img.src = data;
+        return Viewer.closer(frame, () => ({
+          title: s.shows,
+          ratio: s.from.ratio,
+          content: h("img", { alt: s.shows, src: data }),
+          source: h("small", placed(s.from.where)),
+          sharper: () => fine(s.from, s.shows),
+        }));
+      }
       frame.style.aspectRatio = "";
       frame.classList.add("gone");
       frame.replaceChildren(
@@ -557,9 +580,9 @@ function show(s: OriginalFigure): Child {
         ? h(
             "button.link",
             { onclick: () => Visuals.open(source, { at: s.from.at }) },
-            s.from.where,
+            placed(s.from.where),
           )
-        : s.from.where,
+        : placed(s.from.where),
     ),
   ];
 }

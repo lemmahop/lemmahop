@@ -140,6 +140,47 @@ with sync_playwright() as pw:
     assert "rises steeply" in p.locator("#lesson .original img").first.get_attribute("alt")
     if os.environ.get("SHOTS"):
         p.screenshot(path=os.environ["SHOTS"] + "/figure-lesson.png")
+    # Up close: the wheel zooms to the place under it, the file is drawn finer, and Escape leads back.
+    p.locator("#lesson .original img").first.click()
+    p.wait_for_selector(".viewer[open] .sheet img")
+    size = "(() => { const b = document.querySelector('.viewer .sheet').getBoundingClientRect(); return [b.x, b.y, b.width, b.height] })()"
+    p.wait_for_function("document.querySelector('.viewer').getAnimations().length === 0")
+    small, spot = p.evaluate(size), [700, 300]
+    p.mouse.move(*spot)
+    zoomed = []
+    # Until it is wider than the window it stays in the middle. From then on the place under the mouse does not move.
+    for more in (3, 2):
+        for _ in range(more):
+            p.mouse.wheel(0, -120)
+        p.wait_for_function(f"{size}[2] > {(zoomed or [small])[-1][2]} * 1.3 ** {more}")
+        zoomed.append(p.evaluate(size))
+    before, big = zoomed
+    at = [[(spot[i] - v[i]) / v[i + 2] for i in (0, 1)] for v in zoomed]
+    assert all(abs(x - y) < .005 for x, y in zip(*at)), (at, zoomed)
+    p.wait_for_selector(".viewer .sheet canvas[role=img]")
+    assert p.evaluate("document.querySelector('.viewer .sheet canvas').width") > 3000
+    p.mouse.down()
+    p.mouse.move(spot[0] - 120, spot[1] - 60, steps=4)
+    p.mouse.up()
+    moved = p.evaluate(size)
+    assert abs(big[0] - 120 - moved[0]) < 2 and abs(big[1] - 60 - moved[1]) < 2, (big, moved)
+    if os.environ.get("SHOTS"):
+        p.screenshot(path=os.environ["SHOTS"] + "/figure-close.png")
+    # Never past its edge, and all of it again with a key.
+    p.mouse.down()
+    p.mouse.move(-4000, spot[1], steps=2)
+    p.mouse.up()
+    edge = p.evaluate(size)
+    assert abs(edge[0] + edge[2] - 1100) < 2, edge
+    p.keyboard.press("0")
+    p.wait_for_function(f"Math.abs({size}[2] - {small[2]}) < 1")
+    p.keyboard.press("Escape")
+    p.wait_for_selector(".viewer", state="detached")
+    p.locator("#lesson .original [aria-label='Look closer']").first.click()
+    p.click(".viewer [aria-label='Zoom in (+)']")
+    p.wait_for_function("document.querySelector('.viewer output').textContent === '150 %'")
+    p.click(".viewer [aria-label='Close']")
+    p.wait_for_selector(".viewer", state="detached")
     p.locator("#lesson .from button").first.click()
     p.wait_for_selector("#sourceReader canvas[aria-label='Script.pdf · Page 1']")
     p.click("#sourceReader [aria-label='Close']")

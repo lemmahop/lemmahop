@@ -432,6 +432,7 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 | `app/project.ts`                                  | The project at the end of a course                    |
 | `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                              |
 | `app/cover.ts`                                    | The pictures on the course cards                      |
+| `app/viewer.ts`                                   | Zooming into a picture, on the page and on its own    |
 | `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                              |
 | `app/types.ts`                                    | What a course, a lesson and a step look like          |
 | `site/`                                           | The landing page, with the app in a folder below it   |

@@ -2490,4 +2490,6 @@ Words.add("es", {
     "El servidor responde, pero no con una conexión segura en la que confíe este equipo. Revisa https:// y el certificado.",
   "Completed on {}": "Completado el {}",
   Finished: "Terminados",
+  "Look closer": "Ver de cerca",
+  "Show all of it (0)": "Mostrarlo entero (0)",
 });

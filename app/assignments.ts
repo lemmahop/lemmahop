@@ -9,6 +9,7 @@ import { readMarkdown } from "./markdown.ts";
 import { openPythonNotebook } from "./notebook.ts";
 import { Progress } from "./progress.ts";
 import { courseTutor } from "./studio.ts";
+import { Viewer } from "./viewer.ts";
 import { Words, tr } from "./words.ts";
 import type { Dataset } from "./python.ts";
 import type { Assignment, Course, OriginalFile, Report } from "./types.ts";
@@ -934,7 +935,14 @@ async function viewer(file: OriginalFile, back: () => unknown) {
         const img = el("img");
         img.alt = "Notebook output";
         img.src = "data:image/png;base64," + [png].flat().join("");
-        section.append(img);
+        const frame = el("div", "", "original");
+        frame.append(img);
+        Viewer.closer(frame, () => ({
+          title: tr("Notebook output"),
+          ratio: img.naturalWidth / img.naturalHeight || 1,
+          content: Object.assign(el("img"), { alt: img.alt, src: img.src }),
+        }));
+        section.append(frame);
       }
     }
     body.append(section);
