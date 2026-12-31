@@ -830,6 +830,8 @@ function page(t: LessonData) {
       );
     else if (s.kind === "code") out.push("```\n" + s.code + "\n```");
     else if (s.kind === "tool" && s.shows) out.push(s.shows);
+    else if ((s.kind === "picture" || s.kind === "original") && s.tour)
+      out.push(...s.tour.map((x) => x.text));
     if (s.caption) out.push(s.caption);
   }
   return (

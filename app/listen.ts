@@ -141,7 +141,7 @@ function formula(tex: string, language = "en") {
 
 // --- the words of a page --------------------------------------------------------------------
 const SKIP =
-    "svg,canvas,input,textarea,select,output,kbd,pre,table,iframe,audio,video,script,style,[hidden],[aria-hidden=true],.cm-editor,.katex-html,.actions,.sources,button:not(.option),sup,li > code,figure > :not(.figTitle,.task,figcaption)",
+    "svg,canvas,input,textarea,select,output,kbd,pre,table,iframe,audio,video,script,style,[hidden],[aria-hidden=true],.cm-editor,.katex-html,.actions,.sources,button:not(.option),sup,li > code,figure > :not(.figTitle,.task,figcaption,.tour),.board,.stops > :not(.now),.tour > small",
   BLOCK = /^(?:block|flex|grid|list-item|table)$/;
 interface Line {
   text: string;

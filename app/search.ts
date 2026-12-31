@@ -11,7 +11,7 @@ import { state } from "./state.ts";
 import { Talks } from "./talks.ts";
 import { Visuals } from "./visuals.ts";
 import { Words, fold, tr } from "./words.ts";
-import type { Course, LessonData, Step } from "./types.ts";
+import type { Course, LessonData, Step, Stop } from "./types.ts";
 
 interface Hit {
   title: string;
@@ -43,6 +43,7 @@ function wordsOf(s: Step): string {
               ? [Lesson.asked(s), s.code, Lesson.solution(s), s.why]
               : [x.title, x.task, x.notice, x.caption, x.shows, x.code].concat(
                   cells(x),
+                  (x.tour || []).map((stop: Stop) => stop.text),
                 );
   return parts.filter((p) => typeof p === "string" && p.trim()).join("\n");
 }

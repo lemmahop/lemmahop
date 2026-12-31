@@ -13,6 +13,7 @@ await load(
   "languages",
   "plugins",
   "task",
+  "shapes",
   "lesson",
 );
 const f = (text, values = {}) =>
@@ -353,4 +354,117 @@ test("options may differ in a single symbol or in case", () => {
   ])
     assert.doesNotMatch(String(problem(...pair) || ""), /identical/);
   assert.match(problem("The same.", "The  same"), /identical/);
+});
+
+// --- in a picture ---------------------------------------------------------------------
+const box = (name, x, y, w, h) => ({
+    name,
+    outline: [
+      [x, y],
+      [x + w, y],
+      [x + w, y + h],
+      [x, y + h],
+    ],
+    at: [x + w / 2, y + h / 2],
+  }),
+  heart = [
+    box("heart", 0.1, 0.1, 0.8, 0.8),
+    box("left ventricle", 0.5, 0.4, 0.2, 0.3),
+    box("aorta", 0.4, 0.15, 0.2, 0.1),
+  ],
+  photo = {
+    type: "figure",
+    kind: "picture",
+    picture: "p1",
+    shows: "A heart.",
+  };
+test("a tap belongs to the smallest thing under it, or to what is very near", () => {
+  const at = (x, y) => Shapes.hit(heart, [x, y])?.name;
+  assert.equal(at(0.6, 0.5), "left ventricle");
+  assert.equal(at(0.2, 0.8), "heart");
+  assert.equal(at(0.89, 0.5), "heart");
+  // Just beside the edge, because a finger is not a pen.
+  assert.equal(at(0.915, 0.5), "heart");
+  assert.equal(at(0.95, 0.5), undefined);
+  // A shape with a hole at its side does not hold what lies in the gap.
+  const u = {
+    name: "u",
+    at: [0.1, 0.5],
+    outline: [
+      [0, 0],
+      [0.2, 0],
+      [0.2, 0.8],
+      [0.8, 0.8],
+      [0.8, 0],
+      [1, 0],
+      [1, 1],
+      [0, 1],
+    ],
+  };
+  assert.equal(Shapes.holds(u.outline, [0.5, 0.4]), false);
+  assert.equal(Shapes.holds(u.outline, [0.9, 0.4]), true);
+});
+test("tapping on something says what was hit instead", () => {
+  const s = {
+    type: "check",
+    kind: "spot",
+    prompt: "Tap on the part with the thickest wall.",
+    figure: photo,
+    target: "left ventricle",
+    others: ["aorta"],
+    marks: heart,
+    why: "It pumps through the whole body.",
+    hint: "It is on the right.",
+  };
+  assert.equal(Lesson.problem(s), "");
+  assert.equal(Lesson.grade(s, [0.6, 0.5]).right, true);
+  const wrong = Lesson.grade(s, [0.5, 0.2]);
+  assert.equal(wrong.right, false);
+  assert.match(wrong.why, /aorta.*on the right/);
+  assert.equal(Lesson.grade(s, []).right, false);
+  assert.equal(Lesson.said(s, [0.5, 0.2]), "aorta");
+  assert.equal(Lesson.solution(s), "left ventricle");
+  // Nobody can answer it if the place was never found.
+  assert.ok(Lesson.problem({ ...s, marks: [heart[2]] }));
+  assert.ok(Lesson.problem({ ...s, figure: undefined }));
+});
+test("marked places get their names", () => {
+  const s = {
+    type: "check",
+    kind: "label",
+    prompt: "Name the marked parts.",
+    figure: photo,
+    parts: ["heart", "left ventricle", "aorta"],
+    extra: ["lung"],
+    marks: heart,
+    why: "…",
+    hint: "Start with the largest.",
+  };
+  assert.equal(Lesson.problem(s), "");
+  assert.equal(Lesson.grade(s, [0, 1, 2]).right, true);
+  assert.deepEqual(Lesson.grade(s, [0, 3, 1]).wrong, [1, 2]);
+  assert.deepEqual(Lesson.said(s, [0, 3, null]), [
+    "heart: heart",
+    "left ventricle: lung",
+    "aorta: ?",
+  ]);
+  assert.ok(Lesson.problem({ ...s, extra: ["aorta"] }));
+  assert.ok(Lesson.problem({ ...s, marks: heart.slice(1) }));
+});
+test("a guided look needs texts, and an outlined thing has to be found", () => {
+  const tour = [{ text: "This is it.", show: ["aorta"] }];
+  assert.equal(Lesson.problem({ ...photo, tour }), "");
+  assert.ok(Lesson.problem({ ...photo, tour: [{ show: ["aorta"] }] }));
+  const s = {
+    type: "check",
+    kind: "gap",
+    prompt: "The ___ is outlined.",
+    accept: ["aorta"],
+    why: "…",
+    hint: "…",
+    figure: photo,
+    point: ["aorta"],
+  };
+  assert.ok(Lesson.problem(s));
+  assert.equal(Lesson.problem({ ...s, marks: heart }), "");
 });

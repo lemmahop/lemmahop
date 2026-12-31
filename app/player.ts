@@ -32,6 +32,7 @@ import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
 import { Listen } from "./listen.ts";
+import { Marks } from "./marks.ts";
 import { Memory } from "./memory.ts";
 import { Objection } from "./objection.ts";
 import type { Answer } from "./objection.ts";
@@ -303,6 +304,8 @@ const kinds = {
   explain: "In your own words",
   code: "Write it yourself",
   tool: "Make it work",
+  spot: "Find it in the picture",
+  label: "What is what?",
 };
 // Enter checks the answer. This must not return false: the browser would then
 // throw away every other key, and nobody could type.
@@ -1175,6 +1178,8 @@ interface Control {
   lock(reveal?: boolean): void;
   // The practice tool that the task is done in.
   tool?: Mounted;
+  // Calls it if the picture of the question cannot be shown.
+  gone?(act: () => void): void;
 }
 type Maker<S extends Check> = (
   s: S,
@@ -1519,6 +1524,8 @@ const inputs: Makers = {
       },
     };
   },
+  spot: (s, submit, changed, old) => Marks.spot(s, changed, old),
+  label: (s, submit, changed, old) => Marks.label(s, changed, old),
   tool(s: ToolCheck, submit, changed, old) {
     let state: unknown,
       says = "",
@@ -1945,9 +1952,10 @@ function check(
     ...(s.figure &&
     (again ||
       recall ||
+      s.point ||
       !run?.lesson ||
       !Figures.above(Lesson.steps(run.lesson), s))
-      ? [Blocks.render(s.figure)!]
+      ? [Marks.above(s)].filter((x) => !!x)
       : []),
     prompt,
     ...(Lesson.program(s)
@@ -2283,6 +2291,21 @@ function check(
     );
     done("seen");
   }
+  // Nobody can find anything in a picture that is not here.
+  function unseen() {
+    if (over) return;
+    item.lock(false);
+    notes.replaceChildren(
+      feedback(
+        "plain",
+        "This question needs its picture",
+        [Lesson.solution(s).replace(/\n/g, "\n\n"), s.why]
+          .filter(Boolean)
+          .join("\n\n"),
+      ),
+    );
+    done("seen");
+  }
   // Without the packages of a task there is still something to read.
   function unavailable() {
     item.lock();
@@ -2470,7 +2493,7 @@ function check(
     if (
       good &&
       r.answer !== undefined &&
-      ["choice", "order", "sort"].includes(s.kind)
+      ["choice", "order", "sort", "label", "spot"].includes(s.kind)
     )
       item.show(Lesson.grade(s, r.answer), r.answer);
     item.lock(!good && !guess);
@@ -2521,6 +2544,8 @@ function check(
       known ||= start;
       item.el.addEventListener("failed", absent);
     }
+    item.gone?.(unseen);
+    if (over) return;
     if (!CodeTask.possible(s)) {
       if (!CodeTask.asks(s as CodeCheck)) return unavailable();
       const ask = Plugins.ask(Plugins.needed(s as CodeCheck)!, {
@@ -2562,8 +2587,7 @@ const report = (s: Check, answer: Answer, result: Grading) => {
   if (s.play) return;
   run!.wrong.push({
     prompt: Lesson.asked(s, "___"),
-    thought:
-      s.kind === "choice" ? s.options[answer as number].text : String(answer),
+    thought: [Lesson.said(s, answer)].flat().join(", "),
     why: result.why,
   });
 };
@@ -2590,7 +2614,9 @@ function showBeat() {
   if (!beat) return run!.writing ? keepUp(true) : finish();
   renew(beat);
   const first: HTMLElement[] = [];
-  let example: ReturnType<typeof Blocks.example> | undefined;
+  // What is uncovered or shown one by one before the lesson goes on.
+  let example: ReturnType<typeof Blocks.example> | undefined,
+    tour: ReturnType<typeof Marks.tour> | null = null;
   for (const s of beat.steps) {
     if (s.type === "check") {
       run!.shown = [];
@@ -2605,6 +2631,7 @@ function showBeat() {
     el.classList.add("enter");
     list.append(el);
     first.push(el);
+    if (s.type === "figure") tour = el.querySelector(".tour");
     run!.writing?.page.set(s, el);
   }
   const next = () => {
@@ -2617,13 +2644,21 @@ function showBeat() {
       });
       return;
     }
+    if (tour?.left()) return tour.more();
     step();
   };
   const label = () =>
     controls({
-      label: example?.left() ? "Next line" : goesOn() ? "Continue" : "Finish",
+      label: example?.left()
+        ? "Next line"
+        : tour?.left()
+          ? "Next place"
+          : goesOn()
+            ? "Continue"
+            : "Finish",
       act: next,
     });
+  tour?.addEventListener("stop", () => run?.shown === first && label());
   label();
   run!.shown = first;
   pace();
@@ -4095,7 +4130,12 @@ function readPage() {
           h(
             "details.check",
             h("summary", Blocks.prose(Lesson.asked(s))),
-            h("div", { style: "margin-top:14px" }, Blocks.prose(answer)),
+            h(
+              "div",
+              { style: "margin-top:14px" },
+              Marks.solved(s),
+              Blocks.prose(answer),
+            ),
           ),
         ),
       );

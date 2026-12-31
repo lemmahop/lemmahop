@@ -32,6 +32,7 @@ import { Sources } from "./sources.ts";
 import { state } from "./state.ts";
 import { courseTutor } from "./studio.ts";
 import { CodeTask } from "./task.ts";
+import { Spots } from "./spots.ts";
 import { Tools } from "./tools.ts";
 import { Toolsmith } from "./toolsmith.ts";
 import { Travel } from "./travel.ts";
@@ -518,6 +519,8 @@ const stepsOf = (value: Reply, originals?: Found[]): any[] =>
         originals,
       )
     : [];
+// Its picture still has to be found, or something in it.
+const searched = (s: Step) => !!Library.of(s) || !!Spots.wanted(s).length;
 // The beginning of a lesson whose last step may still be growing. look() gives what a
 // step with a picture became, and nothing while the picture is still being looked for.
 function openingOf(
@@ -534,7 +537,7 @@ function openingOf(
     whole.pop();
   const steps: Step[] = [];
   for (const s of stepsOf({ steps: whole }, originals)) {
-    const there = Library.of(s) ? look(s) : [s];
+    const there = searched(s) ? look(s) : [s];
     if (!there) {
       if (steps.at(-1)?.type === "text") steps.pop();
       break;
@@ -572,6 +575,14 @@ const cardsOf = (value: Reply, originals?: Found[], steps?: Step[]): any[] =>
         steps,
       )
     : [];
+const names = (raw: unknown): string[] => [
+  ...new Set(
+    (Array.isArray(raw) ? raw : [raw])
+      .filter((x) => typeof x === "string")
+      .map((x) => words(x, 60))
+      .filter(Boolean),
+  ),
+];
 // Small habits of models that would fail the format check for no good reason.
 function tidy(s: any): any {
   const t = { ...s };
@@ -585,6 +596,36 @@ function tidy(s: any): any {
           t[k] = JSON.parse(t[k]);
         } catch {}
     t.setup ??= {};
+  }
+  // A guided look needs its texts, and a question only has the picture.
+  if (Array.isArray(t.tour)) {
+    t.tour = t.tour
+      .map((x: any) => ({
+        text: words(x?.text, 700),
+        show: names(x?.show).slice(0, 6),
+      }))
+      .filter((x: any) => x.text)
+      .slice(0, 8);
+    if (!t.tour.length || t.type !== "figure") delete t.tour;
+  } else delete t.tour;
+  delete t.marks;
+  if (t.type === "check") {
+    for (const k of ["point", "others", "parts", "extra"])
+      if (t[k] !== undefined) {
+        t[k] = names(t[k]);
+        if (!t[k].length) delete t[k];
+      }
+    if (t.kind === "spot" && t.others)
+      t.others = t.others.filter((n: string) => n !== t.target);
+    if (t.kind === "label" && t.extra)
+      t.extra = t.extra
+        .filter((n: string) => !t.parts?.includes(n))
+        .slice(0, 2);
+    if (t.point && ["spot", "label"].includes(t.kind)) delete t.point;
+    if (t.figure?.tour) {
+      const { tour, ...rest } = t.figure;
+      t.figure = rest;
+    }
   }
   if (t.figure?.kind === "tool") {
     t.figure = tidy({ ...t.figure, type: "figure" });
@@ -655,7 +696,8 @@ function tidy(s: any): any {
 // Compares the reader's answer with the key. Returns "" when they agree.
 function disagrees(s: Check, said: unknown) {
   // Code is proved by running it, and so is a task in a practice tool.
-  if (s.guess || ["explain", "code", "tool"].includes(s.kind)) return "";
+  if (s.guess || ["explain", "code", "tool", "spot", "label"].includes(s.kind))
+    return "";
   const p = Lesson.plain,
     parts = String(said)
       .split(/\s*[|\n]\s*/)
@@ -930,7 +972,7 @@ async function draft(
   anew();
   const value: Reply = await Tutor.json(
     {
-      ...Prompts.lesson(input),
+      ...Prompts.lesson({ ...input, sees: Tutor.sees() }),
       ...image,
       kind: "write",
       signal,
@@ -974,7 +1016,7 @@ async function written(
   let steps: Step[] = stepsOf(value, originals);
   // The questions for later may ask about the same ones, or for more.
   let later: Step[] = cardsOf(value, originals, steps);
-  if (input.find && [...steps, ...later].some(Library.of))
+  if (input.find && [...steps, ...later].some(searched))
     [steps, later] = await input.find([steps, later], { signal, report });
   let cards = later.filter(
     (s): s is Check => s.type === "check" && !Lesson.problem(s),
@@ -1023,6 +1065,7 @@ async function written(
           facts,
           originals,
           tools,
+          points: !!input.find && Tutor.sees(),
         }),
         ...image,
         kind: "write",
@@ -1039,7 +1082,7 @@ async function written(
       if (c.remove) drop.add(i);
       else if (c.step) {
         const { at, later, ...rest } = c.step,
-          [next] = Figures.place(
+          placed = Figures.place(
             [
               tidy({
                 ...rest,
@@ -1049,7 +1092,12 @@ async function written(
             originals,
             all,
           );
-        if (!Lesson.problem(next)) {
+        // A new picture, or something else in it, has to be found first.
+        const [next] =
+          input.find && placed.some(searched)
+            ? (await input.find([placed], { signal, report }))[0]
+            : placed;
+        if (next && !Lesson.problem(next)) {
           all[i] = next;
           changed.add(i);
         }
@@ -1172,8 +1220,14 @@ const workshop = (
 ): ToolOffer => ({
   tools: c.tools,
   library: Library.guides(c),
-  find: (parts, work) =>
-    Library.fill(Courses.get(c.id) ? c.id : c, parts, work),
+  find: async (parts, work) =>
+    Spots.mark(
+      await Library.fill(Courses.get(c.id) ? c.id : c, parts, work),
+      work,
+      ((Courses.get(c.id) || c).areas || []).flatMap((a) =>
+        a.lessons.flatMap((t) => [...Lesson.steps(t), ...Lesson.cards(t)]),
+      ),
+    ),
   ...(orders && Toolsmith.may(c, row.id)
     ? {
         build: async (order: unknown, work: Work) => {
@@ -1702,7 +1756,8 @@ async function questions(
         delete step.guess;
         if (
           !t ||
-          step.kind === "tool" ||
+          ["tool", "spot", "label"].includes(step.kind) ||
+          step.point ||
           Lesson.problem(step) ||
           Recall.asked(c, t).includes(step.prompt) ||
           seen.has(step.prompt)

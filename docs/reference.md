@@ -203,6 +203,8 @@ Some things have to be seen as they are: the look of a tantalum capacitor, the c
 - When a lesson or a practice tool needs a picture, the tutor says what to look for. The app searches [Wikimedia Commons](https://commons.wikimedia.org/) and puts the results on one numbered sheet. The tutor looks at the sheet, chooses, and describes what is really on the picture. If nothing holds all of the words, the app looks for the name of the thing alone. If nothing fits, it draws a symbol itself. A tutor that cannot see pictures only has titles and descriptions to go by.
 - A lesson about the parts of a real thing, such as a board game or an instrument, shows the whole of it before the first question.
 - What no search can find is drawn for the step: the circuit with its values, the forces on a body, a construction in geometry. The tutor looks at its drawing once more, with a ruler beside it, and corrects what is wrong before the lesson is tested.
+- In a guided look the lesson goes through a picture place by place: what it is about is outlined, has its name beside it and comes closer. **Cover the names** turns all of them into question marks, to try which ones you still know. Questions can work in the picture too: say what is outlined, tap on the part that does something, or give marked places their names. A name that is printed in the picture is covered then. This works with figures from your own material as well.
+- The tutor finds the outlines by looking at the picture itself (`app/spots.ts`). A second request sees only the outlines and says what is inside each one. What was not found, or what the second look doubts, is left out together with the question about it. It needs a tutor that can see pictures. Without one, the texts of a guided look stand beside the plain picture.
 - Only files in the public domain or under CC0, CC BY and CC BY-SA are used. Author, source and licence stand below every picture.
 - Symbols are stored in the course as small SVG drawings. `app/svg.ts` keeps only shapes and text of them, never scripts or links, and turns black into the text colour, so they fit light and dark. Photos stay on Commons. The app stores a copy on the device when it first shows one, and shows the description if it cannot be loaded.
 - Practice tools can place pictures from the library as parts or as a background.
@@ -435,6 +437,7 @@ The window is Tauri, the core is Rust, and the page is TypeScript without a fram
 | `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                                              |
 | `app/cover.ts`                                    | The pictures on the course cards                                      |
 | `app/viewer.ts`                                   | Zooming into a picture, on the page and on its own                    |
+| `app/marks.ts`, `app/spots.ts`, `app/shapes.ts`   | Outlines, names and questions in a picture, and how they are found    |
 | `app/conflicts.ts`, `app/choice.ts`               | What two devices changed in different ways, and the question about it |
 | `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                                              |
 | `app/types.ts`                                    | What a course, a lesson and a step look like                          |

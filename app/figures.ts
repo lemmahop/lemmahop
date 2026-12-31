@@ -11,6 +11,7 @@ import { h } from "./dom.ts";
 import type { Child } from "./dom.ts";
 import { Material } from "./material.ts";
 import { Viewer } from "./viewer.ts";
+import type { Picture } from "./viewer.ts";
 import { Visuals } from "./visuals.ts";
 import { tr } from "./words.ts";
 import type {
@@ -495,6 +496,12 @@ function above(steps: Step[], s: Check) {
   );
 }
 const key = (p?: Spot) => p && [p.page, p.at, ...p.box].join();
+// Outlines mean nothing in a text.
+const plain = (s: any) => {
+  if (!s?.marks) return s;
+  const { marks, ...rest } = s;
+  return rest;
+};
 // And back again, for a tutor that repairs or tests the lesson.
 function number(steps: Step[], figures: Found[] = []): Step[] {
   const brief = ({ from, ...rest }: OriginalFigure) => ({
@@ -502,7 +509,7 @@ function number(steps: Step[], figures: Found[] = []): Step[] {
     number: figures.findIndex((f) => key(f) === key(from)) + 1 || undefined,
     where: from?.where,
   });
-  return steps.map((s: any) =>
+  return steps.map(plain).map((s: any) =>
     drawn(s)
       ? brief(s)
       : (s as Check)?.type === "check" && drawn(s.figure)
@@ -544,6 +551,31 @@ const fine = (from: Spot, shows: string) =>
 // A lesson keeps the place in English, whatever the language of the app is.
 const placed = (where: string) =>
   where.replace(/(Slide|Page)(?= \d+$)/, (word) => tr(word));
+const origin = (from: Spot): Child => {
+  const source = Courses.page(from.page);
+  return source
+    ? h(
+        "button.link",
+        { onclick: () => Visuals.open(source, { at: from.at }) },
+        placed(from.where),
+      )
+    : placed(from.where);
+};
+const view = ({
+  from,
+  shows,
+}: Pick<OriginalFigure, "from" | "shows">): Picture => ({
+  shows,
+  ratio: from.ratio,
+  kind: "original",
+  data: () => picture(from).catch(() => ""),
+  async load() {
+    const src = await picture(from).catch(() => "");
+    return src ? h("img", { alt: shows, src }) : null;
+  },
+  source: () => origin(from),
+  sharper: () => fine(from, shows),
+});
 function show(s: OriginalFigure): Child {
   const source = Courses.page(s.from.page),
     img = h("img", { alt: s.shows }),
@@ -572,19 +604,7 @@ function show(s: OriginalFigure): Child {
         ),
       );
     });
-  return [
-    frame,
-    h(
-      "small.from",
-      source
-        ? h(
-            "button.link",
-            { onclick: () => Visuals.open(source, { at: s.from.at }) },
-            placed(s.from.where),
-          )
-        : placed(s.from.where),
-    ),
-  ];
+  return [frame, h("small.from", origin(s.from))];
 }
 export const Figures = {
   offer,
@@ -592,6 +612,7 @@ export const Figures = {
   number,
   above,
   of,
+  view,
   show,
   used,
   regions,

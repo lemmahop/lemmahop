@@ -2555,4 +2555,23 @@ Words.add("fr", {
   "The page is larger than 5 MB.": "La page dépasse 5 Mo.",
   "The connection broke off. Try again.":
     "La connexion a été interrompue. Réessaie.",
+  "This is “{}”.": "C’est « {} ».",
+  "There is something else here.": "Il y a autre chose ici.",
+  "another place": "un autre endroit",
+  "Check the marked names again.": "Vérifie encore une fois les noms marqués.",
+  "Find it in the picture": "Trouve-le dans l’image",
+  "What is what?": "Qu’est-ce que c’est ?",
+  "This question needs its picture": "Cette question a besoin de son image",
+  "Next place": "Endroit suivant",
+  "Place {} of {}": "Endroit {} sur {}",
+  "The picture is not on this device right now.":
+    "L’image n’est pas sur cet appareil pour le moment.",
+  "Which names do you still know? Press a question mark to check.":
+    "Quels noms connais-tu encore ? Appuie sur un point d’interrogation pour vérifier.",
+  "Show the names": "Afficher les noms",
+  "Cover the names": "Cacher les noms",
+  "{} Move the pin with the arrow keys.":
+    "{} Déplace le repère avec les flèches du clavier.",
+  Names: "Noms",
+  "Looking closely at a picture": "Examen d’une image",
 });

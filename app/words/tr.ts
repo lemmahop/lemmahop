@@ -2509,4 +2509,22 @@ Words.add("tr", {
     "PDF 60 MB’tan büyük. Dosya olarak kaydet ve dosyayı ekle.",
   "The page is larger than 5 MB.": "Sayfa 5 MB’tan büyük.",
   "The connection broke off. Try again.": "Bağlantı koptu. Tekrar dene.",
+  "This is “{}”.": "Bu, “{}”.",
+  "There is something else here.": "Burada başka bir şey var.",
+  "another place": "başka bir yer",
+  "Check the marked names again.": "İşaretli adlara bir daha bak.",
+  "Find it in the picture": "Resimde bul",
+  "What is what?": "Hangisi hangisi?",
+  "This question needs its picture": "Bu soru için resim gerekli",
+  "Next place": "Sonraki yer",
+  "Place {} of {}": "Yer {}/{}",
+  "The picture is not on this device right now.":
+    "Resim şu anda bu cihazda yok.",
+  "Which names do you still know? Press a question mark to check.":
+    "Hangi adları hâlâ biliyorsun? Kontrol etmek için bir soru işaretine bas.",
+  "Show the names": "Adları göster",
+  "Cover the names": "Adları kapat",
+  "{} Move the pin with the arrow keys.": "{} İşareti ok tuşlarıyla taşı.",
+  Names: "Adlar",
+  "Looking closely at a picture": "Resme yakından bakılıyor",
 });

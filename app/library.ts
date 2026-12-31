@@ -12,8 +12,9 @@ import { clean, painted } from "./svg.ts";
 import { Theme } from "./theme.ts";
 import { Tutor } from "./tutor.ts";
 import { Viewer } from "./viewer.ts";
+import type { Picture } from "./viewer.ts";
 import { tr } from "./words.ts";
-import type { Course, CoursePicture, Step, Work } from "./types.ts";
+import type { Course, CoursePicture, Step, Stop, Work } from "./types.ts";
 
 // What somebody asks for.
 export interface Want {
@@ -468,7 +469,11 @@ async function fill(
     const f = of(s);
     if (!f) return [s];
     const p = one(f);
-    if (!p) return [];
+    // What was said about it is worth reading without it.
+    if (!p)
+      return s === f && s.tour
+        ? s.tour.map((x: Stop) => ({ type: "text", text: x.text }))
+        : [];
     const figure = {
       type: "figure",
       kind: "picture",
@@ -476,12 +481,13 @@ async function fill(
       shows: p.shows,
     };
     if (s !== f) return [{ ...s, figure }];
-    const { title, caption } = s;
+    const { title, caption, tour } = s;
     return [
       {
         ...figure,
         ...(title ? { title } : {}),
         ...(caption ? { caption } : {}),
+        ...(tour ? { tour } : {}),
       },
     ];
   };
@@ -534,6 +540,27 @@ function credit(p: CoursePicture): Child {
       ? " · " + tr("colours changed")
       : "",
   ];
+}
+function view(s: { picture: string; shows: string }): Picture | null {
+  const p = get(s.picture);
+  if (!p) return null;
+  const data = async () => {
+    if (p.svg) return painted({ svg: p.svg, ratio: p.ratio, plain: !!p.plain });
+    return p.file ? photo(p.file).catch(() => "") : "";
+  };
+  return {
+    shows: s.shows,
+    ratio: p.ratio,
+    kind: p.kind,
+    data,
+    async load() {
+      if (!p.svg && !(await data())) return null;
+      const img = image(p, s.shows);
+      img.classList.toggle("plain", !!p.plain);
+      return img;
+    },
+    source: () => credit(p),
+  };
 }
 function show(s: { picture: string; shows: string }): Child {
   const p = get(s.picture);
@@ -640,6 +667,7 @@ export const Library = {
   fill,
   having,
   of,
+  view,
   show,
   image,
   credit,

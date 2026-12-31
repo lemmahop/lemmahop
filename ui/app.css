@@ -2169,6 +2169,12 @@ body:is(.docked, .noted) main > #lesson {
 .stage.near:active {
   cursor: grabbing;
 }
+/* The page measures it right after moving it, so nothing here may take time, not even
+   the moment that less motion takes. */
+.stage .sheet,
+.stage .tag {
+  transition: none !important;
+}
 .stage .sheet {
   position: absolute;
   left: 0;
@@ -2221,6 +2227,280 @@ body:is(.docked, .noted) main > #lesson {
   min-width: 56px;
   text-align: center;
   font-variant-numeric: tabular-nums;
+}
+/* Things in a picture that are outlined, named, covered or tapped on. */
+.board {
+  position: relative;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.board .stage {
+  width: 100%;
+  aspect-ratio: var(--ratio);
+  min-height: 230px;
+  max-height: min(54vh, 480px);
+  border-radius: 10px;
+  background: #fff;
+}
+.board.symbol .stage,
+.board.diagram .stage {
+  background: var(--panel);
+}
+.board.gone {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.board .picture {
+  width: 100%;
+  height: 100%;
+}
+.board .picture > :is(img, canvas) {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.board .picture > canvas,
+.board .picture > img:not(.plain) {
+  background: #fff;
+}
+.board .marks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.board .marks path {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.board .marks .dark {
+  fill: rgb(12 18 16 / 46%);
+}
+.board .marks .halo {
+  stroke: #fff;
+  stroke-width: 6px;
+}
+.board .marks .line {
+  stroke: var(--ink);
+  stroke-width: 3px;
+}
+:is(.board, .chips) .c0 {
+  --ink: #d6153f;
+}
+:is(.board, .chips) .c1 {
+  --ink: #0b57d0;
+}
+:is(.board, .chips) .c2 {
+  --ink: #0b7a3b;
+}
+:is(.board, .chips) .c3 {
+  --ink: #8e24aa;
+}
+:is(.board, .chips) .c4 {
+  --ink: #b45309;
+}
+:is(.board, .chips) .c5 {
+  --ink: #0e7490;
+}
+.board .right,
+.board [data-state="right"] {
+  --ink: #0b7a3b;
+}
+.board .wrong,
+.board [data-state="wrong"] {
+  --ink: #c0152f;
+}
+.board .marks .wrong {
+  stroke-dasharray: 7 5;
+}
+.board .tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.board .tag {
+  min-height: 0;
+  position: absolute;
+  padding: 2px 9px;
+  border: 2px solid #fff;
+  border-radius: 9px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 14px/1.35 var(--sans);
+  white-space: nowrap;
+  box-shadow: 0 1px 5px rgb(0 0 0 / 35%);
+  pointer-events: auto;
+}
+.board .tag.name {
+  left: 0;
+  top: 0;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board .tag.dot {
+  box-sizing: border-box;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.board button.tag:hover:not(:disabled) {
+  background: var(--ink);
+}
+.board button.tag.dot:active:not(:disabled) {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+/* A finger needs more room than the circle takes. */
+.board button.tag::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.board button.tag.name {
+  overflow: visible;
+}
+.board [data-state="now"] {
+  outline: 3px solid var(--amber);
+  outline-offset: 2px;
+}
+.board .cover {
+  position: absolute;
+  border-radius: 3px;
+  background: #8b9591;
+}
+.board .pin {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: rgb(214 21 63 / 55%);
+  box-shadow:
+    0 0 0 2px #d6153f,
+    0 1px 6px rgb(0 0 0 / 50%);
+  transform: translate(-50%, -50%);
+}
+.board .zoomKeys {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+.board .zoomKeys button {
+  border-color: transparent;
+  background: rgb(20 26 24 / 72%);
+  color: #fff;
+}
+.board .zoomKeys button:disabled {
+  display: none;
+}
+.spotTask .stage:not(.near) {
+  cursor: crosshair;
+}
+.figure:has(.tour) {
+  scroll-margin-top: 76px;
+}
+.tour .stops {
+  display: grid;
+  margin-bottom: 12px;
+}
+.tour .stops > div {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.tour .stops > .now {
+  visibility: visible;
+}
+.tour .stops p:last-child {
+  margin-bottom: 0;
+}
+.tourBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+}
+.tourBar > :last-child {
+  margin-left: auto;
+  padding-inline: 10px;
+}
+.tourBar .icon {
+  width: 36px;
+  padding: 0;
+}
+.tourBar .dots {
+  display: flex;
+}
+.tourBar .dots button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tourBar .dots button::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--line);
+}
+.tourBar .dots [aria-current="true"]::before {
+  background: var(--moss);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.chips button:disabled {
+  opacity: 1;
+}
+.chips button:disabled:not([aria-pressed="true"]) {
+  opacity: 0.5;
+}
+.chips b {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: -3px 8px -3px -6px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+}
+.chips [data-state="wrong"] b {
+  --ink: #c0152f;
+}
+.chips [data-state="right"] b {
+  --ink: #0b7a3b;
+}
+.chips [data-state="wrong"] {
+  border-color: var(--berry);
+}
+.chips [data-state="right"] {
+  border-color: var(--moss);
 }
 /* From the library of the course. A symbol takes the colours of the page. */
 .original.plain {

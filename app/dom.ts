@@ -114,6 +114,7 @@ export function woven(text: string, ...parts: Node[]): Child[] {
 export const icon = (() => {
   const paths = {
     back: "M15 5l-7 7 7 7",
+    next: "M9 5l7 7-7 7",
     close: "M6 6l12 12M18 6L6 18",
     gear: "M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6",
     notes: "M6 4h9l4 4v12H6zM9 12h7M9 16h5",

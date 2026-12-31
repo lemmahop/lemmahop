@@ -58,7 +58,7 @@ TUTOR = """(()=>{
       check('At which load in percent does the curve end?',100,{figure:1}),
       {type:'figure',kind:'original',number:7,shows:'There is no such figure.'},
       say('It gets steep.'),check('How many curves are there?',1,{figure:1}),check('Which number is on the left?',0,{figure:5}),explain],
-    cards:[check('At the right end, what is the load in percent?',100,{figure:1}),explain]};
+    cards:[check('At the right end, what is the load in percent?',100,{figure:1}),explain,check('How many lines are outlined?',1,{figure:1,point:['curve']})]};
   window.__TAURI__={core:{Channel:class{},invoke:async(cmd,data)=>{
     if(cmd==='tutor_tools')return {claude:'1.0',codex:null};
     if(cmd==='identity')return data.action==='bundled'?false:'none';
@@ -66,6 +66,8 @@ TUTOR = """(()=>{
     const r=data.request;calls.push(r);
     if(old&&r.image)throw JSON.stringify({code:'failed',message:'Update Claude Code to send pictures.'});
     const value=r.system.startsWith('You write lessons')?(r.image?lesson:{...lesson,steps:lesson.steps.filter(s=>!s.number)})
+      :r.system.startsWith('You find things')?{found:[{name:'curve',sees:'red',at:[70,40],outline:[[20,60],[80,20],[90,20],[60,70]]}]}
+      :r.system.startsWith('You check outlines')?{checks:[{n:1,inside:'red',ok:true,readable:false}]}
       :r.system.startsWith('You repair')?{changes:[{at:5,remove:true}]}
       :{errors:[],checks:JSON.parse(r.prompt.split('\\n')[1]).steps?.filter(s=>s.type==='check').map(s=>({step:s.step,answer:s.kind==='explain'?'room':({'At':'100','How':'1','Wh':'0'})[s.prompt.slice(0,2)]??(s.prompt.startsWith('How')?'1':'100'),doubt:''}))||[]};
     return {answer:JSON.stringify(value),data:value,usage:{input:1,output:1}}}}};
@@ -128,6 +130,10 @@ with sync_playwright() as pw:
     assert .25 < x < .34 and .18 < y < .24 and .68 < x + w < .76 and .53 < y + h < .56, figure["from"]
     assert [s.get("number") for s in made["steps"]] == [None] * len(made["steps"]) and made["cards"][0]["figure"]["from"] == figure["from"]
     assert "caption" in figure and "caption" not in made["cards"][0]["figure"]
+    # Something in a figure can be outlined as well. The tutor that looks for it gets the figure alone.
+    [point] = [s for s in made["cards"] if s.get("point")]
+    look = p.evaluate("calls.find((r) => r.system.startsWith('You find things'))")
+    assert point["figure"]["from"] == figure["from"] and [m["name"] for m in point["marks"]] == ["curve"] and base64.b64decode(look["image"])[:3] == b"\xff\xd8\xff" and look["image"] != asked["image"], point
     # In the lesson the red curve is really there.
     p.evaluate("App.go('lesson', { course: 'q', lesson: 'l1', fresh: true })")
     p.wait_for_selector("#lesson")

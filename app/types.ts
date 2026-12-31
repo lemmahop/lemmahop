@@ -41,6 +41,23 @@ export interface Spot {
   ratio: number;
   where: string;
 }
+// Something in a picture that has a name: its outline and a point that lies on it, as
+// shares of the picture. "label" is where the picture itself says the name.
+export interface Mark {
+  name: string;
+  outline: [number, number][];
+  at: [number, number];
+  label?: [number, number, number, number];
+}
+// One stop of a guided look at a picture, and the names of what it is about.
+export interface Stop {
+  text: string;
+  show: string[];
+}
+interface Guided {
+  tour?: Stop[];
+  marks?: Mark[];
+}
 export type OriginalFigure = FigureBase & {
   kind: "original";
   from: Spot;
@@ -59,9 +76,9 @@ interface ToolUse {
 export type FigureStep = FigureBase &
   (
     | (ToolUse & { state?: any })
-    | { kind: "original"; from: Spot; shows: string }
+    | ({ kind: "original"; from: Spot; shows: string } & Guided)
     // From the library of the course, see library.ts.
-    | { kind: "picture"; picture: string; shows: string }
+    | ({ kind: "picture"; picture: string; shows: string } & Guided)
     | { kind: "flow"; items: string[] }
     | { kind: "bars"; bars: Bar[]; unit?: string; max?: number }
     | { kind: "table"; head: string[]; rows: string[][] }
@@ -140,6 +157,10 @@ interface CheckBase {
   // Asked before anything was explained. A wrong answer costs nothing.
   guess?: boolean;
   figure?: FigureStep;
+  // What is outlined in its picture, without a name.
+  point?: string[];
+  // Where the things are that this question is about.
+  marks?: Mark[];
   // The program that the question is about. In a gap it holds the place to write.
   code?: string;
   lang?: string;
@@ -198,8 +219,22 @@ export type ToolCheck = CheckBase & ToolUse & { goal: any; solved: any };
 // A practice tool in any of its three roles.
 export type ToolStep =
   Extract<FigureStep, { kind: "tool" }> | TryToolStep | ToolCheck;
+// "Tap on …", in the picture itself. "others" are things that people mix up with it.
+export type SpotCheck = CheckBase & {
+  kind: "spot";
+  target: string;
+  others?: string[];
+};
+// Marked places in a picture that need their names. "extra" fits nowhere.
+export type LabelCheck = CheckBase & {
+  kind: "label";
+  parts: string[];
+  extra?: string[];
+};
 export type Check =
   | ToolCheck
+  | SpotCheck
+  | LabelCheck
   | ChoiceCheck
   | NumberCheck
   | OrderCheck

@@ -30,7 +30,7 @@ function said(s: Check, answer: any): string {
     return s.items
       .map((x, i) => x.text + ": " + (s.bins[answer[i]] ?? "–"))
       .join(" | ");
-  return String(answer);
+  return [Lesson.said(s, answer)].flat().join(" | ");
 }
 // The same answer to the corrected question, whose options may stand elsewhere.
 function moved(old: Check, next: Check, answer: any): Answer | null {

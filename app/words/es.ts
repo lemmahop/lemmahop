@@ -2536,4 +2536,23 @@ Words.add("es", {
   "The page is larger than 5 MB.": "La página supera los 5 MB.",
   "The connection broke off. Try again.":
     "La conexión se cortó. Inténtalo de nuevo.",
+  "This is “{}”.": "Esto es «{}».",
+  "There is something else here.": "Aquí hay otra cosa.",
+  "another place": "otro lugar",
+  "Check the marked names again.": "Revisa otra vez los nombres marcados.",
+  "Find it in the picture": "Encuéntralo en la imagen",
+  "What is what?": "¿Qué es cada cosa?",
+  "This question needs its picture": "Esta pregunta necesita su imagen",
+  "Next place": "Siguiente lugar",
+  "Place {} of {}": "Lugar {} de {}",
+  "The picture is not on this device right now.":
+    "La imagen no está ahora en este dispositivo.",
+  "Which names do you still know? Press a question mark to check.":
+    "¿Qué nombres recuerdas? Pulsa un signo de interrogación para comprobarlo.",
+  "Show the names": "Mostrar los nombres",
+  "Cover the names": "Tapar los nombres",
+  "{} Move the pin with the arrow keys.":
+    "{} Mueve la marca con las flechas del teclado.",
+  Names: "Nombres",
+  "Looking closely at a picture": "Mirar una imagen de cerca",
 });

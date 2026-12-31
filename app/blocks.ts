@@ -7,6 +7,7 @@ import { Library } from "./library.ts";
 import { Figures } from "./figures.ts";
 import { Formula } from "./formula.ts";
 import { readMarkdown } from "./markdown.ts";
+import { Marks } from "./marks.ts";
 import { Scenes } from "./scenes.ts";
 import { Tools } from "./tools.ts";
 import { Words, tr } from "./words.ts";
@@ -151,11 +152,11 @@ function figure(s: FigureStep) {
       case "scene":
         return scene(s);
       case "original":
-        return Figures.show(s);
+        return Marks.guided(s) ? Marks.tour(s) : Figures.show(s);
       case "tool":
         return Tools.figure(s);
       case "picture":
-        return Library.show(s);
+        return Marks.guided(s) ? Marks.tour(s) : Library.show(s);
     }
   };
   return h(

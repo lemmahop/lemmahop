@@ -1,10 +1,10 @@
 // A picture to look at closely: with two fingers, the wheel, the mouse or the keys.
 // Everything lies on one sheet that grows and moves, so marks on it stay in their place.
 import { h, icon } from "./dom.ts";
+import type { Child } from "./dom.ts";
+import type { Box } from "./shapes.ts";
 import { tr } from "./words.ts";
 
-// Left, top, width and height as shares of the picture.
-export type Box = [number, number, number, number];
 const clamp = (x: number, low: number, high: number) =>
   Math.min(high, Math.max(low, x));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -15,7 +15,7 @@ export interface Stage {
   // 1 shows all of it.
   zoom(by: number, x?: number, y?: number): void;
   // Fills the view with one part of it, or shows all of it again.
-  to(box?: Box | null): void;
+  to(box?: Box | null, most?: number): void;
   level(): number;
 }
 const MOST = 12;
@@ -182,7 +182,7 @@ export function stage(
     sheet,
     level: () => view.k,
     zoom: (by, x, y) => go(after(by, x, y)),
-    to(box) {
+    to(box, most = 5) {
       if (!box) return go({ k: 1, x: 0.5, y: 0.5 });
       const { w, tall, wide, high } = base(),
         [x, y, bw, bh] = box;
@@ -195,7 +195,7 @@ export function stage(
               tall / (high * Math.max(bh, 0.02)),
             ),
           1,
-          5,
+          Math.max(1, most),
         ),
         x: x + bw / 2,
         y: y + bh / 2,
@@ -204,6 +204,18 @@ export function stage(
   };
 }
 
+// A picture of a lesson, wherever it is from.
+export interface Picture {
+  shows: string;
+  ratio: number;
+  // Its own element each time, and null if this device does not have it.
+  load(): Promise<HTMLElement | null>;
+  // As data, for the tutor.
+  data(): Promise<string>;
+  source: () => Child;
+  sharper?: () => Promise<HTMLElement | null>;
+  kind: string;
+}
 export interface Look {
   title: string;
   ratio: number;

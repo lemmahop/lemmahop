@@ -6,12 +6,13 @@
 //   figure    flow | bars | table | cases | code | scene | tool
 //   try       plot | bars | cases | neighbors | tool, something to change and watch
 //   example   a worked example that is uncovered line by line
-//   check     choice | number | order | sort | gap | code | tool | explain
+//   check     choice | number | order | sort | gap | code | tool | spot | label | explain
 //   do        something to try in the app itself, only in the course about it
 import { Formula } from "./formula.ts";
 import { Languages } from "./languages.ts";
 import { Scenes } from "./scenes.ts";
-import { Words, fold } from "./words.ts";
+import { Shapes } from "./shapes.ts";
+import { Words, fold, tr } from "./words.ts";
 import type {
   Bar,
   Check,
@@ -70,6 +71,14 @@ const positional =
 // tutor for a repair, and the tests run them over all bundled lessons.
 type Choice = ChoiceCheck["options"][number];
 type Rules = Record<string, (s: any) => string | boolean>;
+const guided = (s: any) =>
+  !s.tour ||
+  list(
+    s.tour,
+    1,
+    8,
+    (x) => text(x?.text, 700) && list(x.show, 0, 6, (n) => text(n, 60)),
+  );
 const figures: Rules = {
   flow: (s) =>
     list(s.items, 2, 6, (x) => text(x, 90)) || "needs 2–6 short items",
@@ -96,10 +105,10 @@ const figures: Rules = {
   cases: (s) => cases(s),
   code: (s) => text(s.code, 1400) || "needs code of up to 1,400 characters",
   original: (s) =>
-    (text(s.shows, 1500) && list(s.from?.box, 4, 4, number)) ||
+    (text(s.shows, 1500) && list(s.from?.box, 4, 4, number) && guided(s)) ||
     "needs the number of a figure from the material and what it shows",
   picture: (s) =>
-    (text(s.picture, 80) && text(s.shows, 1500)) ||
+    (text(s.picture, 80) && text(s.shows, 1500) && guided(s)) ||
     "needs a picture from the library of the course",
   scene: (s) => !Scenes || Scenes.valid(s.scene) || "has an invalid drawing",
   tool: practice,
@@ -369,10 +378,29 @@ const checks: Rules = {
       return "needs a goal as an object, as the guide of the tool says";
     return data(s.solved) || "needs “solved”, a state that reaches the goal";
   },
+  spot: (s) =>
+    (text(s.target, 60) && found(s, [s.target])) ||
+    "needs a picture and the name of something in it as “target”",
+  label: (s) =>
+    (list(s.parts, 3, 8, (x) => text(x, 60)) &&
+      new Set(names(s)).size === names(s).length &&
+      found(s, s.parts)) ||
+    "needs a picture and 3–8 different names of things in it as “parts”",
   explain: (s) =>
     (text(s.answer, 900) && list(s.points, 1, 5, (x) => text(x, 220))) ||
     "needs a model answer and 1–5 key points",
 };
+// Has the picture of this question everything that it asks for?
+const found = (s: any, wanted: string[]) =>
+  ["original", "picture"].includes(s.figure?.kind) &&
+  wanted.every((name) =>
+    s.marks?.some((m: any) => m?.name === name && Shapes.valid(m)),
+  );
+// All names to choose from. They keep this order, because an answer counts by it.
+const names = (s: { parts: string[]; extra?: string[] }) => [
+  ...s.parts,
+  ...(s.extra || []),
+];
 // What the page can notice by itself.
 const deeds = ["pip", "word", "leave", "mind"];
 function problem(s: any): string {
@@ -409,6 +437,8 @@ function problem(s: any): string {
     if (!text(s.prompt, 900)) return "needs a question";
     if (program(s) !== undefined && !text(s.code, 1500))
       return "needs its program as text of up to 1,500 characters";
+    if (s.point?.length && !found(s, s.point))
+      return "needs a picture in which “point” can be found";
     const r = checks[s.kind] ? said(checks[s.kind](s)) : "has an unknown kind";
     return (
       r ||
@@ -808,6 +838,33 @@ function grade(s: Check, answer: any): Grading {
         : s.why,
     };
   }
+  if (s.kind === "spot") {
+    const other = Shapes.hit(s.marks || [], answer),
+      target = s.marks?.find((m) => m.name === s.target),
+      right =
+        !!target && (other === target || Shapes.holds(target.outline, answer));
+    return {
+      right,
+      why: right
+        ? s.why
+        : [
+            other && tr`This is “${other.name}”.`,
+            s.hint || (!other && tr("There is something else here.")),
+          ]
+            .filter(Boolean)
+            .join(" "),
+    };
+  }
+  if (s.kind === "label") {
+    const wrong = s.parts
+      .map((_, i) => (answer[i] === i ? -1 : i))
+      .filter((i) => i >= 0);
+    return {
+      right: !wrong.length,
+      wrong,
+      why: wrong.length ? s.hint || "Check the marked names again." : s.why,
+    };
+  }
   if (s.kind === "gap") {
     const said = plain(bare(answer)),
       words = s.accept.map((x) => plain(bare(x))),
@@ -860,7 +917,11 @@ const solution = (s: Check) =>
               ? "```" + Languages.id(s.lang) + "\n" + s.solution + "\n```"
               : s.kind === "tool"
                 ? s.shows || ""
-                : s.answer;
+                : s.kind === "spot"
+                  ? s.target
+                  : s.kind === "label"
+                    ? s.parts.join(", ")
+                    : s.answer;
 // A line of a worked example as text. What code does is a comment behind it.
 const line = (x: ExampleLine, lang?: string) =>
   [x.code, x.text]
@@ -884,7 +945,15 @@ const said = (s: Check, answer: unknown) =>
               (x, i) =>
                 x.text + ": " + (s.bins[(answer as number[])[i]] ?? "?"),
             )
-          : String(answer);
+          : s.kind === "spot"
+            ? Shapes.hit(s.marks || [], answer as [number, number])?.name ||
+              tr("another place")
+            : s.kind === "label"
+              ? s.parts.map(
+                  (part, i) =>
+                    part + ": " + (names(s)[(answer as number[])[i]] ?? "?"),
+                )
+              : String(answer);
 // The older fields for the version that has no steps.
 function classic(steps: Step[]) {
   const texts = steps.filter((s) => s.type === "text").map((s) => s.text),
@@ -942,6 +1011,7 @@ export const Lesson = {
   line,
   bare,
   written,
+  names,
   classic,
   sentences,
   group,

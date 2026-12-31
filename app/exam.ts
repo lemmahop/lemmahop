@@ -8,6 +8,7 @@ import { $, h, icon, math } from "./dom.ts";
 import { Journey } from "./journey.ts";
 import { Languages } from "./languages.ts";
 import { Lesson } from "./lesson.ts";
+import { Marks } from "./marks.ts";
 import { Memory } from "./memory.ts";
 import { Objection } from "./objection.ts";
 import type { Answer } from "./objection.ts";
@@ -268,9 +269,11 @@ function control(q: Question): Control {
   return item;
 }
 function blank(s: Check, answer: unknown) {
-  return s.kind === "sort"
+  return s.kind === "sort" || s.kind === "label"
     ? (answer as unknown[]).every((x) => x == null)
-    : typeof answer === "string" &&
+    : s.kind === "spot"
+      ? !(answer as unknown[]).length
+      : typeof answer === "string" &&
         (!answer.trim() ||
           (s.kind === "code" && answer.trim() === s.starter.trim()));
 }
@@ -349,7 +352,7 @@ function question() {
   if (!runs.has(q)) runs.set(q, h("div"));
   place.replaceChildren(
     h("small.kind", Player.kinds[s.kind]),
-    ...(s.figure ? [Blocks.render(s.figure)!] : []),
+    ...(s.figure ? [Marks.above(s)].filter((x) => !!x) : []),
     item.prompt || h("div.prompt", Blocks.prose(s.prompt)),
     ...(Lesson.program(s)
       ? [
@@ -967,7 +970,7 @@ function answered(x: Sheet, c: Course, q: Question, i: number) {
     ),
     h(
       "div.body",
-      ...(s.figure ? [Blocks.render(s.figure)!] : []),
+      ...(s.figure ? [Marks.solved(s) || Blocks.render(s.figure)!] : []),
       Blocks.prose(s.prompt.replace("___", "…")),
       ...(s.code && (s.kind === "gap" || Lesson.program(s))
         ? [

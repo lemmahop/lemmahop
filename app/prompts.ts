@@ -527,13 +527,94 @@ Some things have to be seen: what a part, a plant, a tool, a building or an orga
 {"type":"figure","kind":"picture","name":"...","as":"photo","search":"...","shows":"...","title":"optional","caption":"optional"}
   "name": what it is, 1 to 5 words, in the language of the course. "as": "photo", "drawing" or "symbol". "search": 1 to 4 English words, the name of the thing first. Only files whose description holds all of these words are found, so take the words that somebody would put under such a photo, and nothing about the detail you hope to see: "grand piano" finds photos, "grand piano hammer mechanism closeup" finds none. "shows": what has to be visible in it, in one or two sentences. The app names the source, so the caption does not.
 {"type":"figure","kind":"picture","name":"...","as":"diagram","shows":"...","title":"optional","caption":"optional"}
-  A drawing made for this very step: a circuit, a force diagram, a construction in geometry, a cross-section, a graph with nodes, a molecule. "shows" is the order for whoever draws it, in 30 to 120 words: every part with its label and value, what is connected to what, what stands where. Whatever people in this field draw before they calculate belongs into the lesson in exactly that form. A chain of words in "flow" does not replace it. If the lesson is about reading or making such drawings, at least one check carries one.
+  A drawing made for this very step: a circuit, a force diagram, a construction in geometry, a cross-section, a graph with nodes, a molecule. "shows" is the order for whoever draws it, in 30 to 120 words: every part with its label and value, what is connected to what, what stands where. Whatever people in this field draw before they calculate belongs into the lesson in exactly that form. A chain of words in "flow" does not replace it. It is for what exact lines can show completely. How a body, an organ, a plant, an animal, a machine or a place really looks is not: a few lines of your own would show it wrongly. Ask for a "drawing" there, which finds the illustrations of textbooks and atlases, or for a "photo". If the lesson is about reading or making such drawings, at least one check carries one.
 - "pictures" lists what this course has already. To show one of these, send only its id: {"type":"figure","kind":"picture","picture":"its id"}. "shows" in the list says what can be seen in it.
 - Nobody can follow a lesson about a thing they have never seen. If this one talks about the parts of something real and particular, or about where something is on it, such as a board game, an instrument, a machine, a building, a map or the window of a program, they see the whole of it first: a picture among the first three steps, before any question about it. That holds for every lesson until "pictures" has one that shows it, and a later lesson shows that one again when it needs it. Then say in words which part is where.
 - Otherwise use one where the learner has to recognise the real thing later, or where words would need a paragraph. Never as decoration. Many lessons need none, and none needs more than four.
 - It can happen that nothing fits. Then the step disappears without a trace. So the lesson has to be complete without it, and no other step says "in the picture" or "as you see above".
 - A check about a picture carries it: "figure":{"kind":"picture","name":"the same name"}, or "figure":{"kind":"picture","picture":"its id"}. It stands above the question and disappears with its picture. Ask only for what "shows" demands. Recognising the thing itself is a good question: what is this, what is it for, which way round does it go in. A card may ask that too, best with another picture of the same kind of thing.
 - What "flow", "bars", "table" or "plot" show just as well is no picture.`;
+// Guided looks and questions in the picture itself, see marks.ts and spots.ts.
+const inPicture = `
+
+POINTING AT THINGS IN A PICTURE
+The app can outline things in a picture of the kind "picture" or "original", write their names beside them and move closer. You only name them. The app finds where they are.
+- A guided look: a figure step takes "tour":[{"text":"...","show":["left rail"]},{"text":"...","show":["switch","switch blade"]}], 2 to 6 stops. The learner goes from one to the next, sees what is outlined and reads one idea in 10 to 40 words about it. An empty "show" shows the whole picture. Afterwards they can cover all names and test themselves. Use it whenever a picture has parts that have to be known, instead of a text that says "at the top left". Everything that the lesson says about the parts goes into the stops and is not repeated around them.
+- "point":["switch"] on a check of any kind with a "figure" outlines these things above the question, without their names: "What is outlined here?", "What happens if this breaks?". The prompt does not name them.
+{"type":"check","kind":"spot","prompt":"Tap on the part that ...","figure":{...},"target":"switch","others":["left rail","buffer"],"why":"...","hint":"..."}
+  They tap on it in the picture. Asking for what it does is better than asking for its name. "others" are 1 to 5 things in the same picture that somebody could take for it. The app says which one they hit. Only the target may fit the question.
+{"type":"check","kind":"label","prompt":"Name the marked parts.","figure":{...},"parts":["switch","left rail","buffer"],"extra":["one name that fits none"],"why":"...","hint":"..."}
+  The app outlines 3 to 6 "parts" in the picture and puts a letter on each, and they give each one its name. Good for one of the cards too.
+- Labels that are printed in a picture do no harm. In a question the app covers the names it asks for, so a labelled drawing in any language is fine.
+- A name is what the lesson calls it, 1 to 4 words, always spelled the same way. If there are several of a kind, say which one: "front wheel". Name only what "shows" demands or says can be seen, what has an edge that one can follow, and what does not hide behind something else. Never a direction, a state or an idea.
+- What cannot be found in the picture is left out, and a question about it disappears. So a lesson needs at least two checks that do not depend on it, and no text counts the stops or the parts.
+- Use this where knowing what is where is part of the subject. One tour and one or two of these checks are enough for a lesson.`;
+const keepPicture = `
+
+A figure {"type":"figure","kind":"picture","picture":"its id","shows":"..."} shows a picture that the course has. Keep its id and what it shows.`;
+const locate = (input: { picture: string; wanted: string[] }) => ({
+  system: `You find things in a picture, so that a learning app can outline them. "wanted" has their names, and "picture" says what the picture shows.
+Positions are percent of the picture, 0 to 100, from its left and from its top.
+
+Return one entry in "found" for each wanted thing, with the same "name".
+- "sees": first say in a few words what it looks like in this picture and what it is next to. If the picture has a label with a line for it, follow the line to the thing itself.
+- "outline": the edge of the thing as a list of [x, y] points, once around it. It follows the shape you see, with 4 points for something with straight edges and up to 24 for a curved one. The whole thing and as little else as possible, also where something else lies next to it.
+- "at": [x, y], a point that lies clearly on the thing itself.
+- "label": only if the picture itself has the name of this thing printed in it, in any language. The box around these words as [left, top, right, bottom].
+- Leave "outline" and "at" out if the thing cannot be seen or if you are not sure that this is it. A wrong outline teaches something wrong.`,
+  prompt: guard + "\n" + data(input),
+  schema: {
+    type: "object",
+    properties: {
+      found: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            name: looseText,
+            sees: looseText,
+            outline: {
+              type: "array",
+              items: { type: "array", items: { type: "number" } },
+            },
+            at: { type: "array", items: { type: "number" } },
+            label: { type: "array", items: { type: "number" } },
+          },
+          required: ["name", "sees"],
+        },
+      },
+    },
+    required: ["found"],
+  },
+});
+const outlined = (list: { n: number; name: string }[]) => ({
+  system: `You check outlines that somebody has drawn into a picture for a learning app. Each has a number and a colour, and "outlined" says what each one is supposed to be. Learners take them for the truth. Grey boxes cover printed names.
+
+First look what is really inside each outline, and only then at its name. Return one entry in "checks" for each number.
+- "inside": what you see inside this outline, in a few words.
+- "ok": true if it is the thing with this name and the outline follows it closely enough that nobody could think it means something else. It does not have to be exact. False if it is another thing, if it lies beside it, if it leaves out a large part of it or takes in a large part of something else, or if you cannot tell.
+- "readable": true if the name of this thing, in any language, can still be read on it, beside it or at the end of a line that leads to it.`,
+  prompt: guard + "\n" + data({ outlined: list }),
+  schema: {
+    type: "object",
+    properties: {
+      checks: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            n: { type: "integer" },
+            inside: looseText,
+            ok: { type: "boolean" },
+            readable: { type: "boolean" },
+          },
+          required: ["n", "inside", "ok", "readable"],
+        },
+      },
+    },
+    required: ["checks"],
+  },
+});
 const order = `
 
 AN INTERACTIVE ELEMENT FOR THIS LESSON
@@ -592,6 +673,22 @@ const lessonSchema = {
           number: { type: "integer" },
           shows: looseText,
           figure: { type: ["integer", "object"] },
+          tour: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                text: looseText,
+                show: { type: "array", items: looseText },
+              },
+              required: ["text", "show"],
+            },
+          },
+          point: { type: "array", items: looseText },
+          target: looseText,
+          others: { type: "array", items: looseText },
+          parts: { type: "array", items: looseText },
+          extra: { type: "array", items: looseText },
           tool: looseText,
           picture: looseText,
           name: looseText,
@@ -1062,7 +1159,10 @@ const lesson = ({
   build,
   library,
   find,
+  sees,
 }: Omit<LessonInput, "build" | "find"> & {
+  // Can the tutor look at a picture? Without that nothing in it can be outlined.
+  sees?: boolean;
   findings?: string[];
   build?: unknown;
   find?: unknown;
@@ -1074,6 +1174,7 @@ const lesson = ({
     (originals?.length ? originalFigures : "") +
     (tools?.length ? practice : "") +
     (find || library?.length ? pictures : "") +
+    (find && sees ? inPicture : "") +
     (build ? order : ""),
   prompt:
     guard +
@@ -1577,7 +1678,7 @@ Work through the lesson like a careful learner. Use only what the steps before a
 
 For every check return
 - step: its number
-- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" exactly what belongs in the gap and nothing else, for "explain" one sentence, for "code" and "tool" the word "skip", because the app runs these itself. Doubt a "code" check only if a test wants something that does not follow from the question, and a "tool" check only if "goal" demands something that the question does not say
+- answer: for "choice" the text of the option you choose, for "number" the number, for "order" the items in order separated by " | ", for "sort" the group of each item in the given order separated by " | ", for "gap" exactly what belongs in the gap and nothing else, for "explain" one sentence, for "code", "tool", "spot" and "label" the word "skip", because the app runs these itself and has made sure that everything named in them can be found in the picture. Doubt a "spot" check only if "target" is not the one right answer to its question. Doubt a "code" check only if a test wants something that does not follow from the question, and a "tool" check only if "goal" demands something that the question does not say
 - doubt: empty if there is exactly one defensible answer${alone ? "" : " and the lesson taught it"}. Otherwise say concretely what is ambiguous${alone ? " or wrong" : ", wrong, or not taught yet"}, in one sentence.
 
 Then list other real errors in "errors": wrong facts, wrong calculations, ${alone ? "" : "a term or symbol used before it was explained, "}a picture that contradicts the text${alone ? "" : ", code in a question, an option or a sentence that is not between `backticks`"}. Give the step number and the correction. Do not list matters of taste. An empty list is a good result.${
@@ -1585,6 +1686,14 @@ Then list other real errors in "errors": wrong facts, wrong calculations, ${alon
       ? `
 
 A figure of the kind "original" shows the picture with this number, and a check with "figure" shows it above the question. Look at the picture yourself and solve the check from it, not from "shows". It is an error if "shows" says something the picture does not show, or if a check asks for something that cannot be read off clearly.`
+      : ""
+  }${
+    (steps as { point?: unknown; tour?: unknown }[]).some(
+      (s) => s.point || s.tour,
+    )
+      ? `
+
+"tour" is what learners read stop by stop while the picture outlines what "show" names. "point" names what is outlined above a question. They see the outline there, but not the name.`
       : ""
   }${
     tools?.length
@@ -1696,9 +1805,12 @@ const fix = ({
   facts,
   originals,
   tools,
+  points,
 }: {
   name: string;
   can?: string;
+  // Things in its pictures can be outlined.
+  points?: boolean;
   steps: Step[];
   findings: string[];
   material?: unknown[];
@@ -1716,7 +1828,7 @@ Decide for each problem whether it is justified. Solve the check yourself first.
 
 Return only the steps that change, each one complete, with its number in "at". Set "remove" to true to delete a step. Keep all other numbers as they are and do not touch anything that was not mentioned.
 
-${format()}${originals?.length ? originalFigures : ""}${tools?.length ? practice : ""}
+${format()}${originals?.length ? originalFigures : ""}${tools?.length ? practice : ""}${points ? keepPicture + inPicture : ""}
 
 A figure of the kind "picture" is a photo or a drawing that the lesson has already. Keep its "picture" and its "shows".`,
   prompt:
@@ -2222,6 +2334,8 @@ Return
   },
 });
 export const Prompts = {
+  locate,
+  outlined,
   chat,
   judge,
   sources,
