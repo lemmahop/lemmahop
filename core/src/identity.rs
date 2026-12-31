@@ -248,7 +248,7 @@ fn executable() -> Result<(Command, Option<tempfile::TempPath>), String> {
     static ONE: Mutex<()> = Mutex::new(());
     let _one = ONE.lock().unwrap();
     let dir = root()?.with_file_name("runtime");
-    let path = dir.join("any-0.8.0.exe");
+    let path = dir.join("any-0.9.0.exe");
     let ready = || std::fs::read(&path).is_ok_and(|file| file == ANY);
     let unpack = || -> std::io::Result<()> {
         std::fs::create_dir_all(&dir)?;

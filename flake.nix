@@ -31,13 +31,13 @@
             arm = system == "aarch64-linux";
             anyLab = pkgs.stdenv.mkDerivation rec {
               pname = "any-lab";
-              version = "0.8.0";
+              version = "0.9.0";
               src = pkgs.fetchurl {
                 url = "https://github.com/anyproto/any/releases/download/v${version}/any-v${version}-linux-${if arm then "arm64" else "x86_64"}.tar.gz";
                 sha256 = if arm then
-                  "19898f72235af43a1a5f04d6e2b6c391e4ee5b136ebe55ed1af9dd6328c55496"
+                  "46da225292d5789e34deae1db0047280992b0f468200972036f30b435e2f8b61"
                 else
-                  "255d502b4c976a4734719c0fae24b9a48eb35161b81dfd8642847751efbe27d0";
+                  "a12b0ba63c580e3c0f692e7c87e7fff469c7d27db4dd8489fa790304a3d04eaa";
               };
               sourceRoot = ".";
               nativeBuildInputs = [ pkgs.autoPatchelfHook ];

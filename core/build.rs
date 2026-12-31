@@ -44,7 +44,7 @@ fn download(url: &str, file: &Path) {
         .expect("Cannot run curl");
     assert!(
         status.success(),
-        "Could not download Any. For offline builds set LEMMAHOP_ANY_BIN to the official v0.8.0 executable, or for iOS LEMMAHOP_ANY_XCFRAMEWORK to the unpacked any.xcframework."
+        "Could not download Any. For offline builds set LEMMAHOP_ANY_BIN to the official v0.9.0 executable, or for iOS LEMMAHOP_ANY_XCFRAMEWORK to the unpacked any.xcframework."
     );
 }
 
@@ -59,12 +59,12 @@ fn ios_any() {
     let (name, hash) = if simulator {
         (
             "ios-arm64-simulator",
-            "eeb96a17953f5ca71955a841c133cec98edb1eb7a2a67fbd9a291c0246663e9c",
+            "5b36c7a7cdfe921dd08433bf2dc91a222e45c3026e80e4485307df3312e9f1c3",
         )
     } else {
         (
             "ios-arm64",
-            "f57bf99505f7f06c6596232e3b5284e199095ce93116d5153f186daebb408ef0",
+            "5a67fe633b67c12c604c61d5949406973faa7531334fcb88770477617b829fe5",
         )
     };
     println!("cargo:rerun-if-env-changed=LEMMAHOP_ANY_XCFRAMEWORK");
@@ -76,13 +76,13 @@ fn ios_any() {
     } else if !matches_sha256(&lib, hash) {
         let archive = dir.join("any.xcframework.zip");
         download(
-            "https://github.com/anyproto/any/releases/download/v0.8.0/any.xcframework.zip",
+            "https://github.com/anyproto/any/releases/download/v0.9.0/any.xcframework.zip",
             &archive,
         );
         assert!(
             matches_sha256(
                 &archive,
-                "b7d70af3dc3ede1f1d147b1b8c33875e4a16c5ea646cd66f1bf3dcebb8f79da5"
+                "a0f5332b6d62f3e2e294be9aa9817fc049af647f9ac8de14ef07feccf29c1651"
             ),
             "Any archive checksum mismatch"
         );
@@ -98,7 +98,7 @@ fn ios_any() {
     }
     assert!(
         matches_sha256(&lib, hash),
-        "Expected the library of Any v0.8.0 for {name}"
+        "Expected the library of Any v0.9.0 for {name}"
     );
     println!("cargo:rustc-link-search=native={}", dir.display());
     println!("cargo:rustc-link-lib=static=anylib");
@@ -114,20 +114,20 @@ fn official_any(os: &str) -> PathBuf {
         ("macos", "aarch64") => (
             "darwin-arm64",
             "any",
-            "44d6b9c82e720c2cf114743ad6260880f380e9be1cf28273d4ef0c5a8b669023",
-            "d7c722dfca0ad03484103ab0ca58932f51d281915a6ac8660c0e3eb2cdf66c69",
+            "cb8f8d9c3b3f52cfcefec83c02f34f194abda358ebaaaf5a1c0da264047689c0",
+            "3729fa870500d19fd3ef0eeb5a4a3621f0df0f9e7e2db99189098d475f766285",
         ),
         ("macos", "x86_64") => (
             "darwin-x86_64",
             "any",
-            "c14dcab7280edbf1bce04a6201a5b39eeb177c94b057636a4767a5fe5ff0c85b",
-            "01740c4ba6b702465a7d0a8c4348d9fcd49951a5fcb6a87ff63187021ff1b126",
+            "e1dd9335ad1766b3f41efedb46748bf3ef5594f9ae1543faa769ec946b20ab96",
+            "d484cdf5fb6fdcfe1fe68dc961ff917c584ec1c8d1b47509c96d377e342ad5f7",
         ),
         ("windows", "x86_64") => (
             "windows-x86_64",
             "any.exe",
-            "62bd1b6925d0fe596c5eac8d0a223b7eb0679524ebdb114621f680e6eb128e7b",
-            "279f36448d174cbe6231e01d69706607354dfa03e02a82d0441bea351b2deaa6",
+            "c82c4c93abf7cd095317930bf72af3177cedbe8dc07bd5caabfd5f908e76095f",
+            "96c5f254121238bc32ce3d7e3e61a8b0fa1ac02738152b6aeb8e5a374bbb189f",
         ),
         _ => panic!("Any has no server for {os} on {arch}"),
     };
@@ -135,20 +135,20 @@ fn official_any(os: &str) -> PathBuf {
         let path = PathBuf::from(bin);
         assert!(
             matches_sha256(&path, binary_hash),
-            "Expected the official Any v0.8.0 executable for {name}. Unset LEMMAHOP_ANY_BIN to download it automatically."
+            "Expected the official Any v0.9.0 executable for {name}. Unset LEMMAHOP_ANY_BIN to download it automatically."
         );
         return path;
     }
     let dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    let bin = dir.join(format!("any-v0.8.0-{name}"));
+    let bin = dir.join(format!("any-v0.9.0-{name}"));
     if matches_sha256(&bin, binary_hash) {
         return bin;
     }
     let archive = dir.join(format!("any-{name}.tar.gz"));
     let url = format!(
-        "https://github.com/anyproto/any/releases/download/v0.8.0/any-v0.8.0-{name}.tar.gz"
+        "https://github.com/anyproto/any/releases/download/v0.9.0/any-v0.9.0-{name}.tar.gz"
     );
-    println!("cargo:warning=Fetching Any v0.8.0 for {name}");
+    println!("cargo:warning=Fetching Any v0.9.0 for {name}");
     download(&url, &archive);
     assert!(
         matches_sha256(&archive, archive_hash),
@@ -197,7 +197,7 @@ fn local_any() -> PathBuf {
                 .map(|dir| dir.join("any"))
                 .find(|file| file.is_file() && file.is_absolute())
         })
-        .expect("Enter the Lemmahop Nix shell or set LEMMAHOP_ANY_BIN to Any v0.8.0");
+        .expect("Enter the Lemmahop Nix shell or set LEMMAHOP_ANY_BIN to Any v0.9.0");
     let path = path.canonicalize().expect("Cannot locate Any executable");
     let version = Command::new(&path)
         .arg("version")
@@ -208,8 +208,8 @@ fn local_any() -> PathBuf {
             && String::from_utf8_lossy(&version.stdout)
                 .split_whitespace()
                 .nth(1)
-                == Some("v0.8.0"),
-        "Expected Any v0.8.0. Re-enter the Lemmahop Nix shell."
+                == Some("v0.9.0"),
+        "Expected Any v0.9.0. Re-enter the Lemmahop Nix shell."
     );
     path
 }
