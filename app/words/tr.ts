@@ -11,10 +11,6 @@ Words.add("tr", {
   "Imprint and privacy": "Künye ve gizlilik",
   "Field notes": "Notlar",
   "Paste or add a photo": "Fotoğraf yapıştır veya ekle",
-  "Your progress changed on another device at the same time.":
-    "İlerlemen aynı anda başka bir cihazda da değişti.",
-  "Use the other version": "Öbür sürümü kullan",
-  "Keep this one": "Bunu koru",
   "Enter or Space": "Enter veya boşluk tuşu",
   "Continue, check, start": "Devam et, kontrol et, başla",
   "1 to 5": "1 ile 5 arası",
@@ -50,7 +46,6 @@ Words.add("tr", {
   "Anything you want to keep. Use $k^2$ for math.":
     "Saklamak istediğin her şey. Formüller için $k^2$ gibi yaz.",
   "Math preview": "Formül önizlemesi",
-  "Two versions of your progress": "İlerlemenin iki sürümü",
   Cancel: "İptal",
   Assignments: "Ödevler",
   "No deadline": "Son tarih yok",
@@ -892,8 +887,6 @@ Words.add("tr", {
   Saved: "Kaydedildi",
   "Missing Any page. Check your workspace.":
     "Any’deki sayfa bulunamadı. Alanını kontrol et.",
-  "Another edit arrived. Choose which version to keep.":
-    "Başka bir değişiklik geldi. Hangi sürümün kalacağını seç.",
   "Missing save confirmation": "Kaydedildiğine dair onay gelmedi",
   "Saved in Any · {}": "Any’ye kaydedildi · {}",
   "Cannot reach Any on port": "Any’ye ulaşılamıyor, port",
@@ -2467,4 +2460,34 @@ Words.add("tr", {
   Finished: "Tamamlananlar",
   "Look closer": "Yakından bak",
   "Show all of it (0)": "Tamamını göster (0)",
+  "Synced, except for one difference. Choose what stays.":
+    "Bir fark dışında eşitlendi. Ne kalacağını seç.",
+  "Two devices disagree": "İki cihaz farklı",
+  "On this device": "Bu cihazda",
+  "On the other device": "Diğer cihazda",
+  "Keep both, one below the other": "İkisini de alt alta tut",
+  "Nothing is there": "Burada bir şey yok",
+  "Another version": "Başka bir sürüm",
+  "What should stay?": "Hangisi kalsın?",
+  "These were changed on two devices in different ways. Everything else is together already, also everything you learned.":
+    "Bunlar iki cihazda farklı değiştirildi. Geri kalan her şey, öğrendiklerin de dahil, zaten birleştirildi.",
+  "This was changed on two devices in different ways. Everything else is together already, also everything you learned.":
+    "Bu, iki cihazda farklı değiştirildi. Geri kalan her şey, öğrendiklerin de dahil, zaten birleştirildi.",
+  Apply: "Uygula",
+  "Decide later": "Sonra karar ver",
+  "{} things were changed on two devices in different ways.":
+    "{} şey iki cihazda farklı değiştirildi.",
+  "“{}” was changed on two devices in different ways.":
+    "“{}” iki cihazda farklı değiştirildi.",
+  "Lesson “{}”": "“{}” dersi",
+  "The whole course": "Kursun tamamı",
+  "Name of the course": "Kursun adı",
+  "Name of the path": "Yolun adı",
+  Deleted: "Silindi",
+  "Still there, with changes": "Hâlâ duruyor, değişikliklerle",
+  "What you know already": "Zaten bildiklerin",
+  Minutes: "Dakika",
+  Deadline: "Son tarih",
+  Plan: "Plan",
+  Project: "Proje",
 });

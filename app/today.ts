@@ -17,7 +17,8 @@ import { Updates } from "./updates.ts";
 import { Words, tr } from "./words.ts";
 import { Workspace } from "./workspace.ts";
 import { Writer } from "./writer.ts";
-import type { Course } from "./types.ts";
+import { persist, state } from "./state.ts";
+import type { Course, Pace } from "./types.ts";
 
 const page = h("div.page"),
   root = $("#today");
@@ -30,6 +31,18 @@ const minutesKey = "lemmahop-minutes",
     } catch {
       return fallback;
     }
+  },
+  // From this account, or what this device knew before it was synced.
+  pace = () =>
+    state.pace || {
+      days: setting(goalKey, 4),
+      minutes: setting(minutesKey, 10),
+    },
+  aim = (change: Partial<Pace>) => {
+    state.pace = { ...pace(), ...change, time: Date.now() };
+    persist();
+    keep(goalKey, state.pace.days);
+    keep(minutesKey, state.pace.minutes);
   },
   keep = (key: string, value: string | number) => {
     try {
@@ -540,7 +553,7 @@ async function remove(c: Course) {
 
 // --- the week -----------------------------------------------------------------------------
 function week(courses: Course[]) {
-  const goal = setting(goalKey, 4),
+  const goal = pace().days,
     r = Session.rhythm(courses, goal),
     left = goal - r.days;
   const days = h(
@@ -549,7 +562,7 @@ function week(courses: Course[]) {
         "aria-label": "Days per week",
         style: "width:auto",
         onchange(e) {
-          keep(goalKey, e.target.value);
+          aim({ days: Number(e.target.value) });
           show();
         },
       },
@@ -564,7 +577,7 @@ function week(courses: Course[]) {
         "aria-label": "Minutes per day",
         style: "width:auto",
         onchange(e) {
-          keep(minutesKey, e.target.value);
+          aim({ minutes: Number(e.target.value) });
           show();
         },
       },
@@ -573,8 +586,8 @@ function week(courses: Course[]) {
           new Option(
             tr`about ${n} minutes`,
             String(n),
-            n === setting(minutesKey, 10),
-            n === setting(minutesKey, 10),
+            n === pace().minutes,
+            n === pace().minutes,
           ),
       ),
     );
@@ -617,7 +630,7 @@ function show() {
   const courses = Courses.all().filter(
       (c) => Courses.lessons(c).length || c.plan || c.pages.length || c.target,
     ),
-    plan = Session.plan(courses, Date.now(), setting(minutesKey, 10));
+    plan = Session.plan(courses, Date.now(), pace().minutes);
   headline(plan, courses);
   working(courses);
   // What is finished has a shelf of its own, the latest first. There it is out of the

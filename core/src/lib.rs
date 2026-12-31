@@ -301,6 +301,14 @@ pub fn any(request: Value) -> Reply {
             }
             snapshot["courses"] = courses.clone();
         }
+        if let Some(pace) = data.get("pace") {
+            let n = |key: &str, most: u64| pace[key].as_u64().filter(|v| (1..=most).contains(v));
+            if let (Some(days), Some(minutes), Some(time)) =
+                (n("days", 7), n("minutes", 600), n("time", u64::MAX))
+            {
+                snapshot["pace"] = json!({"days":days,"minutes":minutes,"time":time});
+            }
+        }
         // Which saves of which device this one contains.
         if let Some(saves) = data["saves"].as_object().filter(|s| s.len() <= 200) {
             snapshot["saves"] = json!(saves);
@@ -479,6 +487,7 @@ fn progress_versions() {
             "owls":{"cards":{"chance-1-1":{"interval":2,"due":1000}}}
         }],
         "saves":{"a1b2c3d4":7},
+        "pace":{"days":3,"minutes":15,"time":1000},
         "reviews":[{"question":"Why?","level":1,"due":1000,"topic":"Iris"}]
     });
     r["progress"]["courses"][0]["semester"] = json!("Evidence and likelihood ".repeat(60000));

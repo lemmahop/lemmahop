@@ -297,13 +297,13 @@ Your courses and progress come along into the space you choose, unless you untic
 
 The cloud in the header says how far your changes have come. Lemmahop asks Any for this after every save.
 
-| Cloud            | Meaning                                                                                                                                                   |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Tick             | Everything is synced: a sync node or another of your devices has confirmed it.                                                                            |
-| Arrow            | Saved here and on its way.                                                                                                                                |
-| Crossed out      | You are offline. It is saved here and synced later.                                                                                                       |
-| Amber            | Any on this computer did not take the last save, or two devices changed the same thing. A click shows the reason, when it last worked, and **Try again**. |
-| Amber, sync plan | Any’s network takes changes of this account only with a sync plan. Everything stays on this device until then.                                            |
+| Cloud            | Meaning                                                                                                                                            |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tick             | Everything is synced: a sync node or another of your devices has confirmed it.                                                                     |
+| Arrow            | Saved here and on its way.                                                                                                                         |
+| Crossed out      | You are offline. It is saved here and synced later.                                                                                                |
+| Amber            | Any on this computer did not take the last save, or two devices changed the same thing. A click shows the reason, or both versions to choose from. |
+| Amber, sync plan | Any’s network takes changes of this account only with a sync plan. Everything stays on this device until then.                                     |
 
 On a narrow page the cloud only appears when something is wrong. An Any Desktop that cannot answer the question yet shows “Saved in Any”.
 
@@ -348,7 +348,7 @@ Any remains in developer preview. Keep independent backups. The keyring protects
 - New native Any pages appear under **Outline → Lemmahop → course**, grouped into **Sources**, **Concepts** and **Notes** as needed. Any can also show these pages in **Recent**. After the first successful sync on each connection, Lemmahop checks for unfiled pages you created in older versions. It uses saved course links and the ID of the field notes. Older tagged imports without a course go under **Unsorted**. It skips pages already in collections and keeps the original page IDs and contents. In shared spaces, members can see the folder names, including course titles. You can also run **Input material → Organize unfiled pages in Any** for one course. Private course data, including bulk folder excerpts and map drawings, stays in account settings.
 - The first note or attachment creates **Field notes**, an ordinary Any page in the selected space. All space members can read it. Use a private space for personal work. The editor uses Any Markdown. Stick to Markdown-compatible blocks when editing the same page in Any.
 - Paste a photo into the notes field or choose an image. Lemmahop converts it to PNG (up to 1800 pixels on the longest edge and 6 MiB), attaches it to the page and inserts a [native Any file link](https://github.com/anyproto/any/blob/v0.8.0/docs/19-links.md). Removing the link does not delete the file. The editor previews up to 20 of its attached PNGs. Field notes preview LaTeX as you type. Use `$...$` for inline math and `$$...$$` for a separate line. The original text stays editable.
-- Drafts are cached locally per account and space. Saves run after a short pause. What another device saves appears at once, because Any reports every change to the progress of the space ([`POST /v1/spaces/query/subscribe`](https://github.com/anyproto/any/blob/v0.8.0/docs/04-events.md)). Lemmahop also looks on focus and every 20 seconds while visible. Changes that somebody makes to the note in Any itself arrive that way. Any keeps only one of two saves made on disconnected devices. Each save records which earlier saves it contains, so a device whose save was replaced notices this and adds its changes again. Independent changes merge by themselves. If both devices changed the same thing, copy anything you want to keep before choosing one version. A device keeps a few earlier states for this, up to 1.5 MB in device storage. If none of them fits, something deleted on one device can come back. Update Lemmahop on every device, because earlier versions do not restore a replaced save. “Saved in Any” means the local Any server accepted the update. “Everything is synced” means that Any reports `synced` for the account’s own space, where the progress travels, and for the study space (`GET /v1/spaces/…/sync-status`).
+- Drafts are cached locally per account and space. Saves run after a short pause. What another device saves appears at once, because Any reports every change to the progress of the space ([`POST /v1/spaces/query/subscribe`](https://github.com/anyproto/any/blob/v0.8.0/docs/04-events.md)). Lemmahop also looks on focus and every 20 seconds while visible. Changes that somebody makes to the note in Any itself arrive that way. Any keeps only one of two saves made on disconnected devices. Each save records which earlier saves it contains, so a device whose save was replaced notices this and adds its changes again. Independent changes merge by themselves. If both devices changed the same thing in different ways, such as the name of a course or one lesson, only this is a question. Everything else goes on syncing. Lemmahop shows both versions next to each other and keeps the one of this device until you choose. It never asks about what you learned: answers, days and results of both devices always count. A device keeps a few earlier states for this, up to 1.5 MB in device storage. If none of them fits, something deleted on one device can come back. Update Lemmahop on every device, because earlier versions do not restore a replaced save. “Saved in Any” means the local Any server accepted the update. “Everything is synced” means that Any reports `synced` for the account’s own space, where the progress travels, and for the study space (`GET /v1/spaces/…/sync-status`).
 - An open lesson is kept as small records: where you are, every answer, and what you have typed or built but not handed in. They are on the device first and then in a private space called **Lemmahop · private**, which the app makes when a lesson is opened and the account has been synced. Any shows it in its list. Do not share it, because it has your answers, also those from courses in a shared space. If somebody deletes it, the app makes a new one and each device sends what it still has. All devices work out the same place from the same records: the one that came furthest counts, and answers given on two disconnected devices are both kept. A device follows by itself, unless you have begun something there that the other one does not know. Then it asks. What you type also goes to your other open devices directly ([event bus](https://github.com/anyproto/any/blob/v0.8.0/docs/21-events.md)) without being stored; a draft is saved when you pause. Any may keep earlier versions of a draft in its history. Practice tools only sync when you pause. Doing a finished lesson again stays on the device. Older versions of Lemmahop ignore these records.
 - The browser and local demo use device storage only, including IndexedDB for images.
 
@@ -410,33 +410,34 @@ The browser test mocks the desktop command and the Rust test simulates GitHub. N
 
 The window is Tauri, the core is Rust, and the page is TypeScript without a framework. esbuild puts the modules in `app/` together, and `ui/` is the folder that the window shows.
 
-| File                                              | Purpose                                               |
-| ------------------------------------------------- | ----------------------------------------------------- |
-| `app/memory.ts`                                   | FSRS-6 memory model                                   |
-| `app/certificate.ts`                              | Certificate and its seal                              |
-| `app/calculator.ts`                               | Calculator scratchpad                                 |
-| `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language         |
-| `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch     |
-| `app/toolsmith.ts`, `app/tools.ts`, `app/kit/`    | Builds, tests and shows practice tools                |
-| `app/library.ts`, `app/commons.ts`, `app/svg.ts`  | Finds, chooses, cleans and shows pictures of a course |
-| `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees    |
-| `core/src/python.rs`                              | Python on this computer, behind a fence               |
-| `app/session.ts`                                  | What is worth doing today                             |
-| `app/recall.ts`                                   | Which question brings an idea back                    |
-| `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it  |
-| `app/words.ts`, `app/words/`                      | The language of the app, one list for each            |
-| `app/prompts.ts`                                  | Every instruction the app sends to a tutor            |
-| `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages       |
-| `app/writer.ts`                                   | From plan to checked lesson, resumable                |
-| `app/replan.ts`                                   | Suggests changes to the plan from the results         |
-| `app/project.ts`                                  | The project at the end of a course                    |
-| `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                              |
-| `app/cover.ts`                                    | The pictures on the course cards                      |
-| `app/viewer.ts`                                   | Zooming into a picture, on the page and on its own    |
-| `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                              |
-| `app/types.ts`                                    | What a course, a lesson and a step look like          |
-| `site/`                                           | The landing page, with the app in a folder below it   |
-| `examples/`                                       | The bundled courses                                   |
+| File                                              | Purpose                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------- |
+| `app/memory.ts`                                   | FSRS-6 memory model                                                   |
+| `app/certificate.ts`                              | Certificate and its seal                                              |
+| `app/calculator.ts`                               | Calculator scratchpad                                                 |
+| `app/task.ts`, `app/languages.ts`                 | Runs and proves coding tasks in each language                         |
+| `app/plugins.ts`, `app/plugins/`                  | Add-ons for one subject, such as Rust and PyTorch                     |
+| `app/toolsmith.ts`, `app/tools.ts`, `app/kit/`    | Builds, tests and shows practice tools                                |
+| `app/library.ts`, `app/commons.ts`, `app/svg.ts`  | Finds, chooses, cleans and shows pictures of a course                 |
+| `app/cloud.ts`                                    | Code on Compiler Explorer, once the learner agrees                    |
+| `core/src/python.rs`                              | Python on this computer, behind a fence                               |
+| `app/session.ts`                                  | What is worth doing today                                             |
+| `app/recall.ts`                                   | Which question brings an idea back                                    |
+| `app/lesson.ts`, `app/blocks.ts`, `app/player.ts` | Lesson format, its checks and the page that plays it                  |
+| `app/words.ts`, `app/words/`                      | The language of the app, one list for each                            |
+| `app/prompts.ts`                                  | Every instruction the app sends to a tutor                            |
+| `app/tutor.ts`, `core/src/tutor.rs`               | Requests, streaming, cancelling, error messages                       |
+| `app/writer.ts`                                   | From plan to checked lesson, resumable                                |
+| `app/replan.ts`                                   | Suggests changes to the plan from the results                         |
+| `app/project.ts`                                  | The project at the end of a course                                    |
+| `app/atlas.ts`, `app/flora.ts`, `app/brook.ts`    | The map and the drawings                                              |
+| `app/cover.ts`                                    | The pictures on the course cards                                      |
+| `app/viewer.ts`                                   | Zooming into a picture, on the page and on its own                    |
+| `app/conflicts.ts`, `app/choice.ts`               | What two devices changed in different ways, and the question about it |
+| `app/updates.ts`, `src-tauri/src/update.rs`       | New versions from GitHub                                              |
+| `app/types.ts`                                    | What a course, a lesson and a step look like                          |
+| `site/`                                           | The landing page, with the app in a folder below it                   |
+| `examples/`                                       | The bundled courses                                                   |
 
 `pnpm test` runs the unit, Rust and browser tests. `python3 validation/browser/run.py --slow` runs the browser tests as on a busy computer. `node validation/tutor-trials.mjs` compares the lesson writer with an older checkout through your Claude login.
 

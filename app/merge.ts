@@ -1,16 +1,23 @@
 // Merge disjoint changes against the last acknowledged state. Conflicting
-// edits to the same content always use the existing explicit resolution UI, unless
-// somebody says how to settle them.
+// edits to the same content are nobody's to decide here. Without a way to settle them
+// there is no result. conflicts.ts turns them into questions.
 export const mergeProgress = (
   base: any,
   left: any,
   right: any,
-  settle?: (left: any, right: any) => any,
+  settle?: (left: any, right: any, path: string[]) => any,
 ): any => {
   if (!base) return null;
   const equal = (a: unknown, b: unknown) =>
     JSON.stringify(a) === JSON.stringify(b);
-  function merge(b: any, l: any, r: any, k: string, parent = ""): any {
+  function merge(
+    b: any,
+    l: any,
+    r: any,
+    k: string,
+    parent = "",
+    path: string[] = [],
+  ): any {
     if (equal(l, r) || equal(b, r)) return l;
     if (equal(b, l)) return r;
     if (Array.isArray(l) && Array.isArray(r) && (!b || Array.isArray(b))) {
@@ -40,7 +47,9 @@ export const mergeProgress = (
         const byId = (arr: any[]) => new Map(arr.map((t) => [t[id], t]));
         const [old, a, z] = [b || [], l, r].map(byId);
         return [...new Set([...z.keys(), ...a.keys()])]
-          .map((key) => merge(old.get(key), a.get(key), z.get(key), id, k))
+          .map((key) =>
+            merge(old.get(key), a.get(key), z.get(key), id, k, [...path, key]),
+          )
           .filter(Boolean);
       }
     }
@@ -97,7 +106,14 @@ export const mergeProgress = (
       if (l.id !== r.id) return (l.time || 0) >= (r.time || 0) ? l : r;
       if (l.finished && r.finished && l.finished !== r.finished) {
         const finished = Math.min(l.finished, r.finished);
-        return merge(b, { ...l, finished }, { ...r, finished }, k, parent);
+        return merge(
+          b,
+          { ...l, finished },
+          { ...r, finished },
+          k,
+          parent,
+          path,
+        );
       }
     }
     if (parent === "project") {
@@ -123,7 +139,7 @@ export const mergeProgress = (
             // The points of a day follow from its items, see below.
             key === "xp" && Array.isArray(l.items) && Array.isArray(r.items)
               ? l.xp
-              : merge(b?.[key], l[key], r[key], key, k),
+              : merge(b?.[key], l[key], r[key], key, k, [...path, key]),
           ])
           .filter(([, v]) => v !== undefined),
       );
@@ -135,11 +151,15 @@ export const mergeProgress = (
         );
       return result;
     }
-    if (settle) return settle(l, r);
+    if (settle) return settle(l, r, path);
     throw Error("Overlapping edits");
   }
   try {
-    return merge(base, left, right, "");
+    const all = merge(base, left, right, ""),
+      [a, z] = [left?.pace, right?.pace],
+      pace = !a || z?.time > a.time ? z : a;
+    // How often and how long somebody wants to learn. Earlier versions drop it.
+    return pace && all ? { ...all, pace } : all;
   } catch {
     return null;
   }

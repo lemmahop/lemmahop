@@ -5,7 +5,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { script } from "./page.mjs";
-const source = await script(["words", "merge", "state", "progress"]);
+const source = await script([
+  "words",
+  "merge",
+  "conflicts",
+  "state",
+  "progress",
+]);
 const copy = (x) => JSON.parse(JSON.stringify(x));
 let clock = 0;
 
@@ -22,11 +28,12 @@ function device({ quota = Infinity, old = false } = {}) {
     if (me.full) throw Error("HTTP 413");
     assert.equal(data.version, here.row?.version ?? null);
     // The same fields that core/src/lib.rs accepts.
-    const { step, score, k, missed, reviews, courses, saves } = data.progress;
+    const { step, score, k, missed, reviews, courses, saves, pace } =
+      data.progress;
     here.row = copy({
       version: "v" + ++clock,
       note: data.note,
-      progress: { step, score, k, missed, reviews, courses, saves },
+      progress: { step, score, k, missed, reviews, courses, saves, pace },
     });
     here.at = clock;
     me.writes++;
@@ -40,6 +47,7 @@ function device({ quota = Infinity, old = false } = {}) {
         addEventListener() {},
         replaceChildren() {},
         append() {},
+        querySelector: node,
       });
     const page = {
       structuredClone,
@@ -52,6 +60,7 @@ function device({ quota = Infinity, old = false } = {}) {
       Travel: { sync() {}, connect() {} },
       SyncStatus: { set() {}, text: () => "", stage: () => "checking" },
       courseMap: { refresh() {} },
+      Choice: { open() {}, sum: () => "" },
       showMath() {},
       $: (name) => (elements[name] ??= node()),
       draftCodec: {
@@ -114,6 +123,11 @@ function device({ quota = Infinity, old = false } = {}) {
   };
   me.done = () => [...(me.page.state.courses?.[0]?.done || [])].sort();
   me.asks = () => me.page.resolve.hidden === false;
+  me.questions = () => copy(me.page.Progress.questions());
+  me.answer = async (way, n = 0) => {
+    me.page.Progress.questions()[n].settle(way);
+    await me.sync();
+  };
   me.any = any;
   // An earlier version takes what is in Any and drops the fields it does not know.
   me.oldSave = (fn, space = "s") => {
@@ -275,25 +289,176 @@ test("devices with an earlier version take part", async () => {
   await phone.sync();
   all([phone], ["b", "o", "p"]);
 });
-test("real contradictions still ask", async () => {
-  for (const [button, name] of [
-    ["useRemote", "Desktop"],
-    ["useLocal", "Phone"],
+const learned = (c, day, id) => {
+  c.done.push(id);
+  c.activity = {
+    ...c.activity,
+    [day]: { xp: 10, items: ["learn:" + id] },
+  };
+};
+test("only what contradicts is asked, and nothing learned is lost either way", async () => {
+  for (const [way, name] of [
+    ["other", "Desktop"],
+    ["keep", "Phone"],
   ]) {
     const [phone, desktop] = await pair();
-    phone.edit(([c]) => void (c.name = "Phone"));
+    phone.edit(([c]) => {
+      c.name = "Phone";
+      learned(c, "2026-12-28", "p");
+    });
     await phone.sync();
-    desktop.edit(([c]) => void (c.name = "Desktop"));
+    desktop.edit(([c]) => {
+      c.name = "Desktop";
+      learned(c, "2026-12-29", "d");
+    });
     await desktop.sync();
     meet(phone, desktop, desktop);
-    await phone.sync();
-    assert.ok(phone.asks());
-    phone.page.resolve.onclick({ target: { id: button, matches: () => true } });
+    // The answers of both are together at once. The question can wait, also for a restart.
     await settle(phone, desktop);
+    assert.ok(phone.asks() && !desktop.asks());
+    assert.deepEqual(phone.questions(), [
+      {
+        course: "Phone",
+        what: "Name of the course",
+        parts: [["Phone", "Desktop"]],
+        both: false,
+        mine: true,
+      },
+    ]);
+    await phone.learn("later");
+    await phone.open();
+    assert.ok(phone.asks());
+    await phone.answer(way);
+    await settle(phone, desktop);
+    all([phone, desktop], ["a", "d", "later", "p"]);
     for (const d of [phone, desktop]) {
-      assert.ok(!d.asks());
       assert.equal(d.page.state.courses[0].name, name);
+      assert.deepEqual(Object.keys(d.page.state.courses[0].activity).sort(), [
+        "2026-12-28",
+        "2026-12-29",
+      ]);
     }
+  }
+});
+test("a lesson that both devices rewrote stays whole", async () => {
+  const [phone, desktop] = await pair(),
+    lesson = (text, more) => ({ id: "l", name: "Load", text, ...more }),
+    course = (l, more) => (list) => [
+      ...list.filter((c) => c.id !== "x"),
+      {
+        id: "x",
+        name: "X",
+        done: [],
+        areas: [{ source: "s", lessons: [l] }],
+        ...more,
+      },
+    ];
+  phone.edit(course(lesson("old", { hint: "h" })));
+  await phone.sync();
+  await settle(phone, desktop);
+  phone.edit(course(lesson("from the phone", { hint: "h", why: "w" })));
+  await phone.sync();
+  desktop.edit(course(lesson("from the desktop"), { target: { goal: "g" } }));
+  await desktop.sync();
+  meet(phone, desktop, desktop);
+  await settle(phone, desktop);
+  const one = () =>
+    copy(
+      phone.page.state.courses.find((c) => c.id === "x").areas[0].lessons[0],
+    );
+  assert.deepEqual(one(), lesson("from the phone", { hint: "h", why: "w" }));
+  assert.equal(
+    phone.page.state.courses.find((c) => c.id === "x").target.goal,
+    "g",
+  );
+  const [q] = phone.questions();
+  assert.deepEqual(
+    [q.what, q.parts[0]],
+    ["Lesson “Load”", ["from the phone", "from the desktop"]],
+  );
+  await phone.answer("other");
+  await settle(phone, desktop);
+  assert.deepEqual(one(), lesson("from the desktop"));
+});
+test("a course deleted here and used there is a question, and it stays until then", async () => {
+  for (const way of ["keep", "other"]) {
+    const [phone, desktop] = await pair();
+    phone.edit((list) => [...list, { id: "x", name: "X", done: [] }]);
+    await phone.sync();
+    await settle(phone, desktop);
+    phone.edit((list) => list.filter((c) => c.id !== "x"));
+    await phone.sync();
+    desktop.edit((list) => learned(list[1], "2026-12-29", "d"));
+    await desktop.sync();
+    meet(phone, desktop, desktop);
+    await settle(phone, desktop);
+    const [q] = phone.questions();
+    assert.deepEqual(
+      [q.what, q.parts, q.mine],
+      ["The whole course", [["Still there, with changes", "Deleted"]], false],
+    );
+    await phone.answer(way);
+    await settle(phone, desktop);
+    for (const d of [phone, desktop])
+      assert.equal(
+        d.page.state.courses.some((c) => c.id === "x"),
+        way === "keep",
+      );
+  }
+});
+test("two different notes can both stay", async () => {
+  const [phone, desktop] = await pair();
+  phone.offline = true;
+  phone.note("From the phone");
+  await phone.sync();
+  desktop.note("From the desktop");
+  await desktop.sync();
+  meet(phone, desktop, desktop);
+  phone.offline = false;
+  await settle(phone, desktop);
+  assert.equal(phone.questions()[0].both, true);
+  await phone.answer("both");
+  await settle(phone, desktop);
+  for (const d of [phone, desktop])
+    assert.equal(d.page.state.note, "From the phone\n\nFrom the desktop");
+});
+test("a question is gone once another device has the same answer", async () => {
+  const [phone, desktop] = await pair();
+  phone.edit(([c]) => void (c.name = "Phone"));
+  await phone.sync();
+  desktop.edit(([c]) => void (c.name = "Desktop"));
+  await desktop.sync();
+  meet(phone, desktop, desktop);
+  await settle(phone, desktop);
+  assert.ok(phone.asks());
+  desktop.edit(([c]) => void (c.name = "Desktop"));
+  await desktop.sync();
+  await settle(phone, desktop);
+  assert.ok(!phone.asks());
+});
+test("the goal for the week is the same everywhere, the latest counts", async () => {
+  const [phone, desktop] = await pair(),
+    aim = (d, days, time) => {
+      d.page.state.pace = { days, minutes: 10, time };
+      d.page.Progress.change();
+    };
+  aim(phone, 3, 5);
+  await phone.sync();
+  aim(desktop, 5, 9);
+  await desktop.sync();
+  meet(phone, desktop, phone);
+  await settle(phone, desktop);
+  for (const d of [phone, desktop]) assert.equal(d.page.state.pace.days, 5);
+  // An earlier version leaves it out.
+  phone.oldSave(([c], row) => {
+    delete row.progress.pace;
+    c.done.push("old");
+  });
+  meet(phone, desktop, phone);
+  await settle(phone, desktop);
+  for (const d of [phone, desktop]) {
+    assert.equal(d.page.state.pace.days, 5);
+    assert.ok(d.done().includes("old"));
   }
 });
 test("deleted lessons and courses stay deleted", async () => {
@@ -514,11 +679,7 @@ test("choosing the other version does not lose what came along", async () => {
   desktop.offline = false;
   await desktop.connect("s", LEAVE);
   assert.ok(desktop.asks());
-  assert.ok(desktop.here());
-  desktop.page.resolve.onclick({
-    target: { matches: () => true, id: "useRemote" },
-  });
-  await desktop.sync();
+  await desktop.answer("other");
   await settle(phone, desktop);
   assert.deepEqual(
     phone.page.state.courses.map((c) => c.name || c.id),

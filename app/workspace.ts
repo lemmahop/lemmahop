@@ -708,7 +708,8 @@ const account = h("button#openAccount", {
   },
 });
 document.querySelector("#sync")!.after(account);
-document.querySelector<HTMLElement>("#syncState")!.onclick = () => task(setup);
+document.querySelector<HTMLElement>("#syncState")!.onclick = () =>
+  SyncStatus.stage() === "choice" ? Progress.choose() : task(setup);
 function refresh(moving?: Moving | null) {
   account.textContent = tr(
     active ? tr`Sync · ${active.name}` : "Sync with Any",

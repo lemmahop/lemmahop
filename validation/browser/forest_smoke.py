@@ -487,7 +487,15 @@ def restart(p, first, remote):
     p.reload()
     p.evaluate(CONNECT, other)
     p.wait_for_selector("#resolve")
-    p.click("#useRemote")
+    # Whoever decides later is left alone, and the cloud still leads there.
+    p.click("#resolve button")
+    p.click(".versions button:has-text('Decide later')")
+    p.wait_for_selector(".versions", state="detached")
+    assert p.is_hidden("#resolve") and p.get_attribute("#syncState", "data-stage") == "choice"
+    p.click("#syncState")
+    assert "Field notes" in p.inner_text(".versions") and "From this device" in p.inner_text(".versions")
+    p.check(".versions input[value=other]")
+    p.click(".versions .primary")
     assert p.input_value("#notes textarea") == "From the other device"
     open_map(p)
     p.wait_for_function("document.querySelectorAll('#map .stop[data-state=known]').length===10")

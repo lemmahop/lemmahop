@@ -5,6 +5,14 @@ import { courseMap } from "./course-map.ts";
 import { $ } from "./dom.ts";
 import { tutorHistory } from "./history.ts";
 import { showMath } from "./math.ts";
+import { Choice, type Way } from "./choice.ts";
+import {
+  combine,
+  left,
+  put,
+  tell as inWords,
+  type Conflict,
+} from "./conflicts.ts";
 import { mergeProgress } from "./merge.ts";
 import { onPersist, setState, state } from "./state.ts";
 import { ios } from "./platform.ts";
@@ -29,6 +37,8 @@ interface Draft {
   base?: { version: string | null; data: State };
   // What is on this device still has to move into the space.
   moving?: Moving;
+  // What two devices changed in different ways and nobody has decided yet.
+  open?: Conflict[];
   // Syncing stopped here, and the learner went on with a copy of this.
   left?: boolean;
 }
@@ -56,7 +66,6 @@ interface Session {
   space?: string;
   record: Draft;
   busy?: boolean;
-  conflict?: { other: State; version: string | null; saves: Saves } | null;
   timer?: ReturnType<typeof setTimeout>;
   listen?: Listen | null;
   // The last attempt to listen counts, and when there is the next one.
@@ -64,6 +73,8 @@ interface Session {
   retry?: ReturnType<typeof setTimeout>;
   // Something has changed there while this device was busy.
   news?: boolean;
+  // The questions that somebody wants to answer later.
+  later?: string;
   // Looks how far the last save has come, and how often it did.
   watch?: ReturnType<typeof setTimeout>;
   looks?: number;
@@ -82,7 +93,16 @@ let current: Session;
 const HERE = "iris-v1";
 const resolve = document.querySelector<HTMLElement>("#resolve")!;
 const fresh = () => ({ step: 0, k: 1, score: 0, missed: false, note: "" });
-const encode = ({ step, score, k, missed, note, reviews, courses }: State) =>
+const encode = ({
+  step,
+  score,
+  k,
+  missed,
+  note,
+  reviews,
+  courses,
+  pace,
+}: State) =>
   JSON.stringify([
     step,
     score,
@@ -91,6 +111,7 @@ const encode = ({ step, score, k, missed, note, reviews, courses }: State) =>
     note,
     reviews || [],
     courses || null,
+    pace || null,
   ]);
 // Any keeps a single value when two devices saved apart. So every save counts
 // which saves of which device it contains. The first course carries the counts
@@ -125,6 +146,9 @@ function decode({ progress, note }: { progress: any; note: string }): State {
     note,
     courses: progress.courses?.map(({ saves, ...c }: any) => c),
     reviews: Array.isArray(progress.reviews) ? progress.reviews : [],
+    ...(["days", "minutes", "time"].every((x) => progress.pace?.[x] > 0)
+      ? { pace: progress.pace }
+      : {}),
   };
 }
 function display(data: State) {
@@ -168,9 +192,10 @@ function confirm(session: Session, data: State, saves: Saves) {
   const last = (past.at(-1)?.n || 0) + 1;
   past.push({ n: last, saves, text: draftCodec.encode(data) });
   session.past = past.filter(({ n }) => {
+    // The last few are what two devices mostly have in common.
     let span = 1;
     while (n % (span * 4) === 0) span *= 4;
-    return last - n < span;
+    return last - n < Math.max(3, span);
   });
 }
 // After the changes themselves, and never so much that others run out.
@@ -186,7 +211,7 @@ function rememberPast({ key, past }: Session) {
   }
 }
 // The latest state that both this device and the other version started from.
-// Without one nothing counts as deleted, and different values need a choice.
+// Without one nothing counts as deleted, and different values are a question.
 // Notes are a page of their own, where Any combines the changes itself.
 function common(session: Session, saves: Saves) {
   const entry = session.past.findLast((p) => contains(saves, p.saves));
@@ -197,6 +222,12 @@ function common(session: Session, saves: Saves) {
 }
 function tell(session: Session, stage: Status["stage"], reason?: string) {
   if (session !== current) return;
+  // It is there, and still not everything is settled.
+  if (
+    session.record.open?.length &&
+    ["synced", "saved", "sending"].includes(stage)
+  )
+    stage = "choice";
   SyncStatus.set({
     stage,
     reason,
@@ -210,13 +241,7 @@ function tell(session: Session, stage: Status["stage"], reason?: string) {
 async function follow(session: Session) {
   clearTimeout(session.watch);
   const state = await session.call!("status").catch(() => null);
-  if (
-    session !== current ||
-    session.busy ||
-    session.conflict ||
-    session.record.dirty
-  )
-    return;
+  if (session !== current || session.busy || session.record.dirty) return;
   if (state === "synced") {
     localStorage.setItem(session.key + ":synced", String(Date.now()));
     session.looks = 0;
@@ -238,8 +263,7 @@ async function follow(session: Session) {
     session.watch = setTimeout(() => follow(session), 3000);
 }
 async function sync(session: Session) {
-  if (session !== current || !session.call || session.busy || session.conflict)
-    return;
+  if (session !== current || !session.call || session.busy) return;
   session.busy = true;
   const record = session.record;
   let done = false;
@@ -254,16 +278,16 @@ async function sync(session: Session) {
         remote.progress.saves,
         ...(remote.progress.courses || []).map((c: any) => c.saves),
       );
-      const merged =
+      const { data: merged, open } =
         encode(record.data) !== encode(other)
-          ? mergeProgress(common(session, saves), record.data, other)
-          : other;
-      if (!merged) {
-        session.conflict = { other, version, saves };
-        resolve.hidden = false;
-        tell(session, "choice");
-        return;
-      }
+          ? combine(common(session, saves), record.data, other)
+          : { data: other, open: [] };
+      // A newer answer to the same question replaces the older one.
+      const fresh = new Set(open.map((x) => x.path.join("\n")));
+      record.open = left(merged, [
+        ...(record.open || []).filter((x) => !fresh.has(x.path.join("\n"))),
+        ...open,
+      ]);
       record.version = version;
       confirm(session, other, saves);
       record.saves = join(record.saves, saves);
@@ -273,6 +297,7 @@ async function sync(session: Session) {
       display(merged);
       remember(session);
       rememberPast(session);
+      ask(session);
     }
     if (record.moving && !record.moving.taken) await bring(session);
     while (record.dirty && session === current) {
@@ -319,6 +344,55 @@ async function sync(session: Session) {
     return sync(session);
   }
   if (done && session === current) follow(session);
+}
+// Only what cannot come together by itself. It waits for an answer, and nothing else does.
+function ask(session: Session) {
+  if (session !== current) return;
+  const list = questions();
+  resolve.hidden = !list.length || session.later === about(list);
+  if (list.length)
+    resolve.querySelector("span")!.textContent = Choice.sum(list);
+}
+function questions() {
+  const session = current,
+    { record } = session;
+  return left(record.data, record.open).map((x) => ({
+    ...inWords(record.data, x),
+    mine: x.mine,
+    settle: (way: Way) => settle(session, x, way),
+  }));
+}
+function settle(session: Session, x: Conflict, way: Way) {
+  if (session !== current) return;
+  const { record } = session;
+  record.open = record.open?.filter((o) => o !== x);
+  if (way !== "keep") {
+    display(
+      put(
+        { ...state },
+        x.path,
+        way === "both" ? bothNotes(String(x.other), state.note) : x.other,
+      ),
+    );
+    change();
+  } else remember(session);
+  ask(session);
+  sync(session);
+}
+resolve.onclick = (e) => {
+  if ((e.target as HTMLElement).matches("button")) choose();
+};
+const about = (list: { course: string; what: string }[]) =>
+  list.map((x) => x.course + x.what).join("\n");
+// Whoever decides later is asked again after a restart. Until then the cloud says it.
+function choose() {
+  const session = current,
+    list = questions();
+  if (!list.length) return;
+  Choice.open(list, () => {
+    session.later = about(list);
+    ask(session);
+  });
 }
 // What another device has saved is here at once. Without this it only comes with the
 // next look, so an Any that cannot do it still syncs.
@@ -539,7 +613,7 @@ function connect(
   }
   // It may take until after a restart.
   if (moving) remember(current);
-  resolve.hidden = true;
+  ask(current);
   $("#sharing").textContent = tr(
     target
       ? "Notes and images are visible to space members. Progress stays private."
@@ -562,30 +636,10 @@ function change() {
   session.record.data = { ...state };
   session.record.dirty = true;
   remember(session);
-  if (session.conflict) return;
   tell(session, "saving");
   clearTimeout(session.timer);
   session.timer = setTimeout(() => sync(session), 500);
 }
-resolve.onclick = (e) => {
-  if (!(e.target as HTMLElement).matches("button") || !current.conflict) return;
-  const { other, version, saves } = current.conflict;
-  confirm(current, other, saves);
-  current.record.saves = join(current.record.saves, saves);
-  current.record.version = version;
-  current.record.dirty = (e.target as HTMLElement).id !== "useRemote";
-  if ((e.target as HTMLElement).id === "useRemote") {
-    current.record.data = other;
-    // What comes from this device is not part of the choice.
-    if (current.record.moving) current.record.moving.taken = false;
-    display(other);
-  }
-  current.conflict = null;
-  resolve.hidden = true;
-  remember(current);
-  rememberPast(current);
-  sync(current);
-};
 const refresh = () => {
   if (current && !document.hidden) sync(current);
 };
@@ -729,15 +783,14 @@ $<HTMLTextAreaElement>("#notes textarea").onpaste = (e) => {
 window.addEventListener("DOMContentLoaded", previews);
 async function deliver(job: Delivery, save: () => unknown, immediate = false) {
   const session = current;
-  if (!session.call || job.scope !== session.key || session.conflict)
+  if (!session.call || job.scope !== session.key)
     throw Error("Resolve the Any connection first.");
   if (!job.link) {
     job.link = await session.call("attach", { png: job.png });
     delete job.png;
     await save();
   }
-  if (current !== session || session.conflict)
-    throw Error("Reconnect this space.");
+  if (current !== session) throw Error("Reconnect this space.");
   const area = $<HTMLTextAreaElement>("#notes textarea"),
     tag = "![Field notes](" + job.link + ")";
   if (!area.value.includes(tag)) {
@@ -764,5 +817,8 @@ export const Progress = {
   // For data that is stored under the name of its place.
   onMove: (fn: Mover) => movers.add(fn),
   retry: () => sync(current),
+  // What two devices changed in different ways.
+  questions,
+  choose,
 };
 onPersist(() => Progress.change());

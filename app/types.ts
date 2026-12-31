@@ -664,6 +664,13 @@ export interface State {
   missed: boolean;
   // Oral practice on the whiteboard.
   reviews: Review[];
+  // The days of a week and the minutes of a day that somebody wants to learn.
+  pace?: Pace;
+}
+export interface Pace {
+  days: number;
+  minutes: number;
+  time: number;
 }
 // How many saves of each device a state contains.
 export type Saves = Record<string, number>;

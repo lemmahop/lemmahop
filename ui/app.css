@@ -4341,6 +4341,8 @@ input[type="file"]::file-selector-button {
   left: 50%;
   bottom: 24px;
   z-index: 60;
+  width: max-content;
+  max-width: calc(100vw - 24px);
   transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
@@ -4350,6 +4352,49 @@ input[type="file"]::file-selector-button {
   border: 1px solid var(--amber);
   border-radius: 18px;
   background: var(--panel);
+}
+.versions {
+  width: min(720px, calc(100vw - 32px));
+}
+.versions fieldset {
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.versions legend {
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.versionPair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px;
+}
+.versions .version {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 6px 10px;
+  padding: 14px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.versions .version:has(:checked) {
+  border-color: var(--violet);
+}
+.versions .version:has(:focus-visible) {
+  outline: 2px solid var(--violet);
+  outline-offset: 2px;
+}
+.versions .version p {
+  grid-column: 2;
+  max-height: 180px;
+  margin: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 dl {
   display: grid;

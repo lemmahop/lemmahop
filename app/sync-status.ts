@@ -18,7 +18,7 @@ export type Stage =
   | "saved"
   // Any does not have it.
   | "failed"
-  // Two devices changed the same thing.
+  // Everything is there, but two devices changed one thing in different ways.
   | "choice";
 export interface Status {
   stage: Stage;
@@ -56,7 +56,7 @@ function text({ stage, name = "", reason = "" }: Status): string {
     case "failed":
       return tr`Not synced · ${tr(reason)}`;
     case "choice":
-      return tr("Another edit arrived. Choose which version to keep.");
+      return tr("Synced, except for one difference. Choose what stays.");
   }
 }
 const picture = ({ stage }: Status) =>

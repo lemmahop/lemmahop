@@ -11,10 +11,6 @@ Words.add("fr", {
   "Imprint and privacy": "Mentions légales et confidentialité",
   "Field notes": "Notes",
   "Paste or add a photo": "Coller ou ajouter une photo",
-  "Your progress changed on another device at the same time.":
-    "Ta progression a changé en même temps sur un autre appareil.",
-  "Use the other version": "Prendre l’autre version",
-  "Keep this one": "Garder celle-ci",
   "Enter or Space": "Entrée ou Espace",
   "Continue, check, start": "Continuer, vérifier, commencer",
   "1 to 5": "1 à 5",
@@ -51,7 +47,6 @@ Words.add("fr", {
   "Anything you want to keep. Use $k^2$ for math.":
     "Tout ce que tu veux garder. Écris $k^2$ pour une formule.",
   "Math preview": "Aperçu des formules",
-  "Two versions of your progress": "Deux versions de ta progression",
   Cancel: "Annuler",
   Assignments: "Devoirs",
   "No deadline": "Sans date limite",
@@ -903,8 +898,6 @@ Words.add("fr", {
   Saved: "Enregistré",
   "Missing Any page. Check your workspace.":
     "La page Any est introuvable. Vérifie ton espace.",
-  "Another edit arrived. Choose which version to keep.":
-    "Une autre modification est arrivée. Choisis la version à garder.",
   "Missing save confirmation": "Il manque la confirmation d’enregistrement",
   "Saved in Any · {}": "Enregistré dans Any · {}",
   "Cannot reach Any on port": "Any est injoignable sur le port",
@@ -2511,4 +2504,34 @@ Words.add("fr", {
   Finished: "Terminés",
   "Look closer": "Regarder de près",
   "Show all of it (0)": "Tout afficher (0)",
+  "Synced, except for one difference. Choose what stays.":
+    "Synchronisé, sauf une différence. Choisis ce qui reste.",
+  "Two devices disagree": "Deux appareils ne sont pas d’accord",
+  "On this device": "Sur cet appareil",
+  "On the other device": "Sur l’autre appareil",
+  "Keep both, one below the other": "Garder les deux, l’un sous l’autre",
+  "Nothing is there": "Il n’y a rien",
+  "Another version": "Une autre version",
+  "What should stay?": "Que faut-il garder ?",
+  "These were changed on two devices in different ways. Everything else is together already, also everything you learned.":
+    "Ces éléments ont été modifiés différemment sur deux appareils. Tout le reste est déjà réuni, y compris tout ce que tu as appris.",
+  "This was changed on two devices in different ways. Everything else is together already, also everything you learned.":
+    "Cet élément a été modifié différemment sur deux appareils. Tout le reste est déjà réuni, y compris tout ce que tu as appris.",
+  Apply: "Appliquer",
+  "Decide later": "Décider plus tard",
+  "{} things were changed on two devices in different ways.":
+    "{} éléments ont été modifiés différemment sur deux appareils.",
+  "“{}” was changed on two devices in different ways.":
+    "« {} » a été modifié différemment sur deux appareils.",
+  "Lesson “{}”": "Leçon « {} »",
+  "The whole course": "Le cours entier",
+  "Name of the course": "Nom du cours",
+  "Name of the path": "Nom du parcours",
+  Deleted: "Supprimé",
+  "Still there, with changes": "Toujours là, avec des modifications",
+  "What you know already": "Ce que tu sais déjà",
+  Minutes: "Minutes",
+  Deadline: "Échéance",
+  Plan: "Plan",
+  Project: "Projet",
 });
