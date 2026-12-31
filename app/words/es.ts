@@ -2488,4 +2488,6 @@ Words.add("es", {
     "Nadie responde en esta dirección. ¿Está en marcha el servidor?",
   "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
     "El servidor responde, pero no con una conexión segura en la que confíe este equipo. Revisa https:// y el certificado.",
+  "Completed on {}": "Completado el {}",
+  Finished: "Terminados",
 });

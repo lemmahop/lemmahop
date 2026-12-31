@@ -73,5 +73,27 @@ with sync_playwright() as pw:
     p.evaluate("Writer.pump()")
     p.wait_for_timeout(400)
     assert p.evaluate("asked.length") == 1 and not errors, errors
+
+    # Finished courses move to a shelf of their own, the latest first, and stay there after a restart.
+    p.evaluate("""() => {
+      for (const [id, days] of [['same-2', 40], ['same-5', 3]]) Courses.update(id, (c) => {
+        const all = Courses.lessons(c).map((t) => t.id), time = Date.now() - days * 864e5;
+        return { ...c, done: all, evidence: Object.fromEntries(all.map((t) => [t, [{ type: 'quiz', result: true, time }]])) };
+      });
+      App.go('today');
+    }""")
+    shelf = p.locator("#today .shelf .courseCard")
+    assert [t.split("\n")[0] for t in shelf.locator(".open").all_inner_texts()] == ["Course 5", "Course 2"], shelf.all_inner_texts()
+    assert "Completed on" in shelf.first.inner_text() and shelf.locator(".far").count() == 0
+    # Its recalls are still due, and the card still says so.
+    assert "4 due" in shelf.last.inner_text(), shelf.last.inner_text()
+    going = p.locator("#today .cards:not(.shelf) .courseCard .open strong").all_inner_texts()
+    assert len(going) == 8 and not {"Course 5", "Course 2"} & set(going), going
+    p.click("#today [aria-label='Certificate · Course 5']")
+    p.wait_for_selector("#certificate[open]")
+    p.click("#certificate [aria-label=Close]")
+    # The course grows. So it goes on, and leaves the shelf.
+    p.evaluate("""() => { Courses.update('same-5', (c) => ({ ...c, areas: [...c.areas, { source: 'new', name: 'More', lessons: [{ ...c.areas[0].lessons[0], id: 'extra', name: 'Extra' }] }] })); App.go('today'); }""")
+    assert shelf.count() == 1 and not errors, errors
     browser.close()
 print("Every course has a card of its own")

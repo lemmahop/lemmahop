@@ -58,6 +58,8 @@ function issue(c: Course, now = Date.now()) {
     c = { ...c, certificate: { ...mine, seal: now } };
   return c;
 }
+// When it was completed, or 0 if nobody knows.
+const completed = (c: Course) => issue(c, 0).certificate?.time || 0;
 // Nine in ten are enough, so a single hard idea cannot spoil it.
 function progress(c: Course, now = Date.now()) {
   const { ideas } = c.certificate!,
@@ -724,6 +726,8 @@ function open(id: string) {
 export const Certificate = {
   has,
   complete,
+  completed,
+  day,
   issue,
   progress,
   settle,

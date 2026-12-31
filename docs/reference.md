@@ -139,6 +139,8 @@ A recall asks a question you have not seen, as long as there is one, and changes
 
 A course is complete when all of its lessons are learned, or skipped because you already knew them. Its last lesson then leads to the certificate. Later it is under **⋯ → Certificate** on the course card.
 
+On the start page completed courses move to **Finished**, below the others, the latest first. Each has a laurel, the date and a button for the certificate, and a rosette once it has its seal. Their recalls still come with the plan of the day. A course that grows moves back up until its new lessons are learned.
+
 - It shows your name, the course, the date and every skill by path, with one plant for each. Very long courses list their paths with the number of skills.
 - Choose which numbers to show: days you studied, recalls from memory, questions right at the first try, and how much you would remember today. The share of right answers needs lessons finished with this version or later.
 - The **Remembered** seal appears when you recalled nine in ten skills from memory at least 28 days after learning them. The certificate shows how many are left and starts those recalls when they can count.

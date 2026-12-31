@@ -326,18 +326,24 @@ function card(c: Course) {
       ["Delete", () => remove(c), true],
     ]);
   const next = Courses.next(c),
+    won = Certificate.complete(c) && { sealed: !!c.certificate?.seal },
+    time = won && Certificate.completed(c),
     line = !total
       ? "No lessons yet"
-      : Certificate.complete(c)
-        ? tr`Completed · ${count(total, "lesson")}`
+      : won
+        ? (time
+            ? tr`Completed on ${Certificate.day(time)}`
+            : tr`Completed · ${count(total, "lesson")}`) +
+          (won.sealed ? tr(", still remembered a month later") : "")
         : c.done.length
           ? tr`${Math.min(c.done.length, total)} of ${total} lessons`
           : count(total, "lesson");
   const el = h(
-    "article.courseCard",
+    "article.courseCard" + (won ? ".won" : ""),
     canvas,
     // The words below say the same.
-    c.done.length > 0 &&
+    !won &&
+      c.done.length > 0 &&
       total > 0 &&
       h(
         "div.far",
@@ -360,10 +366,19 @@ function card(c: Course) {
           : "",
       ),
     ),
+    won &&
+      h(
+        "button.quiet.award",
+        {
+          "aria-label": tr("Certificate") + " · " + c.name,
+          onclick: () => Certificate.open(c.id),
+        },
+        "Certificate",
+      ),
     more,
   );
   return Object.assign(el, {
-    paint: () => Cover.paint(canvas, c, Theme.light()),
+    paint: () => Cover.paint(canvas, c, Theme.light(), won),
   });
 }
 const newCard = () =>
@@ -605,7 +620,16 @@ function show() {
     plan = Session.plan(courses, Date.now(), setting(minutesKey, 10));
   headline(plan, courses);
   working(courses);
-  const cards = courses.map(card),
+  // What is finished has a shelf of its own, the latest first. There it is out of the
+  // way of what goes on. Its recalls still come with the plan of the day.
+  const [won, open] = [true, false].map((x) =>
+      courses.filter((c) => Certificate.complete(c) === x),
+    ),
+    shelf = won
+      .sort((a, b) => Certificate.completed(b) - Certificate.completed(a))
+      .map(card),
+    going = open.map(card),
+    cards = [...going, ...shelf],
     examples = Courses.examples(),
     done = plan.done.recalls + plan.done.lessons;
   page.replaceChildren(
@@ -619,8 +643,14 @@ function show() {
       h(
         "section",
         h("h2", { style: "margin-bottom:14px" }, "Your courses"),
-        h("div.cards", cards, newCard()),
+        h("div.cards", going, newCard()),
       ),
+      shelf.length > 0 &&
+        h(
+          "section",
+          h("h2", { style: "margin-bottom:14px" }, "Finished"),
+          h("div.cards.shelf", shelf),
+        ),
       examples.length > 0 &&
         h(
           "section",

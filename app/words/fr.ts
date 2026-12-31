@@ -2507,4 +2507,6 @@ Words.add("fr", {
     "Rien ne répond à cette adresse. Le serveur est-il lancé ?",
   "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
     "Le serveur répond, mais pas par une connexion sécurisée à laquelle cet ordinateur fait confiance. Vérifie https:// et le certificat.",
+  "Completed on {}": "Terminé le {}",
+  Finished: "Terminés",
 });

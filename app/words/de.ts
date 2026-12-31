@@ -2512,4 +2512,6 @@ Words.add("de", {
     "Unter dieser Adresse antwortet niemand. Läuft der Server?",
   "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
     "Der Server antwortet, aber nicht über eine sichere Verbindung, der dieser Computer vertraut. Prüfe https:// und das Zertifikat.",
+  "Completed on {}": "Abgeschlossen am {}",
+  Finished: "Geschafft",
 });

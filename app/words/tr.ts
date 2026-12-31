@@ -2463,4 +2463,6 @@ Words.add("tr", {
     "Bu adreste yanıt veren yok. Sunucu çalışıyor mu?",
   "The server answered, but not over a secure connection that this computer trusts. Check https:// and the certificate.":
     "Sunucu yanıt veriyor, ama bu bilgisayarın güvendiği güvenli bir bağlantıyla değil. https:// kısmını ve sertifikayı kontrol et.",
+  "Completed on {}": "Tamamlandı: {}",
+  Finished: "Tamamlananlar",
 });

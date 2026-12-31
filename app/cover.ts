@@ -6,6 +6,7 @@ import { Scenes } from "./scenes.ts";
 import type { Course, Light, Scene } from "./types.ts";
 
 type G = CanvasRenderingContext2D;
+type Pt = [number, number];
 type Pair = [far: string, near: string];
 // The colours of one land at one time of day.
 interface Tones {
@@ -369,7 +370,74 @@ function outline(land: Land, w: number, base: number, height: number) {
       `L${w} ${base + 200}L0 ${base + 200}Z`,
   );
 }
-function paint(canvas: HTMLCanvasElement, c: Course, theme: Light) {
+// Two branches of laurel that hold the light behind the thing.
+function laurel(g: G, x: number, y: number, r: number, theme: Light) {
+  const [stem, dark, bright] =
+    theme === "day"
+      ? ["#a8741c", "#c98f2b", "#e9b74f"]
+      : ["#b98a35", "#d9a441", "#ffd982"];
+  g.lineCap = "round";
+  for (const side of [-1, 1])
+    F.at(g, x, y, 1, () => {
+      g.scale(side, 1);
+      const spot = (a: number): Pt => [Math.sin(a) * r, Math.cos(a) * r];
+      const [a, b, c] = [0.35, 1.4, 2.45].map(spot),
+        bend = 2 * r - Math.hypot((a[0] + c[0]) / 2, (a[1] + c[1]) / 2);
+      line(
+        g,
+        `M${a}Q${(b[0] / r) * bend} ${(b[1] / r) * bend} ${c}`,
+        stem,
+        r * 0.03,
+      );
+      for (let i = 0; i < 8; i++) {
+        const at = 0.5 + i * 0.27,
+          [px, py] = spot(at),
+          size = r * (0.17 - i * 0.008);
+        // Along the branch, and a little to its outside or inside.
+        for (const [turn, colour] of [
+          [-0.6, dark],
+          [0.6, bright],
+        ] as const) {
+          const way = -at + turn,
+            [dx, dy] = [Math.cos(way) * size, Math.sin(way) * size];
+          F.oval(g, px + dx, py + dy, size, size * 0.38, colour, way);
+        }
+      }
+    });
+}
+// It is still known a month later.
+function rosette(g: G, x: number, y: number, r: number) {
+  for (const [dx, colour] of [
+    [-0.5, "#c94f5d"],
+    [0.5, "#e8707a"],
+  ] as const)
+    F.shape(
+      g,
+      `M${x + dx * r * 0.2} ${y}L${x + dx * r * 1.9} ${y + r * 1.8}L${x + dx * r * 0.9} ${y + r * 1.55}L${x + dx * r * 0.2} ${y + r * 1.9}Z`,
+      colour,
+    );
+  const round = (points: number, inner: number, size: number) =>
+    "M" +
+    Array.from({ length: points * 2 }, (_, i) => {
+      const a = (i / points) * Math.PI - Math.PI / 2,
+        k = size * (i % 2 ? inner : 1);
+      return x + Math.cos(a) * k + " " + (y + Math.sin(a) * k);
+    }).join("L") +
+    "Z";
+  F.shape(g, round(14, 0.88, r), "#e3ae4a");
+  F.oval(g, x, y, r * 0.74, r * 0.74, "#fff0c2");
+  F.shape(g, round(5, 0.45, r * 0.56), "#c48a26");
+}
+// A completed course stands in golden light.
+export interface Won {
+  sealed: boolean;
+}
+function paint(
+  canvas: HTMLCanvasElement,
+  c: Course,
+  theme: Light,
+  won?: Won | false,
+) {
   const w = canvas.clientWidth || 300,
     h = canvas.clientHeight || 160,
     ratio = Math.min(2, devicePixelRatio || 1),
@@ -390,8 +458,9 @@ function paint(canvas: HTMLCanvasElement, c: Course, theme: Light) {
   F.shape(g, outline(land, w, h * 0.66, h * 0.24), tones.ground[0]);
   land.extra?.(g, at);
   // The light behind the thing, in front of the horizon like in a stage set.
-  F.halo(g, middle, h * 0.5, h * 0.72, tones.disc + "66");
-  F.oval(g, middle, h * 0.5, h * 0.41, h * 0.41, tones.disc);
+  const light = won ? "#ffe08a" : tones.disc;
+  F.halo(g, middle, h * 0.5, h * (won ? 1.1 : 0.72), light + "66");
+  F.oval(g, middle, h * 0.5, h * 0.41, h * 0.41, light);
   const hill = (y: number, rise: number, colour: string) =>
     F.shape(
       g,
@@ -415,10 +484,12 @@ function paint(canvas: HTMLCanvasElement, c: Course, theme: Light) {
       land.grows(g, at, (h / 160) * (0.42 + (y / h - 0.78) * 2.2), n),
     );
   hill(h * 0.93, h * -0.03, tones.ground[2]);
+  if (won) laurel(g, middle, h * 0.5, h * 0.43, theme);
   const it = thing(Scenes.cover(c)),
     size = Math.min((h * 0.74) / it.height, (h * 0.9) / it.width),
     [wide, high] = [it.width * size, it.height * size];
   F.oval(g, middle, h * 0.925, wide * 0.5, h * 0.03, "#05111a40");
   g.drawImage(it, middle - wide / 2, h * 0.935 - high, wide, high);
+  if (won && won.sealed) rosette(g, w - h * 0.2, h * 0.2, h * 0.12);
 }
 export const Cover = { paint };
